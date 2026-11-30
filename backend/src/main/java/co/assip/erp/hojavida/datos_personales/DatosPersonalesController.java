@@ -1,6 +1,8 @@
 package co.assip.erp.hojavida.datos_personales;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import org.springframework.http.ResponseEntity;
@@ -31,15 +33,18 @@ public class DatosPersonalesController {
     private final DatosPersonalesService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     public DatosPersonalesController(
             DatosPersonalesService service,
             UsuarioSesionService usuarioSesionService,
-            AccessValidator accessValidator
+            AccessValidator accessValidator,
+            LogEventoService logEventoService
     ) {
         this.service = service;
         this.usuarioSesionService = usuarioSesionService;
         this.accessValidator = accessValidator;
+        this.logEventoService = logEventoService;
     }
 
     /**
@@ -76,7 +81,8 @@ public class DatosPersonalesController {
      */
     @PostMapping
     public ResponseEntity<DatosPersonales> crear(
-            @RequestBody DatosPersonales nuevo
+            @RequestBody DatosPersonales nuevo,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
@@ -84,6 +90,7 @@ public class DatosPersonalesController {
         DatosPersonales guardado =
                 service.crear(nuevo);
 
+        registrarAuditoria("CREAR PERSONA", guardado, request);
         return ResponseEntity.ok(guardado);
     }
 
@@ -93,13 +100,17 @@ public class DatosPersonalesController {
     @PutMapping("/{id}")
     public ResponseEntity<DatosPersonales> actualizar(
             @PathVariable Integer id,
-            @RequestBody DatosPersonales actualizado
+            @RequestBody DatosPersonales actualizado,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.actualizar(id, actualizado)
-                .map(ResponseEntity::ok)
+        Optional<DatosPersonales> guardado = service.actualizar(id, actualizado);
+        guardado.ifPresent(persona ->
+                registrarAuditoria("MODIFICAR DATOS PERSONALES", persona, request)
+        );
+        return guardado.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -108,16 +119,49 @@ public class DatosPersonalesController {
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable Integer id
+            @PathVariable Integer id,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
+        Optional<DatosPersonales> anterior = service.buscarPorId(id);
+        if (anterior.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
         if (service.eliminar(id)) {
+            registrarAuditoria("ELIMINAR PERSONA", anterior.get(), request);
             return ResponseEntity.noContent().build();
         }
 
         return ResponseEntity.notFound().build();
+    }
+
+    /** Registra una actuación funcional usando el usuario autenticado. */
+    private void registrarAuditoria(
+            String accion,
+            DatosPersonales persona,
+            HttpServletRequest request
+    ) {
+        String nombre = String.join(" ",
+                valor(persona.getNombres()),
+                valor(persona.getPrimerApellido()),
+                valor(persona.getSegundoApellido())
+        ).trim();
+        String descripcion = accion + " de " + nombre
+                + ", documento " + valor(persona.getDocumento()) + ".";
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "HOJA_VIDA",
+                accion,
+                descripcion,
+                request
+        );
+    }
+
+    private static String valor(String dato) {
+        return dato == null ? "" : dato.trim();
     }
 
     /**

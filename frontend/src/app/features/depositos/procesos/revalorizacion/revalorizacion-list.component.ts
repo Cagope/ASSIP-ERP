@@ -1,4 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { MensajesUiService } from '../../../../shared/services/mensajes-ui.service';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -21,9 +22,12 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, HeaderActionsComponent],
   templateUrl: './revalorizacion-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./revalorizacion-list.component.scss']
 })
 export class RevalorizacionListComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(RevalorizacionApi);
   private readonly generalApi = inject(GeneralApi);
@@ -64,6 +68,7 @@ export class RevalorizacionListComponent implements OnInit {
   };
 
   cargando = false;
+  aplicando = false;
   error = '';
   resultados: any[] = [];
 
@@ -232,6 +237,10 @@ export class RevalorizacionListComponent implements OnInit {
   }
 
   async aplicar(): Promise<void> {
+    if (this.aplicando) {
+      return;
+    }
+
     this.error = '';
 
     if (!this.resultados.length) {
@@ -244,14 +253,14 @@ export class RevalorizacionListComponent implements OnInit {
       return;
     }
 
-    if (!confirm(
+    if (!this.mensajesUi.confirmar(
       '¿Desea aplicar la revalorización de aportes?\n\n' +
       'Este proceso actualizará saldos y generará extractos.'
     )) {
       return;
     }
 
-    this.cargando = true;
+    this.aplicando = true;
 
     try {
       const body = {
@@ -261,7 +270,7 @@ export class RevalorizacionListComponent implements OnInit {
 
       await this.api.aplicar(body);
 
-      alert('Proceso aplicado correctamente.');
+      this.mensajesUi.informar('Proceso aplicado correctamente.');
 
       this.limpiar();
     } catch (e: any) {
@@ -271,7 +280,7 @@ export class RevalorizacionListComponent implements OnInit {
         e?.error?.message ||
         'No se pudo aplicar el proceso.';
     } finally {
-      this.cargando = false;
+      this.aplicando = false;
     }
   }
 
@@ -368,7 +377,7 @@ export class RevalorizacionListComponent implements OnInit {
 
   exportar(): void {
     if (!this.resultados.length) {
-      alert('No hay datos para exportar.');
+      this.mensajesUi.informar('No hay datos para exportar.');
       return;
     }
 
@@ -401,6 +410,9 @@ export class RevalorizacionListComponent implements OnInit {
       `${this.filtros.fechaLiquidacion}.xlsx`;
 
     this.exporter.exportarExcel(this.resultados, {
+      resumenContable: this.resumenContable,
+      tipoComprobante: this.filtros.tipoComprobante,
+      numeroComprobante: this.filtros.numeroComprobante,
       fileName,
       fechaInicio: this.filtros.fechaInicio,
       fechaFin: this.filtros.fechaFin,
@@ -416,7 +428,7 @@ export class RevalorizacionListComponent implements OnInit {
 
   imprimir(): void {
     if (!this.resultados.length) {
-      alert('No hay información para imprimir.');
+      this.mensajesUi.informar('No hay información para imprimir.');
       return;
     }
 

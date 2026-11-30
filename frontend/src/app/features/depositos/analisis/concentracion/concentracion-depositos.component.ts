@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -49,6 +50,7 @@ import {
     FormsModule
   ],
   templateUrl: './concentracion-depositos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './concentracion-depositos.component.scss'
 })
 export class ConcentracionDepositosComponent implements OnInit {

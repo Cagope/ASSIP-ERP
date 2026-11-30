@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -14,7 +14,8 @@ import { SessionService } from '../../../core/auth/session.service';
   selector: 'app-eps-list',
   templateUrl: './eps-list.component.html',
   styleUrls: ['./eps-list.component.scss'],
-  imports: [CommonModule, RouterModule, FormsModule, HeaderActionsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [RouterModule, FormsModule, HeaderActionsComponent],
 })
 export class EpsListComponent implements OnInit {
 
@@ -28,8 +29,26 @@ export class EpsListComponent implements OnInit {
   eps: EpsListDTO[] = [];
   loading = false;
 
-  // ✅ filtro simple
-  q = '';
+  // Criterios editables y criterios aplicados por BUSCAR.
+  filtroNombre = '';
+  filtroDocumento = '';
+  filtroEstado = '';
+  private nombreAplicado = '';
+  private documentoAplicado = '';
+  private estadoAplicado = '';
+
+  buscar(): void {
+    this.nombreAplicado = this.filtroNombre.trim().toLocaleLowerCase();
+    this.documentoAplicado = this.filtroDocumento.trim().toLocaleLowerCase();
+    this.estadoAplicado = this.filtroEstado;
+  }
+
+  limpiar(): void {
+    this.filtroNombre = '';
+    this.filtroDocumento = '';
+    this.filtroEstado = '';
+    this.buscar();
+  }
 
   get puedeEditar(): boolean {
     return this.session.tienePermiso('NOMINA_PARAMETROS_EDIT');
@@ -56,13 +75,15 @@ export class EpsListComponent implements OnInit {
   }
 
   get epsFiltradas(): EpsListDTO[] {
-    const q = (this.q ?? '').trim().toLowerCase();
-    if (!q) return this.eps;
-
-    return this.eps.filter(x =>
-      (x.nombreEps ?? '').toLowerCase().includes(q) ||
-      (x.documento ?? '').toLowerCase().includes(q)
-    );
+    return this.eps.filter(e => {
+      const coincideNombre = !this.nombreAplicado ||
+        (e.nombreEps ?? '').toLocaleLowerCase().includes(this.nombreAplicado);
+      const coincideDocumento = !this.documentoAplicado ||
+        (e.documento ?? '').toLocaleLowerCase().includes(this.documentoAplicado);
+      const coincideEstado = !this.estadoAplicado ||
+        (this.estadoAplicado === 'ACTIVO' ? e.activo : !e.activo);
+      return coincideNombre && coincideDocumento && coincideEstado;
+    });
   }
 
   // =========================================================

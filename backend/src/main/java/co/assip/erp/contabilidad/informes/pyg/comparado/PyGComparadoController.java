@@ -1,21 +1,22 @@
-
 package co.assip.erp.contabilidad.informes.pyg.comparado;
 
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository;
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualRespuestaDTO.FirmasDTO;
-import co.assip.erp.seguridad.sesion.SecurityUtils;
+import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.usuarios.UsuarioRepository;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.Objects;
 
 /**
@@ -34,29 +35,36 @@ public class PyGComparadoController {
     private final PyGComparadoPdfService pdfService;
     private final PyGComparadoExcelService excelService;
     private final BalanceDetalladoMensualRepository balanceRepository;
+    private final UsuarioSesionService sesion;
+    private final UsuarioRepository usuarioRepository;
+    private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     /**
      * Consulta los dos períodos seleccionados.
      * Restringe la información a las agencias autorizadas en la sesión.
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('CONTABILIDAD_VIEW')")
     public ResponseEntity<PyGComparadoService.ResultadoPyG> consultar(
             @RequestParam Integer idAgencia,
             @RequestParam Integer anoPeriodo1,
             @RequestParam Integer mesPeriodo1,
             @RequestParam Integer anoPeriodo2,
-            @RequestParam Integer mesPeriodo2
+            @RequestParam Integer mesPeriodo2,
+            HttpServletRequest request
     ) {
         validarAgencia(idAgencia);
 
-        return ResponseEntity.ok(service.consultar(
+        var agencia = consultarAgencia(idAgencia);
+        var resultado = service.consultar(
                 idAgencia,
                 anoPeriodo1,
                 mesPeriodo1,
                 anoPeriodo2,
                 mesPeriodo2
-        ));
+        );
+        registrarAuditoria(agencia, resultado, "CONSULTAR EXCEDENTES O PERDIDAS CON FORMATO COMPARADO", "", request);
+        return ResponseEntity.ok(resultado);
     }
 
     /**
@@ -64,14 +72,14 @@ public class PyGComparadoController {
      * Incorpora las firmas institucionales cuando se solicitan.
      */
     @GetMapping(value = "/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
-    @PreAuthorize("hasAuthority('CONTABILIDAD_VIEW')")
     public ResponseEntity<byte[]> exportarPdf(
             @RequestParam Integer idAgencia,
             @RequestParam Integer anoPeriodo1,
             @RequestParam Integer mesPeriodo1,
             @RequestParam Integer anoPeriodo2,
             @RequestParam Integer mesPeriodo2,
-            @RequestParam(defaultValue = "true") boolean incluirFirmas
+            @RequestParam(defaultValue = "true") boolean incluirFirmas,
+            HttpServletRequest request
     ) {
         validarAgencia(idAgencia);
 
@@ -99,6 +107,10 @@ public class PyGComparadoController {
                 "pdf", agencia.codigo(), resultado
         );
 
+        registrarAuditoria(agencia, resultado, "EXPORTAR EXCEDENTES O PERDIDAS CON FORMATO COMPARADO",
+                " | Incluir firmas=" + (incluirFirmas ? "SI" : "NO")
+                        + " | Formato=PDF | Archivo=" + archivo, request);
+
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(
@@ -114,14 +126,14 @@ public class PyGComparadoController {
      * Conserva los mismos períodos, resultados y firmas opcionales.
      */
     @GetMapping(value = "/excel", produces = EXCEL_MEDIA_TYPE)
-    @PreAuthorize("hasAuthority('CONTABILIDAD_VIEW')")
     public ResponseEntity<byte[]> exportarExcel(
             @RequestParam Integer idAgencia,
             @RequestParam Integer anoPeriodo1,
             @RequestParam Integer mesPeriodo1,
             @RequestParam Integer anoPeriodo2,
             @RequestParam Integer mesPeriodo2,
-            @RequestParam(defaultValue = "true") boolean incluirFirmas
+            @RequestParam(defaultValue = "true") boolean incluirFirmas,
+            HttpServletRequest request
     ) {
         validarAgencia(idAgencia);
 
@@ -149,6 +161,10 @@ public class PyGComparadoController {
                 "xlsx", agencia.codigo(), resultado
         );
 
+        registrarAuditoria(agencia, resultado, "EXPORTAR EXCEDENTES O PERDIDAS CON FORMATO COMPARADO",
+                " | Incluir firmas=" + (incluirFirmas ? "SI" : "NO")
+                        + " | Formato=EXCEL | Archivo=" + archivo, request);
+
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(EXCEL_MEDIA_TYPE))
                 .header(
@@ -159,9 +175,37 @@ public class PyGComparadoController {
                 .body(documento);
     }
 
+    /** Registra una sola operación funcional con los resultados ya calculados. */
+    private void registrarAuditoria(
+            BalanceDetalladoMensualRepository.Agencia agencia,
+            PyGComparadoService.ResultadoPyG resultado,
+            String accion,
+            String detalle,
+            HttpServletRequest request
+    ) {
+        String descripcion = "Agencia=" + agencia.codigo() + " - " + agencia.nombre()
+                + " | Periodo 1=" + String.format("%04d-%02d", resultado.anoPeriodo1(), resultado.mesPeriodo1())
+                + " | Periodo 2=" + String.format("%04d-%02d", resultado.anoPeriodo2(), resultado.mesPeriodo2())
+                + " | Renglones=" + resultado.filas().size();
+
+        var total = resultado.filas().stream()
+                .filter(fila -> "TT".equals(fila.codigo()))
+                .findFirst();
+
+        if (total.isPresent()) {
+            var fila = total.get();
+            descripcion += " | Excedente o perdida periodo 1=" + fila.periodo1().toPlainString()
+                    + " | Excedente o perdida periodo 2=" + fila.periodo2().toPlainString()
+                    + " | Variacion=" + fila.variacion().toPlainString();
+        }
+
+        logEventoService.registrarEvento(sesion.idUsuario(), "CONTABILIDAD",
+                accion, descripcion + detalle, request);
+    }
+
     /**
-     * Verifica la agencia solicitada contra las agencias del JWT.
-     * No permite consultas ni exportaciones fuera de ese alcance.
+     * Valida permisos funcionales y agencias individuales.
+     * El consolidado requiere autorización institucional específica.
      */
     private void validarAgencia(Integer idAgencia) {
         if (idAgencia == null || idAgencia <= 0) {
@@ -170,14 +214,20 @@ public class PyGComparadoController {
             );
         }
 
-        List<Integer> agenciasPermitidas = SecurityUtils.getAgencias();
+        var usuario = usuarioRepository.findById(sesion.idUsuario())
+                .filter(u -> Boolean.TRUE.equals(u.getActivo()))
+                .orElseThrow(() -> new AccessDeniedException("El usuario autenticado no está activo."));
 
-        if (agenciasPermitidas == null
-                || !agenciasPermitidas.contains(idAgencia)) {
-            throw new AccessDeniedException(
-                    "No tiene autorización para consultar la agencia seleccionada."
-            );
+        accessValidator.validarAcceso(usuario, "CONTABILIDAD_VIEW");
+        accessValidator.validarAcceso(usuario, "CONTABILIDAD_EXCEDENTES_PERDIDAS_VIEW");
+
+        if ("00".equals(consultarAgencia(idAgencia).codigo())) {
+            accessValidator.validarAcceso(usuario,
+                    "CONTABILIDAD_EXCEDENTES_PERDIDAS_CONSOLIDADO_VIEW");
+            return;
         }
+
+        sesion.validarAgencia(idAgencia);
     }
 
     /** Obtiene el código y nombre institucional de la agencia. */

@@ -33,6 +33,9 @@ public class NovedadNominaListDTO {
 
     private String documentoEmpleado;
     private String nombreEmpleado;
+    private String nombresEmpleado;
+    private String primerApellidoEmpleado;
+    private String segundoApellidoEmpleado;
 
     private Integer anio;
     private Integer mes;

@@ -1,8 +1,8 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, firstValueFrom } from 'rxjs';
 import { SessionService } from '../../../../../core/auth/session.service';
 import { LibroDiarioResumidoService } from './libro-diario-resumido.service';
 import { LibroDiarioResumidoExporterService } from './libro-diario-resumido-exporter.service';
@@ -38,6 +38,7 @@ interface AgenciaOpcion {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './libro-diario-resumido.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './libro-diario-resumido.component.scss'
 })
 export class LibroDiarioResumidoComponent implements OnInit {
@@ -67,12 +68,16 @@ export class LibroDiarioResumidoComponent implements OnInit {
    */
   ngOnInit(): void {
     this.agencias = this.session.agenciasSig()
-      .filter(agencia => agencia.idAgencia !== null)
+      .filter(agencia => agencia.idAgencia !== null && agencia.idAgencia !== 1)
       .map(agencia => ({
         idAgencia: agencia.idAgencia!,
         codigoAgencia: agencia.codigoAgencia ?? '',
         nombreAgencia: agencia.nombreAgencia ?? ''
       }));
+
+    if (this.session.tienePermiso('CONTABILIDAD_BALANCE_DETALLADO_MENSUAL_CONSOLIDADO_VIEW')) {
+      this.agencias.unshift({ idAgencia: 1, codigoAgencia: '00', nombreAgencia: 'CONSOLIDADO INSTITUCIONAL' });
+    }
 
     const activa = this.session.agenciaActivaSig()?.idAgencia;
 
@@ -155,7 +160,7 @@ export class LibroDiarioResumidoComponent implements OnInit {
    * Exporta el resultado vigente mediante el servicio especializado.
    * Utiliza los mismos datos consultados y conserva la modalidad seleccionada.
    */
-  exportarExcel(): void {
+  async exportarExcel(): Promise<void> {
     if (this.cargando || !this.resultadoVigente || !this.informe || !this.tieneResultados) {
       this.mensajeError = 'Debe consultar un informe con resultados antes de exportar.';
       return;
@@ -172,10 +177,20 @@ export class LibroDiarioResumidoComponent implements OnInit {
 
     this.mensajeError = '';
 
-    this.exporter.exportar(this.informe, {
-      codigoAgencia: agencia.codigoAgencia,
-      nombreAgencia: agencia.nombreAgencia
-    });
+    const informe = this.informe;
+    this.cargando = true;
+    try {
+      await this.exporter.exportar(informe, {
+        codigoAgencia: agencia.codigoAgencia,
+        nombreAgencia: agencia.nombreAgencia
+      });
+      await firstValueFrom(this.libroDiarioResumidoService.auditoriaExcel(informe));
+    } catch (error: any) {
+      this.mensajeError = error?.error?.message || error?.error?.detail
+        || 'No fue posible completar la exportación o registrar su auditoría.';
+    } finally {
+      this.cargando = false;
+    }
   }
 
   /**

@@ -1,3 +1,4 @@
+import { mesesConNumero } from '../../../shared/constants/meses.constants';
 
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -5,11 +6,12 @@ import {
   Component,
   DestroyRef,
   inject,
-  signal
+  signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, firstValueFrom } from 'rxjs';
 
 import { SessionService } from '../../../core/auth/session.service';
 
@@ -46,6 +48,7 @@ interface TotalesFormato9013 {
     FormsModule
   ],
   templateUrl: './formato9013.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './formato9013.component.scss'
 })
 export class Formato9013Component {
@@ -62,20 +65,7 @@ export class Formato9013Component {
   readonly mensajeError = signal('');
   readonly mensajeExito = signal('');
 
-  readonly meses: MesContable[] = [
-    { numero: 1, nombre: 'Enero' },
-    { numero: 2, nombre: 'Febrero' },
-    { numero: 3, nombre: 'Marzo' },
-    { numero: 4, nombre: 'Abril' },
-    { numero: 5, nombre: 'Mayo' },
-    { numero: 6, nombre: 'Junio' },
-    { numero: 7, nombre: 'Julio' },
-    { numero: 8, nombre: 'Agosto' },
-    { numero: 9, nombre: 'Septiembre' },
-    { numero: 10, nombre: 'Octubre' },
-    { numero: 11, nombre: 'Noviembre' },
-    { numero: 12, nombre: 'Diciembre' }
-  ];
+  readonly meses: MesContable[] = mesesConNumero();
 
   anoSeleccionado: number;
   mesSeleccionado: number;
@@ -179,7 +169,7 @@ export class Formato9013Component {
    * Exporta los resultados vigentes a Excel.
    * Valida los permisos y la existencia de registros.
    */
-  exportarExcel(): void {
+  async exportarExcel(): Promise<void> {
 
     if (!this.validarExportacion()) {
       return;
@@ -190,7 +180,7 @@ export class Formato9013Component {
 
     try {
 
-      this.exporter.exportarExcel(
+      await this.exporter.exportarExcel(
         this.items,
         this.fechaConsultada
       );
@@ -198,6 +188,12 @@ export class Formato9013Component {
       this.mensajeExito.set(
         'Se generó el archivo Excel del Formato 9013.'
       );
+
+      try {
+        await firstValueFrom(this.api.auditarExportacion(this.fechaConsultada, this.items.length, 'EXCEL'));
+      } catch {
+        this.mensajeError.set('Archivo generado, pero no fue posible registrar la auditoría.');
+      }
 
     } catch (error: unknown) {
 
@@ -215,7 +211,7 @@ export class Formato9013Component {
    * Genera el archivo plano TXT del Formato 9013.
    * Utiliza los registros de la consulta vigente.
    */
-  generarPlano(): void {
+  async generarPlano(): Promise<void> {
 
     if (!this.validarExportacion()) {
       return;
@@ -234,6 +230,12 @@ export class Formato9013Component {
       this.mensajeExito.set(
         'Se generó el archivo TXT del Formato 9013.'
       );
+
+      try {
+        await firstValueFrom(this.api.auditarExportacion(this.fechaConsultada, this.items.length, 'TXT'));
+      } catch {
+        this.mensajeError.set('Archivo generado, pero no fue posible registrar la auditoría.');
+      }
 
     } catch (error: unknown) {
 

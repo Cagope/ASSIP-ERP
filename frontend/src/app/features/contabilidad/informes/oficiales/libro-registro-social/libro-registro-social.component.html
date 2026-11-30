@@ -1,0 +1,53 @@
+<section class="mayor-balance">
+  <header><h2>Libro de Registro Social</h2><p>Aportes sociales — cierre anual de diciembre</p></header>
+  <div class="panel">
+    <div class="filtros">
+      <label class="campo">AGENCIA
+        <select [(ngModel)]="agencia" (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option [ngValue]="null">SELECCIONE</option>
+          <option [ngValue]="0">00 - CONSOLIDADO INSTITUCIONAL</option>
+          @for (a of agencias; track a.id) { <option [ngValue]="a.id">{{ a.codigo }} - {{ a.nombre }}</option> }
+        </select>
+      </label>
+      <label class="campo">AÑO
+        <select [(ngModel)]="ano" (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option [ngValue]="null">SELECCIONE</option>
+          @for (p of periodos; track p.ano) { <option [ngValue]="p.ano">{{ p.ano }}</option> }
+        </select>
+      </label>
+      <label class="campo">TIPO DE INFORME
+        <select [(ngModel)]="formato" [disabled]="ocupado"><option>PRUEBA</option><option>OFICIAL</option></select>
+      </label>
+      <div class="acciones">
+        <button (click)="consultar()" [disabled]="!puedeConsultar">CONSULTAR</button>
+        <button class="secundario" (click)="limpiar()" [disabled]="ocupado">LIMPIAR</button>
+        <button class="secundario" (click)="pdf()" [disabled]="ocupado || !resultado">PDF</button>
+      </div>
+    </div>
+    @if (formato === 'OFICIAL') { <p>Impresión sobre hojas prenumeradas.</p> }
+    @if (ocupado) { <p role="status">Procesando...</p> }
+    @if (error) { <div class="error" role="alert">{{ error }}</div> }
+  </div>
+  @if (resultado; as r) {
+    <div class="resultado">
+      <h3>{{ r.codigoAgencia }} - {{ r.nombreAgencia }} | {{ r.ano }}</h3>
+      <div class="resumen">
+        <div>REGISTROS<strong>{{ r.resumen.registros }}</strong></div>
+        <div>CON SALDO<strong>{{ r.resumen.conSaldo }}</strong></div>
+        <div>SIN SALDO<strong>{{ r.resumen.sinSaldo }}</strong></div>
+        <div>SALDO TOTAL<strong>{{ numero(r.resumen.saldoTotal) }}</strong></div>
+      </div>
+      <div class="tabla-scroll">
+        <table><thead><tr><th>NOMBRE DEL ASOCIADO</th><th>DOCUMENTO</th><th>DOMICILIO</th><th>FECHA ING.</th><th>FECHA RET.</th><th class="valor">VALOR DEL SALDO</th></tr></thead>
+          <tbody>
+            @for (d of filas; track d.idCuenta) {
+              <tr><td>{{ d.nombre }}</td><td>{{ d.documento }}</td><td>{{ d.domicilio }}</td><td>{{ fecha(d.fechaIngreso) }}</td><td>{{ fecha(d.fechaRetiro) }}</td><td class="valor">{{ numero(d.saldo) }}</td></tr>
+            } @empty { <tr><td colspan="6">Sin registros.</td></tr> }
+          </tbody>
+          <tfoot><tr class="total"><td colspan="5">TOTAL GENERAL</td><td class="valor">{{ numero(r.resumen.saldoTotal) }}</td></tr></tfoot>
+        </table>
+      </div>
+      <div class="acciones"><button class="secundario" [disabled]="pagina === 0" (click)="pagina = pagina - 1">ANTERIOR</button><span>Página {{ pagina + 1 }} de {{ paginas }}</span><button class="secundario" [disabled]="pagina + 1 >= paginas" (click)="pagina = pagina + 1">SIGUIENTE</button></div>
+    </div>
+  }
+</section>

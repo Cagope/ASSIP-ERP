@@ -1,0 +1,129 @@
+.pagina { padding: 16px; }
+fieldset { border: 1px solid #d5ddd7; border-radius: 8px; padding: 16px; }
+.filtros { display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 12px; }
+label { display: flex; flex-direction: column; gap: 5px; font-weight: 600; }
+input, select { padding: 8px; border: 1px solid #bfcac3; border-radius: 5px; min-width: 0; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+/* Botones institucionales: mismo diseño de Cartera General. */
+button {
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+button:disabled,
+fieldset:disabled button {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.acciones button {
+  height: 36px;
+  padding: 0 14px;
+  text-transform: uppercase;
+}
+.btn-consultar {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+.btn-consultar:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+.btn-limpiar,
+.btn-exportar {
+  border-color: #cbd5e1;
+  background: #fff;
+  color: #374151;
+}
+.btn-limpiar:hover:not(:disabled),
+.btn-exportar:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+.error { color: #b42318; }
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 12px; }
+.indicadores div, .bloque { border: 1px solid #d5ddd7; border-radius: 8px; padding: 12px; }
+strong { display: block; font-size: 1.25rem; margin-top: 8px; }
+.bloque { margin-top: 16px; }
+.comparacion { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+.tabla { overflow: auto; max-height: 420px; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+th, td { padding: 8px; border-bottom: 1px solid #ddd; text-align: right; white-space: nowrap; }
+th { position: sticky; top: 0; background: #17643c; color: white; }
+th:first-child, td:first-child { text-align: left; }
+.grafico { min-width: 0; }
+.barras { display: flex; overflow-x: auto; gap: 12px; padding: 8px; }
+.grupo { flex: 1 0 64px; min-width: 64px; text-align: center; }
+.par { height: 180px; display: flex; align-items: flex-end; justify-content: center; gap: 4px; border-bottom: 1px solid #aaa; }
+.azul, .verde { width: 24px; border-radius: 5px 5px 0 0; }
+.azul { background: #2878c8; } .verde { background: #219653; }
+small { display: block; overflow-wrap: anywhere; }
+.leyenda { text-align: center; font-size: .8rem; padding: 8px; }
+@media(max-width: 900px) { .comparacion { grid-template-columns: 1fr; } }
+
+.acciones { justify-content: center; }
+.indicadores { margin: 12px 0; }
+.indicadores article { border: 1px solid #d5ddd7; border-radius: 8px; padding: 12px; }
+.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    border: 1px solid #b9c5d1;
+    border-radius: 20px;
+    background: #cbd5df;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      transition: transform 0.2s;
+    }
+
+    &:checked {
+      background: #1e6095;
+      border-color: #1e6095;
+
+      &::before {
+        transform: translateX(16px);
+      }
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  input:focus-visible {
+    outline: 2px solid #23639a;
+    outline-offset: 2px;
+  }
+}
+.par { position: relative; align-items: stretch; }
+.par::after { content: ''; position: absolute; top: 50%; left: 0; right: 0; border-top: 1px solid #aaa; pointer-events: none; }
+.serie { position: relative; width: 24px; }
+.serie > div { position: absolute; left: 0; }

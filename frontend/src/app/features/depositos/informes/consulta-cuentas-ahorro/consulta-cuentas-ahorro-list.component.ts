@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -7,6 +7,7 @@ import { ReportQueryRequest, ReportResult } from '../../../../shared/reporting/r
 import { CuentasAhorroDetalleComponent } from './consulta-cuentas-ahorro-detalle.component';
 import { ExtractoModalComponent } from './consulta-extracto-modal.component';
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
+import { ConsultaCuentasAhorroAuditoriaApi } from './consulta-cuentas-ahorro-auditoria.api';
 
 
 // ⭐ Importar SARLAFT
@@ -27,11 +28,13 @@ import {
     ExtractoModalComponent
   ],
   templateUrl: './consulta-cuentas-ahorro-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./consulta-cuentas-ahorro-list.component.scss']
 })
 export class CuentasAhorroListComponent {
 
   private readonly reporting = inject(ReportingService);
+  private readonly auditoria = inject(ConsultaCuentasAhorroAuditoriaApi);
   private readonly sarlaft = inject(SarlaftApi);   // ⭐ NUEVO
 
   filtros = {
@@ -131,6 +134,16 @@ export class CuentasAhorroListComponent {
 
     } catch (error) {
       console.error('Error cargando hoja de vida completa:', error);
+    }
+
+    // La actuación se registra solo cuando se abre el detalle.
+    // El backend obtiene los datos de negocio directamente de PostgreSQL.
+    if (cuenta.id_cuenta_ahorro != null) {
+      try {
+        await this.auditoria.registrarDetalle(Number(cuenta.id_cuenta_ahorro));
+      } catch (error) {
+        console.error('No se pudo registrar la apertura del detalle:', error);
+      }
     }
 
     this.seleccionada = cuentaCompleta;

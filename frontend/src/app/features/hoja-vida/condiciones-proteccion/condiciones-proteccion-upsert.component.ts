@@ -1,3 +1,4 @@
+import { DatosPersonalesApi } from '../datos-personales/datos-personales.api';
 import {
   Component,
   EventEmitter,
@@ -6,13 +7,11 @@ import {
   OnInit,
   Output,
   SimpleChanges,
-  computed,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   FormBuilder,
@@ -53,13 +52,13 @@ import {
   standalone: true,
 
   imports: [
-    CommonModule,
     ReactiveFormsModule
-  ],
+],
 
   templateUrl:
     './condiciones-proteccion-upsert.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './condiciones-proteccion-upsert.component.scss'
   ]
@@ -89,6 +88,13 @@ export class CondicionesProteccionUpsertComponent
   private readonly session =
     inject(SessionService);
 
+  private readonly datosPersonalesApi = inject(DatosPersonalesApi);
+
+  titularNombre = '';
+  titularDocumento = '';
+  cargandoTitular = false;
+  errorTitular = '';
+
   form!: FormGroup;
 
   editando = false;
@@ -96,6 +102,8 @@ export class CondicionesProteccionUpsertComponent
   cargando = false;
 
   guardando = false;
+
+  eliminando = false;
 
   error = '';
 
@@ -109,14 +117,10 @@ export class CondicionesProteccionUpsertComponent
    * Mantiene el mismo contrato visual de los demás
    * formularios del wizard.
    */
-  puedeGuardar = computed(
-    () =>
-      Boolean(
-        this.form?.valid
-        && !this.guardando
-        && !this.cargando
-      )
-  );
+  // El formulario reactivo se evalúa en cada detección de cambios.
+  puedeGuardar(): boolean {
+    return Boolean(this.form?.valid && !this.guardando && !this.cargando);
+  }
 
   ngOnInit(): void {
     this.crearFormulario();
@@ -315,6 +319,29 @@ export class CondicionesProteccionUpsertComponent
     this.form.updateValueAndValidity({
       emitEvent: true
     });
+    this.cargarTitular(idDatosPersonal);
+  }
+
+
+  private cargarTitular(idDatosPersonal: number): void {
+    if (!Number.isFinite(idDatosPersonal) || idDatosPersonal <= 0) return;
+    this.titularNombre = '';
+    this.titularDocumento = '';
+    this.errorTitular = '';
+    this.cargandoTitular = true;
+    this.datosPersonalesApi.obtener(idDatosPersonal).subscribe({
+      next: persona => {
+        if (Number(this.form.get('idDatosPersonal')?.value) !== idDatosPersonal) return;
+        this.titularNombre = [persona.nombres, persona.primerApellido, persona.segundoApellido]
+          .filter(Boolean).join(' ').trim();
+        this.titularDocumento = persona.documento ?? '';
+      },
+      error: () => {
+        this.errorTitular = 'No fue posible consultar los datos del titular.';
+        this.cargandoTitular = false;
+      },
+      complete: () => { this.cargandoTitular = false; }
+    });
   }
 
   private emitirValidez(): void {
@@ -422,6 +449,10 @@ export class CondicionesProteccionUpsertComponent
               data.fechaEdicion
               ?? null
           });
+
+          if (data.idDatosPersonal != null) {
+            this.cargarTitular(Number(data.idDatosPersonal));
+          }
 
           this.form.markAsPristine();
           this.form.markAsUntouched();
@@ -639,6 +670,51 @@ export class CondicionesProteccionUpsertComponent
         raw.fechaEdicion
         ?? null
     };
+  }
+
+  // ============================================================
+  // ELIMINAR REGISTRO EXISTENTE
+  // ============================================================
+
+  eliminar(): void {
+    if (!this.editando || !this.puedeEditar || this.guardando || this.cargando || this.eliminando) {
+      return;
+    }
+
+    const id = Number(this.form.get('idCondicionProteccion')?.value);
+    if (!Number.isInteger(id) || id <= 0 || !this.titularNombre || !this.titularDocumento) {
+      this.error = 'No fue posible verificar el registro y su titular antes de eliminar.';
+      return;
+    }
+
+    const confirmado = window.confirm(
+      `¿Está seguro de ELIMINAR las condiciones de protección de ${this.titularNombre}, ` +
+      `documento ${this.titularDocumento}?\n\nEsta operación no se puede deshacer.`
+    );
+
+    if (!confirmado) {
+      return;
+    }
+
+    this.error = '';
+    this.eliminando = true;
+
+    this.api.eliminar(id).subscribe({
+      next: () => {
+        window.alert('Las condiciones de protección fueron eliminadas correctamente.');
+        this.volver();
+      },
+      error: err => {
+        console.error('Error al eliminar condiciones de protección:', err);
+        this.error = err?.error?.message
+          ?? err?.error?.mensaje
+          ?? 'No fue posible eliminar las condiciones de protección. Verifique las dependencias del registro.';
+        this.eliminando = false;
+      },
+      complete: () => {
+        this.eliminando = false;
+      }
+    });
   }
 
   // ============================================================

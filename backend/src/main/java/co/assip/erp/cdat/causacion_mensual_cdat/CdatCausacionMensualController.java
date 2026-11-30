@@ -6,6 +6,9 @@ import co.assip.erp.contabilidad.consecutivos_comprobantes.ConsecutivosComproban
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,6 +27,8 @@ public class CdatCausacionMensualController {
     private final ConsecutivosComprobantesService consecutivosComprobantesService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final JdbcTemplate jdbcTemplate;
 
     @GetMapping("/proximo-comprobante/{idAgencia}/{tipoComprobante}")
     public Map<String, String> obtenerProximoComprobante(
@@ -57,7 +62,8 @@ public class CdatCausacionMensualController {
 
     @PostMapping("/aplicar")
     public CdatCausacionMensualPreviewDTO aplicar(
-            @RequestBody CdatCausacionMensualEntradaDTO dto
+            @RequestBody CdatCausacionMensualEntradaDTO dto,
+            HttpServletRequest request
     ) {
 
         validarAcceso();
@@ -65,10 +71,49 @@ public class CdatCausacionMensualController {
         Integer idUsuario =
                 usuarioSesionService.idUsuario();
 
-        return service.aplicar(
+        CdatCausacionMensualPreviewDTO resultado = service.aplicar(
                 dto,
                 idUsuario
         );
+
+        String codigoAgencia = jdbcTemplate.query(
+                "SELECT codigo_agencia FROM general.datos_agencias WHERE id_agencia = ?",
+                rs -> rs.next() ? rs.getString(1) : null,
+                resultado.getIdAgencia()
+        );
+        if (codigoAgencia == null || codigoAgencia.isBlank()) {
+            codigoAgencia = "NO DISPONIBLE";
+        } else {
+            codigoAgencia = codigoAgencia.trim();
+        }
+
+        String comprobante = (resultado.getTipoComprobante() == null
+                ? "" : resultado.getTipoComprobante().trim())
+                + "-" + (resultado.getNumeroComprobante() == null
+                ? "" : resultado.getNumeroComprobante().trim());
+
+        String descripcion = "CAUSACION MENSUAL CDAT: agencia=" + codigoAgencia
+                + "; período=" + resultado.getAnio() + "-"
+                + String.format("%02d", resultado.getMes())
+                + "; fecha corte=" + resultado.getFechaCorte()
+                + "; fecha contable=" + resultado.getFechaContable()
+                + "; CDAT procesados=" + resultado.getTotalCdats()
+                + "; capital=" + resultado.getTotalCapital()
+                + "; intereses=" + resultado.getTotalInteres()
+                + "; retención=" + resultado.getTotalRetencion()
+                + "; neto=" + resultado.getTotalNeto()
+                + "; comprobante=" + comprobante
+                + "; estado=" + resultado.getEstado() + ".";
+
+        logEventoService.registrarEvento(
+                idUsuario,
+                "CDAT",
+                "CAUSACION MENSUAL CDAT",
+                descripcion,
+                request
+        );
+
+        return resultado;
     }
 
     @GetMapping("/listar")

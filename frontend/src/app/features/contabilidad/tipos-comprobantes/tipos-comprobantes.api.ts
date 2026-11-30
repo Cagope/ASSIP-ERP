@@ -25,8 +25,9 @@ export class TiposComprobantesApi {
   // CRUD ADMIN
   // → Lista TODO (todas las agencias, activos + inactivos)
   // =====================================================
-  listarTodos(): Observable<TipoComprobante[]> {
-    return this.http.get<TipoComprobante[]>(this.base);
+  listarTodos(auditar = false): Observable<TipoComprobante[]> {
+    const params = new HttpParams().set('auditar', String(auditar));
+    return this.http.get<TipoComprobante[]>(this.base, { params });
   }
 
   // =====================================================

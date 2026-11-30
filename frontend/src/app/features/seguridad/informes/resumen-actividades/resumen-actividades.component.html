@@ -1,0 +1,88 @@
+<section class="informe">
+  <header class="encabezado">
+    <h1>RESUMEN DE ACTIVIDADES</h1>
+    <p>Seguridad · Cantidad de actuaciones registradas por funcionario, módulo y actividad</p>
+  </header>
+
+  <div class="filtros">
+    <div class="campo fecha">
+      <label for="desde">FECHA INICIAL</label>
+      <input id="desde" type="date" [ngModel]="desde()" (ngModelChange)="desde.set($event); consultado.set(false)" />
+    </div>
+    <div class="campo fecha">
+      <label for="hasta">FECHA FINAL</label>
+      <input id="hasta" type="date" [ngModel]="hasta()" (ngModelChange)="hasta.set($event); consultado.set(false)" />
+    </div>
+    <div class="campo texto">
+      <label for="usuario">USUARIO</label>
+      <input id="usuario" type="text" [ngModel]="filtroUsuario()" (ngModelChange)="filtroUsuario.set($event); consultado.set(false)" placeholder="Usuario o funcionario" (keyup.enter)="consultar()" />
+    </div>
+    <div class="campo texto">
+      <label for="modulo">MÓDULO</label>
+      <input id="modulo" type="text" list="modulos-disponibles" [ngModel]="filtroModulo()" (ngModelChange)="filtroModulo.set($event); consultado.set(false)" placeholder="Todos los módulos" (keyup.enter)="consultar()" />
+      <datalist id="modulos-disponibles">
+        @for (modulo of opcionesModulos(); track modulo) { <option [value]="modulo"></option> }
+      </datalist>
+    </div>
+    <div class="campo texto">
+      <label for="actividad">ACTIVIDAD</label>
+      <input id="actividad" type="text" [ngModel]="filtroActividad()" (ngModelChange)="filtroActividad.set($event); consultado.set(false)" placeholder="Acción registrada" (keyup.enter)="consultar()" />
+    </div>
+    <button class="primario" type="button" [disabled]="cargando()" (click)="consultar()">
+      {{ cargando() ? 'CONSULTANDO...' : 'CONSULTAR' }}
+    </button>
+    <button type="button" class="limpiar" [disabled]="cargando()" (click)="limpiar()">LIMPIAR</button>
+    <button type="button" [disabled]="!consultado() || descargando()" (click)="exportar('excel')">EXPORTAR EXCEL</button>
+    <button type="button" [disabled]="!consultado() || descargando()" (click)="exportar('pdf')">GENERAR PDF</button>
+  </div>
+
+  @if (error()) { <div class="mensaje-error" role="alert">{{ error() }}</div> }
+
+  @if (consultado()) {
+    <div class="resumen">
+      <div><span>ACTIVIDADES REGISTRADAS</span><strong>{{ total() }}</strong></div>
+      <div><span>FUNCIONARIOS</span><strong>{{ usuarios() }}</strong></div>
+      <div><span>MÓDULOS</span><strong>{{ modulos() }}</strong></div>
+    </div>
+    <div class="tabla-contenedor">
+      <table>
+        <thead>
+          <tr>
+            <th>USUARIO</th>
+            <th>MÓDULO</th>
+            <th>ACTIVIDAD</th>
+            <th class="numero">CANTIDAD</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (grupo of visibles(); track grupo.idUsuario) {
+            <tr class="fila-usuario">
+              <td colspan="4">{{ grupo.usuario }}</td>
+            </tr>
+            @for (dato of grupo.filas; track dato.idUsuario + '-' + dato.modulo + '-' + dato.accion) {
+              <tr>
+                <td></td>
+                <td>{{ dato.modulo }}</td>
+                <td>{{ dato.accion.replaceAll('_', ' ') }}</td>
+                <td class="numero">{{ dato.cantidad }}</td>
+              </tr>
+            }
+            <tr class="fila-subtotal">
+              <td colspan="3">SUBTOTAL — {{ grupo.usuario }}</td>
+              <td class="numero">{{ grupo.subtotal }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="vacio">NO SE ENCONTRARON ACTIVIDADES EN EL PERÍODO.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (grupos().length > porPagina) {
+      <div class="paginacion">
+        <span>PÁGINA {{ pagina() }} DE {{ paginas() }}</span>
+        <button type="button" [disabled]="pagina() === 1" (click)="pagina.set(pagina() - 1)">ANTERIOR</button>
+        <button type="button" [disabled]="pagina() === paginas()" (click)="pagina.set(pagina() + 1)">SIGUIENTE</button>
+      </div>
+    }
+  }
+</section>

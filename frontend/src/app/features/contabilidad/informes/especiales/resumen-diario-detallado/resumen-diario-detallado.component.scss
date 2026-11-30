@@ -333,3 +333,13 @@
     min-width: 0;
   }
 }
+
+/* Estandar institucional: únicamente botones principales de consulta y exportación. */
+.btn-consultar {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+.btn-consultar:hover:not(:disabled) {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}

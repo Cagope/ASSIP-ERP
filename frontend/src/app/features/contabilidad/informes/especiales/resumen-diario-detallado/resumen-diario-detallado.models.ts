@@ -9,6 +9,7 @@ export interface ResumenDiarioDetalladoFiltro {
 /** Movimiento individual de un auxiliar contable activo. */
 export interface ResumenDiarioDetalladoFila {
   idAuxiliarContable: number;
+  codigoAgencia: string;
   fecha: string;
   tipoComprobante: string;
   numeroComprobante: string;

@@ -10,6 +10,9 @@ import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.Optional;
 
 /**
@@ -42,10 +45,19 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public List<UsuarioListDTO> listar() {
 
-        return usuarioRepository
-                .findAllByOrderByUsernameAsc()
-                .stream()
-                .map(this::construirDto)
+        Map<Integer, UsuarioRepository.IdentificacionUsuario> identificaciones =
+                usuarioRepository.listarIdentificaciones().stream()
+                        .collect(Collectors.toMap(
+                                UsuarioRepository.IdentificacionUsuario::getIdUsuario,
+                                Function.identity(),
+                                (primero, segundo) -> primero
+                        ));
+
+        return usuarioRepository.findAllByOrderByUsernameAsc().stream()
+                .map(usuario -> construirDto(
+                        usuario,
+                        identificaciones.get(usuario.getIdUsuario())
+                ))
                 .toList();
     }
 
@@ -64,7 +76,11 @@ public class UsuarioService {
                         )
                 );
 
-        return construirDto(usuario);
+        return construirDto(usuario, usuarioRepository.listarIdentificaciones()
+                .stream()
+                .filter(item -> item.getIdUsuario().equals(idUsuario))
+                .findFirst()
+                .orElse(null));
     }
 
     /**
@@ -74,7 +90,10 @@ public class UsuarioService {
      * No expone contraseña, tokens ni información interna
      * de autenticación.
      */
-    private UsuarioListDTO construirDto(Usuario usuario) {
+    private UsuarioListDTO construirDto(
+            Usuario usuario,
+            UsuarioRepository.IdentificacionUsuario identificacion
+    ) {
 
         List<UsuarioListDTO.RolDTO> roles =
                 usuarioRolRepository
@@ -91,6 +110,10 @@ public class UsuarioService {
                 .idDatosPersonal(usuario.getIdDatosPersonal())
                 .username(usuario.getUsername())
                 .nombreCompleto(usuario.getNombreCompleto())
+                .documento(identificacion == null ? null : identificacion.getDocumento())
+                .nombres(identificacion == null ? null : identificacion.getNombres())
+                .primerApellido(identificacion == null ? null : identificacion.getPrimerApellido())
+                .segundoApellido(identificacion == null ? null : identificacion.getSegundoApellido())
                 .email(usuario.getEmail())
                 .activo(usuario.getActivo())
                 .pendienteActivacion(

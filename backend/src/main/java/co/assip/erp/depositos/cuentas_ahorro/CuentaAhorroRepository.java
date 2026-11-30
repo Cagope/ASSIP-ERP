@@ -353,6 +353,42 @@ public class CuentaAhorroRepository {
         }
     }
 
+
+    // Bloqueo de la cuenta durante la validación y eliminación.
+    public java.util.Map<String, Object> bloquearCuenta(Integer idCuenta) {
+        var filas = jdbc.queryForList("""
+            SELECT id_cuenta_ahorro, saldo_inicial_cuenta, saldo_actual_cuenta
+            FROM depositos.cuentas_ahorro
+            WHERE id_cuenta_ahorro = :id
+            FOR UPDATE
+            """, new MapSqlParameterSource().addValue("id", idCuenta));
+        return filas.isEmpty() ? null : filas.get(0);
+    }
+
+    // Dependencias que conservan historia operativa y bloquean la eliminación.
+    public java.util.Map<String, Integer> dependenciasBloqueantes(Integer idCuenta) {
+        String[] tablas = {
+            "depositos.extractos_cuentas_ahorros", "depositos.canjes_cuentas_ahorros",
+            "depositos.documentos_soporte", "cartera.carteras_creditos",
+            "cartera.cupos_tarjetas", "cartera.solicitudes_creditos",
+            "cartera.extractos_cartera"
+        };
+        String[] columnas = {
+            "id_cuenta_ahorro", "id_cuenta_ahorro", "id_cuenta_ahorro",
+            "id_cuenta_aportes", "id_cuenta_aportes", "id_cuenta_aportes",
+            "id_cuenta_ahorro"
+        };
+        var resultado = new java.util.LinkedHashMap<String, Integer>();
+        var params = new MapSqlParameterSource().addValue("id", idCuenta);
+        for (int i = 0; i < tablas.length; i++) {
+            Integer cantidad = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM " + tablas[i] + " WHERE " + columnas[i] + " = :id",
+                params, Integer.class);
+            if (cantidad != null && cantidad > 0) resultado.put(tablas[i], cantidad);
+        }
+        return resultado;
+    }
+
     // ============================================================
     // 🟦 11. ELIMINAR CUENTA + RELACIONES
     // ============================================================
@@ -369,9 +405,15 @@ public class CuentaAhorroRepository {
         """, new MapSqlParameterSource().addValue("id", idCuenta));
 
         jdbc.update("""
+            DELETE FROM depositos.cuentas_ahorro_conjuntas
+            WHERE id_cuenta_ahorro = :id
+        """, new MapSqlParameterSource().addValue("id", idCuenta));
+
+        int eliminadas = jdbc.update("""
             DELETE FROM depositos.cuentas_ahorro
             WHERE id_cuenta_ahorro = :id
         """, new MapSqlParameterSource().addValue("id", idCuenta));
+        if (eliminadas != 1) throw new IllegalStateException("No se eliminó la cuenta.");
     }
 
     // ============================================================

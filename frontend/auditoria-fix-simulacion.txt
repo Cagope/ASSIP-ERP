@@ -1,0 +1,416 @@
+add @types/ws 8.18.2
+add fsevents 2.3.3
+add @rollup/rollup-win32-ia32-msvc 4.59.0
+add @rollup/rollup-win32-arm64-msvc 4.59.0
+add @rollup/rollup-openharmony-arm64 4.59.0
+add @rollup/rollup-openbsd-x64 4.59.0
+add @rollup/rollup-linux-x64-musl 4.59.0
+add @rollup/rollup-linux-x64-gnu 4.59.0
+add @rollup/rollup-linux-s390x-gnu 4.59.0
+add @rollup/rollup-linux-riscv64-musl 4.59.0
+add @rollup/rollup-linux-riscv64-gnu 4.59.0
+add @rollup/rollup-linux-ppc64-musl 4.59.0
+add @rollup/rollup-linux-ppc64-gnu 4.59.0
+add @rollup/rollup-linux-loong64-musl 4.59.0
+add @rollup/rollup-linux-loong64-gnu 4.59.0
+add @rollup/rollup-linux-arm64-musl 4.59.0
+add @rollup/rollup-linux-arm64-gnu 4.59.0
+add @rollup/rollup-linux-arm-musleabihf 4.59.0
+add @rollup/rollup-linux-arm-gnueabihf 4.59.0
+add @rollup/rollup-freebsd-x64 4.59.0
+add @rollup/rollup-freebsd-arm64 4.59.0
+add @rollup/rollup-darwin-x64 4.59.0
+add @rollup/rollup-darwin-arm64 4.59.0
+add @rollup/rollup-android-arm64 4.59.0
+add @rollup/rollup-android-arm-eabi 4.59.0
+add @parcel/watcher-win32-ia32 2.5.1
+add @parcel/watcher-win32-arm64 2.5.1
+add @parcel/watcher-linux-x64-musl 2.5.1
+add @parcel/watcher-linux-x64-glibc 2.5.1
+add @parcel/watcher-linux-arm64-musl 2.5.1
+add @parcel/watcher-linux-arm64-glibc 2.5.1
+add @parcel/watcher-linux-arm-musl 2.5.1
+add @parcel/watcher-linux-arm-glibc 2.5.1
+add @parcel/watcher-freebsd-x64 2.5.1
+add @parcel/watcher-darwin-x64 2.5.1
+add @parcel/watcher-darwin-arm64 2.5.1
+add @parcel/watcher-android-arm64 2.5.1
+add @napi-rs/nice-win32-ia32-msvc 1.1.1
+add @napi-rs/nice-win32-arm64-msvc 1.1.1
+add @napi-rs/nice-openharmony-arm64 1.1.1
+add @napi-rs/nice-linux-x64-musl 1.1.1
+add @napi-rs/nice-linux-x64-gnu 1.1.1
+add @napi-rs/nice-linux-s390x-gnu 1.1.1
+add @napi-rs/nice-linux-riscv64-gnu 1.1.1
+add @napi-rs/nice-linux-ppc64-gnu 1.1.1
+add @napi-rs/nice-linux-arm64-musl 1.1.1
+add @napi-rs/nice-linux-arm64-gnu 1.1.1
+add @napi-rs/nice-linux-arm-gnueabihf 1.1.1
+add @napi-rs/nice-freebsd-x64 1.1.1
+add @napi-rs/nice-darwin-x64 1.1.1
+add @napi-rs/nice-darwin-arm64 1.1.1
+add @napi-rs/nice-android-arm64 1.1.1
+add @napi-rs/nice-android-arm-eabi 1.1.1
+add @msgpackr-extract/msgpackr-extract-linux-x64 3.0.3
+add @msgpackr-extract/msgpackr-extract-linux-arm64 3.0.3
+add @msgpackr-extract/msgpackr-extract-linux-arm 3.0.3
+add @msgpackr-extract/msgpackr-extract-darwin-x64 3.0.3
+add @msgpackr-extract/msgpackr-extract-darwin-arm64 3.0.3
+add @lmdb/lmdb-win32-arm64 3.4.2
+add @lmdb/lmdb-linux-x64 3.4.2
+add @lmdb/lmdb-linux-arm64 3.4.2
+add @lmdb/lmdb-linux-arm 3.4.2
+add @lmdb/lmdb-darwin-x64 3.4.2
+add @lmdb/lmdb-darwin-arm64 3.4.2
+add @esbuild/win32-ia32 0.28.2
+add @esbuild/win32-arm64 0.28.2
+add @esbuild/sunos-x64 0.28.2
+add @esbuild/openharmony-arm64 0.28.2
+add @esbuild/openbsd-x64 0.28.2
+add @esbuild/openbsd-arm64 0.28.2
+add @esbuild/netbsd-x64 0.28.2
+add @esbuild/netbsd-arm64 0.28.2
+add @esbuild/linux-x64 0.28.2
+add @esbuild/linux-s390x 0.28.2
+add @esbuild/linux-riscv64 0.28.2
+add @esbuild/linux-ppc64 0.28.2
+add @esbuild/linux-mips64el 0.28.2
+add @esbuild/linux-loong64 0.28.2
+add @esbuild/linux-ia32 0.28.2
+add @esbuild/linux-arm64 0.28.2
+add @esbuild/linux-arm 0.28.2
+add @esbuild/freebsd-x64 0.28.2
+add @esbuild/freebsd-arm64 0.28.2
+add @esbuild/darwin-x64 0.28.2
+add @esbuild/darwin-arm64 0.28.2
+add @esbuild/android-x64 0.28.2
+add @esbuild/android-arm64 0.28.2
+add @esbuild/android-arm 0.28.2
+add @esbuild/aix-ppc64 0.28.2
+change ws 8.17.1 => 8.21.3
+change update-browserslist-db 1.1.4 => 1.3.4
+change tmp 0.2.5 => 0.2.7
+change source-map-js 1.2.1 => 1.2.2
+change socket.io-parser 4.2.4 => 4.2.7
+remove debug 4.3.7
+change socket.io-adapter 2.5.5 => 2.5.8
+remove debug 4.3.7
+remove http-errors 2.0.1
+remove http-errors 2.0.1
+change postcss 8.5.6 => 8.5.33
+change node-releases 2.0.26 => 2.0.64
+change nanoid 3.3.11 => 3.3.20
+change minimatch 3.1.2 => 3.1.5
+change picomatch 2.3.1 => 2.3.2
+change lodash 4.17.21 => 4.18.1
+change raw-body 2.5.2 => 2.5.3
+change qs 6.13.0 => 6.16.2
+change picomatch 2.3.1 => 2.3.2
+change body-parser 1.20.3 => 1.20.9
+change immutable 5.1.4 => 5.2.1
+change http-errors 2.0.0 => 2.0.1
+remove statuses 2.0.1
+change follow-redirects 1.15.11 => 1.16.3
+change flatted 3.3.3 => 3.4.4
+change fflate 0.8.2 => 0.8.3
+change engine.io 6.6.4 => 6.6.11
+remove debug 4.3.7
+change electron-to-chromium 1.5.239 => 1.5.486
+change dompurify 3.4.3 => 3.4.18
+change caniuse-lite 1.0.30001751 => 1.0.30001826
+change browserslist 4.27.0 => 4.29.5
+change brace-expansion 1.1.12 => 1.1.22
+remove http-errors 2.0.1
+change baseline-browser-mapping 2.9.11 => 2.11.37
+change picomatch 2.3.1 => 2.3.2
+add @esbuild/win32-ia32 0.28.1
+add @esbuild/win32-arm64 0.28.1
+add @esbuild/sunos-x64 0.28.1
+add @esbuild/openharmony-arm64 0.28.1
+add @esbuild/openbsd-x64 0.28.1
+add @esbuild/openbsd-arm64 0.28.1
+add @esbuild/netbsd-x64 0.28.1
+add @esbuild/netbsd-arm64 0.28.1
+add @esbuild/linux-x64 0.28.1
+add @esbuild/linux-s390x 0.28.1
+add @esbuild/linux-riscv64 0.28.1
+add @esbuild/linux-ppc64 0.28.1
+add @esbuild/linux-mips64el 0.28.1
+add @esbuild/linux-loong64 0.28.1
+add @esbuild/linux-ia32 0.28.1
+add @esbuild/linux-arm64 0.28.1
+add @esbuild/linux-arm 0.28.1
+add @esbuild/freebsd-x64 0.28.1
+add @esbuild/freebsd-arm64 0.28.1
+add @esbuild/darwin-x64 0.28.1
+add @esbuild/darwin-arm64 0.28.1
+add @esbuild/android-x64 0.28.1
+add @esbuild/android-arm64 0.28.1
+add @esbuild/android-arm 0.28.1
+add @esbuild/aix-ppc64 0.28.1
+
+added 114 packages, removed 7 packages, changed 29 packages, and audited 899 packages in 14s
+
+191 packages are looking for funding
+  run `npm fund` for details
+
+# npm audit report
+
+baseline-browser-mapping  >=2.0.0 <2.11.0
+Severity: moderate
+baseline-browser-mapping process termination on invalid input causes denial of service - https://github.com/advisories/GHSA-w5vr-8v7q-w6rv
+fix available via `npm audit fix`
+
+
+body-parser  <=1.20.8 || 2.0.0-beta.1 - 2.0.2
+Severity: high
+body-parser vulnerable to denial of service when invalid limit value silently disables size enforcement - https://github.com/advisories/GHSA-v422-hmwv-36x6
+body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body - https://github.com/advisories/GHSA-27r3-jxmh-p828
+Depends on vulnerable versions of qs
+fix available via `npm audit fix`
+
+
+brace-expansion  <=1.1.20
+Severity: high
+brace-expansion: Zero-step sequence causes process hang and memory exhaustion - https://github.com/advisories/GHSA-f886-m6hf-6m8v
+brace-expansion: DoS via exponential-time expansion of consecutive non-expanding {} groups - https://github.com/advisories/GHSA-3jxr-9vmj-r5cp
+brace-expansion: DoS via unbounded expansion length causing an out-of-memory process crash - https://github.com/advisories/GHSA-mh99-v99m-4gvg
+brace-expansion: DoS via unbounded intermediate arrays, bypassing the CVE-2026-14257 mitigation - https://github.com/advisories/GHSA-rgw5-rvv9-x895
+brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service - https://github.com/advisories/GHSA-q2hr-2g5m-vwhr
+brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion - https://github.com/advisories/GHSA-qhr7-859c-m2p7
+brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion - https://github.com/advisories/GHSA-6j4f-fj2g-mc7p
+fix available via `npm audit fix`
+
+
+browserslist  <=4.28.6
+Severity: high
+Browserslist: Unbounded memory growth (no cache eviction) via distinct query results, leading to eventual OOM - https://github.com/advisories/GHSA-c83g-rgw3-j3cx
+Browserslist: Uncaught crash / prototype write via untrusted browserslist-stats.json custom stats (normalizeStats) - https://github.com/advisories/GHSA-73wf-gq98-2v4g
+fix available via `npm audit fix`
+
+
+dompurify  <=3.4.16
+Severity: high
+DOMPurify: Cross-realm IN_PLACE sanitization leaves executable markup intact via realm-bound `instanceof` checks - https://github.com/advisories/GHSA-hpcv-96wg-7vj8
+DOMPurify: IN_PLACE mode preserves attributes of a clobbered root element, allowing XSS via attacker-controlled root DOM - https://github.com/advisories/GHSA-r47g-fvhr-h676
+DOMPurify IN_PLACE Sanitization Bypass via Attached Shadow Root Inside <template>.content - https://github.com/advisories/GHSA-rp9w-3fw7-7cwq
+DOMPurify: Permanent `ALLOWED_ATTR` pollution via `setConfig()` bypassing the hook clone-guard (incomplete fix of the 3.4.7 hook-pollution patch) - https://github.com/advisories/GHSA-cmwh-pvxp-8882
+DOMPurify: Trusted Types policy survives `clearConfig()` and can poison later `RETURN_TRUSTED_TYPE` output - https://github.com/advisories/GHSA-vxr8-fq34-vvx9
+DOMPurify: SAFE_FOR_TEMPLATES bypass - template expressions survive sanitization inside <template> content when using DOM output modes - https://github.com/advisories/GHSA-gvmj-g25r-r7wr
+DOMPurify: `IN_PLACE` mode trusts attacker-controlled `nodeName` on live non-form nodes, allowing script retention and XSS via attacker-supplied DOM objects - https://github.com/advisories/GHSA-x4vx-rjvf-j5p4
+DOMPurify: Hook mutation of `data.allowedTags` / `data.allowedAttributes` permanently pollutes `DEFAULT_ALLOWED_TAGS` / `DEFAULT_ALLOWED_ATTR` - https://github.com/advisories/GHSA-76mc-f452-cxcm
+DOMPurify: IN_PLACE hook removal leaves a detached subtree executable, causing XSS - https://github.com/advisories/GHSA-55q2-fjhq-7xh7
+DOMPurify: `CUSTOM_ELEMENT_HANDLING` bypasses `afterSanitizeElements` for allowed custom elements. - https://github.com/advisories/GHSA-c2j3-45gr-mqc4
+DOMPurify: IN_PLACE returns a force-removed rawtext root whose text carries attacker markup — pure HTML reparse executes - https://github.com/advisories/GHSA-6688-9rhm-gjv2
+DOMPurify IN_PLACE: hook that removes a parent or sibling leaves the detached subtree's event handlers armed (incomplete fix for GHSA-p98j-92pf-mc4p) - https://github.com/advisories/GHSA-mrv2-3pqr-j5jr
+DOMPurify: SMIL attributeName=href guard is skipped when PARSER_MEDIA_TYPE is application/xhtml+xml - https://github.com/advisories/GHSA-c6gr-qvv4-5v3f
+fix available via `npm audit fix`
+
+
+engine.io  0.7.8 - 0.7.9 || 4.1.0 - 6.6.9
+Severity: high
+Socket.IO: Engine.IO Polling Transport Connection Exhaustion - https://github.com/advisories/GHSA-r635-g3xr-vw7x
+Socket.IO: Engine.IO WebTransport SID DoS - https://github.com/advisories/GHSA-gr94-w7qr-f4j3
+Socket.IO: Engine.IO Protocol Revision Mismatch DoS - https://github.com/advisories/GHSA-2gc4-cqfq-p2gv
+Depends on vulnerable versions of ws
+fix available via `npm audit fix`
+
+
+fflate  0.8.0 - 0.8.2
+Severity: moderate
+fflate unzipSync can enter an infinite loop when parsing malformed ZIP64 archives - https://github.com/advisories/GHSA-px8p-9vwx-vf98
+fix available via `npm audit fix`
+
+
+flatted  <=3.4.1
+Severity: high
+flatted vulnerable to unbounded recursion DoS in parse() revive phase - https://github.com/advisories/GHSA-25h7-pfq9-p65f
+Prototype Pollution via parse() in NodeJS flatted - https://github.com/advisories/GHSA-rf6f-7fwh-wjgh
+fix available via `npm audit fix`
+
+
+follow-redirects  <=1.15.11
+Severity: moderate
+follow-redirects leaks Custom Authentication Headers to Cross-Domain Redirect Targets - https://github.com/advisories/GHSA-r4q5-vmmm-2653
+fix available via `npm audit fix`
+
+
+glob  9.0.0 - 14.0.1
+Severity: moderate
+Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal - https://github.com/advisories/GHSA-3g3m-2fjr-6pw4
+Depends on vulnerable versions of minimatch
+fix available via `npm audit fix --force`
+Will install @angular/cli@16.2.16, which is a breaking change
+node_modules/@npmcli/package-json/node_modules/glob
+node_modules/cacache/node_modules/glob
+  @npmcli/package-json  3.1.0 - 8.0.0
+  Depends on vulnerable versions of glob
+  node_modules/@npmcli/package-json
+    @npmcli/run-script  7.0.4 - 10.0.4
+    Depends on vulnerable versions of @npmcli/package-json
+    node_modules/@npmcli/run-script
+      pacote  >=17.0.0
+      Depends on vulnerable versions of @npmcli/package-json
+      Depends on vulnerable versions of @npmcli/run-script
+      Depends on vulnerable versions of cacache
+      Depends on vulnerable versions of npm-packlist
+      Depends on vulnerable versions of npm-registry-fetch
+      Depends on vulnerable versions of sigstore
+      node_modules/pacote
+        @angular/cli  17.0.0-next.0 - 22.1.0-rc.0
+        Depends on vulnerable versions of pacote
+        node_modules/@angular/cli
+  cacache  17.0.5 - 21.0.1
+  Depends on vulnerable versions of glob
+  node_modules/cacache
+    make-fetch-happen  13.0.0 - 15.0.6
+    Depends on vulnerable versions of cacache
+    node_modules/make-fetch-happen
+      @sigstore/sign  2.0.0 - 4.1.1
+      Depends on vulnerable versions of make-fetch-happen
+      node_modules/@sigstore/sign
+        sigstore  >=1.6.0
+        Depends on vulnerable versions of @sigstore/sign
+        Depends on vulnerable versions of @sigstore/tuf
+        node_modules/sigstore
+      npm-registry-fetch  16.0.0 - 19.1.1
+      Depends on vulnerable versions of make-fetch-happen
+      node_modules/npm-registry-fetch
+      tuf-js  >=1.1.2
+      Depends on vulnerable versions of @tufjs/models
+      Depends on vulnerable versions of make-fetch-happen
+      node_modules/tuf-js
+        @sigstore/tuf  *
+        Depends on vulnerable versions of tuf-js
+        node_modules/@sigstore/tuf
+
+immutable  5.0.0-beta.1 - 5.1.7
+Severity: high
+Immutable is vulnerable to Prototype Pollution - https://github.com/advisories/GHSA-wf6x-7x77-mvgw
+Immutable: Hash-collision algorithmic complexity denial of service in Immutable.Map/Set - https://github.com/advisories/GHSA-xvcm-6775-5m9r
+Immutable.js `List` 32-bit trie overflow → unrecoverable DoS - https://github.com/advisories/GHSA-v56q-mh7h-f735
+fix available via `npm audit fix`
+
+
+lodash  4.0.0 - 4.17.23
+Severity: high
+lodash vulnerable to Code Injection via `_.template` imports key names - https://github.com/advisories/GHSA-r5fr-rjxr-66jc
+Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pullAt` functions - https://github.com/advisories/GHSA-xxjr-mmjv-4gpg
+fix available via `npm audit fix`
+
+
+minimatch  <=3.1.3 || 7.0.0 - 11.0.0
+Severity: high
+minimatch has a ReDoS via repeated wildcards with non-matching literal in pattern - https://github.com/advisories/GHSA-3ppc-4f35-3m26
+minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments - https://github.com/advisories/GHSA-7r86-cg39-jmmj
+minimatch ReDoS: nested *() extglobs generate catastrophically backtracking regular expressions - https://github.com/advisories/GHSA-23c5-xmqv-rm74
+minimatch has potential denial of service via globparts amplification - https://github.com/advisories/GHSA-g3hv-75wg-m249
+fix available via `npm audit fix --force`
+Will install @angular/cli@16.2.16, which is a breaking change
+
+node_modules/@npmcli/package-json/node_modules/minimatch
+node_modules/@tufjs/models/node_modules/minimatch
+node_modules/cacache/node_modules/minimatch
+node_modules/ignore-walk/node_modules/minimatch
+  @tufjs/models  >=1.0.1
+  Depends on vulnerable versions of minimatch
+  node_modules/@tufjs/models
+  ignore-walk  >=6.0.2
+  Depends on vulnerable versions of minimatch
+  node_modules/ignore-walk
+    npm-packlist  >=8.0.1
+    Depends on vulnerable versions of ignore-walk
+    node_modules/npm-packlist
+
+nanoid  <=3.3.17
+Severity: high
+nanoid: non-secure generators can loop indefinitely with negative size - https://github.com/advisories/GHSA-28wg-ghj8-5hjv
+nanoid: custom generators can loop indefinitely when size is zero - https://github.com/advisories/GHSA-2v37-7h3g-55p8
+nanoid: Integer Overflow or Wraparound - https://github.com/advisories/GHSA-xwg4-73v4-xw9w
+fix available via `npm audit fix`
+
+
+picomatch  <=2.3.1
+Severity: high
+Picomatch: Method Injection in POSIX Character Classes causes incorrect Glob Matching - https://github.com/advisories/GHSA-3v7f-55p6-f55p
+Picomatch has a ReDoS vulnerability via extglob quantifiers - https://github.com/advisories/GHSA-c2c7-rcm5-vvqj
+fix available via `npm audit fix`
+
+
+
+
+postcss  <=8.5.22
+Severity: high
+PostCSS has XSS via Unescaped </style> in its CSS Stringify Output - https://github.com/advisories/GHSA-qx2v-qp2m-jg93
+PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments - https://github.com/advisories/GHSA-6g55-p6wh-862q
+PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset - https://github.com/advisories/GHSA-fxqj-rqcc-2cmp
+PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure - https://github.com/advisories/GHSA-r28c-9q8g-f849
+fix available via `npm audit fix`
+
+
+qs  <=6.16.0
+Severity: moderate
+qs's arrayLimit bypass in comma parsing allows denial of service - https://github.com/advisories/GHSA-w7fw-mjwx-w883
+qs's arrayLimit bypass in its bracket notation allows DoS via memory exhaustion - https://github.com/advisories/GHSA-6rw7-vpxm-498p
+qs has a remotely triggerable DoS: qs.stringify crashes with TypeError on null/undefined entries in comma-format arrays when encodeValuesOnly is set - https://github.com/advisories/GHSA-q8mj-m7cp-5q26
+qs: Denial of Service via Attacker Controlled isBuffer - https://github.com/advisories/GHSA-4mjr-xmp4-gh2g
+qs : qs.stringify with arrayFormat 'comma' throws an uncaught TypeError on array elements carrying a non-callable own toString (DoS) - https://github.com/advisories/GHSA-6pq8-jhm2-2vcw
+fix available via `npm audit fix`
+
+
+socket.io-parser  4.0.0 - 4.2.6
+Severity: high
+socket.io allows an unbounded number of binary attachments - https://github.com/advisories/GHSA-677m-j7p3-52f9
+Socket.IO: Zero-attachment Memory Exhaustion - https://github.com/advisories/GHSA-2m8v-j782-fhvr
+fix available via `npm audit fix`
+
+
+source-map-js  1.0.0 - 1.2.1
+Severity: high
+source-map-js allows event-loop denial of service through indexed source-map section offsets - https://github.com/advisories/GHSA-68fv-2mgg-jv7q
+fix available via `npm audit fix`
+
+
+tmp  <0.2.6
+Severity: high
+tmp has Path Traversal via unsanitized prefix/postfix that enables directory escape - https://github.com/advisories/GHSA-ph9p-34f9-6g65
+fix available via `npm audit fix`
+
+
+uuid  <11.1.1
+Severity: moderate
+uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided - https://github.com/advisories/GHSA-w5hq-g745-h8pq
+fix available via `npm audit fix --force`
+Will install exceljs@3.4.0, which is a breaking change
+node_modules/uuid
+  exceljs  >=3.5.0
+  Depends on vulnerable versions of uuid
+  node_modules/exceljs
+
+ws  8.0.0 - 8.20.1
+Severity: high
+ws: Uninitialized memory disclosure - https://github.com/advisories/GHSA-58qx-3vcg-4xpx
+ws: Memory exhaustion DoS from tiny fragments and data chunks - https://github.com/advisories/GHSA-96hv-2xvq-fx4p
+fix available via `npm audit fix`
+
+  socket.io-adapter  2.5.2 - 2.5.6
+  Depends on vulnerable versions of ws
+  
+
+xlsx  *
+Severity: high
+Prototype Pollution in sheetJS - https://github.com/advisories/GHSA-4r6h-8v6p-xvw6
+SheetJS Regular Expression Denial of Service (ReDoS) - https://github.com/advisories/GHSA-5pgg-2g8v-p4x9
+No fix available
+node_modules/xlsx
+
+39 vulnerabilities (22 moderate, 17 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues possible (including breaking changes), run:
+  npm audit fix --force
+
+Some issues need review, and may require choosing
+a different dependency.

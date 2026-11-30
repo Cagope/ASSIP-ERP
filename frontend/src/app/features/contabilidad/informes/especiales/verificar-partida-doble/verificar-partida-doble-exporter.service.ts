@@ -7,10 +7,10 @@ export class VerificarPartidaDobleExporterService {
   private readonly excel = inject(ExcelExportService);
 
   /** Exporta todos los comprobantes consultados y marca los errores en la columna Estado. */
-  exportar(informe: VerificarPartidaDobleResponse, agencia: string): void {
+  async exportar(informe: VerificarPartidaDobleResponse, agencia: string): Promise<void> {
     if (!informe.filas.length) { return; }
     const filas: ExcelFila[] = informe.filas.map(fila => [
-      fila.fecha, fila.tipoComprobante, fila.nombreTipoComprobante,
+      fila.codigoAgencia, fila.fecha, fila.tipoComprobante, fila.nombreTipoComprobante,
       fila.numeroComprobante, fila.totalDebitos, fila.totalCreditos,
       fila.diferencia, fila.descuadrado ? 'DESCUADRADO' : 'CUADRADO'
     ]);
@@ -30,12 +30,12 @@ export class VerificarPartidaDobleExporterService {
         ['Total créditos', informe.totalCreditos],
         ['Diferencia general', informe.diferencia]
       ],
-      columnas: ['Fecha', 'Tipo', 'Nombre tipo', 'Número comprobante',
+      columnas: ['Agencia', 'Fecha', 'Tipo', 'Nombre tipo', 'Número comprobante',
         'Débitos', 'Créditos', 'Diferencia', 'Estado'],
       filas,
-      anchos: [18, 14, 36, 24, 22, 22, 22, 18]
+      anchos: [12, 18, 14, 36, 24, 22, 22, 22, 18]
     };
-    this.excel.exportar({
+    await this.excel.exportar({
       nombreArchivo: `Verificar_Partida_Doble_${informe.fechaInicial}_${informe.fechaFinal}.xlsx`,
       hojas: [hoja]
     });

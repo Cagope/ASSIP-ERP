@@ -90,4 +90,8 @@ export class ConsultaCdatsService {
       )
     );
   }
+  generarPdf(id: string, fechaInicial: string, fechaFinal: string): Promise<Blob> {
+    const params = new HttpParams().set('fechaInicial', fechaInicial).set('fechaFinal', fechaFinal);
+    return firstValueFrom(this.http.get(`${this.base}/pdf/${encodeURIComponent(id)}`, { params, responseType: 'blob' }));
+  }
 }

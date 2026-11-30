@@ -1,11 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { HttpClient, HttpParams, HttpErrorResponse } from '@angular/common/http';
 import { SessionService } from '../../../../core/auth/session.service';
 import { environment } from '../../../../../environments/environment';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { NumericFormatDirective } from '../../../../shared/utils/numeric-format.directive';
+import { PlanCuentasApi, PlanCuenta } from '../../plan-cuentas/plan-cuentas.api';
+import { PersonasBusquedaApi } from '../../../../shared/personas/personas-busqueda.api';
+import { PersonaBusquedaDTO } from '../../../../shared/personas/personas-busqueda.dto';
 
 import { ComprobantesCrearService } from './comprobantes-crear.api';
 
@@ -28,20 +31,8 @@ import {
  * Administra los movimientos, los controles documentales,
  * el cuadre y el envío al backend.
  */
-interface CuentaApi {
-  id: number;
-  idAgencia: number;
-  codigoCuenta: string;
-  nombre: string;
-  operable: boolean;
-  controlEntradaSalida: boolean;
-}
-
-interface TerceroApi {
-  idDatosPersonal: number;
-  documento: string;
-  nombreCompleto: string;
-}
+type CuentaApi = PlanCuenta & { id: number };
+type TerceroApi = PersonaBusquedaDTO;
 
 interface TipoComprobanteApi {
   tipoComprobante: string;
@@ -55,11 +46,14 @@ interface TipoComprobanteApi {
   standalone: true,
   imports: [CommonModule, FormsModule, NumericFormatDirective],
   templateUrl: './comprobantes-crear.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./comprobantes-crear.component.scss']
 })
 export class ComprobantesCrearComponent implements OnInit {
 
   private readonly http = inject(HttpClient);
+  private readonly planCuentasApi = inject(PlanCuentasApi);
+  private readonly personasBusquedaApi = inject(PersonasBusquedaApi);
   private readonly session = inject(SessionService);
   private readonly apiUrl = environment.apiUrl;
 
@@ -168,14 +162,11 @@ export class ComprobantesCrearComponent implements OnInit {
     if (!idAgencia || q.length < 2) return;
 
     this.buscandoCuentas = true;
-    this.http.get<CuentaApi[]>(
-      `${this.apiUrl}/contabilidad/plan-cuentas/buscar`,
-      { params: new HttpParams().set('idAgencia', idAgencia).set('q', q) }
-    ).pipe(finalize(() => this.buscandoCuentas = false))
+    this.planCuentasApi.buscar(idAgencia, q).pipe(finalize(() => this.buscandoCuentas = false))
       .subscribe({
         next: cuentas => {
           if (this.formulario.idAgencia !== idAgencia) return;
-          this.cuentas = cuentas.filter(c => c.operable).map(c => ({
+          this.cuentas = cuentas.filter((c): c is CuentaApi => c.operable && typeof c.id === 'number').map(c => ({
             idCatalogoCuenta: c.id,
             idAgencia: c.idAgencia,
             codigoCuenta: c.codigoCuenta,
@@ -195,10 +186,7 @@ export class ComprobantesCrearComponent implements OnInit {
     if (q.length < 2) return;
 
     this.buscandoTerceros = true;
-    this.http.get<TerceroApi[]>(
-      `${this.apiUrl}/shared/personas/buscar`,
-      { params: new HttpParams().set('q', q) }
-    ).pipe(finalize(() => this.buscandoTerceros = false))
+    this.personasBusquedaApi.buscar(q).pipe(finalize(() => this.buscandoTerceros = false))
       .subscribe({
         next: terceros => {
           this.terceros = terceros.map(t => ({
@@ -522,10 +510,21 @@ export class ComprobantesCrearComponent implements OnInit {
 
         this.formulario.conceptoComprobante = '';
       },
-      error: () => {
-        this.error =
-          'No fue posible registrar el comprobante. '
-          + 'Verifique los datos e intente nuevamente.';
+      error: (respuesta: HttpErrorResponse) => {
+        const mensaje = respuesta.error?.message;
+
+        if (respuesta.status === 401) {
+          this.error = 'La sesión no es válida. Inicie sesión nuevamente.';
+        } else if (respuesta.status === 403) {
+          this.error = 'No tiene autorización para crear el comprobante en la agencia seleccionada.';
+        } else if ([400, 409].includes(respuesta.status)
+                   && typeof mensaje === 'string' && mensaje.trim()) {
+          this.error = mensaje;
+        } else if (respuesta.status === 0) {
+          this.error = 'No se pudo confirmar la operación. Verifique la conexión y consulte los comprobantes antes de reintentar.';
+        } else {
+          this.error = 'Se presentó un error al registrar el comprobante. Comuníquese con el administrador del sistema.';
+        }
       }
     });
   }

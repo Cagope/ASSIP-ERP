@@ -13,118 +13,142 @@
     Incapacidades, licencias y demás eventos que afectan la liquidación
   </p>
 
-  <div class="card">
-
-    <div class="form-grid">
-
-      <div class="form-group full">
-        <label for="q">Buscar</label>
-        <input
-          id="q"
-          type="text"
-          class="form-control"
-          [(ngModel)]="q"
-          (ngModelChange)="filtrar()"
-          placeholder="Empleado, documento, tipo, soporte, estado..."
-        />
+  <div class="card filtros-card">
+    <div class="filtros-persona">
+      <div class="form-group">
+        <label for="agenciaFiltro">AGENCIA</label>
+        <select id="agenciaFiltro" class="form-control" [(ngModel)]="agenciaSeleccionada" (ngModelChange)="onAgenciaChange()">
+          <option [ngValue]="null">Todas las agencias autorizadas</option>
+          @for (agencia of sessionAgencias; track agencia.idAgencia) {
+            <option [ngValue]="agencia.idAgencia">{{ agencia.codigoAgencia || agencia.idAgencia }} — {{ agencia.nombreAgencia || ('Agencia ' + agencia.idAgencia) }}</option>
+          }
+        </select>
       </div>
+      <div class="form-group"><label for="documentoFiltro">DOCUMENTO</label><input id="documentoFiltro" class="form-control" [(ngModel)]="filtros.documento" placeholder="Documento" autocomplete="off" /></div>
+      <div class="form-group"><label for="nombresFiltro">NOMBRES</label><input id="nombresFiltro" class="form-control" [(ngModel)]="filtros.nombres" placeholder="Nombres" autocomplete="off" /></div>
+      <div class="form-group"><label for="primerApellidoFiltro">PRIMER APELLIDO</label><input id="primerApellidoFiltro" class="form-control" [(ngModel)]="filtros.primerApellido" placeholder="Primer apellido" autocomplete="off" /></div>
+      <div class="form-group"><label for="segundoApellidoFiltro">SEGUNDO APELLIDO</label><input id="segundoApellidoFiltro" class="form-control" [(ngModel)]="filtros.segundoApellido" placeholder="Segundo apellido" autocomplete="off" /></div>
+    </div>
+    <div class="filtros-evento">
+      <div class="form-group">
+        <label for="tipoFiltro">TIPO DE EVENTO</label>
+        <select id="tipoFiltro" class="form-control" [(ngModel)]="filtros.tipoEvento">
+          <option value="">Todos</option>
+          @for (tipo of tiposDisponibles; track tipo) { <option [value]="tipo">{{ tipo }}</option> }
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="estadoFiltro">ESTADO</label>
+        <select id="estadoFiltro" class="form-control" [(ngModel)]="filtros.estado">
+          <option value="">Todos</option>
+          @for (estado of estadosDisponibles; track estado) { <option [value]="estado">{{ estado }}</option> }
+        </select>
+      </div>
+      <div class="form-group"><label for="soporteFiltro">SOPORTE</label><input id="soporteFiltro" class="form-control" [(ngModel)]="filtros.soporte" placeholder="Número de soporte" autocomplete="off" /></div>
+    </div>
+    <div class="filtros-acciones">
+      <button type="button" class="btn-buscar" (click)="buscar()">BUSCAR</button>
+      <button type="button" class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+    </div>
+  </div>
+
+    @if (error) {
+      <div class="alert alert-danger mt-3">
+        {{ error }}
+      </div>
+    }
+
+    <div class="card tabla-card">
+
+      @if (cargando) {
+        <div class="loading">
+          Cargando...
+        </div>
+      }
+
+      @if (!cargando) {
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered table-hover align-middle">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Documento</th>
+                <th>Empleado</th>
+                <th>Contrato</th>
+                <th>Fecha doc.</th>
+                <th>Inicio</th>
+                <th>Fin</th>
+                <th>Días</th>
+                <th>Tipo evento</th>
+                <th>Responsable</th>
+                <th>% Resp.</th>
+                <th>% Emp.</th>
+                <th>Días Emp 100</th>
+                <th>CxC</th>
+                <th>ARL</th>
+                <th>Rem.</th>
+                <th>Estado</th>
+                <th style="width: 120px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (rowsFiltradas.length === 0) {
+                <tr>
+                  <td colspan="18" class="text-center text-muted py-4">
+                    No hay registros para mostrar.
+                  </td>
+                </tr>
+              }
+              @for (row of rowsFiltradas; track row) {
+                <tr>
+                  <td>{{ row.idEventoLiquidacion }}</td>
+                  <td>{{ row.documentoEmpleado }}</td>
+                  <td>{{ row.nombreEmpleado }}</td>
+                  <td>{{ row.idContrato }}</td>
+                  <td>{{ row.fechaDocumento | date:'dd/MM/yyyy' }}</td>
+                  <td>{{ row.fechaInicio | date:'dd/MM/yyyy' }}</td>
+                  <td>{{ row.fechaFin | date:'dd/MM/yyyy' }}</td>
+                  <td class="text-end">{{ row.totalDias }}</td>
+                  <td>{{ row.tipoEvento }}</td>
+                  <td>{{ row.responsablePago }}</td>
+                  <td class="text-end">{{ row.porcentajeResponsable | number:'1.0-2' }}</td>
+                  <td class="text-end">{{ row.porcentajeEmpresa | number:'1.0-2' }}</td>
+                  <td class="text-end">{{ row.diasEmpresa100 }}</td>
+                  <td class="text-center">{{ row.generaCxc ? 'Sí' : 'No' }}</td>
+                  <td class="text-center">{{ row.liquidaArl ? 'Sí' : 'No' }}</td>
+                  <td class="text-center">{{ row.esRemunerado ? 'Sí' : 'No' }}</td>
+                  <td>
+                    <span [class]="getBadgeClass(row.estado)">
+                      {{ row.estado }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      <button
+                        class="btn-action-edit"
+                        type="button"
+                        (click)="editar(row)"
+                        [disabled]="!puedeEditar"
+                        [title]="puedeEditar ? 'Editar' : 'Sin permiso para editar'">
+                        ✏️
+                      </button>
+                      <button
+                        class="btn-action-delete"
+                        type="button"
+                        (click)="eliminar(row)"
+                        [disabled]="!puedeEditar"
+                        [title]="puedeEditar ? 'Eliminar' : 'Sin permiso para eliminar'">
+                        🗑️
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
 
     </div>
 
   </div>
-
-  <div *ngIf="error" class="alert alert-danger mt-3">
-    {{ error }}
-  </div>
-
-  <div class="card tabla-card">
-
-    <div *ngIf="cargando" class="loading">
-      Cargando...
-    </div>
-
-    <div class="table-responsive" *ngIf="!cargando">
-      <table class="table table-sm table-bordered table-hover align-middle">
-        <thead>
-        <tr>
-          <th>ID</th>
-          <th>Documento</th>
-          <th>Empleado</th>
-          <th>Contrato</th>
-          <th>Fecha doc.</th>
-          <th>Inicio</th>
-          <th>Fin</th>
-          <th>Días</th>
-          <th>Tipo evento</th>
-          <th>Responsable</th>
-          <th>% Resp.</th>
-          <th>% Emp.</th>
-          <th>Días Emp 100</th>
-          <th>CxC</th>
-          <th>ARL</th>
-          <th>Rem.</th>
-          <th>Estado</th>
-          <th style="width: 120px;">Acciones</th>
-        </tr>
-        </thead>
-
-        <tbody>
-        <tr *ngIf="rowsFiltradas.length === 0">
-          <td colspan="18" class="text-center text-muted py-4">
-            No hay registros para mostrar.
-          </td>
-        </tr>
-
-        <tr *ngFor="let row of rowsFiltradas">
-          <td>{{ row.idEventoLiquidacion }}</td>
-          <td>{{ row.documentoEmpleado }}</td>
-          <td>{{ row.nombreEmpleado }}</td>
-          <td>{{ row.idContrato }}</td>
-          <td>{{ row.fechaDocumento | date:'dd/MM/yyyy' }}</td>
-          <td>{{ row.fechaInicio | date:'dd/MM/yyyy' }}</td>
-          <td>{{ row.fechaFin | date:'dd/MM/yyyy' }}</td>
-          <td class="text-end">{{ row.totalDias }}</td>
-          <td>{{ row.tipoEvento }}</td>
-          <td>{{ row.responsablePago }}</td>
-          <td class="text-end">{{ row.porcentajeResponsable | number:'1.0-2' }}</td>
-          <td class="text-end">{{ row.porcentajeEmpresa | number:'1.0-2' }}</td>
-          <td class="text-end">{{ row.diasEmpresa100 }}</td>
-          <td class="text-center">{{ row.generaCxc ? 'Sí' : 'No' }}</td>
-          <td class="text-center">{{ row.liquidaArl ? 'Sí' : 'No' }}</td>
-          <td class="text-center">{{ row.esRemunerado ? 'Sí' : 'No' }}</td>
-          <td>
-            <span [class]="getBadgeClass(row.estado)">
-              {{ row.estado }}
-            </span>
-          </td>
-          <td>
-            <div class="row-actions">
-
-              <button
-                class="btn-action-edit"
-                type="button"
-                (click)="editar(row)"
-                [disabled]="!puedeEditar"
-                [title]="puedeEditar ? 'Editar' : 'Sin permiso para editar'">
-                ✏️
-              </button>
-
-              <button
-                class="btn-action-delete"
-                type="button"
-                (click)="eliminar(row)"
-                [disabled]="!puedeEditar"
-                [title]="puedeEditar ? 'Eliminar' : 'Sin permiso para eliminar'">
-                🗑️
-              </button>
-
-            </div>
-          </td>
-        </tr>
-        </tbody>
-      </table>
-    </div>
-
-  </div>
-
-</div>

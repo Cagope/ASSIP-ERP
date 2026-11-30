@@ -1,6 +1,6 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
@@ -20,6 +20,7 @@ import { ComprobantesConsultaService } from './comprobantes-consulta.api';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './comprobantes-consulta.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./comprobantes-consulta.component.scss']
 })
 export class ComprobantesConsultaComponent implements OnInit {
@@ -133,7 +134,7 @@ export class ComprobantesConsultaComponent implements OnInit {
 
     this.buscando = true;
     const filtrosConsulta = { ...this.filtros };
-    this.api.buscar(filtrosConsulta)
+    this.api.buscar(filtrosConsulta, !this.modoSeleccion)
       .pipe(finalize(() => { this.buscando = false; }))
       .subscribe({
         next: datos => {
@@ -161,7 +162,8 @@ export class ComprobantesConsultaComponent implements OnInit {
     this.api.consultar(
       comprobante.idAgencia,
       comprobante.tipoComprobante,
-      comprobante.numeroComprobante
+      comprobante.numeroComprobante,
+      !this.modoSeleccion
     )
       .pipe(finalize(() => { this.cargando = false; }))
       .subscribe({

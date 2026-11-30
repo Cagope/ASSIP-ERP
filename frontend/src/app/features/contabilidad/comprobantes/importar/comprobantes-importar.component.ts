@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { SessionService } from '../../../../core/auth/session.service';
@@ -16,8 +16,9 @@ import {
 @Component({
   selector: 'app-comprobantes-importar',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './comprobantes-importar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./comprobantes-importar.component.scss']
 })
 export class ComprobantesImportarComponent implements OnInit {

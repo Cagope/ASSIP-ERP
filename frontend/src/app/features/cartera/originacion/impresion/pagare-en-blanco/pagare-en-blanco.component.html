@@ -1,8 +1,8 @@
 <div class="pagare-en-blanco">
 
   <!-- =======================================================
-       ACCIONES
-       ======================================================= -->
+  ACCIONES
+  ======================================================= -->
 
   <div class="barra-acciones no-imprimir">
 
@@ -48,334 +48,223 @@
 
 
   <!-- =======================================================
-       CARGANDO
-       ======================================================= -->
+  CARGANDO
+  ======================================================= -->
 
-  <div
-    *ngIf="cargando"
-    class="estado estado--cargando no-imprimir">
-
-    Consultando información del pagaré...
-
-  </div>
-
-
-  <!-- =======================================================
-       ERROR
-       ======================================================= -->
-
-  <div
-    *ngIf="error"
-    class="estado estado--error no-imprimir">
-
-    {{ error }}
-
-  </div>
+  @if (cargando) {
+    <div
+      class="estado estado--cargando no-imprimir">
+      Consultando información del pagaré...
+    </div>
+  }
 
 
   <!-- =======================================================
-       DOCUMENTO
-       ======================================================= -->
+  ERROR
+  ======================================================= -->
 
-  <ng-container
-    *ngIf="
-      puedeImprimir
-      && datos
-      && deudorPrincipal
-    ">
+  @if (error) {
+    <div
+      class="estado estado--error no-imprimir">
+      {{ error }}
+    </div>
+  }
 
+
+  <!-- =======================================================
+  DOCUMENTO
+  ======================================================= -->
+
+  @if (
+    puedeImprimir
+    && datos
+    && deudorPrincipal
+    ) {
     <!-- =====================================================
-         DOS COPIAS
-
-         Equivalente al VB:
-         For I = 1 To 2
-             ...
-             Printer.NewPage
-         Next
-         ===================================================== -->
-
-    <section
-      *ngFor="let copia of [1, 2]"
-      class="hoja-oficio">
-
-      <div class="contenido-pagare">
-
-
-        <!-- =================================================
-             DEUDOR PRINCIPAL
-             ================================================= -->
-
-        <div class="bloque-firma">
-
-          <div class="titulo-firmante">
-
-            DEUDOR
-
-          </div>
-
-
-          <div class="lineas-firma">
-
-            <span class="linea-firma">
-              ________________________________________________
-            </span>
-
-            <span class="linea-huella">
-              ___________________
-            </span>
-
-          </div>
-
-
-          <div class="fila-firmante">
-
-            <span class="etiqueta-firmante">
-              NOMBRE .:
-            </span>
-
-            <span class="valor-firmante">
-
-              {{
+    DOS COPIAS
+    Equivalente al VB:
+    For I = 1 To 2
+    ...
+    Printer.NewPage
+    Next
+    ===================================================== -->
+    @for (copia of [1, 2]; track copia) {
+      <section
+        class="hoja-oficio">
+        <div class="contenido-pagare">
+          <!-- =================================================
+          DEUDOR PRINCIPAL
+          ================================================= -->
+          <div class="bloque-firma">
+            <div class="titulo-firmante">
+              DEUDOR
+            </div>
+            <div class="lineas-firma">
+              <span class="linea-firma">
+                ________________________________________________
+              </span>
+              <span class="linea-huella">
+                ___________________
+              </span>
+            </div>
+            <div class="fila-firmante">
+              <span class="etiqueta-firmante">
+                NOMBRE .:
+              </span>
+              <span class="valor-firmante">
+                {{
                 deudorPrincipal.nombreCompleto
-                  | uppercase
-              }}
-
-            </span>
-
-            <span class="etiqueta-huella">
-              HUELLA
-            </span>
-
-          </div>
-
-
-          <div class="fila-firmante">
-
-            <span class="etiqueta-firmante">
-              DOCUMENTO :
-            </span>
-
-            <span class="valor-firmante">
-
-              {{ deudorPrincipal.documento }}
-
-            </span>
-
-          </div>
-
-
-          <div class="fila-firmante">
-
-            <span class="etiqueta-firmante">
-              DIRECCION :
-            </span>
-
-            <span class="valor-firmante">
-
-              {{
+                | uppercase
+                }}
+              </span>
+              <span class="etiqueta-huella">
+                HUELLA
+              </span>
+            </div>
+            <div class="fila-firmante">
+              <span class="etiqueta-firmante">
+                DOCUMENTO :
+              </span>
+              <span class="valor-firmante">
+                {{ deudorPrincipal.documento }}
+              </span>
+            </div>
+            <div class="fila-firmante">
+              <span class="etiqueta-firmante">
+                DIRECCION :
+              </span>
+              <span class="valor-firmante">
+                {{
                 deudorPrincipal.direccion
-                  | uppercase
-              }}
-
-            </span>
-
-          </div>
-
-
-          <div class="fila-firmante">
-
-            <span class="etiqueta-firmante">
-              TELEFONO :
-            </span>
-
-            <span class="valor-firmante">
-
-              {{
+                | uppercase
+                }}
+              </span>
+            </div>
+            <div class="fila-firmante">
+              <span class="etiqueta-firmante">
+                TELEFONO :
+              </span>
+              <span class="valor-firmante">
+                {{
                 telefonoFirmante(
-                  deudorPrincipal
+                deudorPrincipal
                 )
-              }}
-
-            </span>
-
+                }}
+              </span>
+            </div>
           </div>
-
-        </div>
-
-
-        <!-- =================================================
-             CODEUDORES
-
-             La impresión histórica reserva siempre
-             tres posiciones.
-             ================================================= -->
-
-        <div
-          *ngFor="let posicion of [0, 1, 2]"
-          class="bloque-firma bloque-codeudor">
-
-          <div class="titulo-firmante">
-
-            CODEUDOR
-
-          </div>
-
-
-          <div class="lineas-firma">
-
-            <span class="linea-firma">
-              ________________________________________________
-            </span>
-
-            <span class="linea-huella">
-              ___________________
-            </span>
-
-          </div>
-
-
-          <div class="fila-firmante">
-
-            <span class="etiqueta-firmante">
-              NOMBRE .:
-            </span>
-
-            <span class="valor-firmante">
-
-              {{
-                (
+          <!-- =================================================
+          CODEUDORES
+          La impresión histórica reserva siempre
+          tres posiciones.
+          ================================================= -->
+          @for (posicion of [0, 1, 2]; track posicion) {
+            <div
+              class="bloque-firma bloque-codeudor">
+              <div class="titulo-firmante">
+                CODEUDOR
+              </div>
+              <div class="lineas-firma">
+                <span class="linea-firma">
+                  ________________________________________________
+                </span>
+                <span class="linea-huella">
+                  ___________________
+                </span>
+              </div>
+              <div class="fila-firmante">
+                <span class="etiqueta-firmante">
+                  NOMBRE .:
+                </span>
+                <span class="valor-firmante">
+                  {{
+                  (
                   codeudores[posicion]?.nombreCompleto
                   || ''
-                )
+                  )
                   | uppercase
-              }}
-
-            </span>
-
-            <span class="etiqueta-huella">
-              HUELLA
-            </span>
-
-          </div>
-
-
-          <div class="fila-firmante">
-
-            <span class="etiqueta-firmante">
-              DOCUMENTO :
-            </span>
-
-            <span class="valor-firmante">
-
-              {{
-                codeudores[posicion]?.documento
-                || ''
-              }}
-
-            </span>
-
-          </div>
-
-
-          <div class="fila-firmante">
-
-            <span class="etiqueta-firmante">
-              DIRECCION :
-            </span>
-
-            <span class="valor-firmante">
-
-              {{
-                (
+                  }}
+                </span>
+                <span class="etiqueta-huella">
+                  HUELLA
+                </span>
+              </div>
+              <div class="fila-firmante">
+                <span class="etiqueta-firmante">
+                  DOCUMENTO :
+                </span>
+                <span class="valor-firmante">
+                  {{
+                  codeudores[posicion]?.documento
+                  || ''
+                  }}
+                </span>
+              </div>
+              <div class="fila-firmante">
+                <span class="etiqueta-firmante">
+                  DIRECCION :
+                </span>
+                <span class="valor-firmante">
+                  {{
+                  (
                   codeudores[posicion]?.direccion
                   || ''
-                )
+                  )
                   | uppercase
-              }}
-
-            </span>
-
-          </div>
-
-
-          <div class="fila-firmante">
-
-            <span class="etiqueta-firmante">
-              TELEFONO :
-            </span>
-
-            <span class="valor-firmante">
-
-              {{
-                telefonoFirmante(
+                  }}
+                </span>
+              </div>
+              <div class="fila-firmante">
+                <span class="etiqueta-firmante">
+                  TELEFONO :
+                </span>
+                <span class="valor-firmante">
+                  {{
+                  telefonoFirmante(
                   codeudores[posicion]
                   || null
-                )
-              }}
-
-            </span>
-
+                  )
+                  }}
+                </span>
+              </div>
+            </div>
+          }
+          <!-- =================================================
+          ESPACIO RESERVADO PARA COOPVALLE
+          ================================================= -->
+          <div class="espacio-coopvalle">
+            (ESPACIO RESERVADO PARA COOPVALLE)
           </div>
-
-        </div>
-
-
-        <!-- =================================================
-             ESPACIO RESERVADO PARA COOPVALLE
-             ================================================= -->
-
-        <div class="espacio-coopvalle">
-
-          (ESPACIO RESERVADO PARA COOPVALLE)
-
-        </div>
-
-
-        <!-- =================================================
-             CONTROL INTERNO
-             ================================================= -->
-
-        <div class="control-documento">
-
-          <div class="control-columna">
-
-            <div class="control-fila">
-              PREPARADO POR :
+          <!-- =================================================
+          CONTROL INTERNO
+          ================================================= -->
+          <div class="control-documento">
+            <div class="control-columna">
+              <div class="control-fila">
+                PREPARADO POR :
+              </div>
+              <div class="control-fila">
+                NOMBRE :
+              </div>
+              <div class="control-firma">
+                __________________________________
+              </div>
             </div>
-
-            <div class="control-fila">
-              NOMBRE :
+            <div class="control-columna">
+              <div class="control-fila">
+                REVISADO POR :
+              </div>
+              <div class="control-fila">
+                NOMBRE :
+              </div>
+              <div class="control-firma">
+                __________________________________
+              </div>
             </div>
-
-            <div class="control-firma">
-              __________________________________
-            </div>
-
           </div>
-
-
-          <div class="control-columna">
-
-            <div class="control-fila">
-              REVISADO POR :
-            </div>
-
-            <div class="control-fila">
-              NOMBRE :
-            </div>
-
-            <div class="control-firma">
-              __________________________________
-            </div>
-
-          </div>
-
         </div>
-
-      </div>
-
-    </section>
-
-  </ng-container>
+      </section>
+    }
+  }
 
 </div>

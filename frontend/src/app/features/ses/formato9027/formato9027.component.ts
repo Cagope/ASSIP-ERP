@@ -1,9 +1,10 @@
+import { NOMBRES_MESES } from '../../../shared/constants/meses.constants';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, firstValueFrom } from 'rxjs';
 import { Formato9027Api, Formato9027DTO } from './formato9027.api';
 import { CAMPOS_SES_9027, Formato9027ExporterService } from './formato9027-exporter.service';
 
@@ -12,6 +13,7 @@ import { CAMPOS_SES_9027, Formato9027ExporterService } from './formato9027-expor
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './formato9027.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './formato9027.component.scss'
 })
 export class Formato9027Component {
@@ -22,10 +24,7 @@ export class Formato9027Component {
   readonly cargando = signal(false);
   readonly error = signal('');
   readonly campos = CAMPOS_SES_9027;
-  readonly meses = [
-    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-  ];
+  readonly meses = NOMBRES_MESES;
   readonly hoy = new Date();
   anio = this.hoy.getFullYear();
   mes = this.hoy.getMonth() === 0 ? 12 : this.hoy.getMonth();
@@ -109,24 +108,38 @@ export class Formato9027Component {
       });
   }
 
-  exportarExcel(): void {
-    if (!this.consultaVigente) {
-      this.error.set('Consulte el período antes de exportar.');
-      return;
-    }
-    try {
-      this.exporter.exportarExcel(this.registros, this.consultado);
-      this.error.set('');
-    } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'No fue posible exportar a Excel.');
-    }
+  async exportarExcel(): Promise<void> {
+    await this.exportarConAuditoria('EXCEL');
   }
 
-  exportar(): void {
-    if (!this.consultaVigente) {
+  async exportar(): Promise<void> {
+    await this.exportarConAuditoria('CSV');
+  }
+
+  private async exportarConAuditoria(formato: 'CSV' | 'EXCEL'): Promise<void> {
+    if (!this.consultaVigente || this.cargando()) {
       this.error.set('Consulte el período antes de exportar.');
       return;
     }
-    this.exporter.exportarCsv(this.registros, this.consultado);
+    const fecha = this.consultado;
+    const registros = this.registros;
+    this.cargando.set(true);
+    this.error.set('');
+    try {
+      if (formato === 'EXCEL') {
+        await this.exporter.exportarExcel(registros, fecha);
+      } else {
+        this.exporter.exportarCsv(registros, fecha);
+      }
+      try {
+        await firstValueFrom(this.api.auditarExportacion(fecha, registros.length, formato));
+      } catch {
+        this.error.set('Archivo generado, pero no fue posible registrar la auditoría.');
+      }
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'No fue posible generar el archivo.');
+    } finally {
+      this.cargando.set(false);
+    }
   }
 }

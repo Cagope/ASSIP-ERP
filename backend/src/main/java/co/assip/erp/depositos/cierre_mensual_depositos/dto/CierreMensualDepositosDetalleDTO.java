@@ -12,6 +12,8 @@ public class CierreMensualDepositosDetalleDTO {
 
     private Integer idAgencia;
 
+    private String codigoAgencia;
+
     private Integer idFormaAhorro;
 
     private String codigoForma;

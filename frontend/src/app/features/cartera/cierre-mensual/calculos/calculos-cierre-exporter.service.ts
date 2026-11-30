@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import * as XLSX from 'xlsx';
+import { Workbook, Worksheet } from 'exceljs';
 
 import {
   DetalleCalculosCierre
@@ -14,16 +14,16 @@ export class CalculosCierreExporterService {
   // EXPORTAR
   // =========================================================
 
-  exportar(
+  async exportar(
     detalle: DetalleCalculosCierre[],
     fechaCorte: string
-  ): void {
+  ): Promise<void> {
 
     if (!detalle?.length) {
       return;
     }
 
-    const wb = XLSX.utils.book_new();
+    const wb = new Workbook();
 
     const grupos =
       this.agruparPorClasificacion(detalle);
@@ -57,7 +57,7 @@ export class CalculosCierreExporterService {
     // GENERAR ARCHIVO
     // =======================================================
 
-    XLSX.writeFile(
+    await this.guardarLibro(
       wb,
       `calculos-cierre-cartera-${fechaCorte || 'proceso'}.xlsx`
     );
@@ -69,7 +69,7 @@ export class CalculosCierreExporterService {
   // =========================================================
 
   private agregarResumen(
-    wb: XLSX.WorkBook,
+    wb: Workbook,
     detalle: DetalleCalculosCierre[],
     grupos: Map<string, DetalleCalculosCierre[]>,
     fechaCorte: string
@@ -217,28 +217,11 @@ export class CalculosCierreExporterService {
       )
     ]);
 
-    const ws =
-      XLSX.utils.aoa_to_sheet(filas);
+    const ws = this.crearHoja(wb, filas);
 
-    ws['!cols'] = [
-      { wch: 28 }, // Clasificación
-      { wch: 14 }, // Créditos
-      { wch: 20 }, // Saldo
-      { wch: 12 }, // A
-      { wch: 12 }, // B
-      { wch: 12 }, // C
-      { wch: 12 }, // D
-      { wch: 12 }, // E
-      { wch: 12 }, // Sin edad
-      { wch: 22 }, // Aportes
-      { wch: 22 }  // Garantías
-    ];
+    this.configurarAnchos(ws, [28, 14, 20, 12, 12, 12, 12, 12, 12, 22, 22]);
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      ws,
-      'RESUMEN'
-    );
+    ws.name = 'RESUMEN';
   }
 
 
@@ -247,7 +230,7 @@ export class CalculosCierreExporterService {
   // =========================================================
 
   private agregarDetalleClasificacion(
-    wb: XLSX.WorkBook,
+    wb: Workbook,
     clasificacion: string,
     creditos: DetalleCalculosCierre[]
   ): void {
@@ -351,36 +334,9 @@ export class CalculosCierreExporterService {
 
     });
 
-    const ws =
-      XLSX.utils.aoa_to_sheet(filas);
+    const ws = this.crearHoja(wb, filas);
 
-    ws['!cols'] = [
-      { wch: 16 },
-      { wch: 18 },
-      { wch: 38 },
-      { wch: 16 },
-
-      { wch: 14 },
-      { wch: 32 },
-      { wch: 24 },
-
-      { wch: 20 },
-
-      { wch: 12 },
-      { wch: 12 },
-
-      { wch: 18 },
-      { wch: 24 },
-
-      { wch: 22 },
-      { wch: 18 },
-      { wch: 22 },
-
-      { wch: 20 },
-      { wch: 22 },
-      { wch: 20 },
-      { wch: 24 }
-    ];
+    this.configurarAnchos(ws, [16, 18, 38, 16, 14, 32, 24, 20, 12, 12, 18, 24, 22, 18, 22, 20, 22, 20, 24]);
 
     // =======================================================
     // AUTOFILTRO
@@ -388,20 +344,14 @@ export class CalculosCierreExporterService {
 
     if (creditos.length > 0) {
 
-      ws['!autofilter'] = {
-        ref: `A1:S${creditos.length + 1}`
-      };
+      ws.autoFilter = `A1:S${creditos.length + 1}`;
 
     }
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      ws,
-      this.nombreHoja(
+    ws.name = this.nombreHoja(
         clasificacion,
-        wb.SheetNames
-      )
-    );
+        wb.worksheets.map(hoja => hoja.name)
+      );
   }
 
 
@@ -574,5 +524,38 @@ export class CalculosCierreExporterService {
     }
 
     return candidato;
+  }
+
+  // Mantiene las filas y los tipos de valores de la exportación original.
+  private crearHoja(wb: Workbook, filas: any[][]): Worksheet {
+    const hoja = wb.addWorksheet(`TEMP_${wb.worksheets.length + 1}`);
+    for (const fila of filas) {
+      hoja.addRow(fila.length ? fila : []);
+    }
+    return hoja;
+  }
+
+  private configurarAnchos(hoja: Worksheet, anchos: number[]): void {
+    anchos.forEach((ancho, indice) => {
+      hoja.getColumn(indice + 1).width = ancho;
+    });
+  }
+
+  private async guardarLibro(wb: Workbook, nombreArchivo: string): Promise<void> {
+    const contenido = await wb.xlsx.writeBuffer();
+    const blob = new Blob([new Uint8Array(contenido)], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombreArchivo;
+    document.body.appendChild(enlace);
+    try {
+      enlace.click();
+    } finally {
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
   }
 }

@@ -35,7 +35,7 @@ public class ResumenDiarioDetalladoRepository {
      * a la capa de servicio.
      */
     public List<ResumenDiarioDetalladoFilaDTO> consultar(
-            Integer idAgencia,
+            List<Integer> agencias,
             LocalDate fechaInicial,
             LocalDate fechaFinal
     ) {
@@ -43,6 +43,7 @@ public class ResumenDiarioDetalladoRepository {
         String sql = """
                 SELECT
                     ac.id_auxiliar_contable,
+                    ag.codigo_agencia,
                     ac.fecha_auxiliar AS fecha,
                     TRIM(ac.tipo_comprobante) AS tipo_comprobante,
                     TRIM(ac.numero_comprobante) AS numero_comprobante,
@@ -75,9 +76,10 @@ public class ResumenDiarioDetalladoRepository {
                 INNER JOIN contabilidad.catalogo_cuentas cc
                     ON cc.id_catalogo_cuenta = ac.id_catalogo_cuenta
                    AND cc.id_agencia = ac.id_agencia
+                INNER JOIN general.datos_agencias ag ON ag.id_agencia = ac.id_agencia
                 LEFT JOIN hoja_vida.datos_personales dp
                     ON dp.id_datos_personal = ac.id_datos_personal
-                WHERE ac.id_agencia = :idAgencia
+                WHERE ac.id_agencia IN (:agencias)
                   AND ac.fecha_auxiliar BETWEEN :fechaInicial AND :fechaFinal
                   AND TRIM(ac.estado_movimiento) IN ('A', 'C')
                 ORDER BY
@@ -86,7 +88,7 @@ public class ResumenDiarioDetalladoRepository {
                 """;
 
         MapSqlParameterSource parametros = new MapSqlParameterSource()
-                .addValue("idAgencia", idAgencia)
+                .addValue("agencias", agencias)
                 .addValue("fechaInicial", fechaInicial)
                 .addValue("fechaFinal", fechaFinal);
 
@@ -95,6 +97,7 @@ public class ResumenDiarioDetalladoRepository {
                 parametros,
                 (rs, rowNum) -> new ResumenDiarioDetalladoFilaDTO(
                         rs.getObject("id_auxiliar_contable", Integer.class),
+                        rs.getString("codigo_agencia"),
                         rs.getObject("fecha", LocalDate.class),
                         rs.getString("tipo_comprobante"),
                         rs.getString("numero_comprobante"),

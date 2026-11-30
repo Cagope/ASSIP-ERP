@@ -4,6 +4,8 @@ import co.assip.erp.cartera.informes.reversiones.dto.InformeReversionDTO;
 import co.assip.erp.cartera.informes.reversiones.dto.InformeReversionFiltroDTO;
 import co.assip.erp.cartera.informes.reversiones.dto.InformeReversionAsociadoDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,8 @@ import java.util.List;
 public class InformeReversionController {
     private static final String PERMISO = "CARTERA_INFORMES_ESPECIALES_VIEW";
     private final InformeReversionService service;
+    private final LogEventoService logEventoService;
+    private final HttpServletRequest httpRequest;
     private final UsuarioSesionService sesion;
     private final AccessValidator accessValidator;
 
@@ -42,8 +46,29 @@ public class InformeReversionController {
             @RequestParam(required = false) String pagare,
             @RequestParam(required = false) String funcionario) {
         validarPermiso();
-        return service.consultar(new InformeReversionFiltroDTO(
+        List<InformeReversionDTO> resultado = service.consultar(new InformeReversionFiltroDTO(
                 fechaInicial, fechaFinal, idAgencia, asociado, pagare, funcionario));
+
+        StringBuilder descripcion = new StringBuilder("Consultó el informe Reversiones de Pagos.")
+                .append(" Fecha inicial: ").append(fechaInicial)
+                .append("; Fecha final: ").append(fechaFinal).append(";");
+        if (idAgencia != null) {
+            descripcion.append(" Agencia: ").append(idAgencia).append(";");
+        }
+        // No registrar documentos, nombres ni otros datos personales de búsqueda.
+        if (asociado != null && !asociado.isBlank()) {
+            descripcion.append(" Filtro asociado: SÍ;");
+        }
+        if (pagare != null && !pagare.isBlank()) {
+            descripcion.append(" Filtro pagaré: SÍ;");
+        }
+        if (funcionario != null && !funcionario.isBlank()) {
+            descripcion.append(" Filtro funcionario: SÍ;");
+        }
+        logEventoService.registrarEvento(
+                sesion.idUsuario(), "CARTERA", "CONSULTAR REVERSIONES DE PAGOS",
+                descripcion.toString(), httpRequest);
+        return resultado;
     }
     /** Comprueba el permiso funcional para ambas consultas del informe. */
     private void validarPermiso() {

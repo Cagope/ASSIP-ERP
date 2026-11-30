@@ -3,8 +3,10 @@ package co.assip.erp.depositos.analisis.dashboard_depositos;
 import co.assip.erp.depositos.analisis.dashboard_depositos.dto.DashboardDepositosRequestDTO;
 import co.assip.erp.depositos.analisis.dashboard_depositos.dto.DashboardDepositosResponseDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,15 +24,28 @@ public class DashboardDepositosController {
     private final DashboardDepositosService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     @PostMapping
     public DashboardDepositosResponseDTO consultar(
-            @RequestBody DashboardDepositosRequestDTO request
+            @RequestBody DashboardDepositosRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarConsulta();
 
-        return service.consultar(request);
+        DashboardDepositosResponseDTO respuesta = service.consultar(request);
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "DEPOSITOS",
+                "CONSULTAR DASHBOARD DEPOSITOS",
+                "CONSULTA DASHBOARD DEPOSITOS: fecha corte="
+                        + (request != null ? request.getFechaCorte() : null),
+                httpRequest
+        );
+
+        return respuesta;
     }
 
     // =========================================================

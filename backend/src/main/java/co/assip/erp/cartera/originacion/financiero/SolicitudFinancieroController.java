@@ -3,6 +3,10 @@ package co.assip.erp.cartera.originacion.financiero;
 import co.assip.erp.cartera.originacion.financiero.dto.SolicitudFinancieroDTO;
 import co.assip.erp.cartera.originacion.financiero.dto.SolicitudFinancieroDetalleDTO;
 import co.assip.erp.cartera.originacion.financiero.dto.SolicitudFinancieroGuardarRequestDTO;
+import co.assip.erp.cartera.originacion.solicitudes.SolicitudCreditoService;
+import co.assip.erp.cartera.originacion.solicitudes.dto.SolicitudCreditoDetalleDTO;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
@@ -28,6 +32,8 @@ public class SolicitudFinancieroController {
     // =========================================================
 
     private final SolicitudFinancieroService service;
+    private final SolicitudCreditoService solicitudCreditoService;
+    private final LogEventoService logEventoService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
 
@@ -78,16 +84,52 @@ public class SolicitudFinancieroController {
 
     @PostMapping("/guardar")
     public ResponseEntity<SolicitudFinancieroDetalleDTO> guardar(
-            @RequestBody SolicitudFinancieroGuardarRequestDTO request
+            @RequestBody SolicitudFinancieroGuardarRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
-
         validarEdicion();
 
-        return ResponseEntity.ok(
-                service.guardar(
-                        request
-                )
-        );
+        // El servicio valida, bloquea y evita escrituras sin cambios.
+        // La lectura previa sirve exclusivamente para identificar la actuación.
+        SolicitudFinancieroDetalleDTO anterior = service.buscarPorDeudor(
+                request.getIdSolicitudDeudor()
+        ).orElse(null);
+
+        SolicitudFinancieroDetalleDTO actual = service.guardar(request);
+
+        boolean nuevo = anterior == null
+                || anterior.getIdSolicitudDeudorFinanciero() == null;
+        String cambios = SolicitudFinancieroCambios.describirCambios(anterior, actual);
+
+        if (nuevo || !cambios.isEmpty()) {
+            SolicitudCreditoDetalleDTO solicitud = solicitudCreditoService
+                    .buscarPorId(actual.getIdSolicitudCredito())
+                    .orElseThrow(() -> new IllegalStateException(
+                            "No se encontró la solicitud para auditoría financiera."));
+
+            String accion = nuevo
+                    ? "REGISTRAR INFORMACION FINANCIERA DE SOLICITUD DE CREDITO"
+                    : "MODIFICAR INFORMACION FINANCIERA DE SOLICITUD DE CREDITO";
+
+            String descripcion = accion
+                    + ": solicitud=" + solicitud.getNumeroSolicitud()
+                    + "; cédula titular=" + solicitud.getDocumento()
+                    + "; nombre titular=" + solicitud.getNombreCompleto()
+                    + "; cédula deudor=" + actual.getDocumento()
+                    + "; nombre deudor=" + actual.getNombreCompleto()
+                    + "; tipo deudor=" + actual.getTipoDeudor()
+                    + "; cambios=" + (cambios.isEmpty() ? "registro inicial" : cambios) + ".";
+
+            logEventoService.registrarEvento(
+                    usuarioSesionService.idUsuario(),
+                    "CARTERA",
+                    accion,
+                    descripcion,
+                    httpRequest
+            );
+        }
+
+        return ResponseEntity.ok(actual);
     }
 
     // =========================================================

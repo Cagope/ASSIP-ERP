@@ -1,0 +1,42 @@
+<section class="cruce-page">
+  <h2>CRUCE CON CONTABILIDAD</h2>
+  <form class="filtros" (ngSubmit)="verificar()">
+    <label>Agencia
+      <select name="agencia" [(ngModel)]="model.idAgencia" (ngModelChange)="limpiarResultado()" [disabled]="cargando || procesando || imprimiendo">
+        <option [ngValue]="null">TODAS</option>
+        <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+      </select>
+    </label>
+    <label>Fecha de corte
+      <input type="date" name="fechaCorte" [(ngModel)]="model.fechaCorte" (ngModelChange)="limpiarResultado()" [max]="hoy" [disabled]="procesando || imprimiendo" required>
+    </label>
+    <button type="submit" [disabled]="cargando || procesando || imprimiendo || !agencias.length">{{ procesando ? 'VERIFICANDO...' : 'VERIFICAR' }}</button>
+    <button type="button" (click)="imprimir()" [disabled]="!resultado || procesando || imprimiendo">{{ imprimiendo ? 'GENERANDO...' : 'IMPRIMIR' }}</button>
+  </form>
+  <p class="error" role="alert" *ngIf="error">{{ error }}</p>
+  <ng-container *ngIf="resultado as res">
+    <div class="resumen">
+      <div><span>Saldo contable</span><strong>{{ moneda(res.resumen.saldo_contabilidad) }}</strong></div>
+      <div><span>Saldo de títulos</span><strong>{{ moneda(res.resumen.saldo_cdat) }}</strong></div>
+      <div><span>Diferencia</span><strong [class.diferencia]="res.resumen.diferencia !== 0">{{ moneda(res.resumen.diferencia) }}</strong></div>
+    </div>
+    <p class="estado" [class.diferencia]="estado !== 'CUADRADO'">{{ estado }} — Corte: {{ res.solicitud.fechaCorte | date:'dd/MM/yyyy':'UTC' }}</p>
+    <section class="agencia" *ngFor="let grupo of grupos">
+      <h3>{{ grupo.codigo_agencia }} - {{ grupo.nombre_agencia }}</h3>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Cuenta contable</th><th>Descripción</th><th>Saldo contable</th><th>Saldo de títulos</th><th>Diferencia</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let fila of grupo.filas">
+              <td>{{ fila.codigo_cuenta }}</td><td>{{ fila.nombre_cuenta }}</td>
+              <td>{{ moneda(fila.saldo_contabilidad) }}</td><td>{{ moneda(fila.saldo_cdat) }}</td>
+              <td [class.diferencia]="fila.diferencia !== 0" [attr.title]="fila.resultado_cruce">{{ moneda(fila.diferencia) }}</td>
+            </tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">TOTAL AGENCIA</td><td>{{ moneda(grupo.total.saldo_contabilidad) }}</td><td>{{ moneda(grupo.total.saldo_cdat) }}</td><td [class.diferencia]="grupo.total.diferencia !== 0">{{ moneda(grupo.total.diferencia) }}</td></tr></tfoot>
+        </table>
+      </div>
+      <p class="bases" *ngIf="grupo.filas[0] as fila">Cierre contable: {{ fila.fecha_base_contabilidad || 'NO DISPONIBLE' }} · Cierre de títulos: {{ fila.fecha_base_cdat || 'NO DISPONIBLE' }}</p>
+    </section>
+  </ng-container>
+</section>

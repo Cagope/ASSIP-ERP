@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -12,7 +12,8 @@ import { SessionService } from '../../../core/auth/session.service';
   selector: 'app-periodos-nomina-list',
   templateUrl: './periodos-nomina-list.component.html',
   styleUrls: ['./periodos-nomina-list.component.scss'],
-  imports: [CommonModule, RouterModule, FormsModule, HeaderActionsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [RouterModule, FormsModule, HeaderActionsComponent],
 })
 export class PeriodosNominaListComponent implements OnInit {
 

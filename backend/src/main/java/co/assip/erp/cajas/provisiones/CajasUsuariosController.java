@@ -3,6 +3,8 @@ package co.assip.erp.cajas.provisiones;
 import co.assip.erp.cajas.provisiones.dto.CajaDisponibleDTO;
 import co.assip.erp.cajas.provisiones.dto.CajaUsuarioDTO;
 import co.assip.erp.cajas.provisiones.dto.CajaUsuarioVincularDTO;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,6 +17,8 @@ import java.util.List;
 public class CajasUsuariosController {
 
     private final CajasUsuariosService service;
+    private final LogEventoService logEventoService;
+    private final co.assip.erp.seguridad.sesion.UsuarioSesionService usuarioSesionService;
 
     // =========================================================
     // CAJAS DISPONIBLES
@@ -28,11 +32,11 @@ public class CajasUsuariosController {
      * a la fecha del servidor.
      */
     @GetMapping("/disponibles")
-    public ResponseEntity<List<CajaDisponibleDTO>> listarDisponibles() {
-
-        return ResponseEntity.ok(
-                service.listarDisponibles()
-        );
+    public ResponseEntity<List<CajaDisponibleDTO>> listarDisponibles(HttpServletRequest request) {
+        List<CajaDisponibleDTO> resultado = service.listarDisponibles();
+        registrar("CONSULTAR CAJAS PARA VINCULACION", "CONSULTAR CAJAS PARA VINCULACION: cajas="
+                + resultado.size() + ".", request);
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -44,11 +48,11 @@ public class CajasUsuariosController {
      * la vinculación actual del usuario.
      */
     @GetMapping("/disponibles-cambio")
-    public ResponseEntity<List<CajaDisponibleDTO>> listarDisponiblesCambio() {
-
-        return ResponseEntity.ok(
-                service.listarDisponiblesCambio()
-        );
+    public ResponseEntity<List<CajaDisponibleDTO>> listarDisponiblesCambio(HttpServletRequest request) {
+        List<CajaDisponibleDTO> resultado = service.listarDisponiblesCambio();
+        registrar("CONSULTAR CAJAS PARA CAMBIO", "CONSULTAR CAJAS PARA CAMBIO: cajas="
+                + resultado.size() + ".", request);
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -62,11 +66,12 @@ public class CajasUsuariosController {
      * En ese caso se retorna 200 con cuerpo vacío.
      */
     @GetMapping("/activa")
-    public ResponseEntity<CajaUsuarioDTO> obtenerActivaUsuario() {
-
-        return ResponseEntity.ok(
-                service.obtenerActivaUsuarioSiExiste()
-        );
+    public ResponseEntity<CajaUsuarioDTO> obtenerActivaUsuario(HttpServletRequest request) {
+        CajaUsuarioDTO resultado = service.obtenerActivaUsuarioSiExiste();
+        registrar("CONSULTAR VINCULACION ACTIVA CAJA", "CONSULTAR VINCULACION ACTIVA CAJA: caja="
+                + caja(resultado) + "; jornada="
+                + (resultado == null ? "SIN JORNADA" : resultado.getFechaJornada()) + ".", request);
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -78,12 +83,14 @@ public class CajasUsuariosController {
      */
     @GetMapping("/caja/{idCaja}")
     public ResponseEntity<CajaUsuarioDTO> obtenerActivaPorCaja(
-            @PathVariable Long idCaja
-    ) {
-
-        return ResponseEntity.ok(
-                service.obtenerActivaPorCaja(idCaja)
-        );
+            @PathVariable Long idCaja, HttpServletRequest request) {
+        CajaUsuarioDTO resultado = service.obtenerActivaPorCaja(idCaja);
+        registrar("CONSULTAR OPERADOR CAJA", "CONSULTAR OPERADOR CAJA: caja="
+                + caja(resultado) + "; operador="
+                + (resultado == null ? "SIN VINCULACION" : valor(resultado.getNombreCompleto()))
+                + "; jornada=" + (resultado == null ? "SIN JORNADA" : resultado.getFechaJornada())
+                + ".", request);
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -99,12 +106,13 @@ public class CajasUsuariosController {
      */
     @PostMapping
     public ResponseEntity<CajaUsuarioDTO> vincular(
-            @RequestBody CajaUsuarioVincularDTO dto
-    ) {
-
-        return ResponseEntity.ok(
-                service.vincular(dto)
-        );
+            @RequestBody CajaUsuarioVincularDTO dto, HttpServletRequest request) {
+        CajaUsuarioDTO resultado = service.vincular(dto);
+        registrar("VINCULAR CAJA", "VINCULAR CAJA: caja=" + caja(resultado)
+                + "; usuario=" + valor(resultado.getNombreCompleto())
+                + "; jornada=" + resultado.getFechaJornada()
+                + "; estado=" + resultado.getEstado() + ".", request);
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -122,11 +130,26 @@ public class CajasUsuariosController {
      */
     @PutMapping("/cambiar")
     public ResponseEntity<CajaUsuarioDTO> cambiarCaja(
-            @RequestBody CajaUsuarioVincularDTO dto
-    ) {
+            @RequestBody CajaUsuarioVincularDTO dto, HttpServletRequest request) {
+        CajaUsuarioDTO anterior = service.obtenerActivaUsuarioSiExiste();
+        CajaUsuarioDTO resultado = service.cambiarCaja(dto);
+        registrar("CAMBIAR CAJA", "CAMBIAR CAJA: caja anterior=" + caja(anterior)
+                + "; caja nueva=" + caja(resultado)
+                + "; usuario=" + valor(resultado.getNombreCompleto())
+                + "; jornada=" + resultado.getFechaJornada() + ".", request);
+        return ResponseEntity.ok(resultado);
+    }
+    private void registrar(String accion, String descripcion, HttpServletRequest request) {
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(),
+                "CAJAS", accion, descripcion, request);
+    }
 
-        return ResponseEntity.ok(
-                service.cambiarCaja(dto)
-        );
+    private String caja(CajaUsuarioDTO dato) {
+        return dato == null ? "NINGUNA" : valor(dato.getCodigoCaja())
+                + " - " + valor(dato.getDescripcionCaja());
+    }
+
+    private String valor(String texto) {
+        return texto == null || texto.isBlank() ? "NO INFORMADO" : texto.trim();
     }
 }

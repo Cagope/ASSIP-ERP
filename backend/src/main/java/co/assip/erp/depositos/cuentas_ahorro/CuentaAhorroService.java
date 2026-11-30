@@ -545,44 +545,38 @@ public class CuentaAhorroService {
         );
     }
 
-    // ============================================================
-    // 🟦 ELIMINAR (solo si pertenece a su agencia)
-    // ============================================================
-    public CuentaAhorroGuardarRespuesta eliminar(
-            Integer idCuenta
-    ) {
-
-        var agencias =
-                usuarioSesionService.agencias();
-
-        if (!usuarioSesionService.tieneAccesoTotal() &&
-                !repository.cuentaPerteneceAgencias(idCuenta, agencias)) {
-
-            return new CuentaAhorroGuardarRespuesta(
-                    false,
-                    "No tiene permiso para eliminar cuentas de otra agencia.",
-                    null
-            );
+    // Eliminar solo cuentas sin saldo ni relaciones operativas.
+    @org.springframework.transaction.annotation.Transactional
+    public CuentaAhorroGuardarRespuesta eliminar(Integer idCuenta) {
+        var cuenta = repository.bloquearCuenta(idCuenta);
+        if (cuenta == null) {
+            return new CuentaAhorroGuardarRespuesta(false, "La cuenta no existe.", null);
         }
 
-        int movs =
-                repository.contarMovimientos(idCuenta);
+        var agencias = usuarioSesionService.agencias();
+        if (!usuarioSesionService.tieneAccesoTotal()
+                && !repository.cuentaPerteneceAgencias(idCuenta, agencias)) {
+            return new CuentaAhorroGuardarRespuesta(false,
+                    "No tiene permiso para eliminar cuentas de otra agencia.", null);
+        }
 
-        if (movs > 0) {
+        java.math.BigDecimal saldoInicial = (java.math.BigDecimal) cuenta.get("saldo_inicial_cuenta");
+        java.math.BigDecimal saldoActual = (java.math.BigDecimal) cuenta.get("saldo_actual_cuenta");
+        if (saldoInicial == null || saldoActual == null
+                || saldoInicial.signum() != 0 || saldoActual.signum() != 0) {
+            return new CuentaAhorroGuardarRespuesta(false,
+                    "La cuenta tiene saldo inicial o actual distinto de cero, o saldo sin definir.", null);
+        }
 
-            return new CuentaAhorroGuardarRespuesta(
-                    false,
-                    "La cuenta tiene movimientos. No puede eliminarse.",
-                    null
-            );
+        var dependencias = repository.dependenciasBloqueantes(idCuenta);
+        if (!dependencias.isEmpty()) {
+            return new CuentaAhorroGuardarRespuesta(false,
+                    "No puede eliminarse: existen registros relacionados en "
+                    + String.join(", ", dependencias.keySet()) + ".", null);
         }
 
         repository.eliminar(idCuenta);
-
-        return new CuentaAhorroGuardarRespuesta(
-                true,
-                "Cuenta eliminada correctamente.",
-                idCuenta
-        );
+        return new CuentaAhorroGuardarRespuesta(true,
+                "Cuenta eliminada correctamente.", idCuenta);
     }
 }

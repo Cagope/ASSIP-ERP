@@ -9,7 +9,6 @@ import co.assip.erp.contabilidad.origen_comprobantes.dto.OrigenComprobanteDTO;
 import co.assip.erp.contabilidad.periodos.PeriodosContablesService;
 import co.assip.erp.contabilidad.plan_cuentas.PlanCuenta;
 import co.assip.erp.contabilidad.plan_cuentas.PlanCuentaRepository;
-import co.assip.erp.seguridad.auditoria.LogEventoService;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
@@ -32,7 +31,7 @@ import java.util.List;
  *
  * Autoriza la operación, valida agencia, período,
  * cuentas y valores, genera el consecutivo, registra
- * los movimientos, sus controles y la auditoría.
+ * los movimientos y sus controles.
  */
 @Service
 @RequiredArgsConstructor
@@ -52,7 +51,6 @@ public class ComprobantesCrearService {
     private final PlanCuentaRepository planCuentaRepository;
     private final ConsecutivosComprobantesService consecutivosService;
     private final ContabilidadRegistroService contabilidadRegistroService;
-    private final LogEventoService logEventoService;
 
     /**
      * Crea y contabiliza un comprobante manual.
@@ -121,21 +119,6 @@ public class ComprobantesCrearService {
                 origen,
                 movimientos,
                 idUsuario
-        );
-
-        /*
-         * Registra la auditoría después de contabilizar.
-         * Si falla la transacción, se revierte la operación.
-         */
-        logEventoService.registrarEvento(
-                idUsuario,
-                "CONTABILIDAD",
-                "COMPROBANTE_CREAR",
-                "Agencia=" + solicitud.idAgencia()
-                        + "; tipo=" + tipoComprobante
-                        + "; numero=" + numeroComprobante
-                        + "; origen=MANUAL",
-                request
         );
 
         return numeroComprobante;

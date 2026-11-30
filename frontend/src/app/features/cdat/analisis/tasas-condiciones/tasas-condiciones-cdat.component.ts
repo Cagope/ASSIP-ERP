@@ -1,7 +1,9 @@
+import { NOMBRES_MESES } from '../../../../shared/constants/meses.constants';
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -50,6 +52,7 @@ import {
   ],
   templateUrl:
     './tasas-condiciones-cdat.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './tasas-condiciones-cdat.component.scss'
 })
@@ -245,7 +248,7 @@ export class TasasCondicionesCdatComponent implements OnInit {
             this.fechaCorte =
               this.cortes[0].fechaCorte;
 
-            this.consultar();
+            this.consultar(false);
 
           } else {
 
@@ -278,7 +281,7 @@ export class TasasCondicionesCdatComponent implements OnInit {
   // CONSULTAR
   // =========================================================
 
-  consultar(): void {
+  consultar(auditarConsulta: boolean = true): void {
 
     this.error = '';
 
@@ -301,7 +304,7 @@ export class TasasCondicionesCdatComponent implements OnInit {
     forkJoin({
 
       resumen:
-        this.api.obtenerResumen(filtros),
+        this.api.obtenerResumen(filtros, auditarConsulta),
 
       condiciones:
         this.api.obtenerCondiciones(filtros),
@@ -451,20 +454,7 @@ export class TasasCondicionesCdatComponent implements OnInit {
     mes: number
   ): string {
 
-    const meses = [
-      'Enero',
-      'Febrero',
-      'Marzo',
-      'Abril',
-      'Mayo',
-      'Junio',
-      'Julio',
-      'Agosto',
-      'Septiembre',
-      'Octubre',
-      'Noviembre',
-      'Diciembre'
-    ];
+    const meses = NOMBRES_MESES;
 
     return meses[mes - 1]
       ?? String(mes);

@@ -1,0 +1,119 @@
+<div class="page">
+  <app-header-actions
+    titulo="Datos básicos asociados"
+    [mostrarNuevo]="false"
+    [mostrarImprimir]="false"
+    [mostrarExportar]="false">
+  </app-header-actions>
+
+  <div class="card">
+    <form class="filtros filtros-estandar" (ngSubmit)="buscar()">
+      <div class="f-row">
+        <label for="fechaCorte">Fecha de corte</label>
+        <input id="fechaCorte" name="fechaCorte" type="date"
+          [(ngModel)]="filtros.fechaCorte" (ngModelChange)="resultado = null"
+          [disabled]="cargando" />
+      </div>
+      <div class="f-row">
+        <label for="agencia">Agencia</label>
+        <select id="agencia" name="agencia" [(ngModel)]="filtros.agencia"
+          (ngModelChange)="actualizarFormas()" [disabled]="cargando || cargandoFiltros">
+          <option [ngValue]="0">{{ cargandoFiltros ? 'CARGANDO...' : 'TODAS' }}</option>
+          <option *ngFor="let a of agencias" [ngValue]="a.idAgencia">
+            {{ a.codigoAgencia }} - {{ a.nombreAgencia }}
+          </option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="codigoForma">Forma de ahorro</label>
+        <select id="codigoForma" name="codigoForma" [(ngModel)]="filtros.codigoForma"
+          (ngModelChange)="resultado = null" [disabled]="cargando || cargandoFiltros">
+          <option value="0">{{ cargandoFiltros ? 'CARGANDO...' : 'TODAS' }}</option>
+          <option *ngFor="let f of formas" [value]="f.codigoForma">
+            {{ f.codigoForma }} - {{ f.nombreForma }}
+          </option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="tipoPersona">Tipo de persona</label>
+        <select id="tipoPersona" name="tipoPersona" [(ngModel)]="filtros.tipoPersona"
+          (ngModelChange)="resultado = null" [disabled]="cargando || cargandoFiltros">
+          <option value="0">TODAS</option>
+          <option value="1">NATURAL</option>
+          <option value="2">JURÍDICA</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary"
+          [disabled]="cargandoFiltros || cargando || !agencias.length || !filtros.fechaCorte">CONSULTAR</button>
+        <button type="button" class="btn btn--secondary" (click)="exportar()"
+          [disabled]="cargando || !resultado?.cuentas?.length">EXPORTAR EXCEL</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="loading" *ngIf="cargandoFiltros">Cargando agencias y formas de ahorro...</div>
+  <div class="error" *ngIf="error">{{ error }}</div>
+  <div class="loading" *ngIf="cargando">Consultando...</div>
+
+  <ng-container *ngIf="resultado as r">
+    <div class="card resultado">
+      <section class="resumen">
+        <h3>Resumen del informe</h3>
+        <div class="cards">
+          <div class="card blue">
+            <div class="label">Personas</div>
+            <div class="value right">{{ r.resumen.personas | number }}</div>
+          </div>
+          <div class="card gray">
+            <div class="label">Cuentas con saldo</div>
+            <div class="value right">{{ r.resumen.cuentas | number }}</div>
+          </div>
+          <div class="card gray">
+            <div class="label">Saldo aportes</div>
+            <div class="value right">{{ r.resumen.saldo_aportes | number:'1.2-2' }}</div>
+          </div>
+          <div class="card gray">
+            <div class="label">Saldo otros depósitos</div>
+            <div class="value right">{{ r.resumen.saldo_otros_depositos | number:'1.2-2' }}</div>
+          </div>
+          <div class="card green">
+            <div class="label">Saldo total a corte</div>
+            <div class="value right">{{ r.resumen.saldo | number:'1.2-2' }}</div>
+          </div>
+        </div>
+      </section>
+      <p class="note">Estado y datos de Hoja de vida actuales; saldo a la fecha de corte.</p>
+    </div>
+    <div class="card resultado">
+      <h3>Detalle de cuentas</h3>
+      <div class="empty" *ngIf="!r.cuentas?.length">No se encontraron cuentas con saldo diferente de cero.</div>
+      <div class="table-container" *ngIf="r.cuentas?.length">
+        <table class="tabla-detalle">
+          <thead>
+            <tr>
+              <th>Agencia</th>
+              <th>Forma</th>
+              <th>Cuenta</th>
+              <th>Documento</th>
+              <th>Nombre</th>
+              <th>Estado actual</th>
+              <th class="right">Saldo a corte</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of r.cuentas">
+              <td>{{ c.codigo_agencia }}</td>
+              <td>{{ c.forma }}</td>
+              <td>{{ c.cuenta }}</td>
+              <td>{{ c.documento }}</td>
+              <td>{{ c.nombres }} {{ c.primer_apellido }} {{ c.segundo_apellido }}</td>
+              <td>{{ c.estado_actual }}</td>
+              <td class="right">{{ c.saldo_corte | number:'1.2-2' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </ng-container>
+</div>

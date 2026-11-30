@@ -41,8 +41,13 @@ export class HabilidadAsociadoExporterService {
     const fechaFin =
       filtros.fechaFin ?? 'sin_fecha_f';
 
-    const codigoAgencia =
-      filtros.agenciaId ?? '00';
+    // El código de agencia proviene del catálogo, no del identificador interno.
+    const codigoAgencia = String(filtros.codigoAgencia ?? '').trim();
+
+    if (!codigoAgencia) {
+      alert('No se pudo identificar el código de la agencia para el Excel.');
+      return;
+    }
 
     this.excelExport.exportar({
 
@@ -237,7 +242,7 @@ export class HabilidadAsociadoExporterService {
     return [
       ['Fecha inicio', filtros?.fechaInicio || ''],
       ['Fecha fin', filtros?.fechaFin || ''],
-      ['Agencia', filtros?.agenciaId ?? '']
+      ['Agencia', filtros?.codigoAgencia ?? '']
     ];
   }
 }

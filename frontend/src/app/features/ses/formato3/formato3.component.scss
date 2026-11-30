@@ -191,14 +191,14 @@
    ========================================================= */
 
 .btn-consultar {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
+  background: #2563eb;
+  border-color: #2563eb;
   color: #ffffff;
 }
 
 .btn-consultar:hover:not(:disabled) {
-  background: #1e40af;
-  border-color: #1e40af;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
 }
 
 
@@ -207,14 +207,14 @@
    ========================================================= */
 
 .btn-plano {
-  background: #0f766e;
-  border-color: #0f766e;
+  background: #2563eb;
+  border-color: #2563eb;
   color: #ffffff;
 }
 
 .btn-plano:hover:not(:disabled) {
-  background: #115e59;
-  border-color: #115e59;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
 }
 
 
@@ -223,14 +223,14 @@
    ========================================================= */
 
 .btn-excel {
-  background: #15803d;
-  border-color: #15803d;
+  background: #2563eb;
+  border-color: #2563eb;
   color: #ffffff;
 }
 
 .btn-excel:hover:not(:disabled) {
-  background: #166534;
-  border-color: #166534;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
 }
 
 
@@ -238,13 +238,13 @@
    BOTÓN LIMPIAR
    ========================================================= */
 
-.btn-limpiar {
+.acciones button.btn-limpiar {
   background: #ffffff;
-  border-color: #cbd5e1;
-  color: #475569;
+  border: 1px solid #cbd5e1;
+  color: #334155;
 }
 
-.btn-limpiar:hover:not(:disabled) {
+.acciones button.btn-limpiar:hover:not(:disabled) {
   background: #f1f5f9;
   border-color: #94a3b8;
 }

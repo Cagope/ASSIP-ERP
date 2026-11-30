@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 
 import java.util.List;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
 
 /**
  * API REST para la administración del catálogo de permisos del ERP.
@@ -25,6 +26,7 @@ public class PermisoController {
     private final PermisoService permisoService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     /**
      * Consulta todos los permisos registrados.
@@ -33,14 +35,19 @@ public class PermisoController {
      */
     @GetMapping
     public ResponseEntity<List<Permiso>> listar(
+            @RequestParam(value = "auditar", defaultValue = "false") boolean auditar,
             HttpServletRequest request
     ) {
 
         validarAcceso(request, "PERMISOS_VIEW");
 
-        return ResponseEntity.ok(
-                permisoService.listar()
-        );
+        List<Permiso> permisos = permisoService.listar();
+        if (auditar) {
+            long activos = permisos.stream().filter(p -> Boolean.TRUE.equals(p.getActivo())).count();
+            registrar("CONSULTAR PERMISOS", "Permisos=" + permisos.size()
+                    + " | Activos=" + activos + " | Inactivos=" + (permisos.size() - activos), request);
+        }
+        return ResponseEntity.ok(permisos);
     }
 
     /**
@@ -77,9 +84,9 @@ public class PermisoController {
 
         validarAcceso(request, "PERMISOS_EDIT");
 
-        return ResponseEntity.ok(
-                permisoService.crear(permiso)
-        );
+        Permiso creado = permisoService.crear(permiso);
+        registrar("CREAR PERMISO", detalle(creado), request);
+        return ResponseEntity.ok(creado);
     }
 
     /**
@@ -98,9 +105,10 @@ public class PermisoController {
 
         validarAcceso(request, "PERMISOS_EDIT");
 
-        return ResponseEntity.ok(
-                permisoService.actualizar(id, permiso)
-        );
+        String anterior = detalle(permisoService.buscarPorId(id));
+        Permiso actualizado = permisoService.actualizar(id, permiso);
+        registrar("MODIFICAR PERMISO", "Anterior: " + anterior + " | Nuevo: " + detalle(actualizado), request);
+        return ResponseEntity.ok(actualizado);
     }
 
     /**
@@ -119,9 +127,26 @@ public class PermisoController {
 
         validarAcceso(request, "PERMISOS_EDIT");
 
-        return ResponseEntity.ok(
-                permisoService.cambiarEstado(id, activo)
-        );
+        String anterior = estado(permisoService.buscarPorId(id));
+        Permiso actualizado = permisoService.cambiarEstado(id, activo);
+        registrar(Boolean.TRUE.equals(actualizado.getActivo()) ? "ACTIVAR PERMISO" : "DESACTIVAR PERMISO",
+                "Permiso=" + actualizado.getCodigo() + " | Estado anterior=" + anterior
+                        + " | Estado nuevo=" + estado(actualizado), request);
+        return ResponseEntity.ok(actualizado);
+    }
+
+    private String estado(Permiso permiso) {
+        return Boolean.TRUE.equals(permiso.getActivo()) ? "ACTIVO" : "INACTIVO";
+    }
+
+    private String detalle(Permiso permiso) {
+        return "Permiso=" + permiso.getCodigo() + " | Descripcion="
+                + (permiso.getDescripcion() == null ? "" : permiso.getDescripcion())
+                + " | Estado=" + estado(permiso);
+    }
+
+    private void registrar(String accion, String descripcion, HttpServletRequest request) {
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(), "SEGURIDAD", accion, descripcion, request);
     }
 
     /**

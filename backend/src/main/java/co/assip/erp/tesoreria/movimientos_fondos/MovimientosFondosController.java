@@ -2,6 +2,8 @@
 package co.assip.erp.tesoreria.movimientos_fondos;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -55,6 +57,7 @@ public class MovimientosFondosController {
     private final MovimientosFondosService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     // =========================================================
     // CATÁLOGOS - CONSIGNACIONES BANCARIAS
@@ -342,6 +345,8 @@ public class MovimientosFondosController {
     public ResponseEntity<MovimientoFondoResponseDTO>
     aplicarConsignacion(
             @RequestBody MovimientoFondoRequestDTO request
+    ,
+            HttpServletRequest httpRequest
     ) {
 
         validarAcceso(PERMISO_EXECUTE);
@@ -351,9 +356,15 @@ public class MovimientosFondosController {
                 MovimientoFondoRequestDTO.TipoMovimiento.CONSIGNACION
         );
 
-        return ResponseEntity.ok(
-                service.aplicar(request)
+        MovimientoFondoResponseDTO resultado = service.aplicar(request);
+
+        registrarAuditoriaMovimiento(
+                "APLICAR CONSIGNACION BANCARIA",
+                resultado,
+                httpRequest
         );
+
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -373,6 +384,8 @@ public class MovimientosFondosController {
     public ResponseEntity<MovimientoFondoResponseDTO>
     aplicarTrasladoCajas(
             @RequestBody MovimientoFondoRequestDTO request
+    ,
+            HttpServletRequest httpRequest
     ) {
 
         validarAcceso(PERMISO_EXECUTE);
@@ -382,9 +395,15 @@ public class MovimientosFondosController {
                 MovimientoFondoRequestDTO.TipoMovimiento.TRASLADO_CAJAS
         );
 
-        return ResponseEntity.ok(
-                service.aplicar(request)
+        MovimientoFondoResponseDTO resultado = service.aplicar(request);
+
+        registrarAuditoriaMovimiento(
+                "APLICAR TRASLADO ENTRE CAJAS",
+                resultado,
+                httpRequest
         );
+
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -413,7 +432,8 @@ public class MovimientosFondosController {
     public ResponseEntity<
             RetirosBancariosService.RetiroPendienteResponse>
     prepararRetiro(
-            @RequestBody MovimientoFondoRequestDTO request
+            @RequestBody MovimientoFondoRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarAcceso(PERMISO_EXECUTE);
@@ -423,9 +443,23 @@ public class MovimientosFondosController {
                 MovimientoFondoRequestDTO.TipoMovimiento.RETIRO
         );
 
-        return ResponseEntity.ok(
-                service.prepararRetiro(request)
+        RetirosBancariosService.RetiroPendienteResponse resultado =
+                service.prepararRetiro(request);
+
+        registrarAuditoriaPreparacion(
+                "PREPARAR RETIRO BANCARIO",
+                resultado.idAgencia(),
+                resultado.fechaDocumento(),
+                resultado.numeroSoporte(),
+                resultado.valor(),
+                resultado.idComprobante(),
+                resultado.estado(),
+                "Cuenta bancaria origen ID=" + dato(request.getIdCuentaBancariaOrigen())
+                        + " | Caja destino ID=" + dato(request.getIdCajaDestino()),
+                httpRequest
         );
+
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -451,7 +485,8 @@ public class MovimientosFondosController {
     public ResponseEntity<
             TrasladosBancariosService.TrasladoPendienteResponse>
     prepararTrasladoBancario(
-            @RequestBody MovimientoFondoRequestDTO request
+            @RequestBody MovimientoFondoRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarAcceso(PERMISO_EXECUTE);
@@ -462,9 +497,103 @@ public class MovimientosFondosController {
                         .TRASLADO_BANCARIO
         );
 
-        return ResponseEntity.ok(
-                service.prepararTrasladoBancario(request)
+        TrasladosBancariosService.TrasladoPendienteResponse resultado =
+                service.prepararTrasladoBancario(request);
+
+        registrarAuditoriaPreparacion(
+                "PREPARAR TRASLADO BANCARIO",
+                resultado.idAgencia(),
+                resultado.fechaDocumento(),
+                resultado.numeroSoporte(),
+                resultado.valor(),
+                resultado.idComprobante(),
+                resultado.estado(),
+                "Cuenta origen ID=" + dato(request.getIdCuentaBancariaOrigen())
+                        + " | Cuenta destino ID=" + dato(request.getIdCuentaBancariaDestino())
+                        + " | Medio=" + dato(request.getMedioTrasladoBancario()),
+                httpRequest
         );
+
+        return ResponseEntity.ok(resultado);
+    }
+
+    // =========================================================
+    // AUDITORÍA FUNCIONAL - MOVIMIENTOS APLICADOS
+    // =========================================================
+
+    private void registrarAuditoriaMovimiento(
+            String accion,
+            MovimientoFondoResponseDTO movimiento,
+            HttpServletRequest request
+    ) {
+        String comun = "Agencia=" + codigoAgencia(movimiento.getIdAgencia())
+                + " | Fecha=" + dato(movimiento.getFechaMovimiento())
+                + " | Soporte=" + dato(movimiento.getNumeroSoporte());
+
+        String detalle;
+        if (movimiento.getTipoMovimiento()
+                == MovimientoFondoRequestDTO.TipoMovimiento.TRASLADO_CAJAS) {
+            detalle = " | Modalidad=" + dato(movimiento.getModalidadTrasladoCaja())
+                    + " | Caja origen=" + dato(movimiento.getNombreCajaOrigen())
+                    + " | Caja destino=" + dato(movimiento.getNombreCajaDestino())
+                    + " | Efectivo=" + dato(movimiento.getValorEfectivo());
+        } else {
+            detalle = " | Banco destino=" + dato(movimiento.getCodigoBancoDestino())
+                    + " - " + dato(movimiento.getNombreBancoDestino())
+                    + " | Cuenta destino=" + dato(movimiento.getNumeroCuentaDestino())
+                    + " | Efectivo=" + dato(movimiento.getValorEfectivo())
+                    + " | Cheques=" + dato(movimiento.getValorCheques())
+                    + " | Cantidad cheques=" + dato(movimiento.getCantidadCheques());
+        }
+
+        String descripcion = comun + detalle
+                + " | Total=" + dato(movimiento.getValorTotal())
+                + " | Comprobante=" + dato(movimiento.getTipoComprobante())
+                + "-" + dato(movimiento.getNumeroComprobante());
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "TESORERIA",
+                accion,
+                descripcion,
+                request
+        );
+    }
+
+    private void registrarAuditoriaPreparacion(
+            String accion,
+            Integer idAgencia,
+            LocalDate fecha,
+            String soporte,
+            java.math.BigDecimal valor,
+            Long idComprobante,
+            String estado,
+            String detalle,
+            HttpServletRequest request
+    ) {
+        String descripcion = "Agencia=" + codigoAgencia(idAgencia)
+                + " | Fecha=" + dato(fecha)
+                + " | Soporte=" + dato(soporte)
+                + " | Valor=" + dato(valor)
+                + " | Comprobante pendiente ID=" + dato(idComprobante)
+                + " | Estado=" + dato(estado)
+                + " | " + detalle;
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "TESORERIA",
+                accion,
+                descripcion,
+                request
+        );
+    }
+
+    private String codigoAgencia(Integer idAgencia) {
+        return idAgencia == null ? "N/A" : String.format("%02d", idAgencia);
+    }
+
+    private String dato(Object valor) {
+        return valor == null ? "N/A" : valor.toString();
     }
 
     // =========================================================

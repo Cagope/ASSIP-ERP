@@ -9,86 +9,98 @@
     (exportar)="exportar()">
   </app-header-actions>
 
-  <!-- FILTRO SIMPLE -->
-  <div class="card">
-    <input
-      type="text"
-      class="form-control"
-      placeholder="Buscar AFP por nombre o documento..."
-      [(ngModel)]="q"
-    />
+  <!-- FILTROS INDEPENDIENTES -->
+  <div class="card filtros-afp">
+    <div class="filtros-grid">
+      <div class="filtro-campo">
+        <label for="filtroNombreAfp">NOMBRE AFP</label>
+        <input id="filtroNombreAfp" type="text" class="form-control"
+          placeholder="Nombre de la AFP" [(ngModel)]="filtroNombre" />
+      </div>
+      <div class="filtro-campo">
+        <label for="filtroDocumentoAfp">DOCUMENTO</label>
+        <input id="filtroDocumentoAfp" type="text" class="form-control"
+          placeholder="Documento" [(ngModel)]="filtroDocumento" />
+      </div>
+      <div class="filtro-campo">
+        <label for="filtroEstadoAfp">ESTADO</label>
+        <select id="filtroEstadoAfp" class="form-control" [(ngModel)]="filtroEstado">
+          <option value="TODOS">Todos</option>
+          <option value="ACTIVO">Activo</option>
+          <option value="INACTIVO">Inactivo</option>
+        </select>
+      </div>
+    </div>
+    <div class="filtros-acciones">
+      <button type="button" class="btn-buscar" (click)="buscar()">BUSCAR</button>
+      <button type="button" class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+    </div>
   </div>
 
-  <table
-    class="table"
-    *ngIf="!loading && afpFiltradas.length > 0; else vacio">
+    @if (!loading && afpFiltradas.length > 0) {
+      <table
+        class="table"
+        >
+        <thead>
+          <tr>
+            <th style="width: 90px;">ID</th>
+            <th>Nombre AFP</th>
+            <th style="width: 150px;">Documento</th>
+            <th style="width: 120px;">Activo</th>
+            <th style="width: 120px;">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of afpFiltradas; track a) {
+            <tr>
+              <td>{{ a.idAfp }}</td>
+              <td class="nombre">
+                {{ a.nombreAfp }}
+              </td>
+              <td>
+                {{ a.documento || '—' }}
+              </td>
+              <td>
+                <span
+                  class="badge"
+                  [class.badge--ok]="a.activo"
+                  [class.badge--off]="!a.activo">
+                  {{ a.activo ? 'SI' : 'NO' }}
+                </span>
+              </td>
+              <td>
+                <div class="acciones">
+                  <button
+                    class="btn-action-edit"
+                    type="button"
+                    (click)="editar(a.idAfp)"
+                    [disabled]="!puedeEditar"
+                    [title]="puedeEditar ? 'Editar' : 'Sin permiso para modificar'">
+                    ✏️
+                  </button>
+                  <button
+                    class="btn-action-delete"
+                    type="button"
+                    (click)="eliminar(a.idAfp)"
+                    [disabled]="!puedeEditar"
+                    [title]="puedeEditar ? 'Eliminar' : 'Sin permiso para eliminar'">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="empty">No hay AFP para mostrar.</p>
+    }
 
-    <thead>
-    <tr>
-      <th style="width: 90px;">ID</th>
-      <th>Nombre AFP</th>
-      <th style="width: 150px;">Documento</th>
-      <th style="width: 120px;">Activo</th>
-      <th style="width: 120px;">Acciones</th>
-    </tr>
-    </thead>
+    @if (loading) {
+      <div class="loading">
+        Cargando AFP...
+      </div>
+    }
 
-    <tbody>
-    <tr *ngFor="let a of afpFiltradas">
 
-      <td>{{ a.idAfp }}</td>
-
-      <td class="nombre">
-        {{ a.nombreAfp }}
-      </td>
-
-      <td>
-        {{ a.documento || '—' }}
-      </td>
-
-      <td>
-        <span
-          class="badge"
-          [class.badge--ok]="a.activo"
-          [class.badge--off]="!a.activo">
-          {{ a.activo ? 'SI' : 'NO' }}
-        </span>
-      </td>
-
-      <td>
-        <div class="acciones">
-
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editar(a.idAfp)"
-            [disabled]="!puedeEditar"
-            [title]="puedeEditar ? 'Editar' : 'Sin permiso para modificar'">
-            ✏️
-          </button>
-
-          <button
-            class="btn-action-delete"
-            type="button"
-            (click)="eliminar(a.idAfp)"
-            [disabled]="!puedeEditar"
-            [title]="puedeEditar ? 'Eliminar' : 'Sin permiso para eliminar'">
-            🗑️
-          </button>
-
-        </div>
-      </td>
-
-    </tr>
-    </tbody>
-  </table>
-
-  <div *ngIf="loading" class="loading">
-    Cargando AFP...
   </div>
-
-  <ng-template #vacio>
-    <p class="empty">No hay AFP para mostrar.</p>
-  </ng-template>
-
-</div>

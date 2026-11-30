@@ -1,6 +1,10 @@
 package co.assip.erp.hojavida.condicionesproteccion;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.hojavida.datos_personales.DatosPersonales;
+import co.assip.erp.hojavida.datos_personales.DatosPersonalesRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -37,15 +41,21 @@ public class CondicionProteccionController {
     private final CondicionProteccionService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final DatosPersonalesRepository datosPersonalesRepository;
 
     public CondicionProteccionController(
             CondicionProteccionService service,
             UsuarioSesionService usuarioSesionService,
-            AccessValidator accessValidator
+            AccessValidator accessValidator,
+            LogEventoService logEventoService,
+            DatosPersonalesRepository datosPersonalesRepository
     ) {
         this.service = service;
         this.usuarioSesionService = usuarioSesionService;
         this.accessValidator = accessValidator;
+        this.logEventoService = logEventoService;
+        this.datosPersonalesRepository = datosPersonalesRepository;
     }
 
     /**
@@ -114,13 +124,16 @@ public class CondicionProteccionController {
      */
     @PostMapping
     public ResponseEntity<CondicionProteccion> crear(
-            @RequestBody CondicionProteccion condicion
+            @RequestBody CondicionProteccion condicion,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
         CondicionProteccion creado =
                 service.crear(condicion);
+
+        registrarAuditoria("CREAR CONDICIONES DE PROTECCION", creado.getIdDatosPersonal(), request);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -135,7 +148,8 @@ public class CondicionProteccionController {
     @PutMapping("/{id}")
     public ResponseEntity<CondicionProteccion> actualizar(
             @PathVariable("id") Long idCondicionProteccion,
-            @RequestBody CondicionProteccion condicion
+            @RequestBody CondicionProteccion condicion,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
@@ -146,6 +160,7 @@ public class CondicionProteccionController {
                         condicion
                 );
 
+        registrarAuditoria("MODIFICAR CONDICIONES DE PROTECCION", actualizado.getIdDatosPersonal(), request);
         return ResponseEntity.ok(actualizado);
     }
 
@@ -156,12 +171,21 @@ public class CondicionProteccionController {
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable("id") Long idCondicionProteccion
+            @PathVariable("id") Long idCondicionProteccion,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
+        // Conservar el titular antes de eliminar el registro.
+        CondicionProteccion anterior = service.buscarPorId(idCondicionProteccion)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "No se encontró el registro de condiciones de protección."
+                ));
+        Integer idDatosPersonal = anterior.getIdDatosPersonal();
         service.eliminar(idCondicionProteccion);
+        registrarAuditoria("ELIMINAR CONDICIONES DE PROTECCION", idDatosPersonal, request);
 
         return ResponseEntity.noContent().build();
     }
@@ -169,6 +193,33 @@ public class CondicionProteccionController {
     // =========================================================
     // SEGURIDAD
     // =========================================================
+
+    /** Registra la actuación funcional sin divulgar las condiciones protegidas. */
+    private void registrarAuditoria(String accion, Integer idDatosPersonal, HttpServletRequest request) {
+        String identificacion = datosPersonalesRepository.findById(idDatosPersonal)
+                .map(this::identificarTitular)
+                .orElse("persona con identificador " + idDatosPersonal);
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "HOJA_VIDA",
+                accion,
+                accion + " del titular " + identificacion + ".",
+                request
+        );
+    }
+
+    private String identificarTitular(DatosPersonales persona) {
+        String nombre = String.join(" ",
+                valor(persona.getNombres()),
+                valor(persona.getPrimerApellido()),
+                valor(persona.getSegundoApellido())
+        ).trim();
+        return nombre + ", documento " + valor(persona.getDocumento());
+    }
+
+    private static String valor(String texto) {
+        return texto == null ? "" : texto.trim();
+    }
 
     private void validarAcceso(String permiso) {
 

@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -41,6 +42,7 @@ import {
   templateUrl:
     './pagare-diligenciado.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './pagare-diligenciado.component.scss'
 })

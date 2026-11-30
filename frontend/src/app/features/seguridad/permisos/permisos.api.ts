@@ -18,9 +18,10 @@ export class PermisosApi {
   // CONSULTAS
   // =========================================================
 
-  listar() {
+  listar(auditar = false) {
     return this.http.get<Permiso[]>(
-      this.baseUrl
+      this.baseUrl,
+      { params: { auditar } }
     );
   }
 

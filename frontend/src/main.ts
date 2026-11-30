@@ -1,27 +1,31 @@
+
 import { registerLocaleData } from '@angular/common';
 import localeEsCo from '@angular/common/locales/es-CO';
 
 import { bootstrapApplication } from '@angular/platform-browser';
-import { AppComponent } from './app/app.component';
 import { provideRouter } from '@angular/router';
-import { routes } from './app/app.routes';
-import { importProvidersFrom } from '@angular/core';
+import { provideZoneChangeDetection } from '@angular/core';
 import {
-  HttpClientModule,
   provideHttpClient,
-  withInterceptors
+  withInterceptors,
+  withXhr
 } from '@angular/common/http';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+
+import { AppComponent } from './app/app.component';
+import { routes } from './app/app.routes';
 import { authInterceptor } from './app/core/auth/auth.interceptor';
 
-// Registrar locale colombiano
+// Registrar configuración regional de Colombia.
 registerLocaleData(localeEsCo);
 
+// Inicializar ASSIP ERP.
 bootstrapApplication(AppComponent, {
   providers: [
+    provideZoneChangeDetection(),
     provideRouter(routes),
-    importProvidersFrom(HttpClientModule),
-    importProvidersFrom(BrowserAnimationsModule),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(
+      withXhr(),
+      withInterceptors([authInterceptor])
+    )
   ]
 }).catch(err => console.error(err));

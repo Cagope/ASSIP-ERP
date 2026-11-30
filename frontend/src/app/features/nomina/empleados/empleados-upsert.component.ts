@@ -1,5 +1,6 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 
@@ -17,15 +18,17 @@ import { SessionService } from '../../../core/auth/session.service';
   selector: 'app-empleados-upsert',
   templateUrl: './empleados-upsert.component.html',
   styleUrls: ['./empleados-upsert.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     FormsModule,
     RouterModule,
     HeaderActionsComponent,
     PersonasSelectorComponent
-  ],
+],
 })
 export class EmpleadosUpsertComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
  private readonly api = inject(EmpleadosApi);
  private readonly route = inject(ActivatedRoute);
@@ -111,7 +114,7 @@ export class EmpleadosUpsertComponent implements OnInit {
       error: (err) => {
         console.error('Error cargando empleado', err);
         this.loading = false;
-        alert('No se pudo cargar el empleado.');
+        this.mensajesUi.informar('No se pudo cargar el empleado.');
         this.volver();
       }
     });
@@ -140,12 +143,12 @@ export class EmpleadosUpsertComponent implements OnInit {
     }
 
     if (!this.form.idAgencia) {
-      alert('La agencia es obligatoria.');
+      this.mensajesUi.informar('La agencia es obligatoria.');
       return;
     }
 
     if (!this.form.idDatosPersonal) {
-      alert('Debe seleccionar un tercero (persona).');
+      this.mensajesUi.informar('Debe seleccionar un tercero (persona).');
       return;
     }
 
@@ -160,7 +163,7 @@ export class EmpleadosUpsertComponent implements OnInit {
         error: (err) => {
           console.error('Error actualizando empleado', err);
           this.guardando = false;
-          alert('No se pudo actualizar el empleado.');
+          this.mensajesUi.informar('No se pudo actualizar el empleado.');
         }
       });
     } else {
@@ -172,7 +175,7 @@ export class EmpleadosUpsertComponent implements OnInit {
         error: (err) => {
           console.error('Error creando empleado', err);
           this.guardando = false;
-          alert('No se pudo crear el empleado.');
+          this.mensajesUi.informar('No se pudo crear el empleado.');
         }
       });
     }

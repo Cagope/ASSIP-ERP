@@ -1,5 +1,4 @@
-<div class="page">
-
+<div class="page antiguedad-page">
   <app-header-actions
     titulo="Antigüedad de asociados"
     [mostrarNuevo]="false"
@@ -8,260 +7,148 @@
     (imprimir)="imprimir()">
   </app-header-actions>
 
-  <div class="card">
-
-    <form
-      class="filtros"
-      (ngSubmit)="buscar()">
-
+  <section class="card filtros-card">
+    <form class="filtros filtros-estandar" (ngSubmit)="buscar()">
       <div class="f-row">
-        <label>Fecha de corte</label>
-
-        <input
-          type="date"
-          [(ngModel)]="filtros.fechaCorte"
-          name="fechaCorte">
+        <label for="ant-fecha">Fecha de corte</label>
+        <input id="ant-fecha" type="date" [(ngModel)]="filtros.fechaCorte" name="fechaCorte">
       </div>
 
       <div class="f-row">
-        <label>Agencia</label>
-
-        <select
-          [(ngModel)]="filtros.idAgencia"
-          name="idAgencia">
-
-          <option [ngValue]="0">
-            Seleccione agencia
-          </option>
-
-          <option
-            *ngFor="let a of agencias"
-            [ngValue]="a.idAgencia">
-
-            {{ a.nombreAgencia }}
-
-          </option>
-
+        <label for="ant-agencia">Agencia</label>
+        <select id="ant-agencia" [(ngModel)]="filtros.idAgencia" name="idAgencia">
+          <option [ngValue]="0">TODAS</option>
+          @for (a of agencias; track a.idAgencia) {
+            <option [ngValue]="a.idAgencia">{{ a.nombreAgencia }}</option>
+          }
         </select>
       </div>
 
       <div class="f-row">
-
-        <label>Límite pantalla</label>
-
-        <input
-          type="text"
-          numericFormat
-          class="input-number"
-          [(ngModel)]="filtros.limitePantalla"
-          name="limitePantalla">
-
+        <label for="ant-limite">Límite pantalla</label>
+        <input id="ant-limite" type="text" numericFormat class="input-number"
+          [(ngModel)]="filtros.limitePantalla" name="limitePantalla">
       </div>
 
       <div class="form-actions">
+        <button type="submit" class="btn btn--primary" [disabled]="cargando">BUSCAR</button>
+        <button type="button" class="btn btn--secondary" (click)="limpiar()" [disabled]="cargando">LIMPIAR</button>
+      </div>
+    </form>
+  </section>
 
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="limpiar()">
+  @if (cargando) {
+    <div class="loading">Cargando informe...</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
 
-          Limpiar
-
-        </button>
-
-        <button
-          type="submit"
-          class="btn btn--primary"
-          [disabled]="cargando">
-
-          Buscar
-
-        </button>
-
+  @if (resumen.length > 0) {
+    <section class="card informe-card">
+      <div class="section-heading">
+        <div>
+          <h3>Resumen por antigüedad</h3>
+          <p>Distribución de asociados por años de vinculación a la fecha de corte.</p>
+        </div>
+        <span class="section-meta">{{ fechaConsultada }} · {{ agenciaConsultada }}</span>
       </div>
 
-    </form>
-
-  </div>
-
-  <div
-    *ngIf="cargando"
-    class="loading">
-
-    Cargando informe...
-
-  </div>
-
-  <div
-    *ngIf="error"
-    class="error">
-
-    {{ error }}
-
-  </div>
-
-  <div
-    class="card"
-    *ngIf="resumen.length > 0">
-
-    <h3>
-      Resumen por antigüedad
-    </h3>
-
-    <div class="table-container">
-
-      <table class="tabla-resumen">
-
-        <thead>
-
-        <tr>
-
-          <th>Rango</th>
-
-          <th class="right">
-            Asociados
-          </th>
-
-          <th class="right">
-            Saldo total
-          </th>
-
-          <th class="right">
-            Saldo promedio
-          </th>
-
-          <th class="right">
-            Edad promedio
-          </th>
-
-        </tr>
-
-        </thead>
-
-        <tbody>
-
-        <tr *ngFor="let item of resumen">
-
-          <td>
-            {{ item.rangoAntiguedad }}
-          </td>
-
-          <td class="right">
-            {{ item.cantidadAsociados | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ item.saldoTotalAportes | number:'1.2-2' }}
-          </td>
-
-          <td class="right">
-            {{ item.saldoPromedioAportes | number:'1.2-2' }}
-          </td>
-
-          <td class="right">
-            {{ item.edadPromedio | number:'1.0-0' }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-    <div class="form-actions form-actions-result">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="exportar()">
-
-        Exportar Excel
-
-      </button>
-
-    </div>
-
-  </div>
-
-  <div
-    class="card"
-    *ngIf="mayoresAntiguedad.length > 0">
-
-    <h3>
-      Asociados con mayor antigüedad
-    </h3>
-
-    <div class="table-container">
-
-      <table class="tabla-resumen">
-
-        <thead>
-
-        <tr>
-
-          <th>Documento</th>
-          <th>Nombre</th>
-          <th>Ciudad</th>
-          <th>Departamento</th>
-
-          <th class="right">
-            Años
-          </th>
-
-          <th class="right">
-            Edad
-          </th>
-
-          <th class="right">
-            Saldo aportes
-          </th>
-
-        </tr>
-
-        </thead>
-
-        <tbody>
-
-        <tr *ngFor="let item of mayoresAntiguedad">
-
-          <td>
-            {{ item.documento }}
-          </td>
-
-          <td>
-            {{ item.nombreCompleto }}
-          </td>
-
-          <td>
-            {{ item.ciudad }}
-          </td>
-
-          <td>
-            {{ item.departamento }}
-          </td>
-
-          <td class="right">
-            {{ item.aniosAsociado | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ item.edad | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ item.saldoAportes | number:'1.2-2' }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-  </div>
-
+      <div class="indicadores">
+        <div class="indicador">
+          <span>Asociados</span>
+          <strong>{{ totalAsociados | number:'1.0-0' }}</strong>
+        </div>
+        <div class="indicador">
+          <span>Saldo total de aportes</span>
+          <strong>{{ totalAportes | number:'1.2-2' }}</strong>
+        </div>
+        <div class="indicador">
+          <span>Rangos de antigüedad</span>
+          <strong>{{ resumen.length | number:'1.0-0' }}</strong>
+        </div>
+      </div>
+
+      <div class="table-container tabla-scroll">
+        <table class="tabla-informe">
+          <thead>
+            <tr>
+              <th>Rango de antigüedad</th>
+              <th class="right">Asociados</th>
+              <th class="right">Saldo total de aportes</th>
+              <th class="right">Saldo promedio</th>
+              <th class="right">Edad promedio</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of resumen; track item.rangoAntiguedad) {
+              <tr>
+                <td class="principal">{{ item.rangoAntiguedad }}</td>
+                <td class="right">{{ item.cantidadAsociados | number:'1.0-0' }}</td>
+                <td class="right moneda">{{ item.saldoTotalAportes | number:'1.2-2' }}</td>
+                <td class="right moneda">{{ item.saldoPromedioAportes | number:'1.2-2' }}</td>
+                <td class="right">{{ item.edadPromedio | number:'1.0-0' }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>TOTAL GENERAL</td>
+              <td class="right">{{ totalAsociados | number:'1.0-0' }}</td>
+              <td class="right moneda">{{ totalAportes | number:'1.2-2' }}</td>
+              <td class="right moneda">{{ promedioGeneral | number:'1.2-2' }}</td>
+              <td class="right">—</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="acciones-informe">
+        <span>El detalle completo se conserva en la exportación.</span>
+        <button type="button" class="btn btn--secondary" (click)="exportar()" [disabled]="cargando">EXPORTAR EXCEL</button>
+      </div>
+    </section>
+  }
+
+  @if (mayoresAntiguedad.length > 0) {
+    <section class="card informe-card">
+      <div class="section-heading">
+        <div>
+          <h3>Asociados con mayor antigüedad</h3>
+          <p>Listado de los asociados con más años de vinculación.</p>
+        </div>
+        <span class="section-meta">{{ mayoresAntiguedad.length | number:'1.0-0' }} registros visibles</span>
+      </div>
+
+      <div class="table-container tabla-scroll">
+        <table class="tabla-informe tabla-detalle">
+          <thead>
+            <tr>
+              <th>Agencia</th>
+              <th>Documento</th>
+              <th>Nombre del asociado</th>
+              <th>Ciudad</th>
+              <th>Departamento</th>
+              <th class="right">Años vinculado</th>
+              <th class="right">Edad</th>
+              <th class="right">Saldo de aportes</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of mayoresAntiguedad; track item.idAgencia + '-' + item.codigoCuenta) {
+              <tr>
+                <td>{{ item.nombreAgencia }}</td>
+                <td>{{ item.documento }}</td>
+                <td class="principal">{{ item.nombreCompleto }}</td>
+                <td>{{ item.ciudad || '—' }}</td>
+                <td>{{ item.departamento || '—' }}</td>
+                <td class="right">{{ item.aniosAsociado | number:'1.0-0' }}</td>
+                <td class="right">{{ item.edad | number:'1.0-0' }}</td>
+                <td class="right moneda">{{ item.saldoAportes | number:'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
 </div>

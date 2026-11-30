@@ -1,6 +1,8 @@
 
 package co.assip.erp.seguridad.autenticacion;
 
+import co.assip.erp.shared.pdf.AssipPdf;
+
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -653,30 +655,14 @@ public class ActivacionUsuarioPdfService {
             String valor
     ) {
 
-        PdfPCell izquierda =
-                new PdfPCell(
-                        new Paragraph(
-                                etiqueta,
-                                ETIQUETA
-                        )
-                );
-
-        izquierda.setPadding(5);
-        izquierda.setBorderColor(BORDE);
+        PdfPCell izquierda = AssipPdf.celdaConBorde(
+                new Paragraph(etiqueta, ETIQUETA), 5, BORDE);
         izquierda.setBackgroundColor(
                 new Color(248, 250, 252)
         );
 
-        PdfPCell derecha =
-                new PdfPCell(
-                        new Paragraph(
-                                texto(valor),
-                                TEXTO
-                        )
-                );
-
-        derecha.setPadding(5);
-        derecha.setBorderColor(BORDE);
+        PdfPCell derecha = AssipPdf.celdaConBorde(
+                new Paragraph(texto(valor), TEXTO), 5, BORDE);
 
         tabla.addCell(izquierda);
         tabla.addCell(derecha);

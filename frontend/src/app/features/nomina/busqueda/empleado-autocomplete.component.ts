@@ -1,7 +1,8 @@
 import {
   Component,
   forwardRef,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -9,7 +10,7 @@ import {
   NG_VALUE_ACCESSOR
 } from '@angular/forms';
 
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -22,7 +23,8 @@ import {
   selector: 'app-empleado-autocomplete',
   templateUrl: './empleado-autocomplete.component.html',
   styleUrls: ['./empleado-autocomplete.component.scss'],
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,

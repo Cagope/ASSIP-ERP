@@ -1,5 +1,9 @@
 package co.assip.erp.hojavida.datosfamiliares;
 
+import co.assip.erp.hojavida.datos_personales.DatosPersonales;
+import co.assip.erp.hojavida.datos_personales.DatosPersonalesService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
@@ -32,15 +36,21 @@ public class DatosFamiliarController {
     private final DatosFamiliarService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final DatosPersonalesService datosPersonalesService;
+    private final LogEventoService logEventoService;
 
     public DatosFamiliarController(
             DatosFamiliarService service,
             UsuarioSesionService usuarioSesionService,
-            AccessValidator accessValidator
+            AccessValidator accessValidator,
+            DatosPersonalesService datosPersonalesService,
+            LogEventoService logEventoService
     ) {
         this.service = service;
         this.usuarioSesionService = usuarioSesionService;
         this.accessValidator = accessValidator;
+        this.datosPersonalesService = datosPersonalesService;
+        this.logEventoService = logEventoService;
     }
 
     // =========================================================
@@ -125,42 +135,95 @@ public class DatosFamiliarController {
 
     @PostMapping
     public ResponseEntity<DatosFamiliar> crear(
-            @RequestBody DatosFamiliar nuevo
+            @RequestBody DatosFamiliar nuevo,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        DatosFamiliar guardado =
-                service.crear(nuevo);
-
+        DatosFamiliar guardado = service.crear(nuevo);
+        registrarAuditoria("CREAR DATOS FAMILIARES", guardado, request);
         return ResponseEntity.ok(guardado);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<DatosFamiliar> actualizar(
             @PathVariable Integer id,
-            @RequestBody DatosFamiliar actualizado
+            @RequestBody DatosFamiliar actualizado,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.actualizar(id, actualizado)
-                .map(ResponseEntity::ok)
+        Optional<DatosFamiliar> guardado = service.actualizar(id, actualizado);
+        guardado.ifPresent(familiar ->
+                registrarAuditoria("MODIFICAR DATOS FAMILIARES", familiar, request)
+        );
+        return guardado.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable Integer id
+            @PathVariable Integer id,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
+        Optional<DatosFamiliar> anterior = service.buscarPorId(id);
+        if (anterior.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
         if (service.eliminar(id)) {
+            registrarAuditoria("ELIMINAR DATOS FAMILIARES", anterior.get(), request);
             return ResponseEntity.noContent().build();
         }
 
         return ResponseEntity.notFound().build();
+    }
+
+    // =========================================================
+    // AUDITORÍA FUNCIONAL
+    // =========================================================
+
+    /** Identifica el familiar y el titular sin registrar información sensible. */
+    private void registrarAuditoria(
+            String accion,
+            DatosFamiliar familiar,
+            HttpServletRequest request
+    ) {
+        String titular = datosPersonalesService
+                .buscarPorId(familiar.getIdDatosPersonal())
+                .map(this::descripcionTitular)
+                .orElse("titular no disponible (id persona "
+                        + familiar.getIdDatosPersonal() + ")");
+
+        String descripcion = accion + " de "
+                + valor(familiar.getNombreDatosFamiliar())
+                + ", parentesco " + valor(familiar.getCodigoParentesco())
+                + ", asociado a " + titular + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "HOJA_VIDA",
+                accion,
+                descripcion,
+                request
+        );
+    }
+
+    private String descripcionTitular(DatosPersonales persona) {
+        String nombre = (valor(persona.getNombres()) + " "
+                + valor(persona.getPrimerApellido()) + " "
+                + valor(persona.getSegundoApellido()))
+                .trim().replaceAll("\\s+", " ");
+        return nombre + ", documento " + valor(persona.getDocumento());
+    }
+
+    private static String valor(String texto) {
+        return texto == null ? "" : texto.trim();
     }
 
     // =========================================================

@@ -1,0 +1,50 @@
+<section class="informe">
+  <h2>Formato 1020 Versión 7</h2>
+  <p class="subtitulo">Información exógena DIAN</p>
+  <fieldset [disabled]="ocupado" class="filtros">
+    <label>Agencia
+      <select [(ngModel)]="filtro.idAgencia" (ngModelChange)="cargarPeriodos()">
+        <option [ngValue]="0">Seleccione</option>
+        <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+      </select>
+    </label>
+    <label>Año
+      <select [(ngModel)]="filtro.anio" (ngModelChange)="cambiarAnio()">
+        <option [ngValue]="0">Seleccione</option>
+        <option *ngFor="let a of anios" [ngValue]="a">{{ a }}</option>
+      </select>
+    </label>
+    <label>Mes
+      <select [(ngModel)]="filtro.mes" (ngModelChange)="limpiar()">
+        <option [ngValue]="0">Seleccione</option>
+        <option *ngFor="let m of meses" [ngValue]="m">{{ nombresMes[m - 1] }}</option>
+      </select>
+    </label>
+    <div class="versiones">
+      <label><input type="radio" name="version" value="ORIGINAL_VB6" [(ngModel)]="filtro.version" (ngModelChange)="limpiar()" /> ORIGINAL VB6</label>
+      <label><input type="radio" name="version" value="AJUSTADA_ERP" [(ngModel)]="filtro.version" (ngModelChange)="limpiar()" /> AJUSTADA ERP</label>
+    </div>
+    <div class="acciones">
+      <button type="button" [disabled]="!valido || ocupado" (click)="consultar()">CONSULTAR</button>
+      <button type="button" class="excel" [disabled]="!resultado?.detalle?.length || ocupado" (click)="exportar()">EXPORTAR EXCEL</button>
+    </div>
+  </fieldset>
+  <p *ngIf="ocupado" role="status">Procesando...</p>
+  <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+  <ng-container *ngIf="resultado as r">
+    <div class="resumen">Procesados: {{ r.procesados }} | Renovaciones: {{ r.renovaciones }} | Excluidos: {{ r.excluidos }} | Registros: {{ r.detalle.length }}</div>
+    <div class="tabla">
+      <table>
+        <thead><tr><th *ngFor="let c of columnas">{{ c.titulo }}</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let fila of r.detalle">
+            <td *ngFor="let c of columnas" [class.numero]="c.numerico">
+              {{ c.numerico ? (fila[c.campo] | number:'1.2-2') : fila[c.campo] }}
+            </td>
+          </tr>
+          <tr *ngIf="!r.detalle.length"><td [attr.colspan]="columnas.length">No hay registros para los parámetros seleccionados.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+</section>

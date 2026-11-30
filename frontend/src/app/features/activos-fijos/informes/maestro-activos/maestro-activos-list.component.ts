@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -21,6 +21,7 @@ import { MaestroActivosExporterService } from './maestro-activos-exporter.servic
   selector: 'app-maestro-activos-list',
   templateUrl: './maestro-activos-list.component.html',
   styleUrls: ['./maestro-activos-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, HeaderActionsComponent]
 })
 export class MaestroActivosListComponent implements OnInit {
@@ -230,7 +231,13 @@ export class MaestroActivosListComponent implements OnInit {
     this.rows = [];
     this.rowsFiltradas = [];
 
-    this.api.maestroActivos().subscribe({
+    this.api.maestroActivos({
+      idAgencia: this.idAgencia,
+      idBloque: this.idBloque,
+      idLocalizacion: this.idLocalizacion,
+      idResponsable: this.idResponsable,
+      idProveedor: this.idProveedor
+    }).subscribe({
       next: (data: any[]) => {
 
         this.rows = data || [];

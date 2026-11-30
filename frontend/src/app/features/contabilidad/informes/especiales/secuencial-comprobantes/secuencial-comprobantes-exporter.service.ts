@@ -28,11 +28,11 @@ export class SecuencialComprobantesExporterService {
    * Exporta el resultado consultado utilizando el servicio compartido.
    * No realiza nuevas consultas ni modifica los datos contables.
    */
-  exportar(
+  async exportar(
     informe: SecuencialComprobantesResponse,
     grupos: SecuencialComprobantesGrupo[],
     agencia: SecuencialComprobantesAgenciaExportacion
-  ): void {
+  ): Promise<void> {
     if (!informe.filas.length || !grupos.length) {
       return;
     }
@@ -59,7 +59,7 @@ export class SecuencialComprobantesExporterService {
       ],
       columnas: [
         'Tipo de registro',
-        'Tipo comprobante',
+        'Agencia - Tipo comprobante',
         'Nombre tipo comprobante',
         'Número comprobante',
         'Fecha',
@@ -74,7 +74,7 @@ export class SecuencialComprobantesExporterService {
       ]
     };
 
-    this.excel.exportar({
+    await this.excel.exportar({
       nombreArchivo:
         `Secuencial_Comprobantes_` +
         `${this.segmentoArchivo(agencia.codigoAgencia)}_` +
@@ -96,7 +96,7 @@ export class SecuencialComprobantesExporterService {
     for (const grupo of grupos) {
       filas.push([
         'ENCABEZADO TIPO',
-        grupo.tipoComprobante,
+        `${grupo.codigoAgencia} - ${grupo.tipoComprobante}`,
         grupo.nombreTipoComprobante,
         null,
         null,
@@ -109,7 +109,7 @@ export class SecuencialComprobantesExporterService {
       for (const comprobante of grupo.comprobantes) {
         filas.push([
           'COMPROBANTE',
-          grupo.tipoComprobante,
+          `${grupo.codigoAgencia} - ${grupo.tipoComprobante}`,
           grupo.nombreTipoComprobante,
           comprobante.numeroComprobante,
           comprobante.fecha,
@@ -122,7 +122,7 @@ export class SecuencialComprobantesExporterService {
 
       filas.push([
         'SUBTOTAL TIPO',
-        grupo.tipoComprobante,
+        `${grupo.codigoAgencia} - ${grupo.tipoComprobante}`,
         grupo.nombreTipoComprobante,
         null,
         null,

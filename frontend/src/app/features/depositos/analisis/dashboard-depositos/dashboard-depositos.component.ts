@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { DashboardDepositosExporterService }
@@ -22,6 +22,7 @@ import {
     FormsModule
   ],
   templateUrl: './dashboard-depositos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dashboard-depositos.component.scss']
 })
 export class DashboardDepositosComponent {

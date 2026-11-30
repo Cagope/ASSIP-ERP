@@ -1,4 +1,3 @@
-
 export const depositosMenu = {
   title: 'Depósitos',
   items: [
@@ -9,6 +8,12 @@ export const depositosMenu = {
     {
       label: 'Operación',
       children: [
+
+        {
+          label: 'Apertura de Cuentas',
+          route: '/depositos/apertura-cuentas',
+          permiso: 'HOJAVIDA_APERTURA_CUENTAS'
+        },
 
         {
           label: 'Actualización de cuentas',
@@ -203,6 +208,12 @@ export const depositosMenu = {
             },
 
             {
+              label: 'Certificado de saldos',
+              route: '/depositos/informes/certificado-saldos',
+              permiso: 'DEPOSITOS_CERTIFICADO_SALDOS'
+            },
+
+            {
               label: 'Intereses y retención',
               route: '/depositos/informes/intereses-retencion',
               permiso: 'DEPOSITOS_INTERESES_RETENCION_VIEW'
@@ -220,6 +231,31 @@ export const depositosMenu = {
         // ----------------------------------------------
         // CONTROL
         // ----------------------------------------------
+        {
+          label: 'Informes especiales T.A.C.',
+          children: [
+            {
+              label: 'Saldos a una fecha',
+              route: '/depositos/informes/tac/saldos',
+              permiso: 'DEPOSITOS_TAC_SALDOS'
+            },
+            {
+              label: 'Listado de verificación',
+              route: '/depositos/informes/tac/verificacion',
+              permiso: 'DEPOSITOS_TAC_VERIFICACION'
+            },
+            {
+              label: 'Novedades de títulos',
+              route: '/depositos/informes/tac/novedades-titulos',
+              permiso: 'DEPOSITOS_TAC_NOVEDADES_TITULOS'
+            },
+            {
+              label: 'Estadísticas',
+              route: '/depositos/informes/tac/estadisticas',
+              permiso: 'DEPOSITOS_TAC_ESTADISTICAS'
+            }
+          ]
+        },
         {
           label: 'Control',
           children: [
@@ -269,6 +305,33 @@ export const depositosMenu = {
             {
               label: 'Saldos por rangos de edad',
               route: '/depositos/informes/saldos-rangos-edad',
+              permiso: 'DEPOSITOS_INFORMES_VIEW'
+            },
+
+            {
+              label: 'Asociados por zona y estado',
+              route: '/depositos/informes/asociados-zona-estado',
+              permiso: 'DEPOSITOS_INFORMES_VIEW'
+            },
+            {
+              label: 'Estado de aportes y ahorros de asociados',
+              route: '/depositos/informes/estado-aportes-ahorros',
+              permiso: 'DEPOSITOS_INFORMES_VIEW'
+            },
+            {
+              label: 'Datos básicos asociados',
+              route: '/depositos/informes/datos-basicos-asociados',
+              permiso: 'DEPOSITOS_INFORMES_VIEW'
+            },
+
+            {
+              label: 'Ahorros sin aportes',
+              route: '/depositos/informes/ahorros-sin-aportes',
+              permiso: 'DEPOSITOS_INFORMES_VIEW'
+            },
+            {
+              label: 'Valores en canje',
+              route: '/depositos/informes/valores-canje',
               permiso: 'DEPOSITOS_INFORMES_VIEW'
             },
 

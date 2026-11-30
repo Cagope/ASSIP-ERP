@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -44,6 +44,7 @@ interface ActualizacionDTO {
     HeaderActionsComponent
   ],
   templateUrl: './actualizacion-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./actualizacion-list.component.scss']
 })
 export class ActualizacionListComponent {
@@ -57,8 +58,7 @@ export class ActualizacionListComponent {
 
   filtros = {
     estado: '',
-    desde: '',
-    hasta: ''
+    fechaCorte: this.fechaHoy()
   };
 
   resumen = {
@@ -80,27 +80,25 @@ export class ActualizacionListComponent {
   buscar() {
     this.error = '';
 
-    if (this.filtros.desde && this.filtros.hasta) {
-      if (this.filtros.desde > this.filtros.hasta) {
-        this.error = 'La fecha inicial no puede ser mayor que la final.';
-        return;
-      }
+    if (!this.filtros.fechaCorte) {
+      this.error = 'Seleccione la fecha de corte.';
+      return;
+    }
+    if (this.filtros.fechaCorte > this.fechaHoy()) {
+      this.error = 'La fecha de corte no puede ser futura.';
+      return;
     }
 
     this.cargando = true;
 
-    const body = {
-      tipo: 'PERSONAS_DESACTUALIZADAS',
-      filtros: {
-        estado: this.filtros.estado || null,
-        desde: this.filtros.desde || null,
-        hasta: this.filtros.hasta || null
-      }
+    const filtros = {
+      estado: this.filtros.estado || '',
+      fechaCorte: this.filtros.fechaCorte
     };
 
     this.http.post<ActualizacionDTO[]>(
-      `${environment.apiUrl}/sarlaft/informes`,
-      body
+      `${environment.apiUrl}/sarlaft/informes/personas-desactualizadas`,
+      filtros
     ).subscribe({
       next: (res) => {
         this.registros = res || [];
@@ -117,10 +115,18 @@ export class ActualizacionListComponent {
   }
 
   limpiar() {
-    this.filtros = { estado: '', desde: '', hasta: '' };
+    this.filtros = { estado: '', fechaCorte: this.fechaHoy() };
     this.registros = [];
     this.error = '';
     this.resetResumen();
+  }
+
+  private fechaHoy(): string {
+    const ahora = new Date();
+    const yyyy = ahora.getFullYear();
+    const mm = String(ahora.getMonth() + 1).padStart(2, '0');
+    const dd = String(ahora.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
   }
 
   // ==========================================
@@ -156,10 +162,10 @@ export class ActualizacionListComponent {
     const sumaActualizados = actualizados.reduce((s, r) => s + (r.saldoAportes ?? 0), 0);
     const sumaDesactualizados = desactualizados.reduce((s, r) => s + (r.saldoAportes ?? 0), 0);
 
-    const diasArr = lista.map(r => r.diasDesactualizado ?? 0);
+    const diasArr = lista.filter(r => r.diasDesactualizado != null).map(r => r.diasDesactualizado);
 
     const sumaDias = diasArr.reduce((a, b) => a + b, 0);
-    const promedioDias = Math.round(sumaDias / diasArr.length);
+    const promedioDias = diasArr.length ? Math.round(sumaDias / diasArr.length) : 0;
 
     this.resumen = {
       total,
@@ -168,8 +174,8 @@ export class ActualizacionListComponent {
       pctActualizados: Math.round((actualizados.length / total) * 10000) / 100,
       pctDesactualizados: Math.round((desactualizados.length / total) * 10000) / 100,
       promedioDias,
-      maxDias: Math.max(...diasArr),
-      minDias: Math.min(...diasArr),
+      maxDias: diasArr.length ? Math.max(...diasArr) : 0,
+      minDias: diasArr.length ? Math.min(...diasArr) : 0,
       totalSaldoActualizados: sumaActualizados,
       totalSaldoDesactualizados: sumaDesactualizados
     };
@@ -185,7 +191,7 @@ export class ActualizacionListComponent {
     }
 
     this.exporter.exportarListado(
-      this.filtros.desde || 'sin_fecha',
+      this.filtros.fechaCorte,
       this.registros
     );
   }

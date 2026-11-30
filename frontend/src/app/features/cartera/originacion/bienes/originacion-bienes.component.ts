@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { OriginacionSolicitudStateService } from '../solicitud/originacion-solicitud-state.service';
@@ -20,6 +20,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './originacion-bienes.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './originacion-bienes.component.scss'
 })
 export class OriginacionBienesComponent implements OnInit {

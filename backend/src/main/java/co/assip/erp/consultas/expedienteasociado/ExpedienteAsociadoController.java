@@ -3,6 +3,8 @@ package co.assip.erp.consultas.expedienteasociado;
 import co.assip.erp.consultas.expedienteasociado.dto.ExpedienteAsociadoDTO;
 import co.assip.erp.consultas.expedienteasociado.dto.ExpedientePersonaBusquedaDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -55,6 +57,7 @@ public class ExpedienteAsociadoController {
     private final ExpedienteAsociadoService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     // =========================================================
     // Búsqueda de personas
@@ -119,11 +122,39 @@ public class ExpedienteAsociadoController {
     )
     public ExpedienteAsociadoDTO consultar(
             @PathVariable("idDatosPersonal")
-            Long idDatosPersonal
+            Long idDatosPersonal,
+            HttpServletRequest request
     ) {
         validarConsulta();
 
-        return service.consultar(idDatosPersonal);
+        ExpedienteAsociadoDTO expediente = service.consultar(idDatosPersonal);
+        if (expediente != null && expediente.isEncontrado()) {
+            var resumen = expediente.getResumenGeneral();
+            String agencia = resumen == null || resumen.getCodigoAgencia() == null
+                    ? "NO DISPONIBLE"
+                    : resumen.getCodigoAgencia() + " - "
+                            + java.util.Objects.toString(resumen.getNombreAgencia(), "NO DISPONIBLE");
+            boolean cargaCompleta = expediente.getEstadoCarga() != null
+                    && Boolean.TRUE.equals(expediente.getEstadoCarga().getCargaCompleta());
+            String descripcion = "Documento=" + expediente.getDocumento()
+                    + " | Asociado=" + expediente.getNombreCompleto()
+                    + " | Agencia asociado=" + agencia
+                    + " | Cuentas de ahorro=" + expediente.getCantidadCuentasAhorro()
+                    + " | CDAT=" + expediente.getCantidadCdats()
+                    + " | Creditos=" + expediente.getCantidadCreditos()
+                    + " | Bienes=" + expediente.getCantidadBienes()
+                    + " | Garantias=" + expediente.getCantidadGarantias()
+                    + " | Alertas=" + expediente.getCantidadAlertas()
+                    + " | Carga completa=" + (cargaCompleta ? "SI" : "NO");
+            logEventoService.registrarEvento(
+                    usuarioSesionService.idUsuario(),
+                    "GERENCIA",
+                    "CONSULTAR EXPEDIENTE INTEGRAL DEL ASOCIADO",
+                    descripcion,
+                    request
+            );
+        }
+        return expediente;
     }
 
     // =========================================================

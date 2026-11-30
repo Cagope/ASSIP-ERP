@@ -1,6 +1,8 @@
 package co.assip.erp.seguridad.rolespermisos;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.seguridad.roles.RolRepository;
 import co.assip.erp.seguridad.rolespermisos.dto.RolPermisoDTO;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
@@ -10,6 +12,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /**
  * API REST para administrar la asignación de permisos a roles.
@@ -25,6 +30,8 @@ public class RolPermisoController {
     private final RolPermisoService rolPermisoService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final RolRepository rolRepository;
 
     /**
      * Consulta los permisos asignados a un rol.
@@ -39,9 +46,15 @@ public class RolPermisoController {
 
         validarAcceso(request, "ROLES_VIEW");
 
-        return ResponseEntity.ok(
-                rolPermisoService.listarPermisos(idRol)
+        List<RolPermisoDTO> permisos = rolPermisoService.listarPermisos(idRol);
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "SEGURIDAD",
+                "CONSULTAR PERMISOS DEL ROL",
+                "Rol=" + nombreRol(idRol) + " | Permisos asignados=" + permisos.size(),
+                request
         );
+        return ResponseEntity.ok(permisos);
     }
 
     /**
@@ -61,12 +74,45 @@ public class RolPermisoController {
 
         validarAcceso(request, "ROLES_EDIT");
 
-        return ResponseEntity.ok(
-                rolPermisoService.asignarPermisos(
-                        idRol,
-                        idPermisos
-                )
+        String rol = nombreRol(idRol);
+        Set<String> anteriores = codigos(rolPermisoService.listarPermisos(idRol));
+        List<RolPermisoDTO> resultado = rolPermisoService.asignarPermisos(idRol, idPermisos);
+        Set<String> actuales = codigos(resultado);
+
+        Set<String> agregados = new TreeSet<>(actuales);
+        agregados.removeAll(anteriores);
+        Set<String> retirados = new TreeSet<>(anteriores);
+        retirados.removeAll(actuales);
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "SEGURIDAD",
+                "MODIFICAR PERMISOS DEL ROL",
+                "Rol=" + rol
+                        + " | Permisos anteriores=" + anteriores.size()
+                        + " | Permisos nuevos=" + actuales.size()
+                        + " | Agregados (" + agregados.size() + ")=" + detalle(agregados)
+                        + " | Retirados (" + retirados.size() + ")=" + detalle(retirados),
+                request
         );
+        return ResponseEntity.ok(resultado);
+    }
+
+    // Identificadores funcionales para la auditoría.
+    private String nombreRol(Integer idRol) {
+        return rolRepository.findById(idRol)
+                .orElseThrow(() -> new IllegalArgumentException("No existe el rol indicado."))
+                .getNombreRol();
+    }
+
+    private Set<String> codigos(List<RolPermisoDTO> permisos) {
+        return permisos.stream()
+                .map(RolPermisoDTO::codigo)
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private String detalle(Set<String> codigos) {
+        return codigos.isEmpty() ? "NINGUNO" : String.join(", ", codigos);
     }
 
     /**

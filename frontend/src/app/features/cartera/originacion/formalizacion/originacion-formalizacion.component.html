@@ -32,69 +32,55 @@
   <!-- MENSAJES -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="error"
-    class="alert alert-danger"
-    role="alert"
-    style="white-space: pre-line;">
+  @if (error) {
+    <div
+      class="alert alert-danger"
+      role="alert"
+      style="white-space: pre-line;">
+      {{ error }}
+    </div>
+  }
 
-    {{ error }}
+  @if (mensaje) {
+    <div
+      class="alert alert-success"
+      role="status">
+      {{ mensaje }}
+    </div>
+  }
 
-  </div>
-
-  <div
-    *ngIf="mensaje"
-    class="alert alert-success"
-    role="status">
-
-    {{ mensaje }}
-
-  </div>
-
-  <div
-    *ngIf="cargando"
-    class="card estado">
-
-    Consultando formalización...
-
-  </div>
+  @if (cargando) {
+    <div
+      class="card estado">
+      Consultando formalización...
+    </div>
+  }
 
 
   <!-- ===================================================== -->
   <!-- DETALLE -->
   <!-- ===================================================== -->
 
-  <ng-container *ngIf="detalle as d">
-
-
+  @if (detalle; as d) {
     <!-- =================================================== -->
     <!-- SOLICITUD Y ASOCIADO -->
     <!-- =================================================== -->
-
     <section class="card">
-
       <div class="card-header">
-
         <h3>Solicitud y asociado</h3>
-
         <span class="badge">
           {{ d.nombreProceso }} · {{ d.nombreResultado }}
         </span>
-
       </div>
-
       <div class="datos-grid">
-
         <div>
           <small>Solicitud</small>
           <strong>{{ d.numeroSolicitud }}</strong>
         </div>
-
         <div>
           <small>Asociado</small>
           <strong>{{ d.nombreCompleto || '—' }}</strong>
         </div>
-
         <div>
           <small>Documento</small>
           <strong>
@@ -102,61 +88,46 @@
             {{ d.documento || '' }}
           </strong>
         </div>
-
         <div>
           <small>Agencia</small>
           <strong>{{ d.nombreAgencia }}</strong>
         </div>
-
         <div>
           <small>Línea</small>
           <strong>
             {{ d.nombreLineaCredito || '—' }}
           </strong>
         </div>
-
         <div>
           <small>Garantía</small>
           <strong>
             {{ d.nombreGarantiaCredito || '—' }}
           </strong>
         </div>
-
         <div>
           <small>Fondo de garantía</small>
           <strong>
             {{ d.nombreFondoGarantia || '—' }}
           </strong>
         </div>
-
       </div>
-
     </section>
-
-
     <!-- =================================================== -->
     <!-- DECISIÓN DEL ENTE APROBADOR -->
     <!-- =================================================== -->
-
     <section class="card card-aprobacion">
-
       <div class="card-header">
         <h3>Decisión del ente aprobador</h3>
       </div>
-
       <div class="datos-grid">
-
         <div>
           <small>Ente aprobador</small>
-
           <strong>
             {{ nombreEnteAprobador(d.idEnteAprobacion) }}
           </strong>
         </div>
-
         <div>
           <small>Fecha de decisión</small>
-
           <strong>
             {{
             d.fechaDecision
@@ -165,18 +136,14 @@
             }}
           </strong>
         </div>
-
         <div>
           <small>Número de acta</small>
-
           <strong>
             {{ d.numeroActa || 'Pendiente' }}
           </strong>
         </div>
-
         <div>
           <small>Fecha del acta</small>
-
           <strong>
             {{
             d.fechaActa
@@ -185,169 +152,124 @@
             }}
           </strong>
         </div>
-
       </div>
-
       <div class="concepto">
-
         <small>
           Concepto y recomendaciones
         </small>
-
         <p>
           {{
           d.observacionesAprobacion
           || 'Sin observaciones registradas.'
           }}
         </p>
-
       </div>
-
       <p class="nota">
         El acta puede incorporarse posteriormente en aprobación;
         no bloquea la formalización.
       </p>
-
     </section>
-
-
     <!-- =================================================== -->
     <!-- RESULTADO DE VALIDACIÓN -->
     <!-- =================================================== -->
-
-    <section
-      class="card"
-      *ngIf="resultadoValidacion as v">
-
-      <div class="card-header">
-
-        <h3>
-          Validación de formalización
-        </h3>
-
-        <span
-          class="badge"
-          [class.badge-warning]="!validacionVigente">
-
-          {{
-            validacionVigente
-              ? 'Validación satisfactoria'
-              : 'Validación no vigente o con bloqueos'
-          }}
-
-        </span>
-
-      </div>
-
-
-      <div
-        *ngIf="validacionVigente"
-        class="alert alert-success">
-
-        Las condiciones digitadas superaron
-        las validaciones de formalización.
-
-      </div>
-
-
-      <div
-        *ngIf="!validacionVigente"
-        class="alert alert-warning">
-
-        {{
-        v.puedeContinuar
-        ? 'Las condiciones cambiaron. La validación se actualizará automáticamente.'
-        : 'La formalización presenta bloqueos que deben resolverse antes de guardar.'
-        }}
-
-      </div>
-
-
-      <div
-        *ngIf="v.bloqueos && v.bloqueos.length > 0"
-        class="alert alert-danger validacion-bloqueos">
-
-        <div *ngFor="let bloqueo of v.bloqueos">
-          {{ bloqueo.mensaje }}
-        </div>
-
-      </div>
-
-
-      <div
-        class="datos-grid"
-        *ngIf="v.tasa?.tasaEfectivaAnual != null">
-
-        <div>
-
-          <small>
-            Tasa efectiva anual calculada
-          </small>
-
-          <strong>
+    @if (resultadoValidacion; as v) {
+      <section
+        class="card"
+        >
+        <div class="card-header">
+          <h3>
+            Validación de formalización
+          </h3>
+          <span
+            class="badge"
+            [class.badge-warning]="!validacionVigente">
             {{
-            v.tasa?.tasaEfectivaAnual
-            | number:'1.4-4'
+            validacionVigente
+            ? 'Validación satisfactoria'
+            : 'Validación no vigente o con bloqueos'
             }}
-          </strong>
-
+          </span>
         </div>
-
-      </div>
-
-    </section>
-
-
-
+        @if (validacionVigente) {
+          <div
+            class="alert alert-success">
+            Las condiciones digitadas superaron
+            las validaciones de formalización.
+          </div>
+        }
+        @if (!validacionVigente) {
+          <div
+            class="alert alert-warning">
+            {{
+            v.puedeContinuar
+            ? 'Las condiciones cambiaron. La validación se actualizará automáticamente.'
+            : 'La formalización presenta bloqueos que deben resolverse antes de guardar.'
+            }}
+          </div>
+        }
+        @if (v.bloqueos && v.bloqueos.length > 0) {
+          <div
+            class="alert alert-danger validacion-bloqueos">
+            @for (bloqueo of v.bloqueos; track bloqueo) {
+              <div>
+                {{ bloqueo.mensaje }}
+              </div>
+            }
+          </div>
+        }
+        @if (v.tasa?.tasaEfectivaAnual != null) {
+          <div
+            class="datos-grid"
+            >
+            <div>
+              <small>
+                Tasa efectiva anual calculada
+              </small>
+              <strong>
+                {{
+                $safeNavigationMigration(v.tasa?.tasaEfectivaAnual)
+                | number:'1.4-4'
+                }}
+              </strong>
+            </div>
+          </div>
+        }
+      </section>
+    }
     <!-- =================================================== -->
     <!-- CONDICIONES ORIGINALES Y DEFINITIVAS -->
     <!-- =================================================== -->
-
     <section class="card card-condiciones">
-
       <div class="card-header">
-
         <h3>
           Condiciones originales y definitivas
         </h3>
-
-        <span
-          *ngIf="d.condicionesModificadas"
-          class="badge badge-warning">
-
-          Condiciones modificadas
-
-        </span>
-
+        @if (d.condicionesModificadas) {
+          <span
+            class="badge badge-warning">
+            Condiciones modificadas
+          </span>
+        }
       </div>
-
-      <p class="nota" *ngIf="editable">
-
-        Se cargan las condiciones solicitadas o la última
-        formalización guardada. Modifique únicamente
-        lo necesario.
-
-      </p>
-
-      <p class="nota" *ngIf="tienePagare">
-
-        Las condiciones quedaron bloqueadas porque
-        el crédito ya fue constituido.
-
-      </p>
-
-
+      @if (editable) {
+        <p class="nota">
+          Se cargan las condiciones solicitadas o la última
+          formalización guardada. Modifique únicamente
+          lo necesario.
+        </p>
+      }
+      @if (tienePagare) {
+        <p class="nota">
+          Las condiciones quedaron bloqueadas porque
+          el crédito ya fue constituido.
+        </p>
+      }
       <div class="form-grid">
-
-
         <!-- VALOR -->
-
         <div class="form-field">
-
           <label for="valorFormalizado">
             Valor definitivo
           </label>
-
           <input
             id="valorFormalizado"
             class="form-control"
@@ -356,24 +278,16 @@
             numericFormat
             [(ngModel)]="formulario.valorFormalizado"
             [disabled]="!editable || procesando">
-
           <small class="referencia-original">
             Solicitado:
             {{ d.valorSolicitado != null ? (d.valorSolicitado | currency:'COP':'symbol-narrow':'1.2-2':'es-CO') : '—' }}
           </small>
-
-
         </div>
-
-
         <!-- PLAZO -->
-
         <div class="form-field">
-
           <label for="plazoFormalizado">
             Plazo definitivo (meses)
           </label>
-
           <input
             id="plazoFormalizado"
             class="form-control"
@@ -382,59 +296,41 @@
             step="1"
             [(ngModel)]="formulario.plazoFormalizado"
             [disabled]="!editable || procesando">
-
           <small class="referencia-original">
             Solicitado:
             {{ d.plazoSolicitado ?? '—' }}
           </small>
-
         </div>
-
-
         <!-- FORMA DE PAGO -->
-
         <div class="form-field">
-
           <label for="formaPago">
             Forma de pago
           </label>
-
           <select
             id="formaPago"
             class="form-select"
             [(ngModel)]="formulario.codigoFormaPagoFormalizada"
             [disabled]="!editable || procesando">
-
             <option value="">
               Seleccione
             </option>
-
-            <option
-              *ngFor="let f of formasPago"
-              [value]="f.codigoFormaPago">
-
-              {{ f.descripcionFormaPago }}
-
-            </option>
-
+            @for (f of formasPago; track f) {
+              <option
+                [value]="f.codigoFormaPago">
+                {{ f.descripcionFormaPago }}
+              </option>
+            }
           </select>
-
           <small class="referencia-original">
             Original:
             {{ d.codigoFormaPago || '—' }}
           </small>
-
         </div>
-
-
         <!-- MODALIDAD DE INTERESES -->
-
         <div class="form-field">
-
           <label for="modalidad">
             Periodicidad y modalidad de intereses
           </label>
-
           <select
             id="modalidad"
             class="form-select"
@@ -451,46 +347,34 @@
                 $event.split('|')[1] || ''
             "
             [disabled]="!editable || procesando">
-
             <option value="|">
               Seleccione
             </option>
-
-            <option
-              *ngFor="let m of modalidadesInteres"
-              [value]="m.periodoCodigo + '|' + m.tipoModalidad">
-
-              {{ m.descripcionModalidadInteres }}
-              ({{ m.periodoMeses }} mes/es)
-
-            </option>
-
+            @for (m of modalidadesInteres; track m) {
+              <option
+                [value]="m.periodoCodigo + '|' + m.tipoModalidad">
+                {{ m.descripcionModalidadInteres }}
+                ({{ m.periodoMeses }} mes/es)
+              </option>
+            }
           </select>
-
           <small class="referencia-original">
             Original:
             {{ d.periodoCodigoInteres || '—' }}
             /
             {{ d.tipoModalidadInteres || '—' }}
           </small>
-
         </div>
-
-
         <!-- AMORTIZACIÓN -->
-
         <div class="form-field">
-
           <label for="amortizacion">
             Amortización de capital (meses)
           </label>
-
           <select
             id="amortizacion"
             class="form-select"
             [(ngModel)]="formulario.amortizacionCapitalFormalizada"
             [disabled]="!editable || procesando">
-
             <option [ngValue]="0">Seleccione</option>
             <option [ngValue]="1">1 mes</option>
             <option [ngValue]="2">2 meses</option>
@@ -498,61 +382,42 @@
             <option [ngValue]="6">6 meses</option>
             <option [ngValue]="12">12 meses</option>
             <option [ngValue]="18">18 meses</option>
-
           </select>
-
           <small class="referencia-original">
             Original:
             {{ d.amortizacionCapital ?? '—' }}
           </small>
-
         </div>
-
-
         <!-- TIPO DE CUOTA -->
-
         <div class="form-field">
-
           <label for="tipoCuota">
             Tipo de cuota
           </label>
-
           <select
             id="tipoCuota"
             class="form-select"
             [(ngModel)]="formulario.codigoTipoCuotaFormalizada"
             [disabled]="!editable || procesando">
-
             <option value="">
               Seleccione
             </option>
-
-            <option
-              *ngFor="let t of tiposCuota"
-              [value]="t.codigoTipoCuota">
-
-              {{ t.descripcionTipoCuota }}
-
-            </option>
-
+            @for (t of tiposCuota; track t) {
+              <option
+                [value]="t.codigoTipoCuota">
+                {{ t.descripcionTipoCuota }}
+              </option>
+            }
           </select>
-
           <small class="referencia-original">
             Original:
             {{ d.codigoTipoCuota || '—' }}
           </small>
-
         </div>
-
-
         <!-- TASA NOMINAL -->
-
         <div class="form-field">
-
           <label for="tasaNominal">
             Tasa nominal definitiva
           </label>
-
           <input
             id="tasaNominal"
             class="form-control"
@@ -561,22 +426,19 @@
             step="0.0001"
             [(ngModel)]="formulario.tasaNominalFormalizada"
             [disabled]="!editable || procesando">
-
           <small class="referencia-original">
             Original:
             {{ d.tasaColocacionAplicada ?? '—' }}
           </small>
-
         </div>
-
       </div>
-
-
       <!-- CONCEPTO DEL ASESOR DE FORMALIZACIÓN -->
       <div class="concepto-formalizacion">
         <label for="conceptoFormalizacion">
           Concepto de formalización
-          <span class="concepto-requerido" *ngIf="editable && cambiosPendientes">*</span>
+          @if (editable && cambiosPendientes) {
+            <span class="concepto-requerido">*</span>
+          }
         </label>
         <small class="concepto-ayuda">
           Registre la justificación de las condiciones definitivas.
@@ -589,120 +451,108 @@
           maxlength="1000"
           [(ngModel)]="formulario.conceptoFormalizacion"
           [disabled]="!editable || procesando"
-          placeholder="Concepto y observaciones de la formalización"></textarea>
+        placeholder="Concepto y observaciones de la formalización"></textarea>
         <small class="concepto-ayuda">
           {{ (formulario.conceptoFormalizacion || '').length }} / 1000 caracteres
         </small>
       </div>
-
-
-      <div
-        *ngIf="editable && cambiosPendientes"
-        class="alert alert-info">
-
-        Hay diferencias frente a las condiciones originales.
-        El concepto del asesor debe justificar las condiciones
-        definitivas antes de guardarlas.
-
-      </div>
-
-
-      <div
-        *ngIf="editable && hayEdicionSinGuardar && condicionesGuardadas"
-        class="alert alert-info">
-
-        Existen cambios frente a la última formalización
-        guardada. Debe guardar nuevamente
-        antes de generar el pagaré.
-
-      </div>
-
+      @if (editable && cambiosPendientes) {
+        <div
+          class="alert alert-info">
+          Hay diferencias frente a las condiciones originales.
+          El concepto del asesor debe justificar las condiciones
+          definitivas antes de guardarlas.
+        </div>
+      }
+      @if (editable && hayEdicionSinGuardar && condicionesGuardadas) {
+        <div
+          class="alert alert-info">
+          Existen cambios frente a la última formalización
+          guardada. Debe guardar nuevamente
+          antes de generar el pagaré.
+        </div>
+      }
     </section>
-
-
     <!-- =================================================== -->
     <!-- SIMULACIÓN FINANCIERA ACTUAL -->
     <!-- =================================================== -->
-
-    <section class="card simulacion-financiera" *ngIf="editable">
-      <div class="card-header">
-        <h3>Resultado financiero de las condiciones digitadas</h3>
-        <span class="badge" *ngIf="simulando || validando">
-          {{ simulando ? 'Calculando...' : 'Validando...' }}
-        </span>
-      </div>
-
-      <div class="datos-grid" *ngIf="simulacionVigente && simulacion as s">
-        <div>
-          <small>Tasa efectiva anual calculada</small>
-          <strong>{{ s.tasaEfectivaAnual | number:'1.4-4' }} %</strong>
+    @if (editable) {
+      <section class="card simulacion-financiera">
+        <div class="card-header">
+          <h3>Resultado financiero de las condiciones digitadas</h3>
+          @if (simulando || validando) {
+            <span class="badge">
+              {{ simulando ? 'Calculando...' : 'Validando...' }}
+            </span>
+          }
         </div>
-        <div class="cuota-simulada">
-          <small>Cuota estimada con las condiciones digitadas</small>
-          <strong>
-            {{ s.valorCuota | currency:'COP':'symbol-narrow':'1.2-2':'es-CO' }}
-          </strong>
-        </div>
-        <div class="cuota-original">
-          <small>Cuota originalmente proyectada</small>
-          <strong>
-            {{ d.valorCuotaProyectada != null
-            ? (d.valorCuotaProyectada | currency:'COP':'symbol-narrow':'1.2-2':'es-CO')
-            : '—' }}
-          </strong>
-        </div>
-      </div>
-
-      <p class="nota" *ngIf="!simulacionVigente">
-        {{ simulando ? 'Calculando la cuota...'
-        : 'Complete las condiciones financieras para calcular la cuota.' }}
-      </p>
-      <p class="nota" *ngIf="simulacionVigente">
-        Simulación informativa. El valor definitivo se registra al guardar.
-      </p>
-    </section>
-
-
+        @if (simulacionVigente && simulacion; as s) {
+          <div class="datos-grid">
+            <div>
+              <small>Tasa efectiva anual calculada</small>
+              <strong>{{ s.tasaEfectivaAnual | number:'1.4-4' }} %</strong>
+            </div>
+            <div class="cuota-simulada">
+              <small>Cuota estimada con las condiciones digitadas</small>
+              <strong>
+                {{ s.valorCuota | currency:'COP':'symbol-narrow':'1.2-2':'es-CO' }}
+              </strong>
+            </div>
+            <div class="cuota-original">
+              <small>Cuota originalmente proyectada</small>
+              <strong>
+                {{ d.valorCuotaProyectada != null
+                ? (d.valorCuotaProyectada | currency:'COP':'symbol-narrow':'1.2-2':'es-CO')
+                : '—' }}
+              </strong>
+            </div>
+          </div>
+        }
+        @if (!simulacionVigente) {
+          <p class="nota">
+            {{ simulando ? 'Calculando la cuota...'
+            : 'Complete las condiciones financieras para calcular la cuota.' }}
+          </p>
+        }
+        @if (simulacionVigente) {
+          <p class="nota">
+            Simulación informativa. El valor definitivo se registra al guardar.
+          </p>
+        }
+      </section>
+    }
     <!-- Guardar las condiciones después de revisar la simulación. -->
-    <div class="acciones" *ngIf="formalizacionAbierta">
-      <button
-        type="button"
-        class="btn btn-primary btn-guardar-formalizacion"
-        (click)="guardar()"
+    @if (formalizacionAbierta) {
+      <div class="acciones">
+        <button
+          type="button"
+          class="btn btn-primary btn-guardar-formalizacion"
+          (click)="guardar()"
         [disabled]="
           !puedeEditar
           || !puedeGuardar
         ">
-
-        {{
-        guardando
-        ? 'Guardando...'
-        : 'Guardar formalización'
-        }}
-
-      </button>
-    </div>
-
+          {{
+          guardando
+          ? 'Guardando...'
+          : 'Guardar formalización'
+          }}
+        </button>
+      </div>
+    }
     <!-- =================================================== -->
     <!-- RESULTADO FINANCIERO GUARDADO -->
     <!-- =================================================== -->
-
     <section class="card">
-
       <div class="card-header">
         <h3>Resultado financiero guardado</h3>
       </div>
-
       <div class="datos-grid">
-
         <div>
-
           <small>
             Tasa efectiva anual
           </small>
-
           <strong>
-
             {{
             d.tasaEfectivaAnualFormalizada != null
             ? (
@@ -711,20 +561,13 @@
             )
             : 'Pendiente de guardar'
             }}
-
           </strong>
-
         </div>
-
-
         <div>
-
           <small>
             Cuota definitiva
           </small>
-
           <strong>
-
             {{
             d.valorCuotaFormalizada != null
             ? (
@@ -733,20 +576,13 @@
             )
             : 'Pendiente de guardar'
             }}
-
           </strong>
-
         </div>
-
-
         <div>
-
           <small>
             Formalización finalizada
           </small>
-
           <strong>
-
             {{
             d.fechaFinFormalizacion
             ? (
@@ -755,276 +591,202 @@
             )
             : 'No'
             }}
-
           </strong>
-
         </div>
-
       </div>
-
-
-      <p
-        class="nota"
-        *ngIf="hayEdicionSinGuardar">
-
-        Los resultados anteriores corresponden
-        al último guardado. Hay cambios pendientes.
-
-      </p>
-
+      @if (hayEdicionSinGuardar) {
+        <p
+          class="nota"
+          >
+          Los resultados anteriores corresponden
+          al último guardado. Hay cambios pendientes.
+        </p>
+      }
     </section>
-
     <!-- =================================================== -->
     <!-- PAGARÉ Y CRÉDITO CONSTITUIDO -->
     <!-- =================================================== -->
-
     <section class="card">
-
       <div class="card-header">
-
         <h3>
           Pagaré y crédito constituido
         </h3>
-
         <span class="badge">
-
-      {{
-        tienePagare
+          {{
+          tienePagare
           ? 'Crédito constituido'
           : 'Pendiente'
-      }}
-
-    </span>
-
+          }}
+        </span>
       </div>
-
-
       <!-- ================================================= -->
       <!-- PAGARÉ PENDIENTE -->
       <!-- ================================================= -->
-
-      <div
-        *ngIf="!tienePagare"
-        class="alert alert-info">
-
-        El pagaré se genera después de guardar
-        las condiciones definitivas validadas.
-
-        Al generarlo, el sistema asignará el consecutivo
-        de la agencia y constituirá el crédito
-        en estado pendiente.
-
-      </div>
-
-
+      @if (!tienePagare) {
+        <div
+          class="alert alert-info">
+          El pagaré se genera después de guardar
+          las condiciones definitivas validadas.
+          Al generarlo, el sistema asignará el consecutivo
+          de la agencia y constituirá el crédito
+          en estado pendiente.
+        </div>
+      }
       <!-- ================================================= -->
       <!-- CRÉDITO CONSTITUIDO -->
       <!-- ================================================= -->
-
-      <div
-        class="datos-grid"
-        *ngIf="tienePagare">
-
-        <div>
-
-          <small>
-            Identificador del crédito
-          </small>
-
-          <strong>
-            {{ d.idCarteraCredito }}
-          </strong>
-
+      @if (tienePagare) {
+        <div
+          class="datos-grid"
+          >
+          <div>
+            <small>
+              Identificador del crédito
+            </small>
+            <strong>
+              {{ d.idCarteraCredito }}
+            </strong>
+          </div>
+          <div>
+            <small>
+              Número de pagaré
+            </small>
+            <strong>
+              {{ d.pagareCartera || '—' }}
+            </strong>
+          </div>
+          <div>
+            <small>
+              Estado del crédito
+            </small>
+            <strong>
+              {{
+              d.codigoEstadoCartera === 'P'
+              ? 'Pendiente'
+              : (d.codigoEstadoCartera || '—')
+              }}
+            </strong>
+          </div>
         </div>
-
-
-        <div>
-
-          <small>
-            Número de pagaré
-          </small>
-
-          <strong>
-            {{ d.pagareCartera || '—' }}
-          </strong>
-
-        </div>
-
-
-        <div>
-
-          <small>
-            Estado del crédito
-          </small>
-
-          <strong>
-
-            {{
-            d.codigoEstadoCartera === 'P'
-            ? 'Pendiente'
-            : (d.codigoEstadoCartera || '—')
-            }}
-
-          </strong>
-
-        </div>
-
-      </div>
-
-
+      }
       <!-- ================================================= -->
       <!-- IMPRESIÓN DEL PAGARÉ -->
       <!-- ================================================= -->
-
-      <ng-container *ngIf="tienePagare">
-
+      @if (tienePagare) {
         <div class="card-header">
-
           <h3>
             Impresión del pagaré
           </h3>
-
         </div>
-
         <p class="nota">
-
           Seleccione el formato que corresponda.
           La impresión no genera un nuevo consecutivo
           ni modifica las condiciones del crédito.
-
         </p>
-
         <div class="acciones">
-
           <!-- PAGARÉ DILIGENCIADO -->
-
           <button
             type="button"
             class="btn btn-outline-primary"
             (click)="imprimirPagareDiligenciado()"
             [disabled]="!puedeImprimirPagare">
-
             Imprimir pagaré diligenciado
-
           </button>
-
-
           <!-- PAGARÉ EN BLANCO -->
-
           <button
             type="button"
             class="btn btn-outline-secondary"
             (click)="imprimirPagareEnBlanco()"
             [disabled]="!puedeImprimirPagare">
-
             Imprimir pagaré en blanco
-
           </button>
-
-
           <!-- CARTA DE INSTRUCCIONES -->
-
           <button
             type="button"
             class="btn btn-outline-secondary"
             (click)="imprimirCartaInstrucciones()"
             [disabled]="!puedeImprimirPagare">
-
             Imprimir carta de instrucciones
-
           </button>
-
         </div>
-
-      </ng-container>
-
-
+      }
       <!-- ================================================= -->
       <!-- NOTA DEL CRÉDITO -->
       <!-- ================================================= -->
-
-      <p
-        class="nota"
-        *ngIf="tienePagare">
-
-        El crédito está vinculado con esta solicitud.
-        La impresión del pagaré no realiza
-        el desembolso ni cambia el proceso
-        de la solicitud.
-
-      </p>
-
-      <div class="acciones" *ngIf="formalizacionAbierta">
-      <button
-        type="button"
-        class="btn btn-outline-success"
-        *ngIf="!tienePagare"
-        (click)="generarPagare()"
+      @if (tienePagare) {
+        <p
+          class="nota"
+          >
+          El crédito está vinculado con esta solicitud.
+          La impresión del pagaré no realiza
+          el desembolso ni cambia el proceso
+          de la solicitud.
+        </p>
+      }
+      @if (formalizacionAbierta) {
+        <div class="acciones">
+          @if (!tienePagare) {
+            <button
+              type="button"
+              class="btn btn-outline-success"
+              (click)="generarPagare()"
         [disabled]="
           !puedeEditar
           || !puedeGenerarPagare
         ">
-
-        {{
-        generandoPagare
-        ? 'Generando pagaré...'
-        : 'Generar pagaré'
-        }}
-
-      </button>
-      </div>
-
+              {{
+              generandoPagare
+              ? 'Generando pagaré...'
+              : 'Generar pagaré'
+              }}
+            </button>
+          }
+        </div>
+      }
     </section>
-
     <!-- Finalizar únicamente cuando se cumplan todas las validaciones. -->
-    <div class="acciones" *ngIf="formalizacionAbierta">
-      <button
-        type="button"
-        class="btn btn-success btn-finalizar-formalizacion"
-        (click)="finalizar()"
+    @if (formalizacionAbierta) {
+      <div class="acciones">
+        <button
+          type="button"
+          class="btn btn-success btn-finalizar-formalizacion"
+          (click)="finalizar()"
         [disabled]="
           !puedeEditar
           || !puedeFinalizar
         ">
-
-        {{
-        finalizando
-        ? 'Finalizando...'
-        : 'Finalizar formalización'
-        }}
-
-      </button>
-    </div>
-
+          {{
+          finalizando
+          ? 'Finalizando...'
+          : 'Finalizar formalización'
+          }}
+        </button>
+      </div>
+    }
     <!-- =================================================== -->
     <!-- MODO CONSULTA -->
     <!-- =================================================== -->
-
-    <div
-      class="alert alert-info"
-      *ngIf="!formalizacionAbierta">
-
-      La solicitud está en modo consulta.
-      No se pueden modificar las condiciones
-      ni ejecutar nuevas operaciones
-      de formalización en este estado.
-
-    </div>
-
-
-    <div
-      class="alert alert-info"
-      *ngIf="formalizacionAbierta && tienePagare">
-
-      El pagaré ya fue generado.
-      Las condiciones financieras no pueden modificarse.
-
-      Puede continuar con la finalización
-      de la formalización para pasar a Desembolso.
-
-    </div>
-
-  </ng-container>
+    @if (!formalizacionAbierta) {
+      <div
+        class="alert alert-info"
+        >
+        La solicitud está en modo consulta.
+        No se pueden modificar las condiciones
+        ni ejecutar nuevas operaciones
+        de formalización en este estado.
+      </div>
+    }
+    @if (formalizacionAbierta && tienePagare) {
+      <div
+        class="alert alert-info"
+        >
+        El pagaré ya fue generado.
+        Las condiciones financieras no pueden modificarse.
+        Puede continuar con la finalización
+        de la formalización para pasar a Desembolso.
+      </div>
+    }
+  }
 
 
 
@@ -1032,107 +794,95 @@
   <!-- MODAL DE GENERACIÓN DEL PAGARÉ -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="modalPagareAbierto && propuestaPagare as propuesta"
-    class="pagare-modal-backdrop"
-    role="presentation"
-    (click)="cerrarModalPagare()">
-
-    <section
-      class="pagare-modal card"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="tituloModalPagare"
-      (click)="$event.stopPropagation()">
-
-      <div class="card-header pagare-modal-header">
-        <h3 id="tituloModalPagare">Generar pagaré</h3>
-        <button
-          type="button"
-          class="btn btn-outline-secondary"
-          aria-label="Cerrar"
-          (click)="cerrarModalPagare()"
+  @if (modalPagareAbierto && propuestaPagare; as propuesta) {
+    <div
+      class="pagare-modal-backdrop"
+      role="presentation"
+      (click)="cerrarModalPagare()">
+      <section
+        class="pagare-modal card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tituloModalPagare"
+        (click)="$event.stopPropagation()">
+        <div class="card-header pagare-modal-header">
+          <h3 id="tituloModalPagare">Generar pagaré</h3>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            aria-label="Cerrar"
+            (click)="cerrarModalPagare()"
           [disabled]="generandoPagare">×</button>
-      </div>
-
-      <p class="nota">
-        Confirme los datos antes de constituir el crédito pendiente de desembolso.
-      </p>
-
-      <div class="datos-grid">
-        <div>
-          <small>Asociado</small>
-          <strong>{{ propuesta.nombreCompleto || '—' }}</strong>
         </div>
-        <div>
-          <small>Valor formalizado</small>
-          <strong>{{ propuesta.valorFormalizado | currency:'COP':'symbol-narrow':'1.2-2':'es-CO' }}</strong>
+        <p class="nota">
+          Confirme los datos antes de constituir el crédito pendiente de desembolso.
+        </p>
+        <div class="datos-grid">
+          <div>
+            <small>Asociado</small>
+            <strong>{{ propuesta.nombreCompleto || '—' }}</strong>
+          </div>
+          <div>
+            <small>Valor formalizado</small>
+            <strong>{{ propuesta.valorFormalizado | currency:'COP':'symbol-narrow':'1.2-2':'es-CO' }}</strong>
+          </div>
+          <div>
+            <small>Número de pagaré provisional</small>
+            <strong>{{ propuesta.pagareProvisional }}</strong>
+          </div>
         </div>
-        <div>
-          <small>Número de pagaré provisional</small>
-          <strong>{{ propuesta.pagareProvisional }}</strong>
+        <p class="nota">
+          El número es informativo: el consecutivo definitivo se asignará al grabar
+          y podría cambiar si se genera otro pagaré antes.
+        </p>
+        <div class="form-field">
+          <label for="fechaPagareModal">Fecha del pagaré</label>
+          <input
+            id="fechaPagareModal"
+            name="fechaPagareModal"
+            class="form-control"
+            type="date"
+            required
+            [(ngModel)]="fechaPagare"
+            [disabled]="generandoPagare">
+          <small class="nota">
+            Se registrará en la fecha de inclusión del crédito en el sistema.
+          </small>
         </div>
-      </div>
-
-      <p class="nota">
-        El número es informativo: el consecutivo definitivo se asignará al grabar
-        y podría cambiar si se genera otro pagaré antes.
-      </p>
-
-      <div class="form-field">
-        <label for="fechaPagareModal">Fecha del pagaré</label>
-        <input
-          id="fechaPagareModal"
-          name="fechaPagareModal"
-          class="form-control"
-          type="date"
-          required
-          [(ngModel)]="fechaPagare"
-          [disabled]="generandoPagare">
-        <small class="nota">
-          Se registrará en la fecha de inclusión del crédito en el sistema.
-        </small>
-      </div>
-
-      <div
-        *ngIf="errorModalPagare"
-        class="alert alert-danger"
-        role="alert"
-        style="white-space: pre-line;">
-        {{ errorModalPagare }}
-      </div>
-
-      <div class="acciones pagare-modal-acciones">
-
-        <button
-          type="button"
-          class="btn btn-outline-secondary"
-          (click)="cerrarModalPagare()"
-          [disabled]="generandoPagare">
-          Cancelar
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-success"
-          (click)="grabarPagare()"
+        @if (errorModalPagare) {
+          <div
+            class="alert alert-danger"
+            role="alert"
+            style="white-space: pre-line;">
+            {{ errorModalPagare }}
+          </div>
+        }
+        <div class="acciones pagare-modal-acciones">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="cerrarModalPagare()"
+            [disabled]="generandoPagare">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-success"
+            (click)="grabarPagare()"
           [disabled]="
             !puedeEditar
             || generandoPagare
             || !fechaPagare
           ">
-
-          {{
-          generandoPagare
-          ? 'Grabando pagaré...'
-          : 'Grabar pagaré'
-          }}
-
-        </button>
-
-      </div>
-
-    </section>
-  </div>
+            {{
+            generandoPagare
+            ? 'Grabando pagaré...'
+            : 'Grabar pagaré'
+            }}
+          </button>
+        </div>
+      </section>
+    </div>
+  }
 
 </div>

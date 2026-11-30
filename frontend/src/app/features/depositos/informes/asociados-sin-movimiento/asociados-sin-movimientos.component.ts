@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
@@ -26,6 +26,7 @@ import {
     NumericFormatDirective
   ],
   templateUrl: './asociados-sin-movimientos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./asociados-sin-movimientos.component.scss']
 })
 export class AsociadosSinMovimientosComponent {

@@ -91,6 +91,9 @@ public class DatosPersonales {
     @Column(name = "numero_hijos")
     private Integer numeroHijos;
 
+    @Column(name = "personas_a_cargo")
+    private Integer personasACargo;
+
     @Column(name = "codigo_ocupacion", length = 2)
     private String codigoOcupacion;
 

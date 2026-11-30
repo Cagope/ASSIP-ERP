@@ -1,26 +1,28 @@
-
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
-import { LoginComponent } from './core/auth/login/login.component';
-import { MainLayoutComponent } from './layout/main-layout.component';
-import { CambiarPasswordComponent } from './core/auth/cambiar-password/cambiar-password.component';
 
 export const routes: Routes = [
 
   {
     path: 'login',
-    component: LoginComponent
+    loadComponent: () =>
+      import('./core/auth/login/login.component')
+        .then(m => m.LoginComponent)
   },
 
   {
     path: 'cambiar-password',
-    component: CambiarPasswordComponent,
+    loadComponent: () =>
+      import('./core/auth/cambiar-password/cambiar-password.component')
+        .then(m => m.CambiarPasswordComponent),
     canActivate: [authGuard]
   },
 
   {
     path: '',
-    component: MainLayoutComponent,
+    loadComponent: () =>
+      import('./layout/main-layout.component')
+        .then(m => m.MainLayoutComponent),
     canActivate: [authGuard],
 
     children: [
@@ -104,6 +106,14 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/sarlaft/sarlaft.routes')
             .then(m => m.SARLAFT_ROUTES)
+      },
+
+      // === OFICIAL DE CUMPLIMIENTO (INDEPENDIENTE DE SARLAFT) ===
+      {
+        path: 'oficial-cumplimiento',
+        loadChildren: () =>
+          import('./features/oficial-cumplimiento/oficial-cumplimiento.routes')
+            .then(m => m.OFICIAL_CUMPLIMIENTO_ROUTES)
       },
 
       // === SEGURIDAD ===

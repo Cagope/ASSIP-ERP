@@ -1,6 +1,7 @@
 import {
   Component,
-  ViewChild
+  ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -82,6 +83,7 @@ type ModuloRelacionado =
 
   templateUrl:
     './consulta-creditos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './consulta-creditos.component.scss'
   ]

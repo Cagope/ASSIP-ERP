@@ -1,4 +1,7 @@
 package co.assip.erp.cartera.analisis.rollforward;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+
 
 import co.assip.erp.cartera.analisis.rollforward.dto.*;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
@@ -17,6 +20,9 @@ import java.util.List;
 public class RollForwardController {
 
     private static final String PERMISO_VIEW = "CARTERA_ANALISIS_VIEW";
+    private final LogEventoService logEventoService;
+    private final HttpServletRequest httpRequest;
+
 
     private final RollForwardService service;
     private final UsuarioSesionService usuarioSesionService;
@@ -47,7 +53,7 @@ public class RollForwardController {
 
         validarAcceso();
 
-        return service.obtenerResumen(fechaCorte);
+        return auditar("Consultó el informe Roll Forward.", service.obtenerResumen(fechaCorte));
     }
 
     // =========================================================
@@ -108,16 +114,24 @@ public class RollForwardController {
             String tipoMovimiento,
 
             @RequestParam(required = false)
-            Long idLineaCredito
+            Long idLineaCredito,
+
+            @RequestParam(defaultValue = "false")
+            boolean exportacion
     ) {
 
         validarAcceso();
 
-        return service.listarDetalle(
+        List<RollForwardDetalleDTO> resultado = service.listarDetalle(
                 fechaCorte,
                 tipoMovimiento,
                 idLineaCredito
         );
+
+        String descripcion = exportacion
+                ? "Exportó a Excel el informe Roll Forward."
+                : "Consultó el detalle del informe Roll Forward.";
+        return auditar(descripcion, resultado);
     }
 
     // =========================================================
@@ -135,5 +149,37 @@ public class RollForwardController {
                 usuarioActual,
                 PERMISO_VIEW
         );
+    }
+
+    // Auditoría funcional: solo registra consultas completadas correctamente.
+    // La operación original se evalúa antes de llamar a este método.
+    private <T> T auditar(String descripcion, T resultado) {
+        StringBuilder detalle = new StringBuilder(descripcion);
+        String[] filtros = {
+                "fechaCorte", "fechaDesde", "fechaHasta", "cosechaDesde", "cosechaHasta",
+                "hastaCorte", "cosecha", "idAgencia", "idLineaCredito", "indicador",
+                "fechaInicial", "fechaFinal", "periodoDesde", "periodoHasta",
+                "tipoMovimiento", "exportacion"
+        };
+        for (String filtro : filtros) {
+            String valor = httpRequest.getParameter(filtro);
+            if (valor != null && !valor.isBlank()) {
+                detalle.append(" ").append(filtro).append(": ")
+                        .append(valor.length() > 50 ? valor.substring(0, 50) : valor).append(";");
+            }
+        }
+        String ruta = httpRequest.getRequestURI();
+        if (ruta.contains("/persona/") || ruta.contains("/credito/")
+                || ruta.contains("/bien/") || ruta.matches(".*/creditos/\\d+")) {
+            detalle.append(" Recurso consultado: ").append(ruta).append(".");
+        }
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "CONSULTAR ROLL FORWARD",
+                detalle.toString(),
+                httpRequest
+        );
+        return resultado;
     }
 }

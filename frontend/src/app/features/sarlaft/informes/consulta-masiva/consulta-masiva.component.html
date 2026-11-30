@@ -1,0 +1,84 @@
+<div class="page">
+  <app-header-actions titulo="Informe para consulta masiva"
+    [mostrarNuevo]="false" [mostrarImprimir]="false"
+    [mostrarExportar]="!!informe?.detalle?.length && !cargando && !exportando" (exportar)="exportar()">
+  </app-header-actions>
+  <div class="card">
+    <form class="filtros" (ngSubmit)="buscar()">
+      <div class="f-row">
+        <label for="agencia">AGENCIA</label>
+        <select id="agencia" name="agencia" [(ngModel)]="filtros.idAgencia" (ngModelChange)="cambiarFiltros()" [disabled]="cargando || exportando">
+          <option [ngValue]="0">TODAS LAS AUTORIZADAS</option>
+          @for (a of agencias; track a.id) {
+            <option [ngValue]="a.id">{{ a.codigo }} - {{ a.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="fecha">FECHA DE REFERENCIA</label>
+        <input id="fecha" name="fecha" type="date" [(ngModel)]="filtros.fechaReferencia"
+          (ngModelChange)="cambiarFiltros()" [disabled]="cargando || exportando" required>
+      </div>
+      <div class="f-row">
+        <label for="dias">DÍAS DE ANTIGÜEDAD</label>
+        <input id="dias" name="dias" type="number" min="0" step="1" [(ngModel)]="filtros.diasAntiguedad"
+          (ngModelChange)="cambiarFiltros()" [disabled]="cargando || exportando" required>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit" [disabled]="cargando || exportando || !valido">CONSULTAR</button>
+        <button class="btn btn--secondary" type="button" [disabled]="cargando || exportando" (click)="limpiar()">LIMPIAR</button>
+      </div>
+    </form>
+    <div class="criterio">
+      <strong>CRITERIO DEL INFORME</strong>
+      <p>Personas con cédula de ciudadanía y productos con saldo actual diferente de cero. Depósitos: movimientos según antigüedad, excluyendo 008 en aportes y 005 en las demás formas. CDAT: sin restricción de antigüedad. Cartera: año contable diferente al de referencia.</p>
+    </div>
+  </div>
+  @if (cargando) {
+    <div class="loading">Cargando datos…</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
+  @if (informe; as r) {
+    <section class="card resumen">
+      <h3>RESUMEN DE RESULTADOS</h3>
+      <p class="note">Fecha de referencia: {{ r.fechaReferencia }} | Días de antigüedad: {{ r.diasAntiguedad }}</p>
+      <div class="cards">
+        <div class="card green">
+          <div class="label">TOTAL PERSONAS</div>
+          <div class="value big">{{ r.totalPersonas | number }}</div>
+        </div>
+      </div>
+      @if (!r.detalle.length) {
+        <p class="note">No se encontraron personas.</p>
+      } @else {
+        <div class="tabla">
+          <table>
+            <thead>
+              <tr>
+                <th>TIPO</th>
+                <th>DOCUMENTO</th>
+                <th>NOMBRE</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of visibles; track $index) {
+                <tr>
+                  <td>{{ fila.tipo }}</td>
+                  <td>{{ fila.documento }}</td>
+                  <td>{{ fila.nombre }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="paginacion">
+          <button type="button" [disabled]="pagina === 1" (click)="pagina = pagina - 1">ANTERIOR</button>
+          <span>Página {{ pagina }} de {{ paginas }}</span>
+          <button type="button" [disabled]="pagina === paginas" (click)="pagina = pagina + 1">SIGUIENTE</button>
+        </div>
+      }
+    </section>
+  }
+</div>

@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -21,8 +21,9 @@ import { SessionService } from '../../../core/auth/session.service';
 @Component({
   selector: 'app-datos-familiares-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, NumericFormatDirective],
+  imports: [ReactiveFormsModule, NumericFormatDirective],
   templateUrl: './datos-familiares-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./datos-familiares-upsert.component.scss']
 })
 export class DatosFamiliaresUpsertComponent implements OnInit, OnChanges {
@@ -40,6 +41,8 @@ export class DatosFamiliaresUpsertComponent implements OnInit, OnChanges {
   // 📋 Propiedades
   form!: FormGroup;
   editando = false;
+  eliminando = false;
+  nombreFamiliarActual = '';
 
   get puedeEditar(): boolean {
     return this.session.tienePermiso(
@@ -68,6 +71,7 @@ export class DatosFamiliaresUpsertComponent implements OnInit, OnChanges {
           this.api.obtener(+id).subscribe({
             next: (data) => {
               this.form.patchValue(data);
+              this.nombreFamiliarActual = data.nombreDatosFamiliar || '';
 
               // ✅ Emitir validez inicial después de aplicar valores
               queueMicrotask(() => {
@@ -245,6 +249,42 @@ export class DatosFamiliaresUpsertComponent implements OnInit, OnChanges {
     });
   }
 
+
+  // Eliminar únicamente el registro familiar actualmente editado.
+  eliminar(): void {
+    if (!this.editando || !this.puedeEditar || this.eliminando) {
+      return;
+    }
+
+    const id = Number(this.form.get('idDatosFamiliares')?.value);
+    if (!Number.isInteger(id) || id <= 0) {
+      alert('No se pudo identificar el registro familiar que desea eliminar.');
+      return;
+    }
+
+    const nombre = (this.nombreFamiliarActual || 'este familiar').trim();
+    const confirmado = window.confirm(
+      `¿Está seguro de eliminar el registro familiar de ${nombre}?\n\n` +
+      'Esta acción no se puede deshacer.'
+    );
+    if (!confirmado) {
+      return;
+    }
+
+    this.eliminando = true;
+    this.api.eliminar(id).subscribe({
+      next: () => {
+        this.eliminando = false;
+        alert('El registro familiar fue eliminado correctamente.');
+        this.volver();
+      },
+      error: (err) => {
+        this.eliminando = false;
+        console.error('Error al eliminar el registro familiar:', err);
+        alert('No fue posible eliminar el registro familiar. Verifique sus dependencias o consulte al administrador.');
+      }
+    });
+  }
 
   // 🔙 Volver al listado
   volver(): void {

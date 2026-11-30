@@ -9,6 +9,7 @@ import java.time.LocalDate;
  * Consolida los débitos y créditos de sus movimientos contables.
  */
 public record SecuencialComprobantesFilaDTO(
+        String codigoAgencia,
         String tipoComprobante,
         String nombreTipoComprobante,
         String numeroComprobante,

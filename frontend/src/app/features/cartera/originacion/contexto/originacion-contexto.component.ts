@@ -1,12 +1,10 @@
-import {
-  CommonModule,
-  Location
-} from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 
 import {
   Component,
   Input,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -64,6 +62,7 @@ type SeccionContexto =
   templateUrl:
     './originacion-contexto.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './originacion-contexto.component.scss'
   ]

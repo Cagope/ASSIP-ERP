@@ -15,4 +15,7 @@ public class AperturaCuentasRespuestaDTO {
 
     // ⭐ El Service estaba usando setCodigoCuenta(...)
     private String codigoCuenta;
+
+    // Cuenta obligatoria de Aportes Sociales creada en la misma operación.
+    private String codigoCuentaAportes;
 }

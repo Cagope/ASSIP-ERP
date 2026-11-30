@@ -6,7 +6,8 @@ import {
   Component,
   EventEmitter,
   Input,
-  Output
+  Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -32,6 +33,7 @@ import {
   ],
   templateUrl:
     './consulta-creditos-extracto.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './consulta-creditos-extracto.component.scss'
   ]

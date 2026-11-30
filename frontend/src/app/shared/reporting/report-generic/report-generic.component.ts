@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReportingService } from '../reporting.service';
@@ -12,6 +12,7 @@ import { ReportMetadata, ReportQueryRequest, ReportResult } from '../reporting.a
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './report-generic.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./report-generic.component.scss']
 })
 export class ReportGenericComponent implements OnInit {

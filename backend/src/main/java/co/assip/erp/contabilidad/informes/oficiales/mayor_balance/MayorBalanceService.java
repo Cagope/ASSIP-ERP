@@ -1,6 +1,9 @@
 package co.assip.erp.contabilidad.informes.oficiales.mayor_balance;
 
-import co.assip.erp.seguridad.sesion.SecurityUtils;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.usuarios.UsuarioRepository;
+import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -15,6 +18,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MayorBalanceService {
     private final MayorBalanceRepository repository;
+    private final BalanceDetalladoMensualRepository balanceRepository;
+    private final UsuarioSesionService sesion;
+    private final UsuarioRepository usuarioRepository;
+    private final AccessValidator accessValidator;
+
     private static final BigDecimal CERO = BigDecimal.ZERO;
     public record Filtro(Integer idAgencia, Integer ano, Integer mes, Boolean acumuladoAnual) {}
     public record Fila(String codigo, String nombre, String naturaleza,
@@ -37,27 +45,43 @@ public class MayorBalanceService {
     }
     @Transactional(readOnly = true)
     public Resultado consultar(Filtro filtro) {
-        if (filtro == null || filtro.idAgencia() == null || filtro.idAgencia() <= 0 || filtro.idAgencia() == 1)
+        if (filtro == null || filtro.idAgencia() == null || filtro.idAgencia() <= 0)
             throw new IllegalArgumentException("Seleccione una agencia operativa válida.");
-        if (SecurityUtils.getAgencias() == null || !SecurityUtils.getAgencias().contains(filtro.idAgencia()))
-            throw new AccessDeniedException("No tiene autorización para esta agencia.");
+        var usuario = usuarioRepository.findById(sesion.idUsuario())
+            .filter(u -> Boolean.TRUE.equals(u.getActivo()))
+            .orElseThrow(() -> new AccessDeniedException("El usuario autenticado no está activo."));
+        accessValidator.validarAcceso(usuario, "CONTABILIDAD_VIEW");
+        var agencia = repository.agencia(filtro.idAgencia());
+        boolean consolidado = "00".equals(agencia.codigo());
+        List<Integer> agencias;
+        if (consolidado) {
+            accessValidator.validarAcceso(usuario, "CONTABILIDAD_BALANCE_DETALLADO_MENSUAL_CONSOLIDADO_VIEW");
+            agencias = balanceRepository.listarAgenciasOperativas().stream()
+                .map(BalanceDetalladoMensualRepository.Agencia::idAgencia).toList();
+            if (agencias.isEmpty()) throw new IllegalArgumentException("No existen agencias operativas para consolidar.");
+            agencia = new MayorBalanceRepository.Agencia("00", "CONSOLIDADO INSTITUCIONAL");
+        } else {
+            sesion.validarAgencia(filtro.idAgencia());
+            agencias = List.of(filtro.idAgencia());
+        }
         if (filtro.ano() == null || filtro.ano() < 1901 || filtro.ano() > 9998 ||
             filtro.mes() == null || filtro.mes() < 1 || filtro.mes() > 12)
             throw new IllegalArgumentException("Año o mes inválido.");
         boolean anual = Boolean.TRUE.equals(filtro.acumuladoAnual());
         int mesFinal = anual ? 12 : filtro.mes();
-        if (!repository.existeCierreMensual(filtro.idAgencia(), filtro.ano(), mesFinal))
+        for (int id : agencias) {
+        if (!repository.existeCierreMensual(id, filtro.ano(), mesFinal))
             throw new IllegalStateException("El período contable solicitado no tiene cierre mensual consolidado.");
         if (anual || mesFinal == 1) {
-            if (!repository.existeCierreAnual(filtro.idAgencia(), filtro.ano() - 1))
+            if (!repository.existeCierreAnual(id, filtro.ano() - 1))
                 throw new IllegalStateException("No existe el cierre anual anterior requerido para el saldo inicial.");
-        } else if (!repository.existeCierreMensual(filtro.idAgencia(), filtro.ano(), mesFinal - 1)) {
+        } else if (!repository.existeCierreMensual(id, filtro.ano(), mesFinal - 1)) {
             throw new IllegalStateException("No existe el cierre del mes anterior requerido para el saldo inicial.");
         }
-        var agencia = repository.agencia(filtro.idAgencia());
+        }
         List<Fila> filas = new ArrayList<>();
         BigDecimal[] totales = {CERO,CERO,CERO,CERO,CERO,CERO};
-        for (var c : repository.consultar(filtro.idAgencia(), filtro.ano(), mesFinal, anual)) {
+        for (var c : repository.consultar(agencias, filtro.ano(), mesFinal, anual)) {
             BigDecimal inicialNeto = valor(c.debitoInicial()).subtract(valor(c.creditoInicial()));
             BigDecimal finalNeto = valor(c.debitoFinal()).subtract(valor(c.creditoFinal()));
             BigDecimal debitoMov = valor(c.debitoFinal()).subtract(valor(c.debitoInicial()));

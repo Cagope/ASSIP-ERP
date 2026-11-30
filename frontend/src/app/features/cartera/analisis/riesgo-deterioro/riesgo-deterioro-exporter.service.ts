@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import * as XLSX from 'xlsx';
+import { Workbook } from 'exceljs';
 import {
   RiesgoDeterioroConcentracion,
   RiesgoDeterioroDetalle,
@@ -11,7 +11,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class RiesgoDeterioroExporterService {
-  exportar(params: {
+  async exportar(params: {
     fechaCorte: string;
     resumen: RiesgoDeterioroResumen | null;
     edades: RiesgoDeterioroEdad[];
@@ -19,10 +19,10 @@ export class RiesgoDeterioroExporterService {
     evolucion: RiesgoDeterioroEvolucion[];
     concentracion: RiesgoDeterioroConcentracion[];
     detalle: RiesgoDeterioroDetalle[];
-  }): void {
+  }): Promise<void> {
     if (!params.resumen) return;
 
-    const wb = XLSX.utils.book_new();
+    const wb = new Workbook();
 
     const resumen = [
       { Indicador: 'Fecha de corte', Valor: params.fechaCorte },
@@ -46,13 +46,49 @@ export class RiesgoDeterioroExporterService {
       { Indicador: '% mora 180+', Valor: params.resumen.porcentajeSaldoMora180 }
     ];
 
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumen), 'Resumen');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(params.edades), 'Edades');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(params.segmentacion), 'Segmentacion');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(params.evolucion), 'Evolucion');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(params.concentracion), 'Concentracion');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(params.detalle), 'Detalle');
+    this.agregarHoja(wb, 'Resumen', resumen);
+    this.agregarHoja(wb, 'Edades', params.edades);
+    this.agregarHoja(wb, 'Segmentacion', params.segmentacion);
+    this.agregarHoja(wb, 'Evolucion', params.evolucion);
+    this.agregarHoja(wb, 'Concentracion', params.concentracion);
+    this.agregarHoja(wb, 'Detalle', params.detalle);
 
-    XLSX.writeFile(wb, `riesgo-deterioro-${params.fechaCorte}.xlsx`);
+    await this.descargar(wb, `riesgo-deterioro-${params.fechaCorte}.xlsx`);
   }
+
+  private agregarHoja(libro: Workbook, nombre: string, registros: object[]): void {
+    const hoja = libro.addWorksheet(nombre);
+    if (!registros.length) return;
+
+    const columnas = Object.keys(registros[0]);
+    hoja.addRow(columnas);
+    for (const registro of registros) {
+      const datos = registro as Record<string, unknown>;
+      hoja.addRow(columnas.map(columna => {
+        const valor = datos[columna];
+        if (valor === null || valor === undefined) return null;
+        if (typeof valor === 'number' || typeof valor === 'string' || typeof valor === 'boolean') return valor;
+        return String(valor);
+      }));
+    }
+  }
+
+  private async descargar(libro: Workbook, nombre: string): Promise<void> {
+    const contenido = await libro.xlsx.writeBuffer();
+    const archivo = new Blob([contenido as BlobPart], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(archivo);
+    const enlace = document.createElement('a');
+    try {
+      enlace.href = url;
+      enlace.download = nombre;
+      document.body.appendChild(enlace);
+      enlace.click();
+    } finally {
+      enlace.remove();
+      URL.revokeObjectURL(url);
+    }
+  }
+
 }

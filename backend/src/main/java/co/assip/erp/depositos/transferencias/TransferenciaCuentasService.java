@@ -9,6 +9,8 @@ import co.assip.erp.depositos.transferencias.dto.TransferenciaCuentasPreviewDTO;
 import co.assip.erp.depositos.transferencias.dto.TransferenciaCuentasRequestDTO;
 import co.assip.erp.depositos.transferencias.dto.TransferenciaCuentasResultadoDTO;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 
 import lombok.RequiredArgsConstructor;
 
@@ -64,6 +66,8 @@ public class TransferenciaCuentasService {
     private final CajaCapturaDepositosRepository capturaRepository;
 
     private final UsuarioSesionService sesion;
+
+    private final LogEventoService logEventoService;
 
 
     // =====================================================
@@ -520,7 +524,8 @@ public class TransferenciaCuentasService {
 
     @Transactional
     public TransferenciaCuentasResultadoDTO aplicar(
-            TransferenciaCuentasRequestDTO entrada
+            TransferenciaCuentasRequestDTO entrada,
+            HttpServletRequest request
     ) {
 
         // -------------------------------------------------
@@ -659,6 +664,48 @@ public class TransferenciaCuentasService {
                                 entrada.valor()
                         );
 
+
+        // -------------------------------------------------
+        // AUDITORÍA FUNCIONAL DE LA TRANSFERENCIA
+        // Un único evento para el débito y el crédito.
+        // Participa en la misma transacción financiera.
+        // -------------------------------------------------
+
+        // El código de cuenta puede repetirse entre formas de ahorro.
+        // Utilizamos los datos descriptivos ya disponibles en el repositorio.
+        TransferenciaCuentasCuentaDTO cuentaOrigenAuditoria =
+                repository.obtenerDTO(analisis.origen().id());
+
+        TransferenciaCuentasCuentaDTO cuentaDestinoAuditoria =
+                repository.obtenerDTO(analisis.destino().id());
+
+        String descripcionAuditoria = String.format(
+                "TRANSFERIR FONDOS ENTRE CUENTAS: "
+                        + "origen cuenta %s, forma %s, agencia %s; "
+                        + "destino cuenta %s, forma %s, agencia %s; "
+                        + "valor %s, fecha %s, "
+                        + "comprobante origen %s %s, comprobante destino %s %s.",
+                cuentaOrigenAuditoria.codigoCuenta(),
+                cuentaOrigenAuditoria.nombreForma(),
+                cuentaOrigenAuditoria.codigoAgencia(),
+                cuentaDestinoAuditoria.codigoCuenta(),
+                cuentaDestinoAuditoria.nombreForma(),
+                cuentaDestinoAuditoria.codigoAgencia(),
+                entrada.valor().toPlainString(),
+                entrada.fechaProceso(),
+                comprobanteOrigen.tipoComprobante(),
+                comprobanteOrigen.numeroComprobante(),
+                comprobanteDestino.tipoComprobante(),
+                comprobanteDestino.numeroComprobante()
+        );
+
+        logEventoService.registrarEvento(
+                idUsuario,
+                "DEPOSITOS",
+                "TRANSFERIR FONDOS ENTRE CUENTAS",
+                descripcionAuditoria,
+                request
+        );
 
         // -------------------------------------------------
         // RETORNAR RESULTADO

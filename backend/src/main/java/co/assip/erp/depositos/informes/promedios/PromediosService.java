@@ -16,13 +16,13 @@ public class PromediosService {
     private final PromediosRepository repository;
 
     public PromediosResponseDTO consultar(
-            PromediosRequestDTO request
+            PromediosRequestDTO request, List<Integer> agencias
     ) {
 
         validar(request);
 
         List<PromediosItemDTO> items =
-                repository.consultarSaldos(request);
+                repository.consultarSaldos(request, agencias);
 
         BigDecimal totalSaldos =
                 items.stream()
@@ -86,7 +86,7 @@ public class PromediosService {
 
         return PromediosResponseDTO.builder()
                 .resumen(resumen)
-                .formas(repository.resumenPorForma(request))
+                .formas(repository.resumenPorForma(request, agencias))
                 .mayores(mayores)
                 .menores(menores)
                 .itemsExcel(items)
@@ -101,8 +101,7 @@ public class PromediosService {
             throw new RuntimeException("La fecha de corte es obligatoria.");
         }
 
-        if (request.getIdAgencia() == null
-                || request.getIdAgencia() == 0) {
+        if (request.getIdAgencia() == null) {
             throw new RuntimeException("Debe seleccionar una agencia.");
         }
 

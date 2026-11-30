@@ -1,0 +1,75 @@
+<section class="informe-general">
+  <header class="encabezado">
+    <h2>SEGUROS DE CARTERA</h2>
+  </header>
+  <form class="filtros" (ngSubmit)="consultar()">
+    <fieldset class="campos-filtro" [disabled]="ocupado || cargando || exportando">
+      <label class="campo-amplio" for="agencia">AGENCIA
+        <select id="agencia" name="agencia" [(ngModel)]="agencia" (ngModelChange)="invalidar()">
+          <option [ngValue]="null">{{ cargando ? 'Cargando agencias...' : 'Seleccione' }}</option>
+          <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+        </select>
+      </label>
+      <label class="campo-amplio" for="modalidad">MODALIDAD
+        <select id="modalidad" name="modalidad" [(ngModel)]="modalidad" (ngModelChange)="invalidar()">
+          <option value="ACTUAL">ACTUAL</option>
+          <option value="CORTE">POR CORTE</option>
+        </select>
+      </label>
+      <label for="corte" *ngIf="modalidad === 'CORTE'">CORTE
+        <select id="corte" name="corte" [(ngModel)]="corte" (ngModelChange)="invalidar()">
+          <option value="">Seleccione</option>
+          <option *ngFor="let c of cortes" [value]="c.fecha_corte">{{ c.fecha_corte }} - {{ c.estado }}</option>
+        </select>
+      </label>
+      <label>CLASIFICACIÓN<select name="clasificacion" [(ngModel)]="clasificacion" (ngModelChange)="invalidar()"><option value="">TODAS</option><option *ngFor="let o of clasificaciones" [value]="o.codigo">{{o.descripcion}}</option></select></label>
+      <label>LÍNEA<select name="linea" [(ngModel)]="linea" (ngModelChange)="invalidar()"><option value="">TODAS</option><option *ngFor="let o of lineas" [value]="o.codigo">{{o.codigo}} - {{o.descripcion}}</option></select></label>
+      <label>TIPO GARANTÍA<select name="garantia" [(ngModel)]="garantia" (ngModelChange)="invalidar()"><option value="">TODOS</option><option value="P">PERSONAL</option><option value="R">REAL</option></select></label>
+      <label>ZONA<select name="zona" [(ngModel)]="zona" (ngModelChange)="cambiarZona()"><option value="">TODAS</option><option *ngFor="let o of zonas" [value]="o.codigo">{{o.codigo}} - {{o.descripcion}}</option></select></label>
+      <label>SUBZONA<select name="subzona" [(ngModel)]="subzona" (ngModelChange)="invalidar()" [disabled]="!zona"><option value="">TODAS</option><option *ngFor="let o of subzonasDisponibles" [value]="o.codigo">{{o.codigo}} - {{o.descripcion}}</option></select></label>
+      <label>MUNICIPIO<select name="municipio" [(ngModel)]="municipio" (ngModelChange)="invalidar()"><option value="">TODOS</option><option *ngFor="let o of municipios" [value]="o.codigo">{{o.descripcion}}</option></select></label>
+    </fieldset>
+    <div class="acciones">
+      <button type="submit" class="btn-consultar" [disabled]="cargando || ocupado || exportando || agencia === null || (modalidad === 'CORTE' && !corte)">{{ ocupado ? 'CONSULTANDO...' : 'CONSULTAR' }}</button>
+      <button type="button" class="btn-limpiar" (click)="limpiar()" [disabled]="cargando || ocupado || exportando">LIMPIAR</button>
+      <button type="button" class="btn-exportar" (click)="excel()" [disabled]="cargando || ocupado || exportando || !resultado?.detalle?.length">{{ exportando ? 'EXPORTANDO...' : 'EXPORTAR EXCEL' }}</button>
+      <button *ngIf="!cargando && !ocupado && !exportando && (!agencias.length || (modalidad === 'CORTE' && !cortes.length))" type="button" class="btn-limpiar" (click)="cargarFiltros()">REINTENTAR</button>
+    </div>
+  </form>
+  <div class="vacio" role="status" *ngIf="cargando">Cargando agencias y cortes disponibles...</div>
+  <div class="vacio" role="status" *ngIf="ocupado">Consultando seguros de cartera...</div>
+  <div class="vacio" role="status" *ngIf="exportando">Generando archivo Excel...</div>
+  <div class="vacio" *ngIf="!cargando && modalidad === 'CORTE' && !cortes.length">No hay cortes disponibles.</div>
+  <p class="error" role="alert" *ngIf="error">{{ error }}</p>
+  <ng-container *ngIf="resultado">
+    <p>Fecha de referencia: {{resultado.fecha}} | {{resultado.modalidad}}</p>
+    <p *ngIf="modalidad==='ACTUAL'">La ausencia de configuración individual no implica ausencia de cobertura. El comparativo comprende cartera activa con capital positivo; los saldos de seguros incluyen otros estados.</p>
+    <p *ngIf="modalidad==='CORTE'">Información de la fotografía definitiva. No se presume configuración histórica vigente.</p>
+    <div class="resumen">
+      <div>Créditos del comparativo<strong>{{global.creditos}}</strong></div>
+      <div>{{modalidad==='ACTUAL'?'Configuración activa':'Con seguro pendiente'}}<strong>{{global.con}}</strong></div>
+      <div>Participación<strong>{{global.porcentaje|percent:'1.2-2'}}</strong></div>
+      <div>Capital total<strong>{{global.saldo|number:'1.0-0'}}</strong></div>
+      <div>Capital del grupo<strong>{{global.capital|number:'1.0-0'}}</strong></div>
+      <div>Créditos con seguro pendiente<strong>{{saldos.creditos}}</strong></div>
+      <div>Saldo pendiente<strong>{{saldos.saldo|number:'1.0-0'}}</strong></div>
+      <div>Saldo a favor<strong>{{saldos.favor|number:'1.0-0'}}</strong></div>
+      <div>Saldo neto<strong>{{saldos.neto|number:'1.0-0'}}</strong></div>
+    </div>
+    <article class="panel-resumen" *ngFor="let b of bloques">
+      <h3>{{b.titulo}}</h3>
+      <div class="tabla-contenedor"><table><thead><tr><th>Grupo</th><th>Total créditos</th><th>Con</th><th>Sin</th><th>% Con</th><th>Capital total</th><th>Capital con</th><th>Capital sin</th><th>% Capital con</th></tr></thead><tbody>
+        <tr *ngFor="let r of b.filas"><td>{{r.nombre}}</td><td>{{r.creditos}}</td><td>{{r.con}}</td><td>{{r.sin}}</td><td>{{r.porcentaje|percent:'1.2-2'}}</td><td>{{r.saldo|number:'1.0-0'}}</td><td>{{r.capital|number:'1.0-0'}}</td><td>{{r.resto|number:'1.0-0'}}</td><td>{{r.participacion|percent:'1.2-2'}}</td></tr>
+      </tbody></table></div>
+      <div class="graficos-comparativos">
+        <div class="grafico"><h4>Créditos (%)</h4><div class="columnas"><div class="grupo" *ngFor="let r of b.filas"><div class="barras"><div class="azul" [style.height.%]="r.porcentaje*100" [title]="r.con"></div><div class="verde" [style.height.%]="(1-r.porcentaje)*100" [title]="r.sin"></div></div><small>{{r.nombre}}</small></div></div><div class="leyenda">🔵 Con　🟢 Sin</div></div>
+        <div class="grafico"><h4>Capital (%)</h4><div class="columnas"><div class="grupo" *ngFor="let r of b.filas"><div class="barras"><div class="azul" [style.height.%]="r.participacion*100"></div><div class="verde" [style.height.%]="(1-r.participacion)*100"></div></div><small>{{r.nombre}}</small></div></div><div class="leyenda">🔵 Con　🟢 Sin</div></div>
+      </div>
+    </article>
+    <article class="panel-resumen"><h3>SALDOS POR ESTADO DEL CRÉDITO</h3><div class="tabla-contenedor"><table><thead><tr><th>Estado</th><th>Créditos pendientes</th><th>Asociados</th><th>Saldo pendiente</th><th>Saldo a favor</th><th>Neto</th></tr></thead><tbody><tr *ngFor="let r of porEstado"><td>{{r.nombre}}</td><td>{{r.creditos}}</td><td>{{r.asociados}}</td><td>{{r.saldo|number:'1.0-0'}}</td><td>{{r.favor|number:'1.0-0'}}</td><td>{{r.neto|number:'1.0-0'}}</td></tr></tbody></table></div></article>
+    <article class="panel-resumen" *ngIf="modalidad==='ACTUAL'"><h3>EXTRAPRIMAS VIGENTES</h3><div class="tabla-contenedor"><table><thead><tr><th>Base / Extraprima / Aplicado (%)</th><th>Créditos</th><th>Capital</th><th>Seguro pendiente</th></tr></thead><tbody><tr *ngFor="let r of primas"><td>{{r.nombre}}</td><td>{{r.creditos}}</td><td>{{r.capital|number:'1.0-0'}}</td><td>{{r.pendiente|number:'1.0-0'}}</td></tr></tbody></table></div></article>
+    <article class="panel-resumen"><h3>CONCENTRACIÓN POR ASOCIADO</h3><div class="tabla-contenedor"><table><thead><tr><th>Documento</th><th>Asociado</th><th>Créditos</th><th>Capital</th><th>Seguro pendiente</th></tr></thead><tbody><tr *ngFor="let r of personas"><td>{{r.documento}}</td><td>{{r.nombre}}</td><td>{{r.creditos}}</td><td>{{r.capital|number:'1.0-0'}}</td><td>{{r.pendiente|number:'1.0-0'}}</td></tr></tbody></table></div></article>
+    <article class="panel-resumen"><h3>EVOLUCIÓN HISTÓRICA</h3><div class="tabla-contenedor"><table><thead><tr><th>Corte</th><th>Créditos pendientes</th><th>Saldo neto</th></tr></thead><tbody><tr *ngFor="let r of resultado.evolucion"><td>{{r['fecha_corte']}}</td><td>{{r['creditos']}}</td><td>{{r['saldo_seguro']|number:'1.0-0'}}</td></tr></tbody></table></div></article>
+    <article class="panel-resumen"><h3>DETALLE DE SEGUROS</h3><div class="tabla-contenedor"><table><thead><tr><th>Agencia</th><th>Pagaré</th><th>Documento</th><th>Asociado</th><th>Estado</th><th *ngIf="modalidad==='ACTUAL'">Configuración</th><th>Capital</th><th>Saldo seguro</th></tr></thead><tbody><tr *ngFor="let r of detalle"><td>{{r['codigo_agencia']}}</td><td>{{r['pagare']}}</td><td>{{r['documento']}}</td><td>{{r['asociado']}}</td><td>{{r['estado']}}</td><td *ngIf="modalidad==='ACTUAL'">{{r['configuracion']}}</td><td>{{r['saldo_actual']|number:'1.0-0'}}</td><td>{{r['saldo_seguro']|number:'1.0-0'}}</td></tr></tbody></table></div></article>
+  </ng-container>
+</section>

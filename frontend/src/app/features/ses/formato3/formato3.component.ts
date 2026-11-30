@@ -1,3 +1,4 @@
+import { mesesConNumero } from '../../../shared/constants/meses.constants';
 import localeEsCo from '@angular/common/locales/es-CO';
 import { registerLocaleData } from '@angular/common';
 registerLocaleData(localeEsCo);
@@ -11,7 +12,8 @@ import {
   Component,
   DestroyRef,
   inject,
-  signal
+  signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -29,6 +31,7 @@ import { Formato3ExporterService } from './formato3-exporter.service';
     FormsModule
   ],
   templateUrl: './formato3.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './formato3.component.scss'
 })
 export class Formato3Component {
@@ -67,20 +70,7 @@ export class Formato3Component {
   readonly mensajeError = signal('');
   readonly mensajeExito = signal('');
 
-  readonly meses = [
-    { numero: 1, nombre: 'Enero' },
-    { numero: 2, nombre: 'Febrero' },
-    { numero: 3, nombre: 'Marzo' },
-    { numero: 4, nombre: 'Abril' },
-    { numero: 5, nombre: 'Mayo' },
-    { numero: 6, nombre: 'Junio' },
-    { numero: 7, nombre: 'Julio' },
-    { numero: 8, nombre: 'Agosto' },
-    { numero: 9, nombre: 'Septiembre' },
-    { numero: 10, nombre: 'Octubre' },
-    { numero: 11, nombre: 'Noviembre' },
-    { numero: 12, nombre: 'Diciembre' }
-  ];
+  readonly meses = mesesConNumero();
 
   anoSeleccionado: number;
   mesSeleccionado: number;
@@ -224,7 +214,7 @@ export class Formato3Component {
     const ano = Number(this.anoSeleccionado);
     const mes = Number(this.mesSeleccionado);
 
-    this.api.descargar(ano, mes)
+    this.api.descargar(ano, mes, 'EXCEL')
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.generando.set(false))

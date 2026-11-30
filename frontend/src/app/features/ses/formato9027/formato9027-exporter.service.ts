@@ -73,7 +73,7 @@ export class Formato9027ExporterService {
   private readonly excel = inject(ExcelExportService);
 
   /** Excel de revisión: incluye los 62 campos y la totalidad de registros. */
-  exportarExcel(registros: Formato9027DTO[], fechaCorte: string): void {
+  async exportarExcel(registros: Formato9027DTO[], fechaCorte: string): Promise<void> {
     if (!registros.length) {
       throw new Error('No hay registros para exportar.');
     }
@@ -93,7 +93,7 @@ export class Formato9027ExporterService {
       return valor;
     }));
 
-    this.excel.exportar({
+    await this.excel.exportar({
       nombreArchivo: `SES-3402-${fechaCorte.replace(/-/g, '')}-9027.xlsx`,
       hojas: [{
         nombreHoja: 'Cartera individual',

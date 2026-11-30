@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -35,6 +35,7 @@ interface MovimientoInusualDTO {
     HeaderActionsComponent
   ],
   templateUrl: './movimientos-inusuales-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./movimientos-inusuales-list.component.scss']
 })
 export class MovimientosInusualesListComponent {
@@ -75,17 +76,14 @@ export class MovimientosInusualesListComponent {
 
     this.cargando = true;
 
-    const body = {
-      tipo: 'MOVIMIENTOS_INUSUALES',
-      filtros: {
-        fecha_inicio: this.filtros.fecha_inicio || null,
-        fecha_fin: this.filtros.fecha_fin || null
-      }
+    const filtros = {
+      fecha_inicio: this.filtros.fecha_inicio || null,
+      fecha_fin: this.filtros.fecha_fin || null
     };
 
     this.http.post<MovimientoInusualDTO[]>(
-      `${environment.apiUrl}/sarlaft/informes`,
-      body
+      `${environment.apiUrl}/sarlaft/informes/movimientos-inusuales`,
+      filtros
     ).subscribe({
       next: (res) => {
         this.registros = res || [];

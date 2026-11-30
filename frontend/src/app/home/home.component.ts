@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+
 import { Router, RouterOutlet } from '@angular/router';
 import { SessionService } from '../core/auth/session.service';
 import { AuthApi } from '../core/auth/auth.api';
@@ -7,8 +7,9 @@ import { AuthApi } from '../core/auth/auth.api';
 @Component({
   standalone: true,
   selector: 'app-home',
-  imports: [CommonModule, RouterOutlet],
+  imports: [RouterOutlet],
   templateUrl: './home.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./home.component.scss'],
 })
 export class HomeComponent implements OnInit {

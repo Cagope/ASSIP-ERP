@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -30,6 +30,7 @@ interface Regla002DTO {
     HeaderActionsComponent
   ],
   templateUrl: './regla002-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./regla002-list.component.scss']
 })
 export class Regla002ListComponent {
@@ -70,17 +71,14 @@ export class Regla002ListComponent {
 
     this.cargando = true;
 
-    const body = {
-      tipo: 'REGLA_002_DOCUMENTO_EDAD',
-      filtros: {
-        desde: this.filtros.desde || null,
-        hasta: this.filtros.hasta || null
-      }
+    const filtros = {
+      desde: this.filtros.desde || null,
+      hasta: this.filtros.hasta || null
     };
 
     this.http.post<Regla002DTO[]>(
-      `${environment.apiUrl}/sarlaft/informes`,
-      body
+      `${environment.apiUrl}/sarlaft/informes/regla-002`,
+      filtros
     ).subscribe({
       next: (res) => {
         this.registros = res || [];

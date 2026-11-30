@@ -1,6 +1,10 @@
 package co.assip.erp.hojavida.referenciaspersonales;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.hojavida.datos_personales.DatosPersonales;
+import co.assip.erp.hojavida.datos_personales.DatosPersonalesRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -34,15 +38,21 @@ public class ReferenciaPersonalController {
     private final ReferenciaPersonalService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final DatosPersonalesRepository datosPersonalesRepository;
 
     public ReferenciaPersonalController(
             ReferenciaPersonalService service,
             UsuarioSesionService usuarioSesionService,
-            AccessValidator accessValidator
+            AccessValidator accessValidator,
+            LogEventoService logEventoService,
+            DatosPersonalesRepository datosPersonalesRepository
     ) {
         this.service = service;
         this.usuarioSesionService = usuarioSesionService;
         this.accessValidator = accessValidator;
+        this.logEventoService = logEventoService;
+        this.datosPersonalesRepository = datosPersonalesRepository;
     }
 
     /**
@@ -99,14 +109,14 @@ public class ReferenciaPersonalController {
      */
     @PostMapping
     public ResponseEntity<ReferenciaPersonal> crear(
-            @RequestBody ReferenciaPersonal nueva
+            @RequestBody ReferenciaPersonal nueva,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        ReferenciaPersonal guardada =
-                service.crear(nueva);
-
+        ReferenciaPersonal guardada = service.crear(nueva);
+        registrarAuditoria("CREAR REFERENCIA PERSONAL", guardada, request);
         return ResponseEntity.ok(guardada);
     }
 
@@ -116,13 +126,17 @@ public class ReferenciaPersonalController {
     @PutMapping("/{id}")
     public ResponseEntity<ReferenciaPersonal> actualizar(
             @PathVariable Integer id,
-            @RequestBody ReferenciaPersonal actualizada
+            @RequestBody ReferenciaPersonal actualizada,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.actualizar(id, actualizada)
-                .map(ResponseEntity::ok)
+        Optional<ReferenciaPersonal> guardada = service.actualizar(id, actualizada);
+        guardada.ifPresent(referencia ->
+                registrarAuditoria("MODIFICAR REFERENCIA PERSONAL", referencia, request)
+        );
+        return guardada.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -131,16 +145,60 @@ public class ReferenciaPersonalController {
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable Integer id
+            @PathVariable Integer id,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
+        Optional<ReferenciaPersonal> anterior = service.buscarPorId(id);
+        if (anterior.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
         if (service.eliminar(id)) {
+            registrarAuditoria("ELIMINAR REFERENCIA PERSONAL", anterior.get(), request);
             return ResponseEntity.noContent().build();
         }
 
         return ResponseEntity.notFound().build();
+    }
+
+    // =========================================================
+    // AUDITORÍA FUNCIONAL
+    // =========================================================
+
+    private void registrarAuditoria(
+            String accion,
+            ReferenciaPersonal referencia,
+            HttpServletRequest request
+    ) {
+        String titular = datosPersonalesRepository.findById(referencia.getIdDatosPersonal())
+                .map(this::describirTitular)
+                .orElse("persona con identificador " + referencia.getIdDatosPersonal());
+
+        String nombreReferencia = valor(referencia.getNombreReferenciaPersonal());
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "HOJA_VIDA",
+                accion,
+                accion + " de " + nombreReferencia + ", asociada al titular " + titular + ".",
+                request
+        );
+    }
+
+    private String describirTitular(DatosPersonales persona) {
+        String nombre = String.join(" ",
+                valor(persona.getNombres()),
+                valor(persona.getPrimerApellido()),
+                valor(persona.getSegundoApellido())
+        ).trim();
+        return nombre + ", documento " + valor(persona.getDocumento());
+    }
+
+    private static String valor(String texto) {
+        return texto == null ? "" : texto.trim();
     }
 
     // =========================================================

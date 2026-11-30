@@ -261,9 +261,6 @@ public class PeriodosNominaRepository {
     // =========================================================
     public void validarPeriodoAbierto(Integer idPeriodo, Integer idAgencia) {
 
-        System.out.println("VALIDANDO PERIODO:");
-        System.out.println("idPeriodo = " + idPeriodo);
-        System.out.println("idAgencia = " + idAgencia);
 
         String sql = """
         SELECT COUNT(1)
@@ -281,7 +278,6 @@ public class PeriodosNominaRepository {
                 Integer.class
         );
 
-        System.out.println("count = " + count);
 
         if (count == null || count == 0) {
             throw new IllegalStateException(

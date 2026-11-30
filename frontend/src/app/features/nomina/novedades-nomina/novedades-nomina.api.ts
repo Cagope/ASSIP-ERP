@@ -41,6 +41,9 @@ export interface NovedadNominaListDTO {
 
   documentoEmpleado?: string;
   nombreEmpleado?: string;
+  nombresEmpleado?: string;
+  primerApellidoEmpleado?: string;
+  segundoApellidoEmpleado?: string;
 }
 
 /* =========================================================

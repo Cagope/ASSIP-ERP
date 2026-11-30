@@ -17,4 +17,11 @@ export class VerificarPartidaDobleService {
       .set('fechaFinal', filtro.fechaFinal);
     return this.http.get<VerificarPartidaDobleResponse>(this.url, { params });
   }
+  auditoriaExcel(filtro: VerificarPartidaDobleFiltro): Observable<void> {
+    const params = new HttpParams()
+      .set('idAgencia', String(filtro.idAgencia))
+      .set('fechaInicial', filtro.fechaInicial)
+      .set('fechaFinal', filtro.fechaFinal);
+    return this.http.post<void>(`${this.url}/auditoria-excel`, null, { params });
+  }
 }

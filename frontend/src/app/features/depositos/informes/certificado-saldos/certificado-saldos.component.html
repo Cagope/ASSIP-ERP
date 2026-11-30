@@ -1,0 +1,57 @@
+<section class="pagina">
+  <h2>CERTIFICADO DE SALDOS</h2>
+  <fieldset [disabled]="ocupado">
+    <legend>ASOCIADO</legend>
+    <div class="filtros">
+      <label>Documento<input [(ngModel)]="criterios.documento" (ngModelChange)="cambiarBusqueda()"></label>
+      <label>Nombres<input [(ngModel)]="criterios.nombres" (ngModelChange)="cambiarBusqueda()"></label>
+      <label>Primer apellido<input [(ngModel)]="criterios.primero" (ngModelChange)="cambiarBusqueda()"></label>
+      <label>Segundo apellido<input [(ngModel)]="criterios.segundo" (ngModelChange)="cambiarBusqueda()"></label>
+      <button (click)="buscar()">BUSCAR</button>
+    </div>
+    <div *ngFor="let a of encontrados" class="hallazgo"><button (click)="elegir(a)">{{a.documento}} — {{a.nombre}}</button></div>
+    <p class="asociado-seleccionado" *ngIf="seleccionado"><strong>ASOCIADO SELECCIONADO: {{seleccionado.documento}} — {{seleccionado.nombre}}</strong></p>
+  </fieldset>
+  <fieldset [disabled]="ocupado">
+    <legend>PERÍODO Y EXPEDICIÓN</legend>
+    <div class="filtros">
+      <label>Agencia certificada<select [(ngModel)]="agencia" (ngModelChange)="cambiarAgencia()"><option [ngValue]="0">TODAS</option><option *ngFor="let a of agencias" [ngValue]="a.id">{{a.codigo}} - {{a.nombre}}</option></select></label>
+      <label>Agencia emisora<select [(ngModel)]="emisora" (ngModelChange)="invalidar()"><option *ngFor="let a of emisoras" [ngValue]="a.id">{{a.codigo}} - {{a.nombre}}</option></select></label>
+      <label>Año<select [(ngModel)]="anio" (ngModelChange)="corte='';invalidar()"><option value="">Seleccione</option><option *ngFor="let a of anios" [value]="a">{{a}}</option></select></label>
+      <label>Mes<select [(ngModel)]="corte" (ngModelChange)="invalidar()"><option value="">Seleccione</option><option *ngFor="let m of meses" [value]="m">{{nombreMes(m)}}</option></select></label>
+      <label>Corte<input [value]="corte | date:'dd/MM/yyyy':'UTC'" readonly></label>
+      <label>Expedición<input type="date" [(ngModel)]="expedicion" [min]="corte" (ngModelChange)="invalidar()"></label>
+    </div>
+    <div class="filtros acciones"><button [disabled]="!listo" (click)="consultar()">CONSULTAR</button><button [disabled]="!listo || !resultado?.pdfDisponible" (click)="pdf()">GENERAR PDF</button><button (click)="limpiar()">LIMPIAR</button></div>
+    <p class="aviso" *ngIf="!ocupado && !error && requisitoPendiente">{{requisitoPendiente}}</p>
+    <p *ngIf="!ocupado && !error && !periodos.length">No hay períodos con todos los cierres para este alcance.</p>
+  </fieldset>
+  <p class="alerta" *ngIf="error">{{error}}</p>
+  <p *ngIf="ocupado">Procesando...</p>
+  <ng-container *ngIf="resultado as r">
+    <p class="alerta" *ngIf="r.advertencia">{{r.advertencia}}</p>
+    <fieldset class="resultado-certificado">
+      <legend>RESULTADO DEL CERTIFICADO</legend>
+      <div class="datos-certificado">
+        <div><span>Documento</span><strong>{{ r.asociado.documento }}</strong></div>
+        <div><span>Asociado</span><strong>{{ r.asociado.nombre }}</strong></div>
+        <div><span>Fecha de corte</span><strong>{{ r.corte | date:'dd/MM/yyyy':'UTC' }}</strong></div>
+        <div><span>Fecha de expedición</span><strong>{{ r.expedicion | date:'dd/MM/yyyy':'UTC' }}</strong></div>
+      </div>
+      <table class="tabla-certificado">
+        <thead>
+          <tr><th scope="col">CONCEPTO</th><th scope="col">VALOR ($)</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let fila of filasCertificado">
+            <td>{{ fila.concepto }}</td>
+            <td>{{ valorCertificado(fila.valor) }}</td>
+          </tr>
+          <tr *ngIf="!filasCertificado.length">
+            <td colspan="2" class="sin-resultados">No hay conceptos con valor distinto de cero para el período consultado.</td>
+          </tr>
+        </tbody>
+      </table>
+    </fieldset>
+  </ng-container>
+</section>

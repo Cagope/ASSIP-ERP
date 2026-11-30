@@ -1,49 +1,89 @@
 @use '../informes-base';
 
-/* =========================================
-   CARD
-========================================= */
-
+/* Panel de filtros: estándar institucional de informes. */
 .card {
   margin-bottom: 16px;
 }
 
-/* =========================================
-   FILTROS
-========================================= */
-
 .filtros {
-  grid-template-columns:
-    2fr
-    1fr
-    1fr
-    150px
-    150px;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
 
   .f-row {
+    flex: 0 1 180px;
+    min-width: 150px;
+
+    &:first-child {
+      flex-basis: 260px;
+    }
+
+    &:nth-child(2),
+    &:nth-child(3) {
+      flex-basis: 175px;
+    }
+
+    &:nth-child(4),
+    &:nth-child(5) {
+      flex-basis: 145px;
+    }
+
+    input,
+    select {
+      box-sizing: border-box;
+      width: 100%;
+      height: 36px;
+      min-height: 36px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #fff;
+    }
 
     input:focus,
     select:focus {
       outline: none;
-
-      border-color: #198754;
-
-      box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.12);
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
     }
-
   }
 
   .form-actions {
-    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 8px;
+    width: auto;
+    margin: 0;
+    flex: 0 0 auto;
 
-    margin-top: 6px;
+    .btn {
+      box-sizing: border-box;
+      min-height: 36px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .btn--primary {
+      background: #1d4ed8;
+      border: 1px solid #1d4ed8;
+      color: #fff;
+    }
+
+    .btn--secondary {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+    }
   }
 }
 
-/* =========================================
-   TABLA
-========================================= */
-
+/* Se conservan los estilos de detalle y acciones de resultados. */
 .tabla-resumen {
   margin-top: 14px;
 
@@ -52,31 +92,36 @@
   }
 }
 
-/* =========================================
-   ACCIONES
-========================================= */
-
 .card > .form-actions:first-child {
   margin-top: 0;
   margin-bottom: 12px;
 }
 
-/* =========================================
-   RESPONSIVE
-========================================= */
-
-@media (max-width: 1100px) {
-
+@media (max-width: 900px) {
   .filtros {
-    grid-template-columns: repeat(2, 1fr);
-  }
+    .f-row {
+      flex: 1 1 220px;
+      min-width: 180px;
+    }
 
+    .form-actions {
+      width: auto;
+      flex: 0 0 auto;
+      justify-content: flex-start;
+    }
+  }
 }
 
-@media (max-width: 700px) {
-
+@media (max-width: 540px) {
   .filtros {
-    grid-template-columns: 1fr;
+    .f-row,
+    .f-row:first-child,
+    .f-row:nth-child(2),
+    .f-row:nth-child(3),
+    .f-row:nth-child(4),
+    .f-row:nth-child(5) {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
   }
-
 }

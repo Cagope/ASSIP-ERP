@@ -1,6 +1,10 @@
 import { Routes } from '@angular/router';
 
 export const CONSULTAS_ROUTES: Routes = [
+  {
+    path: 'saldos-consolidados-edad',
+    loadChildren: () => import('./saldos-consolidados-edad/saldos-consolidados-edad.routes').then(m => m.SALDOS_CONSOLIDADOS_EDAD_ROUTES)
+  },
 
   {
     path: 'expediente-asociado',

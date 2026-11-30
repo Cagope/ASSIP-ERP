@@ -9,121 +9,119 @@
     (exportar)="exportar()">
   </app-header-actions>
 
-  <!-- Toolbar -->
-  <div class="card">
-
-    <div class="form-group agencia-group">
-      <label for="idAgencia">Agencia</label>
-      <select
-        id="idAgencia"
-        class="form-control"
-        [(ngModel)]="idAgencia"
-        (change)="onAgenciaChange()">
-        <option [ngValue]="null">-- Seleccione --</option>
-        <option
-          *ngFor="let a of agencias"
-          [ngValue]="a.idAgencia">
-          {{ a.codigoAgencia }} — {{ a.nombreAgencia }}
-        </option>
-      </select>
+  <!-- Filtros de consulta -->
+  <div class="card filtros-card">
+    <div class="filtros-persona">
+      <div class="campo"><label for="idAgencia">AGENCIA</label>
+        <select id="idAgencia" class="form-control" [(ngModel)]="idAgencia" (change)="onAgenciaChange()">
+          <option [ngValue]="null">Seleccione</option>
+          @for (a of agencias; track a.idAgencia) {
+            <option [ngValue]="a.idAgencia">{{ a.codigoAgencia }} — {{ a.nombreAgencia }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo"><label for="documento">DOCUMENTO</label><input id="documento" class="form-control" [(ngModel)]="filtros.documento" placeholder="Documento" autocomplete="off" /></div>
+      <div class="campo"><label for="nombres">NOMBRES</label><input id="nombres" class="form-control" [(ngModel)]="filtros.nombres" placeholder="Nombres" autocomplete="off" /></div>
+      <div class="campo"><label for="primerApellido">PRIMER APELLIDO</label><input id="primerApellido" class="form-control" [(ngModel)]="filtros.primerApellido" placeholder="Primer apellido" autocomplete="off" /></div>
+      <div class="campo"><label for="segundoApellido">SEGUNDO APELLIDO</label><input id="segundoApellido" class="form-control" [(ngModel)]="filtros.segundoApellido" placeholder="Segundo apellido" autocomplete="off" /></div>
     </div>
-
-    <div class="search-group">
-      <input
-        type="text"
-        class="form-control"
-        placeholder="Buscar concepto, estado, observación o empleado..."
-        [(ngModel)]="q" />
+    <div class="filtros-novedad">
+      <div class="campo"><label for="concepto">CONCEPTO</label>
+        <select id="concepto" class="form-control" [(ngModel)]="filtros.concepto">
+          <option value="">Todos los conceptos</option>
+          @for (c of conceptosDisponibles; track c) { <option [value]="c">{{ c }}</option> }
+        </select>
+      </div>
+      <div class="campo"><label for="estado">ESTADO</label>
+        <select id="estado" class="form-control" [(ngModel)]="filtros.estado">
+          <option value="">Todos los estados</option>
+          @for (e of estadosDisponibles; track e) { <option [value]="e">{{ e }}</option> }
+        </select>
+      </div>
+      <div class="campo observacion"><label for="observacion">OBSERVACIÓN</label><input id="observacion" class="form-control" [(ngModel)]="filtros.observacion" placeholder="Texto de observación" autocomplete="off" /></div>
+      <div class="botones-filtros">
+        <button type="button" class="btn-buscar" (click)="buscar()">BUSCAR</button>
+        <button type="button" class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+      </div>
     </div>
-
   </div>
 
-  <!-- Tabla -->
-  <table
-    class="table"
-    *ngIf="!loading && filtrados.length > 0; else vacio">
+    <!-- Tabla -->
+    @if (!loading && filtrados.length > 0) {
+      <table
+        class="table"
+        >
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Empleado</th>
+            <th>Concepto</th>
+            <th>Fecha Inicial</th>
+            <th>Fecha Final</th>
+            <th>Cantidad</th>
+            <th>Valor</th>
+            <th>Estado</th>
+            <th style="width:120px;">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (x of filtrados; track x) {
+            <tr>
+              <td>{{ x.idNovedad }}</td>
+              <td class="empleado">
+                {{ x.documentoEmpleado }} — {{ x.nombreEmpleado }}
+              </td>
+              <td class="nombre">
+                {{ x.codigoConcepto }}
+              </td>
+              <td>{{ x.fechaInicial | date:'yyyy-MM-dd' }}</td>
+              <td>{{ x.fechaFinal | date:'yyyy-MM-dd' }}</td>
+              <td class="center">
+                {{ x.cantidad }}
+              </td>
+              <td class="right valor">
+                {{ x.valor | number:'1.0-0' }}
+              </td>
+              <td>
+                <span class="badge">
+                  {{ x.estado }}
+                </span>
+              </td>
+              <td>
+                <div class="acciones">
+                  <button
+                    class="btn-action-edit"
+                    type="button"
+                    (click)="editar(x.idNovedad)"
+                    [disabled]="!puedeEditar"
+                    [title]="puedeEditar ? 'Editar' : 'Sin permiso para editar'">
+                    ✏️
+                  </button>
+                  <button
+                    class="btn-action-delete"
+                    type="button"
+                    (click)="eliminar(x)"
+                    [disabled]="!puedeEditar"
+                    [title]="puedeEditar ? 'Eliminar' : 'Sin permiso para eliminar'">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="empty">
+        No hay novedades para mostrar.
+      </p>
+    }
 
-    <thead>
-    <tr>
-      <th>ID</th>
-      <th>Empleado</th>
-      <th>Concepto</th>
-      <th>Fecha Inicial</th>
-      <th>Fecha Final</th>
-      <th>Cantidad</th>
-      <th>Valor</th>
-      <th>Estado</th>
-      <th style="width:120px;">Acciones</th>
-    </tr>
-    </thead>
+    @if (loading) {
+      <div class="loading">
+        Cargando novedades...
+      </div>
+    }
 
-    <tbody>
 
-    <tr *ngFor="let x of filtrados">
-
-      <td>{{ x.idNovedad }}</td>
-
-      <td class="empleado">
-        {{ x.documentoEmpleado }} — {{ x.nombreEmpleado }}
-      </td>
-
-      <td class="nombre">
-        {{ x.codigoConcepto }}
-      </td>
-
-      <td>{{ x.fechaInicial | date:'yyyy-MM-dd' }}</td>
-      <td>{{ x.fechaFinal | date:'yyyy-MM-dd' }}</td>
-
-      <td class="center">
-        {{ x.cantidad }}
-      </td>
-
-      <td class="right valor">
-        {{ x.valor | number:'1.0-0' }}
-      </td>
-
-      <td>
-        <span class="badge">
-          {{ x.estado }}
-        </span>
-      </td>
-
-      <td>
-        <div class="acciones">
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editar(x.idNovedad)"
-            [disabled]="!puedeEditar"
-            [title]="puedeEditar ? 'Editar' : 'Sin permiso para editar'">
-            ✏️
-          </button>
-
-          <button
-            class="btn-action-delete"
-            type="button"
-            (click)="eliminar(x)"
-            [disabled]="!puedeEditar"
-            [title]="puedeEditar ? 'Eliminar' : 'Sin permiso para eliminar'">
-            🗑️
-          </button>
-        </div>
-      </td>
-
-    </tr>
-
-    </tbody>
-
-  </table>
-
-  <div *ngIf="loading" class="loading">
-    Cargando novedades...
   </div>
-
-  <ng-template #vacio>
-    <p class="empty">
-      No hay novedades para mostrar.
-    </p>
-  </ng-template>
-
-</div>

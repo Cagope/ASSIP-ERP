@@ -16,4 +16,9 @@ export class Formato9027Api {
       params: new HttpParams().set('fechaCorte', fechaCorte)
     });
   }
+  auditarExportacion(fechaCorte: string, registros: number, formato: 'CSV' | 'EXCEL'): Observable<void> {
+    return this.http.post<void>(`${this.url}/auditoria-exportacion`, {
+      fechaCorte, registros, formato
+    });
+  }
 }

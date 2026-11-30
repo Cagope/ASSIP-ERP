@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, firstValueFrom } from 'rxjs';
 import { SessionService } from '../../../../../core/auth/session.service';
 import { VerificarPartidaDobleService } from './verificar-partida-doble.service';
 import { VerificarPartidaDobleExporterService } from './verificar-partida-doble-exporter.service';
@@ -19,6 +19,7 @@ interface AgenciaOpcion {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './verificar-partida-doble.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './verificar-partida-doble.component.scss'
 })
 export class VerificarPartidaDobleComponent implements OnInit {
@@ -34,8 +35,11 @@ export class VerificarPartidaDobleComponent implements OnInit {
   /** Selecciona la agencia activa y el período del mes en curso. */
   ngOnInit(): void {
     this.agencias = this.session.agenciasSig()
-      .filter(a => a.idAgencia !== null)
+      .filter(a => a.idAgencia !== null && a.idAgencia !== 1)
       .map(a => ({ idAgencia: a.idAgencia!, codigoAgencia: a.codigoAgencia ?? '', nombreAgencia: a.nombreAgencia ?? '' }));
+    if (this.session.tienePermiso('CONTABILIDAD_BALANCE_DETALLADO_MENSUAL_CONSOLIDADO_VIEW')) {
+      this.agencias.unshift({ idAgencia: 1, codigoAgencia: '00', nombreAgencia: 'CONSOLIDADO INSTITUCIONAL' });
+    }
     const activa = this.session.agenciaActivaSig()?.idAgencia;
     this.filtros.idAgencia = this.agencias.some(a => a.idAgencia === activa)
       ? activa! : this.agencias.length === 1 ? this.agencias[0].idAgencia : 0;
@@ -98,10 +102,20 @@ export class VerificarPartidaDobleComponent implements OnInit {
   }
 
   /** Exporta el mismo resultado vigente que se muestra en pantalla. */
-  exportarExcel(): void {
+  async exportarExcel(): Promise<void> {
     if (this.cargando || !this.resultadoVigente || !this.informe || !this.informe.filas.length) {
       return;
     }
-    this.exporter.exportar(this.informe, this.nombreAgenciaInforme);
+    const informe = this.informe;
+    const agencia = this.nombreAgenciaInforme;
+    this.cargando = true;
+    try {
+      await this.exporter.exportar(informe, agencia);
+      await firstValueFrom(this.servicio.auditoriaExcel(informe));
+    } catch (error: any) {
+      this.mensajeError = error?.error?.message || 'No fue posible completar la exportación o su auditoría.';
+    } finally {
+      this.cargando = false;
+    }
   }
 }

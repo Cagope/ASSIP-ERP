@@ -85,6 +85,7 @@ export interface CierreMensualDepositosResumenForma {
 
 export interface CierreMensualDepositosDetalle {
   idAgencia: number;
+  codigoAgencia?: string;
 
   idFormaAhorro: number;
   codigoForma: string;

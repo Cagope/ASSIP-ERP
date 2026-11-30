@@ -8,65 +8,73 @@
     (exportar)="exportarExcel()">
   </app-header-actions>
 
-  <table
-    id="tabla-plan-cuentas"
-    *ngIf="!cargando && cuentas.length > 0"
-    class="table table-striped">
+  @if (!cargando && cuentas.length > 0) {
+    <table
+      id="tabla-plan-cuentas"
+      class="table table-striped">
+      <thead>
+        <tr>
+          <th>Agencia</th>
+          <th>Código</th>
+          <th>Nombre</th>
+          <th>Naturaleza</th>
+          <th>Nivel</th>
+          <th>Operable</th>
+          @if (puedeAdministrar) {
+            <th>Acciones</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of cuentas; track c) {
+          <tr>
+            <td>{{ c.idAgencia }}</td>
+            <td>{{ c.codigoCuenta }}</td>
+            <td>{{ c.nombre }}</td>
+            <td>{{ c.naturaleza }}</td>
+            <td>{{ c.nivel }}</td>
+            <td>{{ c.operable ? 'Sí' : 'No' }}</td>
+            @if (puedeAdministrar) {
+              <td>
+                <div class="acciones">
+                  <button
+                    class="btn-action-edit"
+                    type="button"
+                    (click)="editarCuenta(c.id!)"
+                    title="Editar">
+                    ✏️
+                  </button>
+                  <button
+                    class="btn-action-delete"
+                    type="button"
+                    (click)="eliminarCuenta(c)"
+                    title="Eliminar">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
 
-    <thead>
-    <tr>
-      <th>Agencia</th>
-      <th>Código</th>
-      <th>Nombre</th>
-      <th>Naturaleza</th>
-      <th>Nivel</th>
-      <th>Operable</th>
-      <th *ngIf="puedeAdministrar">Acciones</th>
-    </tr>
-    </thead>
+  @if (cargando) {
+    <div class="loading">
+      Cargando...
+    </div>
+  }
 
-    <tbody>
-    <tr *ngFor="let c of cuentas">
-      <td>{{ c.idAgencia }}</td>
-      <td>{{ c.codigoCuenta }}</td>
-      <td>{{ c.nombre }}</td>
-      <td>{{ c.naturaleza }}</td>
-      <td>{{ c.nivel }}</td>
-      <td>{{ c.operable ? 'Sí' : 'No' }}</td>
+  @if (!cargando && cuentas.length === 0) {
+    <div class="empty">
+      No hay cuentas registradas.
+    </div>
+  }
 
-      <td *ngIf="puedeAdministrar">
-        <div class="acciones">
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editarCuenta(c.id!)"
-            title="Editar">
-            ✏️
-          </button>
-
-          <button
-            class="btn-action-delete"
-            type="button"
-            (click)="eliminarCuenta(c)"
-            title="Eliminar">
-            🗑️
-          </button>
-        </div>
-      </td>
-    </tr>
-    </tbody>
-
-  </table>
-
-  <div *ngIf="cargando" class="loading">
-    Cargando...
-  </div>
-
-  <div *ngIf="!cargando && cuentas.length === 0" class="empty">
-    No hay cuentas registradas.
-  </div>
-
-  <div *ngIf="error" class="error">
-    {{ error }}
-  </div>
+  @if (error) {
+    <div class="error">
+      {{ error }}
+    </div>
+  }
 </div>

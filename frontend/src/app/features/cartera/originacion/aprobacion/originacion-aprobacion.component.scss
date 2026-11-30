@@ -1041,3 +1041,24 @@ input[type='date'] {
   }
 
 }
+
+
+// Buscador de solicitudes: estándar visual de campos de búsqueda.
+.filtros input.form-control {
+  box-sizing: border-box;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 13px;
+
+  &:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
+}

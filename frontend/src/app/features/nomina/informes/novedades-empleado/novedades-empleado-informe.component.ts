@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -25,6 +25,7 @@ import { NovedadesEmpleadoInformeExporterService } from './novedades-empleado-in
     EmpleadoAutocompleteComponent
   ],
   templateUrl: './novedades-empleado-informe.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./novedades-empleado-informe.component.scss']
 })
 export class NovedadesEmpleadoInformeComponent {

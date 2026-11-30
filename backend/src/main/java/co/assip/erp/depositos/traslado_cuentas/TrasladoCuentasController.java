@@ -9,6 +9,7 @@ import co.assip.erp.depositos.traslado_cuentas.dto.TrasladoCuentasResultadoDTO;
 import co.assip.erp.shared.personas.dto.PersonaBusquedaDTO;
 
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -176,10 +177,11 @@ public class TrasladoCuentasController {
 
  @PostMapping("/aplicar")
  public TrasladoCuentasResultadoDTO aplicar(
-         @RequestBody TrasladoCuentasEntradaDTO entrada
+         @RequestBody TrasladoCuentasEntradaDTO entrada,
+         HttpServletRequest request
  ) {
 
-  return service.aplicar(entrada);
+  return service.aplicar(entrada, request);
  }
 
 }

@@ -5,6 +5,7 @@ import java.time.LocalDate;
 
 /** Resultado de la verificación de débitos y créditos de un comprobante. */
 public record VerificarPartidaDobleFilaDTO(
+        String codigoAgencia,
         String tipoComprobante,
         String nombreTipoComprobante,
         String numeroComprobante,

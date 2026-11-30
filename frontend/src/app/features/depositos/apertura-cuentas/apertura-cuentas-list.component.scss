@@ -1,0 +1,75 @@
+@use '../../hoja-vida/datos-personales/datos-personales-list.component' as *;
+
+.text-success {
+  color: #16a34a;
+  font-weight: 500;
+}
+
+.text-danger {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+/* ===== CONTENEDOR ===== */
+
+.apertura-cuentas-list {
+  padding: 1rem;
+}
+
+/* ===== FILTRO ===== */
+
+.filtro {
+
+  input {
+    width: 280px;
+    max-width: 100%;
+  }
+
+}
+
+/* ===== TABLAS ===== */
+
+.table {
+  font-size: 0.85rem;
+}
+
+.table thead th {
+  background: #f6f6f6;
+  font-weight: 600;
+}
+
+.table-hover tbody tr:hover {
+  background: #f0f4ff;
+}
+
+/* ===== BADGE ===== */
+
+.badge {
+  padding: 4px 6px;
+
+  border-radius: 4px;
+
+  font-size: 0.65rem;
+}
+
+/* ===== MENSAJES ===== */
+
+.loading,
+.empty,
+.error {
+  padding: 20px 0;
+
+  text-align: center;
+
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.error {
+  color: #b91c1c;
+  font-weight: 500;
+}
+
+.empty {
+  color: #6b7280;
+}

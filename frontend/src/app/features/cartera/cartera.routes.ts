@@ -1,3 +1,5 @@
+import { CARTERA_EDADES_MORA_ROUTES } from './informes/edades-mora/cartera-edades-mora.routes';
+import { CARTERA_GENERAL_ROUTES } from './informes/general/cartera-general.routes';
 import {
   Routes
 } from '@angular/router';
@@ -192,6 +194,8 @@ import {
 // =========================================================
 
 export const CARTERA_ROUTES: Routes = [
+  { path: 'informes/general', children: CARTERA_GENERAL_ROUTES },
+  { path: 'informes/edades-mora', children: CARTERA_EDADES_MORA_ROUTES },
 
   // =======================================================
   // PAGO DE CUOTAS V1
@@ -529,7 +533,28 @@ export const CARTERA_ROUTES: Routes = [
       permiso: 'CARTERA_INFORMES_ESPECIALES_VIEW'
     },
     children: INFORME_REVERSION_ROUTES
-  }
-
+  },
+  {
+    path: 'informes/colocacion',
+    loadChildren: () => import('./informes/colocacion/cartera-colocacion.routes').then(m => m.CARTERA_COLOCACION_ROUTES)
+  },
+  { path: 'informes/recuperacion', loadChildren: () => import('./informes/recuperacion/cartera-recuperacion.routes').then(m => m.CARTERA_RECUPERACION_ROUTES) },
+  { path: 'informes/cancelados', loadChildren: () => import('./informes/cancelados/cartera-cancelados.routes').then(m => m.CARTERA_CANCELADOS_ROUTES) },
+  { path: 'informes/vencimientos', loadChildren: () => import('./informes/vencimientos/cartera-vencimientos.routes').then(m => m.CARTERA_VENCIMIENTOS_ROUTES) },
+  { path: 'informes/lineas', loadChildren: () => import('./informes/lineas/cartera-lineas.routes').then(m => m.CARTERA_LINEAS_ROUTES) },
+  { path: 'informes/garantias', loadChildren: () => import('./informes/garantias/cartera-garantias.routes').then(m => m.CARTERA_GARANTIAS_ROUTES) },
+  { path: 'informes/prorrogas', loadChildren: () => import('./informes/prorrogas/cartera-prorrogas.routes').then(m => m.CARTERA_PRORROGAS_ROUTES) },
+  { path: 'informes/seguros', loadChildren: () => import('./informes/seguros/cartera-seguros-informe.routes').then(m => m.CARTERA_SEGUROS_INFORME_ROUTES) },
+  { path: 'informes/causacion-seguros', loadChildren: () => import('./informes/causacion-seguros/cartera-causacion-seguros.routes').then(m => m.CARTERA_CAUSACION_SEGUROS_ROUTES) },
+  { path: 'informes/movimientos-seguros', loadChildren: () => import('./informes/movimientos-seguros/cartera-movimientos-seguros.routes').then(m => m.CARTERA_MOVIMIENTOS_SEGUROS_ROUTES) },
+  { path: 'informes/costas-judiciales', loadChildren: () => import('./informes/costas-judiciales/cartera-costas-judiciales.routes').then(m => m.CARTERA_COSTAS_JUDICIALES_ROUTES) },
+  { path: 'informes/movimientos-costas-judiciales', loadChildren: () => import('./informes/movimientos-costas-judiciales/cartera-movimientos-costas-judiciales.routes').then(m => m.CARTERA_MOVIMIENTOS_COSTAS_JUDICIALES_ROUTES) },
+  { path: 'informes/alivios-cartera', loadChildren: () => import('./informes/alivios-cartera/cartera-alivios-cartera.routes').then(m => m.CARTERA_ALIVIOS_CARTERA_ROUTES) },
+  { path: 'informes/movimientos-alivios', loadChildren: () => import('./informes/movimientos-alivios/cartera-movimientos-alivios.routes').then(m => m.CARTERA_MOVIMIENTOS_ALIVIOS_ROUTES) },
+  { path: 'informes/intereses-causados', loadChildren: () => import('./informes/intereses-causados/cartera-intereses-causados-informe.routes').then(m => m.CARTERA_INTERESES_CAUSADOS_INFORME_ROUTES) },
+  { path: 'informes/causacion-intereses', loadChildren: () => import('./informes/causacion-intereses/cartera-causacion-intereses.routes').then(m => m.CARTERA_CAUSACION_INTERESES_ROUTES) },
+  { path: 'informes/movimientos-intereses-causados', loadChildren: () => import('./informes/movimientos-intereses-causados/cartera-movimientos-intereses-causados.routes').then(m => m.CARTERA_MOVIMIENTOS_INTERESES_CAUSADOS_ROUTES) },
+  { path: 'informes/obligaciones-codeudor', loadChildren: () => import('./informes/obligaciones-codeudor/cartera-obligaciones-codeudor.routes').then(m => m.CARTERA_OBLIGACIONES_CODEUDOR_ROUTES) },
+  { path: 'informes/cobro-juridico', loadChildren: () => import('./informes/cobro-juridico/cartera-cobro-juridico.routes').then(m => m.CARTERA_COBRO_JURIDICO_ROUTES) },
+  { path: 'informes/zonas', loadChildren: () => import('./informes/zonas/cartera-zonas.routes').then(m => m.CARTERA_ZONAS_ROUTES) }
 ];
-

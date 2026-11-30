@@ -2,6 +2,9 @@ package co.assip.erp.contabilidad.informes.balances.balances_vigencias;
 
 import co.assip.erp.contabilidad.informes.balances.balances_vigencias.dto.BalancesVigenciasFiltroDTO;
 import co.assip.erp.contabilidad.informes.balances.balances_vigencias.dto.BalancesVigenciasRespuestaDTO;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -18,10 +21,15 @@ public class BalancesVigenciasController {
     private final BalancesVigenciasService service;
     private final BalancesVigenciasPdfService pdfService;
     private final BalancesVigenciasExcelService excelService;
+    private final UsuarioSesionService sesion;
+    private final LogEventoService logEventoService;
 
     @PostMapping("/consultar")
-    public BalancesVigenciasRespuestaDTO consultar(@RequestBody BalancesVigenciasFiltroDTO filtro) {
-        return service.consultar(filtro);
+    public BalancesVigenciasRespuestaDTO consultar(@RequestBody BalancesVigenciasFiltroDTO filtro,
+            HttpServletRequest request) {
+        var resultado = service.consultar(filtro);
+        registrarAuditoria(resultado, "CONSULTAR BALANCES POR VIGENCIAS", "", request);
+        return resultado;
     }
 
     public record MovimientosSolicitud(Integer idAgencia, Integer ano,
@@ -42,24 +50,44 @@ public class BalancesVigenciasController {
     }
 
     @PostMapping(value = "/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<byte[]> pdf(@RequestBody BalancesVigenciasFiltroDTO filtro) {
+    public ResponseEntity<byte[]> pdf(@RequestBody BalancesVigenciasFiltroDTO filtro,
+            HttpServletRequest request) {
         var resultado = service.consultar(filtro);
         byte[] archivo = pdfService.generar(resultado);
+        String nombreArchivo = "balances_vigencias_" + resultado.ano() + ".pdf";
+        registrarAuditoria(resultado, "EXPORTAR BALANCES POR VIGENCIAS",
+                " | Formato=PDF | Archivo=" + nombreArchivo, request);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=balances_vigencias_" + resultado.ano() + ".pdf")
+                        "attachment; filename=" + nombreArchivo)
                 .contentLength(archivo.length).body(archivo);
     }
 
     @PostMapping(value = "/excel", produces =
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    public ResponseEntity<byte[]> excel(@RequestBody BalancesVigenciasFiltroDTO filtro) {
+    public ResponseEntity<byte[]> excel(@RequestBody BalancesVigenciasFiltroDTO filtro,
+            HttpServletRequest request) {
         var resultado = service.consultar(filtro);
         byte[] archivo = excelService.generar(resultado);
+        String nombreArchivo = "balances_vigencias_" + resultado.ano() + ".xlsx";
+        registrarAuditoria(resultado, "EXPORTAR BALANCES POR VIGENCIAS",
+                " | Formato=EXCEL | Archivo=" + nombreArchivo, request);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=balances_vigencias_" + resultado.ano() + ".xlsx")
+                        "attachment; filename=" + nombreArchivo)
                 .contentLength(archivo.length).body(archivo);
+    }
+    /** Registra una consulta o exportación funcional exitosa. */
+    private void registrarAuditoria(BalancesVigenciasRespuestaDTO resultado,
+            String accion, String detalle, HttpServletRequest request) {
+        String descripcion = "Agencia=" + resultado.codigoAgencia()
+                + " - " + resultado.nombreAgencia()
+                + " | Vigencia=" + resultado.ano()
+                + " | Nivel=" + resultado.nivel()
+                + " | Incluir firmas=" + (resultado.incluirFirmas() ? "SI" : "NO")
+                + " | Cuentas=" + resultado.filas().size();
+        logEventoService.registrarEvento(sesion.idUsuario(), "CONTABILIDAD",
+                accion, descripcion + detalle, request);
     }
 }

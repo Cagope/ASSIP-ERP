@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { Router } from '@angular/router';
 import { SessionService } from '../../../core/auth/session.service';
 
@@ -12,8 +12,9 @@ import {
 @Component({
   selector: 'app-tipos-comprobantes-list',
   standalone: true,
-  imports: [CommonModule, HeaderActionsComponent],
+  imports: [HeaderActionsComponent],
   templateUrl: './tipos-comprobantes-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./tipos-comprobantes-list.component.scss']
 })
 export class TiposComprobantesListComponent implements OnInit {
@@ -31,14 +32,16 @@ export class TiposComprobantesListComponent implements OnInit {
   error = '';
 
   ngOnInit(): void {
-    this.cargar();
+    const retorno = this.router.getCurrentNavigation()?.extras.state?.['retornoMantenimiento']
+      ?? history.state?.retornoMantenimiento;
+    this.cargar(retorno !== true);
   }
 
-  cargar(): void {
+  cargar(auditar = true): void {
     this.cargando = true;
 
     // ✅ CRUD ADMIN → TODOS (todas las agencias, activos + inactivos)
-    this.api.listarTodos().subscribe({
+    this.api.listarTodos(auditar).subscribe({
       next: (data: TipoComprobante[]) => {
         this.tipos = data;
       },

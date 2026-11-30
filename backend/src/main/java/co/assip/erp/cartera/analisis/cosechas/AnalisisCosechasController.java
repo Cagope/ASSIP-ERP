@@ -1,4 +1,7 @@
 package co.assip.erp.cartera.analisis.cosechas;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+
 
 import co.assip.erp.cartera.analisis.cosechas.dto.CosechaCatalogoDTO;
 import co.assip.erp.cartera.analisis.cosechas.dto.CosechaCorteDTO;
@@ -24,6 +27,9 @@ import java.util.List;
 public class AnalisisCosechasController {
 
     private static final String PERMISO_VIEW = "CARTERA_ANALISIS_VIEW";
+    private final LogEventoService logEventoService;
+    private final HttpServletRequest httpRequest;
+
 
     private final AnalisisCosechasService service;
     private final UsuarioSesionService usuarioSesionService;
@@ -99,7 +105,7 @@ public class AnalisisCosechasController {
 
         validarAcceso();
 
-        return ResponseEntity.ok(
+        return auditar("Consultó el análisis del informe Análisis de cosechas.", ResponseEntity.ok(
                 service.analizar(
                         cosechaDesde,
                         cosechaHasta,
@@ -107,7 +113,7 @@ public class AnalisisCosechasController {
                         idAgencia,
                         idLineaCredito
                 )
-        );
+        ));
     }
 
     // =========================================================
@@ -137,7 +143,7 @@ public class AnalisisCosechasController {
 
         validarAcceso();
 
-        return ResponseEntity.ok(
+        return auditar("Consultó el detalle del informe Análisis de cosechas.", ResponseEntity.ok(
                 service.listarDetalle(
                         cosecha,
                         fechaCorte,
@@ -145,7 +151,7 @@ public class AnalisisCosechasController {
                         idAgencia,
                         idLineaCredito
                 )
-        );
+        ));
     }
 
     // =========================================================
@@ -163,5 +169,36 @@ public class AnalisisCosechasController {
                 usuarioActual,
                 PERMISO_VIEW
         );
+    }
+
+    // Auditoría funcional: solo registra consultas completadas correctamente.
+    // La operación original se evalúa antes de llamar a este método.
+    private <T> T auditar(String descripcion, T resultado) {
+        StringBuilder detalle = new StringBuilder(descripcion);
+        String[] filtros = {
+                "fechaCorte", "fechaDesde", "fechaHasta", "cosechaDesde", "cosechaHasta",
+                "hastaCorte", "cosecha", "idAgencia", "idLineaCredito", "indicador",
+                "fechaInicial", "fechaFinal", "periodoDesde", "periodoHasta"
+        };
+        for (String filtro : filtros) {
+            String valor = httpRequest.getParameter(filtro);
+            if (valor != null && !valor.isBlank()) {
+                detalle.append(" ").append(filtro).append(": ")
+                        .append(valor.length() > 50 ? valor.substring(0, 50) : valor).append(";");
+            }
+        }
+        String ruta = httpRequest.getRequestURI();
+        if (ruta.contains("/persona/") || ruta.contains("/credito/")
+                || ruta.contains("/bien/") || ruta.matches(".*/creditos/\\d+")) {
+            detalle.append(" Recurso consultado: ").append(ruta).append(".");
+        }
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "CONSULTAR ANALISIS DE COSECHAS",
+                detalle.toString(),
+                httpRequest
+        );
+        return resultado;
     }
 }

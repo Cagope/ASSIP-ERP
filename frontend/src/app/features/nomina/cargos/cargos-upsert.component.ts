@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 
@@ -13,12 +13,12 @@ import { CargoApi, CargoFormDTO } from './cargos.api';
   selector: 'app-cargos-upsert',
   templateUrl: './cargos-upsert.component.html',
   styleUrls: ['./cargos-upsert.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     FormsModule,
     RouterModule,
     HeaderActionsComponent
-  ],
+],
 })
 export class CargosUpsertComponent implements OnInit {
 

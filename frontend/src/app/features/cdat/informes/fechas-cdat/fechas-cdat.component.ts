@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -21,6 +21,7 @@ import {
     FormsModule
   ],
   templateUrl: './fechas-cdat.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./fechas-cdat.component.scss']
 })
 export class FechasCdatComponent {

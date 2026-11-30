@@ -29,6 +29,9 @@ public class RecaudoConvenioDTO {
     private String codigoCuenta;
 
     private String documentoSoporte;
+    private String numeroFactura;
+    private String tipoComprobante;
+    private String numeroComprobante;
     private BigDecimal valorRecaudo;
 
     private String estadoRecaudo;

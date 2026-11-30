@@ -1,6 +1,10 @@
 package co.assip.erp.hojavida.bienesmaquinaria;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.hojavida.datos_personales.DatosPersonales;
+import co.assip.erp.hojavida.datos_personales.DatosPersonalesService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -8,11 +12,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
- * ⚙️ Controlador REST — Bienes Maquinaria del Asociado
- *
- * Endpoint base: /api/v1/hoja-vida/bienes-maquinaria
+ * ============================================================
+ * Bienes Maquinaria
+ * ============================================================
  */
 @RestController
 @RequestMapping("/hoja-vida/bienes-maquinaria")
@@ -27,21 +32,32 @@ public class BienMaquinariaController {
     private final BienMaquinariaService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final DatosPersonalesService datosPersonalesService;
+    private final LogEventoService logEventoService;
 
     public BienMaquinariaController(
             BienMaquinariaService service,
             UsuarioSesionService usuarioSesionService,
-            AccessValidator accessValidator
+            AccessValidator accessValidator,
+            DatosPersonalesService datosPersonalesService,
+            LogEventoService logEventoService
     ) {
         this.service = service;
         this.usuarioSesionService = usuarioSesionService;
         this.accessValidator = accessValidator;
+        this.datosPersonalesService = datosPersonalesService;
+        this.logEventoService = logEventoService;
     }
+
+    // ============================================================
+    // CONSULTAS
+    // ============================================================
 
     @GetMapping("/persona/{idDatosPersonal}")
     public ResponseEntity<List<BienMaquinaria>> listarPorPersona(
             @PathVariable Long idDatosPersonal
     ) {
+
         validarAcceso(PERMISO_VIEW);
 
         List<BienMaquinaria> lista =
@@ -58,6 +74,7 @@ public class BienMaquinariaController {
     public ResponseEntity<BienMaquinaria> buscarPorIdBien(
             @PathVariable Long idBien
     ) {
+
         validarAcceso(PERMISO_VIEW);
 
         return service.buscarPorIdBien(idBien)
@@ -65,45 +82,107 @@ public class BienMaquinariaController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // ============================================================
+    // PROCESOS
+    // ============================================================
+
     @PostMapping
     public ResponseEntity<BienMaquinaria> registrar(
-            @RequestBody BienMaquinaria dto
+            @RequestBody BienMaquinaria dto,
+            HttpServletRequest request
     ) {
+
         validarAcceso(PERMISO_EDIT);
 
-        BienMaquinaria guardado =
+        BienMaquinaria respuesta =
                 service.registrarBienMaquinaria(dto);
 
-        return ResponseEntity.ok(guardado);
+        registrarAuditoria("CREAR BIEN MAQUINARIA", respuesta, request);
+        return ResponseEntity.ok(respuesta);
     }
 
     @PutMapping("/{idBien}")
     public ResponseEntity<BienMaquinaria> actualizar(
             @PathVariable Long idBien,
-            @RequestBody BienMaquinaria dto
+            @RequestBody BienMaquinaria dto,
+            HttpServletRequest request
     ) {
+
         validarAcceso(PERMISO_EDIT);
 
-        return service.actualizarBienMaquinaria(idBien, dto)
-                .map(ResponseEntity::ok)
+        Optional<BienMaquinaria> actualizado = service.actualizarBienMaquinaria(idBien, dto);
+        actualizado.ifPresent(bien -> registrarAuditoria("MODIFICAR BIEN MAQUINARIA", bien, request));
+        return actualizado.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{idBien}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable Long idBien
+            @PathVariable Long idBien,
+            HttpServletRequest request
     ) {
+
         validarAcceso(PERMISO_EDIT);
 
-        if (service.eliminarBienMaquinaria(idBien)) {
-            return ResponseEntity.noContent().build();
+        Optional<BienMaquinaria> anterior = service.buscarPorIdBien(idBien);
+        if (anterior.isEmpty()) {
+            return ResponseEntity.notFound().build();
         }
 
-        return ResponseEntity.notFound().build();
+        boolean eliminado =
+                service.eliminarBienMaquinaria(idBien);
+
+        if (!eliminado) {
+            return ResponseEntity.notFound().build();
+        }
+
+        registrarAuditoria("ELIMINAR BIEN MAQUINARIA", anterior.get(), request);
+        return ResponseEntity.noContent().build();
     }
 
+    // ============================================================
+    // AUDITORÍA FUNCIONAL
+    // ============================================================
+
+    private void registrarAuditoria(String accion, BienMaquinaria bien, HttpServletRequest request) {
+        Long idPersona = bien.getIdDatosPersonal();
+        String titular = "persona con identificador " + idPersona;
+        if (idPersona != null && idPersona > 0 && idPersona <= Integer.MAX_VALUE) {
+            titular = datosPersonalesService.buscarPorId(idPersona.intValue())
+                    .map(this::identificarTitular)
+                    .orElse(titular);
+        }
+
+        String descripcion = accion + " del titular " + titular
+                + "; tipo " + valor(bien.getNombreTipoMaquinaria())
+                + "; marca " + valor(bien.getMarca())
+                + "; modelo " + valor(bien.getModelo())
+                + "; serial " + valor(bien.getSerial())
+                + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(), "HOJA_VIDA", accion, descripcion, request
+        );
+    }
+
+    private String identificarTitular(DatosPersonales persona) {
+        String nombre = String.join(" ", valor(persona.getNombres()),
+                valor(persona.getPrimerApellido()), valor(persona.getSegundoApellido())).trim();
+        return nombre + ", documento " + valor(persona.getDocumento());
+    }
+
+    private static String valor(String texto) {
+        return texto == null ? "" : texto.trim();
+    }
+
+    // ============================================================
+    // SEGURIDAD
+    // ============================================================
+
     private void validarAcceso(String permiso) {
-        Integer idUsuario = usuarioSesionService.idUsuario();
+
+        Integer idUsuario =
+                usuarioSesionService.idUsuario();
 
         Usuario usuarioActual = new Usuario();
         usuarioActual.setIdUsuario(idUsuario);

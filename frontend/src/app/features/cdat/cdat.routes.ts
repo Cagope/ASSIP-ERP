@@ -29,7 +29,6 @@ import { ESTADISTICOS_CDAT_ROUTES } from './informes/estadisticos-cdat/estadisti
 // =============================
 // FECHAS CDAT
 // =============================
-import { FECHAS_CDAT_ROUTES } from './informes/fechas-cdat/fechas-cdat.routes';
 
 // =============================
 // ANÁLISIS - CONCENTRACIÓN CDAT
@@ -43,6 +42,81 @@ import { TASAS_CONDICIONES_CDAT_ROUTES } from './analisis/tasas-condiciones/tasa
 
 
 export const CDAT_ROUTES: Routes = [
+  {
+    path: 'cruce-contabilidad',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CDAT_INFORMES_VIEW' },
+    loadComponent: () => import('./cruce-contabilidad/cdat-cruce-contabilidad.component')
+      .then(m => m.CdatCruceContabilidadComponent)
+  },
+
+  {
+    path: 'informes/datos-basicos',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CDAT_INFORMES_VIEW' },
+    loadChildren: () => import('./informes/datos-basicos/cdatdatos-basicos.routes')
+      .then(m => m.DATOS_BASICOS_ROUTES)
+  },
+
+  // =============================
+  // CAUSACIÓN MENSUAL DE INTERESES - INFORME
+  // =============================
+  {
+    path: 'informes/causacion-mensual-intereses',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CDAT_INFORMES_VIEW' },
+    loadChildren: () =>
+      import('./informes/causacion-mensual-intereses/cdatcausacion-mensual-intereses.routes')
+        .then(m => m.CAUSACION_MENSUAL_INTERESES_ROUTES)
+  },
+
+  // =============================
+  // MOVIMIENTOS POR VALOR CDAT
+  // =============================
+  {
+    path: 'informes/movimientos-por-valor',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CDAT_INFORMES_VIEW' },
+    loadChildren: () =>
+      import('./informes/movimientos-por-valor/cdatmovimientos-por-valor.routes')
+        .then(m => m.MOVIMIENTOS_POR_VALOR_ROUTES)
+  },
+
+  // =============================
+  // POR TIPO DE MOVIMIENTO CDAT
+  // =============================
+  {
+    path: 'informes/por-tipo-movimiento',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CDAT_INFORMES_VIEW' },
+    loadChildren: () =>
+      import('./informes/por-tipo-movimiento/cdatpor-tipo-movimiento.routes')
+        .then(m => m.POR_TIPO_MOVIMIENTO_ROUTES)
+  },
+
+  // =============================
+  // INTERESES Y RETENCIÓN CDAT
+  // =============================
+  {
+    path: 'informes/intereses-retencion',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CDAT_INFORMES_VIEW' },
+    loadChildren: () =>
+      import('./informes/intereses-retencion/cdatintereses-retencion.routes')
+        .then(m => m.INTERESES_RETENCION_ROUTES)
+  },
+
+  // =============================
+  // MOVIMIENTOS DIARIOS CDAT
+  // =============================
+  {
+    path: 'informes/movimientos-diarios',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CDAT_INFORMES_VIEW' },
+    loadChildren: () =>
+      import('./informes/movimientos-diarios/cdatmovimientos-diarios.routes')
+        .then(m => m.MOVIMIENTOS_DIARIOS_ROUTES)
+  },
 
   // =============================
   // INCLUSIÓN / APERTURA
@@ -134,10 +208,11 @@ export const CDAT_ROUTES: Routes = [
   // FECHAS CDAT
   // =============================
   {
-    path: 'informes/fechas-cdat',
+    path: 'informes/nuevos-vencer',
     canActivate: [permisoGuard],
-    data: { permiso: 'CDAT_INFORMES_FECHAS_VIEW' },
-    children: FECHAS_CDAT_ROUTES
+    data: { permiso: 'CDAT_INFORMES_VIEW' },
+    loadChildren: () => import('./informes/nuevos-vencer/cdatnuevos-vencer.routes')
+      .then(m => m.NUEVOS_VENCER_ROUTES)
   },
 
   // =============================

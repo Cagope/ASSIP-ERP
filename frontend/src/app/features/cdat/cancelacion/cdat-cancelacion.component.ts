@@ -1,5 +1,6 @@
+import { obtenerMensajeErrorHttp } from '../../../shared/utils/error-http';
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { CdatCancelacionApi, CdatCancelacionItemDTO } from './cdat-cancelacion.api';
@@ -18,6 +19,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, NumericFormatDirective],
   templateUrl: './cdat-cancelacion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cdat-cancelacion.component.scss']
 })
 export class CdatCancelacionComponent extends CdatCancelacionValores {
@@ -58,7 +60,7 @@ export class CdatCancelacionComponent extends CdatCancelacionValores {
         this.error = 'No se encontraron CDATs activos.';
       }
     } catch (err: any) {
-      this.error = err?.error?.message || 'No se pudo consultar la información.';
+      this.error = obtenerMensajeErrorHttp(err, 'No se pudo consultar la información.');
     } finally {
       this.cargando = false;
     }
@@ -109,8 +111,7 @@ export class CdatCancelacionComponent extends CdatCancelacionValores {
 
         error: (err: any) => {
           this.error =
-            err?.error?.message ||
-            'No se pudieron cargar las cuentas de ahorro.';
+            obtenerMensajeErrorHttp(err, 'No se pudieron cargar las cuentas de ahorro.');
         }
       });
   }
@@ -204,8 +205,7 @@ export class CdatCancelacionComponent extends CdatCancelacionValores {
           this.idCajaSalida = null;
 
           this.error =
-            err?.error?.message ||
-            'No se pudieron consultar las cajas abiertas.';
+            obtenerMensajeErrorHttp(err, 'No se pudieron consultar las cajas abiertas.');
         }
       });
   }
@@ -258,7 +258,7 @@ export class CdatCancelacionComponent extends CdatCancelacionValores {
 
       this.model.numeroComprobante = res?.numeroComprobante ?? '';
     } catch (err: any) {
-      this.error = err?.error?.message || 'No se pudo obtener el consecutivo.';
+      this.error = obtenerMensajeErrorHttp(err, 'No se pudo obtener el consecutivo.');
     }
   }
 
@@ -573,7 +573,7 @@ export class CdatCancelacionComponent extends CdatCancelacionValores {
       valorBancos: this.totalBancosEntrada(),
       valorTrasladosAgencias: this.totalTrasladosEntrada(),
 
-      depositos: this.depositosEntrada,
+      depositos: this.depositosEntradaParaPago(),
       cheques: this.chequesEntrada,
       bancos: this.bancosEntrada,
       trasladosAgencias: this.trasladosEntrada
@@ -591,7 +591,7 @@ export class CdatCancelacionComponent extends CdatCancelacionValores {
       valorBancos: this.totalBancosSalida(),
       valorTrasladosAgencias: this.totalTrasladosSalida(),
 
-      depositos: this.depositosSalida,
+      depositos: this.depositosSalidaParaPago(),
       cheques: this.chequesSalida,
       bancos: this.bancosSalida,
       trasladosAgencias: this.trasladosSalida
@@ -675,7 +675,7 @@ export class CdatCancelacionComponent extends CdatCancelacionValores {
     try {
       this.preview = await this.api.preview(this.model);
     } catch (err: any) {
-      this.error = err?.error?.message || 'No se pudo generar el preview.';
+      this.error = obtenerMensajeErrorHttp(err, 'No se pudo generar el preview.');
     } finally {
       this.procesando = false;
     }
@@ -707,7 +707,7 @@ export class CdatCancelacionComponent extends CdatCancelacionValores {
       alert('Proceso aplicado correctamente.');
       this.limpiarEstado();
     } catch (err: any) {
-      this.error = err?.error?.message || 'No se pudo aplicar el proceso.';
+      this.error = obtenerMensajeErrorHttp(err, 'No se pudo aplicar el proceso.');
     } finally {
       this.procesando = false;
     }

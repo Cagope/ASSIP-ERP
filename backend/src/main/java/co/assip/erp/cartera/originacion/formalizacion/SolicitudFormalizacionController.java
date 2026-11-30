@@ -4,6 +4,11 @@ import co.assip.erp.cartera.originacion.formalizacion.dto.SolicitudFormalizacion
 import co.assip.erp.cartera.originacion.formalizacion.dto.SolicitudFormalizacionDetalleDTO;
 import co.assip.erp.cartera.originacion.formalizacion.dto.SolicitudFormalizacionGuardarRequestDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.Objects;
+import java.util.ArrayList;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -39,6 +44,7 @@ public class SolicitudFormalizacionController {
     // DEPENDENCIAS
     // =========================================================
 
+    private final LogEventoService logEventoService;
     private final SolicitudFormalizacionService service;
     private final SolicitudFormalizacionValidacionService validacionService;
     private final UsuarioSesionService usuarioSesionService;
@@ -152,14 +158,17 @@ public class SolicitudFormalizacionController {
     // No cambia de proceso.
     // =========================================================
 
+    @Transactional
     @PutMapping("/{idSolicitudCredito}")
     public ResponseEntity<SolicitudFormalizacionDetalleDTO> guardar(
             @PathVariable Integer idSolicitudCredito,
             @Valid
-            @RequestBody SolicitudFormalizacionGuardarRequestDTO request
+            @RequestBody SolicitudFormalizacionGuardarRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarEdicion();
+        SolicitudFormalizacionDetalleDTO anterior = service.consultar(idSolicitudCredito);
 
         SolicitudFormalizacionDetalleDTO resultado =
                 service.guardar(
@@ -167,6 +176,11 @@ public class SolicitudFormalizacionController {
                         request
                 );
 
+        List<String> cambios = cambiosCondiciones(anterior, resultado);
+        if (!cambios.isEmpty()) {
+            registrarAuditoria("GUARDAR CONDICIONES DEFINITIVAS DE FORMALIZACION",
+                    identificacion(resultado) + "; cambios=" + String.join("; ", cambios), httpRequest);
+        }
         return ResponseEntity.ok(resultado);
     }
 
@@ -206,10 +220,12 @@ public class SolicitudFormalizacionController {
     // No desembolsa ni cambia de proceso.
     // =========================================================
 
+    @Transactional
     @PostMapping("/{idSolicitudCredito}/generar-pagare")
     public ResponseEntity<SolicitudFormalizacionDetalleDTO> generarPagare(
             @PathVariable Integer idSolicitudCredito,
-            @Valid @RequestBody GenerarPagareRequest request
+            @Valid @RequestBody GenerarPagareRequest request,
+            HttpServletRequest httpRequest
     ) {
 
         validarEdicion();
@@ -220,6 +236,11 @@ public class SolicitudFormalizacionController {
                         request.fechaPagare()
                 );
 
+        registrarAuditoria("GENERAR PAGARE DE SOLICITUD DE CREDITO",
+                identificacion(resultado)
+                        + "; pagaré=" + valor(resultado.getPagareCartera())
+                        + "; fecha pagaré=" + request.fechaPagare()
+                        + "; estado crédito=" + valor(resultado.getCodigoEstadoCartera()), httpRequest);
         return ResponseEntity.ok(resultado);
     }
 
@@ -231,9 +252,11 @@ public class SolicitudFormalizacionController {
     // Proceso 5 - DESEMBOLSO
     // =========================================================
 
+    @Transactional
     @PostMapping("/{idSolicitudCredito}/finalizar")
     public ResponseEntity<SolicitudFormalizacionDetalleDTO> finalizar(
-            @PathVariable Integer idSolicitudCredito
+            @PathVariable Integer idSolicitudCredito,
+            HttpServletRequest httpRequest
     ) {
 
         validarEdicion();
@@ -241,7 +264,56 @@ public class SolicitudFormalizacionController {
         SolicitudFormalizacionDetalleDTO resultado =
                 service.finalizar(idSolicitudCredito);
 
+        registrarAuditoria("FINALIZAR FORMALIZACION DE SOLICITUD DE CREDITO",
+                identificacion(resultado)
+                        + "; pagaré=" + valor(resultado.getPagareCartera())
+                        + "; proceso destino=" + valor(resultado.getNombreProceso())
+                        + "; fecha fin formalización=" + resultado.getFechaFinFormalizacion(), httpRequest);
         return ResponseEntity.ok(resultado);
+    }
+
+    // =========================================================
+    // AUDITORÍA FUNCIONAL: SOLO OPERACIONES CONFIRMADAS
+    // =========================================================
+
+    private void registrarAuditoria(String accion, String detalle, HttpServletRequest request) {
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(), "CARTERA",
+                accion, accion + ": " + detalle + ".", request);
+    }
+
+    private String identificacion(SolicitudFormalizacionDetalleDTO d) {
+        return "solicitud=" + valor(d.getNumeroSolicitud())
+                + "; cédula titular=" + valor(d.getDocumento())
+                + "; nombre titular=" + valor(d.getNombreCompleto());
+    }
+
+    private String valor(Object dato) {
+        return dato == null || dato.toString().isBlank() ? "(no registrado)" : dato.toString().trim();
+    }
+
+    private void cambio(List<String> cambios, String nombre, Object antes, Object despues) {
+        if (!Objects.equals(antes, despues)) {
+            cambios.add(nombre + " [" + valor(antes) + " -> " + valor(despues) + "]");
+        }
+    }
+
+    private List<String> cambiosCondiciones(SolicitudFormalizacionDetalleDTO a,
+                                             SolicitudFormalizacionDetalleDTO d) {
+        List<String> cambios = new ArrayList<>();
+        cambio(cambios, "valor formalizado", a.getValorFormalizado(), d.getValorFormalizado());
+        cambio(cambios, "plazo formalizado", a.getPlazoFormalizado(), d.getPlazoFormalizado());
+        cambio(cambios, "forma pago", a.getCodigoFormaPagoFormalizada(), d.getCodigoFormaPagoFormalizada());
+        cambio(cambios, "periodo interés", a.getPeriodoCodigoInteresFormalizado(), d.getPeriodoCodigoInteresFormalizado());
+        cambio(cambios, "modalidad interés", a.getTipoModalidadInteresFormalizado(), d.getTipoModalidadInteresFormalizado());
+        cambio(cambios, "amortización capital", a.getAmortizacionCapitalFormalizada(), d.getAmortizacionCapitalFormalizada());
+        cambio(cambios, "tipo cuota", a.getCodigoTipoCuotaFormalizada(), d.getCodigoTipoCuotaFormalizada());
+        cambio(cambios, "gracia capital", a.getMesesGraciaCapitalFormalizados(), d.getMesesGraciaCapitalFormalizados());
+        cambio(cambios, "gracia interés", a.getMesesGraciaInteresFormalizados(), d.getMesesGraciaInteresFormalizados());
+        cambio(cambios, "tasa nominal", a.getTasaNominalFormalizada(), d.getTasaNominalFormalizada());
+        cambio(cambios, "tasa efectiva anual", a.getTasaEfectivaAnualFormalizada(), d.getTasaEfectivaAnualFormalizada());
+        cambio(cambios, "cuota", a.getValorCuotaFormalizada(), d.getValorCuotaFormalizada());
+        cambio(cambios, "concepto", a.getConceptoFormalizacion(), d.getConceptoFormalizacion());
+        return cambios;
     }
 
     // =========================================================

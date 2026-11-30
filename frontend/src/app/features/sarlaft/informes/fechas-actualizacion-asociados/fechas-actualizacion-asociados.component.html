@@ -1,0 +1,113 @@
+<div class="page">
+  <app-header-actions titulo="Fechas de actualización de asociados al cierre mensual"
+    [mostrarNuevo]="false" [mostrarImprimir]="false"
+    [mostrarExportar]="!!informe?.detalle?.length && !cargando && !exportando" (exportar)="exportar()">
+  </app-header-actions>
+  <div class="card">
+    <form class="filtros" (ngSubmit)="buscar()">
+      <div class="f-row">
+        <label for="agencia">AGENCIA</label>
+        <select id="agencia" name="agencia" [(ngModel)]="filtros.idAgencia" (ngModelChange)="cargarPeriodos()" [disabled]="cargando || exportando">
+          <option [ngValue]="0">TODAS LAS AUTORIZADAS</option>
+          @for (a of agencias; track a.id) {
+            <option [ngValue]="a.id">{{ a.codigo }} - {{ a.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="ano">AÑO</label>
+        <select id="ano" name="ano" [(ngModel)]="filtros.ano" (ngModelChange)="cambiarAno()" [disabled]="cargando || exportando">
+          @for (ano of anos; track ano) {
+            <option [ngValue]="ano">{{ ano }}</option>
+          }
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="mes">MES</label>
+        <select id="mes" name="mes" [(ngModel)]="filtros.mes" (ngModelChange)="cambiarMes()" [disabled]="cargando || exportando">
+          @for (mes of meses; track mes) {
+            <option [ngValue]="mes">{{ nombresMes[mes - 1] }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit" [disabled]="cargando || exportando || !filtros.mes">CONSULTAR</button>
+        <button class="btn btn--secondary" type="button" [disabled]="cargando || exportando" (click)="limpiar()">LIMPIAR</button>
+      </div>
+    </form>
+    <div class="criterio">
+      <strong>CRITERIO DEL INFORME</strong>
+      <p>{{ criterio }}</p>
+      <p>{{ alcance }}</p>
+    </div>
+  </div>
+  @if (cargando) {
+    <div class="loading">Cargando datos…</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
+  @if (informe; as r) {
+    <section class="card resumen">
+      <h3>RESUMEN DE RESULTADOS</h3>
+      <p class="note">Corte: {{ r.fechaCorte }} | Fecha de consulta: {{ r.fechaConsulta }}</p>
+      <div class="cards">
+        <div class="card">
+          <div class="label">TOTAL ASOCIADOS</div>
+          <div class="value big">{{ r.resumen.totalAsociados | number }}</div>
+        </div>
+        <div class="card green">
+          <div class="label">ACTUALIZADOS</div>
+          <div class="value big">{{ r.resumen.actualizados | number }}</div>
+          <div class="note">{{ porcentaje(r.resumen.actualizados) | number:'1.1-2' }} %</div>
+        </div>
+        <div class="card red">
+          <div class="label">DESACTUALIZADOS</div>
+          <div class="value big">{{ r.resumen.desactualizados | number }}</div>
+          <div class="note">{{ porcentaje(r.resumen.desactualizados) | number:'1.1-2' }} %</div>
+        </div>
+        <div class="card">
+          <div class="label">SIN FECHA</div>
+          <div class="value big">{{ r.resumen.sinFecha | number }}</div>
+        </div>
+        @if (r.resumen.fechaFutura > 0) {
+          <div class="card red">
+            <div class="label">FECHA FUTURA</div>
+            <div class="value big">{{ r.resumen.fechaFutura | number }}</div>
+          </div>
+        }
+      </div>
+      @if (!r.detalle.length) {
+        <p class="note">No se encontraron asociados.</p>
+      } @else {
+        <div class="tabla">
+          <table>
+            <thead>
+              <tr>
+                <th>AGENCIA</th>
+                <th>DOCUMENTO</th>
+                <th>NOMBRE DEL ASOCIADO</th>
+                <th>FECHA ACTUALIZACIÓN</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of visibles; track $index) {
+                <tr>
+                  <td>{{ fila.agencia }}</td>
+                  <td>{{ fila.documento }}</td>
+                  <td>{{ fila.nombre }}</td>
+                  <td>{{ fila.fechaActualizacion || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="paginacion">
+          <button type="button" [disabled]="pagina === 1" (click)="pagina = pagina - 1">ANTERIOR</button>
+          <span>Página {{ pagina }} de {{ paginas }}</span>
+          <button type="button" [disabled]="pagina === paginas" (click)="pagina = pagina + 1">SIGUIENTE</button>
+        </div>
+      }
+    </section>
+  }
+</div>

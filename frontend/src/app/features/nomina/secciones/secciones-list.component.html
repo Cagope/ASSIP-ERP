@@ -10,87 +10,115 @@
   </app-header-actions>
 
   <div class="toolbar">
-    <input
-      type="text"
-      class="form-control"
-      placeholder="Buscar por código o nombre..."
-      [(ngModel)]="q"
-    />
+    <div class="campo-filtro">
+      <label for="secciones-codigo">CÓDIGO</label>
+      <input
+        id="secciones-codigo"
+        type="text"
+        class="form-control"
+        placeholder="Código de sección"
+        [(ngModel)]="codigoFiltro"
+        (keyup.enter)="buscar()" />
+    </div>
+
+    <div class="campo-filtro campo-filtro--nombre">
+      <label for="secciones-nombre">NOMBRE DE SECCIÓN</label>
+      <input
+        id="secciones-nombre"
+        type="text"
+        class="form-control"
+        placeholder="Nombre de sección"
+        [(ngModel)]="nombreFiltro"
+        (keyup.enter)="buscar()" />
+    </div>
+
+    <div class="campo-filtro">
+      <label for="secciones-estado">ESTADO</label>
+      <select
+        id="secciones-estado"
+        class="form-control"
+        [(ngModel)]="estadoFiltro">
+        <option value="">TODOS</option>
+        <option value="ACTIVO">ACTIVO</option>
+        <option value="INACTIVO">INACTIVO</option>
+      </select>
+    </div>
+
+    <div class="acciones-filtro">
+      <button type="button" class="btn-buscar" (click)="buscar()">BUSCAR</button>
+      <button type="button" class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+    </div>
   </div>
 
-  <div class="loading" *ngIf="loading">
-    Cargando secciones...
-  </div>
+    @if (loading) {
+      <div class="loading">
+        Cargando secciones...
+      </div>
+    }
 
-  <div class="card" *ngIf="!loading">
-
-    <table class="table">
-      <thead>
-      <tr>
-        <th style="width: 90px;">ID</th>
-        <th style="width: 140px;">Código</th>
-        <th>Nombre sección</th>
-        <th style="width: 120px;">Activo</th>
-        <th style="width: 160px;" class="text-right">Acciones</th>
-      </tr>
-      </thead>
-
-      <tbody>
-
-      <tr *ngIf="!seccionesFiltradas.length">
-        <td colspan="5" class="empty">
-          No hay secciones para mostrar.
-        </td>
-      </tr>
-
-      <tr *ngFor="let s of seccionesFiltradas">
-        <td>{{ s.idSeccion }}</td>
-
-        <td class="codigo">
-          {{ s.codigo }}
-        </td>
-
-        <td class="nombre">
-          {{ s.nombreSeccion }}
-        </td>
-
-        <td>
-          <span
-            class="badge"
-            [class.badge--ok]="s.activo"
-            [class.badge--off]="!s.activo"
-          >
-            {{ s.activo ? 'SI' : 'NO' }}
-          </span>
-        </td>
-
-        <td class="text-right">
-          <div class="acciones">
-            <button
-              class="btn-action-edit"
-              type="button"
-              (click)="editar(s.idSeccion!)"
-              [disabled]="!puedeEditar"
-              [title]="puedeEditar ? 'Editar' : 'Sin permiso para editar'">
-              ✏️
-            </button>
-
-            <button
-              class="btn-action-delete"
-              type="button"
-              (click)="eliminar(s.idSeccion!)"
-              [disabled]="!puedeEditar"
-              [title]="puedeEditar ? 'Eliminar' : 'Sin permiso para eliminar'">
-              🗑️
-            </button>
-          </div>
-        </td>
-
-      </tr>
-
-      </tbody>
-    </table>
+    @if (!loading) {
+      <div class="card">
+        <table class="table">
+          <thead>
+            <tr>
+              <th style="width: 90px;">ID</th>
+              <th style="width: 140px;">Código</th>
+              <th>Nombre sección</th>
+              <th style="width: 120px;">Activo</th>
+              <th style="width: 160px;" class="text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!seccionesFiltradas.length) {
+              <tr>
+                <td colspan="5" class="empty">
+                  No hay secciones para mostrar.
+                </td>
+              </tr>
+            }
+            @for (s of seccionesFiltradas; track s) {
+              <tr>
+                <td>{{ s.idSeccion }}</td>
+                <td class="codigo">
+                  {{ s.codigo }}
+                </td>
+                <td class="nombre">
+                  {{ s.nombreSeccion }}
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.badge--ok]="s.activo"
+                    [class.badge--off]="!s.activo"
+                    >
+                    {{ s.activo ? 'SI' : 'NO' }}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <div class="acciones">
+                    <button
+                      class="btn-action-edit"
+                      type="button"
+                      (click)="editar(s.idSeccion!)"
+                      [disabled]="!puedeEditar"
+                      [title]="puedeEditar ? 'Editar' : 'Sin permiso para editar'">
+                      ✏️
+                    </button>
+                    <button
+                      class="btn-action-delete"
+                      type="button"
+                      (click)="eliminar(s.idSeccion!)"
+                      [disabled]="!puedeEditar"
+                      [title]="puedeEditar ? 'Eliminar' : 'Sin permiso para eliminar'">
+                      🗑️
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
 
   </div>
-
-</div>

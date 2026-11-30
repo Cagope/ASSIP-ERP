@@ -37,6 +37,42 @@ export const seguridadMenu = {
       label: 'Permisos',
       route: '/seguridad/permisos',
       permiso: 'PERMISOS_VIEW'
+    },
+
+    {
+      label: 'Informes',
+      children: [
+        {
+          label: 'Usuarios, Roles y Permisos',
+          route: '/seguridad/informes/usuarios-roles-permisos',
+          permiso: 'USUARIOS_VIEW'
+        },
+        {
+          label: 'Resumen de Actividades',
+          route: '/seguridad/informes/resumen-actividades',
+          permiso: 'USUARIOS_VIEW'
+        },
+        {
+          label: 'Actividades Generales',
+          route: '/seguridad/informes/actividades-generales',
+          permiso: 'USUARIOS_VIEW'
+        },
+        {
+          label: 'Actividades por Módulo',
+          route: '/seguridad/informes/actividades-modulo',
+          permiso: 'USUARIOS_VIEW'
+        },
+        {
+          label: 'Actividades por Grupo de Usuarios',
+          route: '/seguridad/informes/actividades-grupo-usuarios',
+          permiso: 'USUARIOS_VIEW'
+        },
+        {
+          label: 'Actividades de Usuarios',
+          route: '/seguridad/informes/actividades-usuarios',
+          permiso: 'USUARIOS_VIEW'
+        }
+      ]
     }
 
   ],

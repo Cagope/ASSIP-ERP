@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 
@@ -30,6 +30,7 @@ import {
     FormsModule
   ],
   templateUrl: './concentracion-cdat.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './concentracion-cdat.component.scss'
 })
 export class ConcentracionCdatComponent implements OnInit {

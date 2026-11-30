@@ -56,13 +56,15 @@ export class TasasCondicionesCdatApi {
   // =========================================================
 
   obtenerResumen(
-    filtros: TasasCondicionesCdatFiltros
+    filtros: TasasCondicionesCdatFiltros,
+    auditarConsulta: boolean = false
   ): Observable<TasasCondicionesCdatResumen> {
 
     return this.http.get<TasasCondicionesCdatResumen>(
       `${this.baseUrl}/resumen`,
       {
         params: this.construirParametros(filtros)
+          .set('auditarConsulta', String(auditarConsulta))
       }
     );
   }

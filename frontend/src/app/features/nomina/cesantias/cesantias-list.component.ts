@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -15,12 +15,12 @@ import { CesantiasExporterService } from './cesantias-exporter.service';
   selector: 'app-cesantias-list',
   templateUrl: './cesantias-list.component.html',
   styleUrls: ['./cesantias-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     RouterModule,
     FormsModule,
     HeaderActionsComponent
-  ],
+],
 })
 export class CesantiasListComponent implements OnInit {
 
@@ -34,8 +34,15 @@ export class CesantiasListComponent implements OnInit {
   cesantias: CesantiasDTO[] = [];
   loading = false;
 
-  // filtro simple
-  q = '';
+  // Valores editables de los filtros
+  filtroNombre = '';
+  filtroDocumento = '';
+  filtroEstado: 'TODOS' | 'ACTIVO' | 'INACTIVO' = 'TODOS';
+
+  // Criterios aplicados al pulsar BUSCAR
+  private nombreAplicado = '';
+  private documentoAplicado = '';
+  private estadoAplicado: 'TODOS' | 'ACTIVO' | 'INACTIVO' = 'TODOS';
 
   // =========================================================
   // PERMISOS
@@ -73,17 +80,34 @@ export class CesantiasListComponent implements OnInit {
   // FILTRO
   // =========================================================
 
+  buscar(): void {
+    this.nombreAplicado = this.normalizar(this.filtroNombre);
+    this.documentoAplicado = this.normalizar(this.filtroDocumento);
+    this.estadoAplicado = this.filtroEstado;
+  }
+
+  limpiar(): void {
+    this.filtroNombre = '';
+    this.filtroDocumento = '';
+    this.filtroEstado = 'TODOS';
+    this.buscar();
+  }
+
+  private normalizar(valor: string | null | undefined): string {
+    return (valor ?? '').trim().toLocaleLowerCase('es-CO');
+  }
+
   get cesantiasFiltradas(): CesantiasDTO[] {
-    const q = (this.q ?? '').trim().toLowerCase();
+    return this.cesantias.filter(c => {
+      const coincideNombre = !this.nombreAplicado ||
+        this.normalizar(c.nombreCesantias).includes(this.nombreAplicado);
+      const coincideDocumento = !this.documentoAplicado ||
+        this.normalizar(c.documento).includes(this.documentoAplicado);
+      const coincideEstado = this.estadoAplicado === 'TODOS' ||
+        (this.estadoAplicado === 'ACTIVO' ? c.activo : !c.activo);
 
-    if (!q) {
-      return this.cesantias;
-    }
-
-    return this.cesantias.filter(x =>
-      (x.nombreCesantias ?? '').toLowerCase().includes(q) ||
-      (x.documento ?? '').toLowerCase().includes(q)
-    );
+      return coincideNombre && coincideDocumento && coincideEstado;
+    });
   }
 
   // =========================================================

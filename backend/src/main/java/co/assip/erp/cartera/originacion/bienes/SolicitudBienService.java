@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @Transactional
@@ -87,7 +88,26 @@ public class SolicitudBienService {
     // SELECCIONAR / RETIRAR BIEN
     // =========================================================
 
+    public enum AccionBien {
+        SELECCIONAR,
+        RETIRAR,
+        MODIFICAR_OBSERVACION,
+        SIN_CAMBIOS
+    }
+
+    public record ResultadoSeleccion(
+            SolicitudBienDTO bien,
+            AccionBien accion,
+            String observacionAnterior
+    ) {}
+
     public SolicitudBienDTO seleccionar(
+            SolicitudBienSeleccionRequestDTO request
+    ) {
+        return seleccionarConResultado(request).bien();
+    }
+
+    public ResultadoSeleccion seleccionarConResultado(
             SolicitudBienSeleccionRequestDTO request
     ) {
 
@@ -143,6 +163,35 @@ public class SolicitudBienService {
 
 
         // -----------------------------------------------------
+        // Comparar con el estado persistido antes de modificar.
+        // El bloqueo de la solicitud serializa estas operaciones.
+        // -----------------------------------------------------
+
+        SolicitudBienDTO anterior = repository.buscarBienActual(
+                idSolicitudDeudor, idBienPersona
+        ).orElseThrow(() -> new IllegalStateException(
+                "No se encontró el bien para comprobar su estado anterior."));
+
+        boolean estabaSeleccionado = Boolean.TRUE.equals(anterior.getSeleccionado());
+        String observacionAnterior = normalizarObservacion(anterior.getObservacion());
+        String observacionNueva = normalizarObservacion(request.getObservacion());
+
+        AccionBien accion;
+        if (seleccionado && !estabaSeleccionado) {
+            accion = AccionBien.SELECCIONAR;
+        } else if (!seleccionado && estabaSeleccionado) {
+            accion = AccionBien.RETIRAR;
+        } else if (seleccionado && !Objects.equals(observacionAnterior, observacionNueva)) {
+            accion = AccionBien.MODIFICAR_OBSERVACION;
+        } else {
+            accion = AccionBien.SIN_CAMBIOS;
+        }
+
+        if (accion == AccionBien.SIN_CAMBIOS) {
+            return new ResultadoSeleccion(anterior, accion, observacionAnterior);
+        }
+
+        // -----------------------------------------------------
         // Seleccionar
         // -----------------------------------------------------
 
@@ -151,9 +200,7 @@ public class SolicitudBienService {
             repository.guardarFotografia(
                     idSolicitudDeudor,
                     idBienPersona,
-                    normalizarObservacion(
-                            request.getObservacion()
-                    ),
+                    observacionNueva,
                     idUsuario
             );
 
@@ -181,17 +228,12 @@ public class SolicitudBienService {
         // Retornar estado actual
         // -----------------------------------------------------
 
-        return repository
-                .buscarBienActual(
-                        idSolicitudDeudor,
-                        idBienPersona
-                )
-                .orElseThrow(
-                        () ->
-                                new IllegalStateException(
-                                        "No fue posible consultar el bien después de actualizar su selección."
-                                )
-                );
+        SolicitudBienDTO actualizado = repository.buscarBienActual(
+                idSolicitudDeudor, idBienPersona
+        ).orElseThrow(() -> new IllegalStateException(
+                "No fue posible consultar el bien después de actualizar su selección."));
+
+        return new ResultadoSeleccion(actualizado, accion, observacionAnterior);
     }
 
 

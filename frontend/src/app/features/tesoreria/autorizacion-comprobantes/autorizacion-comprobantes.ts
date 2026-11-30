@@ -2,7 +2,8 @@ import {
   Component,
   DestroyRef,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -46,6 +47,7 @@ import {
     FormsModule
   ],
   templateUrl: './autorizacion-comprobantes.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './autorizacion-comprobantes.scss'
 })
 export class AutorizacionComprobantesComponent implements OnInit {

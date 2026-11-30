@@ -4,7 +4,8 @@ import {
 
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -164,6 +165,7 @@ interface FormularioFinanciero {
   templateUrl:
     './originacion-financiero.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './originacion-financiero.component.scss'
 })

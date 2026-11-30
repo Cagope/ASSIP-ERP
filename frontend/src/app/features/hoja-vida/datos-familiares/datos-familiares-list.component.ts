@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -51,6 +51,7 @@ type FamiliarInforme =
     HeaderActionsComponent
   ],
   templateUrl: './datos-familiares-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./datos-familiares-list.component.scss']
 })
 export class DatosFamiliaresListComponent

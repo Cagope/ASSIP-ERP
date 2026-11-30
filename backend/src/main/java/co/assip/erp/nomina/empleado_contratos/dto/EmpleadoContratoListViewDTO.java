@@ -20,6 +20,10 @@ public class EmpleadoContratoListViewDTO {
 
     // (opcional para futuro: si decides decodificar empleado en el back)
     private Integer idDatosPersonal;
+    private Integer idAgencia;
+    private String nombresEmpleado;
+    private String primerApellidoEmpleado;
+    private String segundoApellidoEmpleado;
     private String documentoEmpleado;
     private String nombreEmpleado;
 

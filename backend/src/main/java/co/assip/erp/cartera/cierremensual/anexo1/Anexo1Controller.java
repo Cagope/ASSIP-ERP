@@ -4,6 +4,9 @@ import co.assip.erp.cartera.cierremensual.anexo1.dto.DetalleAnexo1DTO;
 import co.assip.erp.cartera.cierremensual.anexo1.dto.ResumenAnexo1DTO;
 import co.assip.erp.cartera.cierremensual.dto.CierreMensualDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.cartera.cierremensual.CierreMensualRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +37,8 @@ public class Anexo1Controller {
     private final Anexo1Service service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final CierreMensualRepository cierreMensualRepository;
 
     // =========================================================
     // CALCULAR EDAD CONTABLE
@@ -69,16 +74,26 @@ public class Anexo1Controller {
 
     @PostMapping("/{idCierreCartera}/procesar")
     public ResponseEntity<Anexo1Service.ResultadoAnexo1> procesarAnexo1(
-            @PathVariable Integer idCierreCartera
+            @PathVariable Integer idCierreCartera,
+            HttpServletRequest request
     ) {
 
         validarEjecucion();
 
-        return ResponseEntity.ok(
-                service.procesarAnexo1(
-                        idCierreCartera
-                )
-        );
+        Anexo1Service.ResultadoAnexo1 resultado =
+                service.procesarAnexo1(idCierreCartera);
+
+        CierreMensualDTO cierre = obtenerCierre(idCierreCartera);
+        String detalle = "edades contables=" + resultado.edadesContables()
+                + "; causaciones intereses=" + resultado.causacionesIntereses()
+                + "; causaciones contingentes=" + resultado.causacionesContingentes()
+                + "; intereses consolidados=" + resultado.interesesConsolidados()
+                + "; deterioros capital=" + resultado.deteriorosCapital()
+                + "; deterioros intereses=" + resultado.deteriorosIntereses();
+
+        auditar(request, "PROCESAR ANEXO 1 DE CARTERA", cierre, detalle);
+
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -90,16 +105,16 @@ public class Anexo1Controller {
 
     @PostMapping("/{idCierreCartera}/cerrar")
     public ResponseEntity<CierreMensualDTO> cerrarAnexo1(
-            @PathVariable Integer idCierreCartera
+            @PathVariable Integer idCierreCartera,
+            HttpServletRequest request
     ) {
 
         validarEjecucion();
 
-        return ResponseEntity.ok(
-                service.cerrarAnexo1(
-                        idCierreCartera
-                )
-        );
+        CierreMensualDTO cierre = service.cerrarAnexo1(idCierreCartera);
+        auditar(request, "CERRAR ANEXO 1 DE CARTERA", cierre, "cierre en firme");
+
+        return ResponseEntity.ok(cierre);
     }
 
     // =========================================================
@@ -161,6 +176,42 @@ public class Anexo1Controller {
     }
 
     // =========================================================
+    // =========================================================
+    // AUDITORÍA FUNCIONAL
+    // =========================================================
+
+    private CierreMensualDTO obtenerCierre(Integer idCierreCartera) {
+        return cierreMensualRepository.buscarPorId(idCierreCartera)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No existe el cierre de cartera: " + idCierreCartera));
+    }
+
+    private void auditar(
+            HttpServletRequest request,
+            String accion,
+            CierreMensualDTO cierre,
+            String detalle
+    ) {
+        String descripcion = accion
+                + ": id cierre=" + cierre.getIdCierreCartera()
+                + "; agencia=" + cierre.getIdAgencia()
+                + "; fecha corte=" + cierre.getFechaCorte()
+                + "; estado cierre=" + cierre.getEstadoCierre()
+                + "; estado fotografia=" + cierre.getEstadoFotografia()
+                + "; estado calculos=" + cierre.getEstadoCalculos()
+                + "; estado anexo1=" + cierre.getEstadoAnexo1()
+                + "; cantidad creditos=" + cierre.getCantidadCreditos()
+                + "; " + detalle;
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                accion,
+                descripcion,
+                request
+        );
+    }
+
     // SEGURIDAD
     // =========================================================
 

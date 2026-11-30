@@ -68,6 +68,16 @@ public class InteresMensualTACContabilidadService {
                         ? ((Number) forma.get("cuenta_retencion_fuente")).intValue()
                         : null;
 
+        // Evitar comprobantes aparentemente cuadrados con gasto y pasivo en la misma cuenta.
+        if (idCuentaGasto.equals(idCuentaForma)) {
+            throw new IllegalStateException(
+                    "La forma de ahorro " + codigoForma + " - " + nombreForma
+                            + " tiene la misma cuenta contable para gasto de intereses "
+                            + "y ahorro (id=" + idCuentaGasto + "). "
+                            + "Revise la parametrizacion antes de aplicar intereses TAC."
+            );
+        }
+
         PlanCuenta cuentaGasto = planCuentaRepository.findById(idCuentaGasto)
                 .orElseThrow(() -> new RuntimeException(
                         "No existe cuenta gasto id: " + idCuentaGasto

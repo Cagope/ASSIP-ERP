@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { SessionService } from '../../../core/auth/session.service';
@@ -18,7 +18,8 @@ import { VariablesVigenciaExporterService } from './variables-vigencia-exporter.
   selector: 'app-variables-vigencia-list',
   templateUrl: './variables-vigencia-list.component.html',
   styleUrls: ['./variables-vigencia-list.component.scss'],
-  imports: [CommonModule, RouterModule, FormsModule, HeaderActionsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [RouterModule, FormsModule, HeaderActionsComponent],
 })
 export class VariablesVigenciaListComponent implements OnInit {
 

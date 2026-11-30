@@ -4,6 +4,8 @@ import co.assip.erp.activosfijos.activos.dto.ActivoFijoFormDTO;
 import co.assip.erp.activosfijos.activos.dto.ActivoFijoListDTO;
 import co.assip.erp.activosfijos.activos.dto.ActivoFijoSaveDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ public class ActivoFijoController {
     private final ActivoFijoService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     // =========================================================
     // 1. LISTADO
@@ -55,12 +58,21 @@ public class ActivoFijoController {
     // =========================================================
     @PostMapping
     public void crear(
-            @RequestBody ActivoFijoSaveDTO dto
+            @RequestBody ActivoFijoSaveDTO dto,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
         service.crear(dto);
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "ACTIVOS FIJOS",
+                "CREAR ACTIVO FIJO",
+                descripcionActivo("Activo creado", dto),
+                request
+        );
     }
 
     // =========================================================
@@ -69,12 +81,21 @@ public class ActivoFijoController {
     @PutMapping("/{id}")
     public void actualizar(
             @PathVariable Long id,
-            @RequestBody ActivoFijoSaveDTO dto
+            @RequestBody ActivoFijoSaveDTO dto,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
         service.actualizar(id, dto);
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "ACTIVOS FIJOS",
+                "MODIFICAR ACTIVO FIJO",
+                descripcionActivo("Activo modificado", dto),
+                request
+        );
     }
 
     // =========================================================
@@ -82,12 +103,37 @@ public class ActivoFijoController {
     // =========================================================
     @DeleteMapping("/{id}")
     public void eliminar(
-            @PathVariable Long id
+            @PathVariable Long id,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
+        // Recuperar los datos de negocio antes de eliminar el registro.
+        ActivoFijoFormDTO activo = service.obtenerFormulario(id);
         service.eliminar(id);
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "ACTIVOS FIJOS",
+                "ELIMINAR ACTIVO FIJO",
+                "Activo eliminado=" + activo.getNombreActivo()
+                        + " | Placa=" + activo.getPlacaActivo()
+                        + " | Agencia=" + activo.getIdAgencia(),
+                request
+        );
+    }
+
+    // =========================================================
+    // DESCRIPCION FUNCIONAL PARA AUDITORIA
+    // =========================================================
+    private String descripcionActivo(String operacion, ActivoFijoSaveDTO dto) {
+        return operacion + "=" + dto.getNombreActivo()
+                + " | Placa=" + dto.getPlacaActivo()
+                + " | Agencia=" + dto.getIdAgencia()
+                + " | Valor adquisición=" + dto.getValorAdquisicion()
+                + " | Fecha ingreso=" + dto.getFechaIngreso()
+                + " | Meses depreciación=" + dto.getMesesDepreciacion();
     }
 
     // =========================================================

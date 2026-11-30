@@ -1,6 +1,7 @@
 
 package co.assip.erp.contabilidad.informes.balances.balance_comparado_mensual;
 
+import co.assip.erp.shared.pdf.AssipPdf;
 import co.assip.erp.contabilidad.informes.balances.balance_comparado_mensual.dto.BalanceComparadoMensualFilaDTO;
 import co.assip.erp.contabilidad.informes.balances.balance_comparado_mensual.dto.BalanceComparadoMensualRespuestaDTO;
 import com.lowagie.text.Document;
@@ -20,9 +21,6 @@ import org.springframework.stereotype.Service;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
@@ -144,20 +142,20 @@ public class BalanceComparadoMensualPdfService {
                     : indice % 2 == 0 ? Color.WHITE : GRIS;
             Font fuente = raiz ? DESTACADO : NORMAL;
 
-            celda(tabla, texto(f.codigoCuenta()), fuente, fondo, Element.ALIGN_LEFT);
+            AssipPdf.agregarCelda(tabla, texto(f.codigoCuenta()), fuente, fondo, Element.ALIGN_LEFT);
 
             int nivel = f.nivelCuenta() == null ? 1 : f.nivelCuenta();
             String sangria = "  ".repeat(Math.max(0, Math.min(5, nivel - 1)));
-            celda(tabla, sangria + texto(f.nombreCuenta()),
+            AssipPdf.agregarCelda(tabla, sangria + texto(f.nombreCuenta()),
                     fuente, fondo, Element.ALIGN_LEFT);
 
-            celda(tabla, moneda(f.saldoPeriodo1()),
+            AssipPdf.agregarCelda(tabla, AssipPdf.moneda(f.saldoPeriodo1()),
                     fuente, fondo, Element.ALIGN_RIGHT);
-            celda(tabla, moneda(f.saldoPeriodo2()),
+            AssipPdf.agregarCelda(tabla, AssipPdf.moneda(f.saldoPeriodo2()),
                     fuente, fondo, Element.ALIGN_RIGHT);
-            celda(tabla, moneda(f.variacionValor()),
+            AssipPdf.agregarCelda(tabla, AssipPdf.moneda(f.variacionValor()),
                     fuente, fondo, Element.ALIGN_RIGHT);
-            celda(tabla, porcentaje(f.variacionPorcentaje()),
+            AssipPdf.agregarCelda(tabla, AssipPdf.porcentaje(f.variacionPorcentaje()),
                     fuente, fondo, Element.ALIGN_RIGHT);
             indice++;
         }
@@ -169,31 +167,19 @@ public class BalanceComparadoMensualPdfService {
         if (totales == null) return;
 
         Color fondo = new Color(219, 235, 229);
-        celda(tabla, "", DESTACADO, fondo, Element.ALIGN_LEFT);
-        celda(tabla, "TOTALES", DESTACADO, fondo, Element.ALIGN_LEFT);
-        celda(tabla, moneda(totales.saldoPeriodo1()),
+        AssipPdf.agregarCelda(tabla, "", DESTACADO, fondo, Element.ALIGN_LEFT);
+        AssipPdf.agregarCelda(tabla, "TOTALES", DESTACADO, fondo, Element.ALIGN_LEFT);
+        AssipPdf.agregarCelda(tabla, AssipPdf.moneda(totales.saldoPeriodo1()),
                 DESTACADO, fondo, Element.ALIGN_RIGHT);
-        celda(tabla, moneda(totales.saldoPeriodo2()),
+        AssipPdf.agregarCelda(tabla, AssipPdf.moneda(totales.saldoPeriodo2()),
                 DESTACADO, fondo, Element.ALIGN_RIGHT);
-        celda(tabla, moneda(totales.variacionValor()),
+        AssipPdf.agregarCelda(tabla, AssipPdf.moneda(totales.variacionValor()),
                 DESTACADO, fondo, Element.ALIGN_RIGHT);
-        celda(tabla, porcentaje(totales.variacionPorcentaje()),
+        AssipPdf.agregarCelda(tabla, AssipPdf.porcentaje(totales.variacionPorcentaje()),
                 DESTACADO, fondo, Element.ALIGN_RIGHT);
     }
 
     /** Aplica formato de presentación y alineación a cada celda. */
-    private void celda(
-            PdfPTable tabla, String valor, Font fuente,
-            Color fondo, int alineacion) {
-        PdfPCell celda = new PdfPCell(new Phrase(valor, fuente));
-        celda.setPadding(4);
-        celda.setBackgroundColor(fondo);
-        celda.setHorizontalAlignment(alineacion);
-        celda.setBorder(Rectangle.BOTTOM);
-        celda.setBorderColor(new Color(222, 229, 232));
-        tabla.addCell(celda);
-    }
-
     /** Incluye las firmas configuradas cuando fueron solicitadas. */
     private void agregarFirmas(
             Document documento, BalanceComparadoMensualRespuestaDTO.FirmasDTO firmas)
@@ -239,20 +225,6 @@ public class BalanceComparadoMensualPdfService {
     }
 
     /** Formato monetario colombiano, con negativos entre paréntesis. */
-    private String moneda(BigDecimal valor) {
-        if (valor == null) return "—";
-        DecimalFormatSymbols simbolos = new DecimalFormatSymbols(COLOMBIA);
-        simbolos.setGroupingSeparator('.');
-        simbolos.setDecimalSeparator(',');
-        DecimalFormat formato = new DecimalFormat(
-                "#,##0.00;(#,##0.00)", simbolos);
-        return formato.format(valor);
-    }
-
-    private String porcentaje(BigDecimal valor) {
-        return valor == null ? "N/A" : moneda(valor) + " %";
-    }
-
     /** Numera las páginas y registra la fecha de generación. */
     private static class PiePagina extends PdfPageEventHelper {
         @Override

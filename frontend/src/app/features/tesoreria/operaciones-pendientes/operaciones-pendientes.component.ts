@@ -2,7 +2,8 @@ import {
   Component,
   DestroyRef,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -39,6 +40,7 @@ import {
     NumericFormatDirective
   ],
   templateUrl: './operaciones-pendientes.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './operaciones-pendientes.component.scss'
 })
 export class OperacionesPendientesComponent implements OnInit {

@@ -7,6 +7,7 @@ export interface VerificarPartidaDobleFiltro {
 
 /** Comprobante consolidado con diferencia calculada en el backend. */
 export interface VerificarPartidaDobleFila {
+  codigoAgencia: string;
   tipoComprobante: string;
   nombreTipoComprobante: string;
   numeroComprobante: string;

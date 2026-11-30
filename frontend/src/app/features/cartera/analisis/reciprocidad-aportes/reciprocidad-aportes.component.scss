@@ -12,7 +12,7 @@
 }
 
 .encabezado {
-  margin-bottom: 1rem;
+  margin-bottom: .7rem;
 }
 
 h2,
@@ -421,4 +421,42 @@ td small {
   .paginacion__controles {
     flex-wrap: wrap;
   }
+}
+
+/* Filtros de período: patrón SES Formato 3 */
+.panel-filtros-periodo {
+  margin-bottom: 1rem;
+  padding: 12px 14px;
+  border: 1px solid #dbe2ec;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.panel-filtros-periodo .acciones-superiores {
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.panel-filtros-periodo .corte select {
+  height: 36px;
+  min-height: 36px;
+  min-width: 112px;
+  font-size: 13px;
+}
+
+.panel-filtros-periodo .corte label {
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.panel-filtros-periodo .btn {
+  height: 36px;
+  min-height: 36px;
+  font-size: 12px;
+}
+
+.panel-filtros-periodo .btn--primary {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
 }

@@ -57,38 +57,6 @@ public class AlertaEngine {
         resultado.setBloqueaOperacion(false);
 
         // =====================================================
-        // DEBUG
-        // =====================================================
-
-        System.out.println(
-                "==== DEBUG SARLAFT CAMPOS AVANZADOS ===="
-        );
-
-        System.out.println(
-                "ingresosMensuales = "
-                        + input.getIngresosMensuales()
-        );
-
-        System.out.println(
-                "egresosMensuales  = "
-                        + input.getEgresosMensuales()
-        );
-
-        System.out.println(
-                "totalActivos      = "
-                        + input.getTotalActivos()
-        );
-
-        System.out.println(
-                "totalPasivos      = "
-                        + input.getTotalPasivos()
-        );
-
-        System.out.println(
-                "========================================="
-        );
-
-        // =====================================================
         // REGLA 001
         // =====================================================
 

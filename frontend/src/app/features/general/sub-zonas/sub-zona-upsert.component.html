@@ -19,9 +19,11 @@
       <label for="idZona">zona *</label>
       <select id="idZona" formControlName="idZona">
         <option [ngValue]="null">Seleccione una zona</option>
-        <option *ngFor="let z of zonas" [ngValue]="z.idZona">
-          {{ z.nombreZona }}
-        </option>
+        @for (z of zonas; track z) {
+          <option [ngValue]="z.idZona">
+            {{ z.nombreZona }}
+          </option>
+        }
       </select>
     </div>
 

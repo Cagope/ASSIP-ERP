@@ -4,12 +4,15 @@ import co.assip.erp.depositos.informes.documentos_soporte.dto.DocumentoSoporteRe
 import co.assip.erp.depositos.informes.documentos_soporte.dto.DocumentosSoporteInformeRequestDTO;
 import co.assip.erp.depositos.informes.documentos_soporte.dto.DocumentosSoporteInformeResponseDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/depositos/informes/documentos-soporte")
@@ -22,15 +25,49 @@ public class DocumentosSoporteInformeController {
     private final DocumentosSoporteInformeService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+
+    @GetMapping("/tipos-soporte")
+    public List<Map<String, Object>> tiposSoporte() {
+        validarAcceso();
+        return service.tiposSoporte();
+    }
 
     @PostMapping
     public DocumentosSoporteInformeResponseDTO consultar(
-            @RequestBody DocumentosSoporteInformeRequestDTO request
+            @RequestBody DocumentosSoporteInformeRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarAcceso();
 
-        return service.consultar(request);
+        DocumentosSoporteInformeResponseDTO respuesta = service.consultar(request);
+
+        int registros = respuesta.getItems() == null
+                ? 0 : respuesta.getItems().size();
+
+        String agencia = request.getAgencia() == null
+                || request.getAgencia().isBlank()
+                || "0".equals(request.getAgencia().trim())
+                ? "TODAS" : request.getAgencia().trim();
+
+        String accion = "CONSULTAR DOCUMENTOS SOPORTE";
+        String descripcion = accion
+                + ": fecha inicial=" + request.getFechaDesde()
+                + "; fecha final=" + request.getFechaHasta()
+                + "; agencia=" + agencia
+                + "; tipo soporte=" + service.descripcionTipo(request.getTipoSoporte())
+                + "; registros devueltos=" + registros + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "DEPOSITOS",
+                accion,
+                descripcion,
+                httpRequest
+        );
+
+        return respuesta;
     }
 
     @PostMapping("/resumen-agencia-forma")

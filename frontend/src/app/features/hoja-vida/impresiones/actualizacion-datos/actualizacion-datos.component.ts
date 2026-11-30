@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ImpresionFormatosApi } from '../impresion-formatos.api';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AfiliacionPrintService } from '../afiliacion-print.service';
@@ -17,10 +18,12 @@ import { ReportQueryRequest, ReportResult } from '../../../../shared/reporting/r
   standalone: true,
   imports: [CommonModule],
   templateUrl: './actualizacion-datos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./actualizacion-datos.component.scss']
 })
 export class ActualizacionDatosComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly auditoriaImpresion = inject(ImpresionFormatosApi);
   private readonly router = inject(Router);
   private readonly printService = inject(AfiliacionPrintService);
   private readonly reporting = inject(ReportingService);
@@ -88,6 +91,18 @@ export class ActualizacionDatosComponent implements OnInit {
 
   /** 🖨️ Ejecuta la impresión */
   onPrint(): void {
+    const idDatosPersonal = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isInteger(idDatosPersonal) || idDatosPersonal <= 0) {
+      console.error('No se pudo identificar el asociado para auditar la impresión.');
+      return;
+    }
+    this.auditoriaImpresion.registrar(idDatosPersonal, 'ACTUALIZACION_DATOS').subscribe({
+      next: () => this.ejecutarImpresionAuditada(),
+      error: error => console.error('No se pudo registrar la solicitud de impresión:', error)
+    });
+  }
+
+  private ejecutarImpresionAuditada(): void {
     this.printService.imprimirDesdeVista();
   }
 

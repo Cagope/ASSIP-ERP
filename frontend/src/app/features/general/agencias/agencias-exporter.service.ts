@@ -18,16 +18,16 @@ export class AgenciasExporterService {
   ) {
   }
 
-  exportarExcel(
+  async exportarExcel(
     agencias: Agencia[]
-  ): void {
+  ): Promise<void> {
 
     if (!agencias || agencias.length === 0) {
       alert('No hay datos para exportar.');
       return;
     }
 
-    this.excelExport.exportar({
+    await this.excelExport.exportar({
 
       nombreArchivo:
         `agencias_${this.fechaArchivo()}.xlsx`,

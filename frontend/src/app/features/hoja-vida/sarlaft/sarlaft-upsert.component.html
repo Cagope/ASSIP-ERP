@@ -1,4 +1,13 @@
 <div class="form-container">
+  <section class="titular-sarlaft" aria-label="Asociado seleccionado">
+    <div class="titular-sarlaft__titulo">ASOCIADO SELECCIONADO</div>
+    @if (titularVerificado) {
+      <div class="titular-sarlaft__nombre">{{ titularNombre }}</div>
+      <div class="titular-sarlaft__documento">Documento: {{ titularDocumento }}</div>
+    } @else {
+      <div class="titular-sarlaft__pendiente">Verificando información del asociado...</div>
+    }
+  </section>
   <h3>{{ editando ? 'Editar Información SARLAFT' : 'Nueva Información SARLAFT' }}</h3>
 
   <form [formGroup]="form" (ngSubmit)="guardar()" autocomplete="off">
@@ -40,7 +49,9 @@
           <label>Tipo de PEPS</label>
           <select formControlName="tipoPeps">
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let t of tiposPeps" [value]="t.codigo">{{ t.nombre }}</option>
+            @for (t of tiposPeps; track t) {
+              <option [value]="t.codigo">{{ t.nombre }}</option>
+            }
           </select>
         </div>
       </div>
@@ -82,7 +93,9 @@
           <label>Tipo de PEPS (Familiar)</label>
           <select formControlName="tipoFamiliaPeps">
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let t of tiposPeps" [value]="t.codigo">{{ t.nombre }}</option>
+            @for (t of tiposPeps; track t) {
+              <option [value]="t.codigo">{{ t.nombre }}</option>
+            }
           </select>
         </div>
 
@@ -90,7 +103,9 @@
           <label>Parentesco</label>
           <select formControlName="codigoParentesco">
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let p of parentescos" [value]="p.codigo">{{ p.nombre }}</option>
+            @for (p of parentescos; track p) {
+              <option [value]="p.codigo">{{ p.nombre }}</option>
+            }
           </select>
         </div>
       </div>
@@ -180,10 +195,17 @@
         Cancelar
       </button>
 
+      @if (editando && puedeEditar) {
+        <button type="button" class="btn btn--danger" (click)="eliminar()"
+          [disabled]="eliminando || !titularVerificado">
+          ELIMINAR
+        </button>
+      }
+
       <button
         type="submit"
         class="btn btn--primary"
-        [disabled]="form.invalid || !puedeEditar">
+        [disabled]="form.invalid || !puedeEditar || !titularVerificado">
         {{ editando ? 'Actualizar' : 'Guardar' }}
       </button>
 

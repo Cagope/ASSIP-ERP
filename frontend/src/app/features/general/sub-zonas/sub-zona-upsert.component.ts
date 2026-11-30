@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SubZonasApi } from './sub-zonas.api';
@@ -8,8 +8,9 @@ import { ZonasApi, Zona } from '../zonas/zonas.api';
 @Component({
   selector: 'app-sub-zona-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './sub-zona-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./sub-zona-upsert.component.scss']
 })
 export class SubZonaUpsertComponent implements OnInit {

@@ -12,9 +12,11 @@
           <label for="agencia">Agencia</label>
           <select id="agencia" name="agencia" [(ngModel)]="filtros.idAgencia" [disabled]="cargando" required>
             <option [ngValue]="0">Seleccione una agencia</option>
-            <option *ngFor="let agencia of agencias" [ngValue]="agencia.idAgencia">
-              {{ agencia.codigoAgencia }} - {{ agencia.nombreAgencia }}
-            </option>
+            @for (agencia of agencias; track agencia) {
+              <option [ngValue]="agencia.idAgencia">
+                {{ agencia.codigoAgencia }} - {{ agencia.nombreAgencia }}
+              </option>
+            }
           </select>
         </div>
         <div class="campo">
@@ -33,10 +35,12 @@
       </div>
       <div class="acciones">
         <button class="btn-consultar" type="submit" [disabled]="cargando || formulario.invalid || !filtros.idAgencia">
-          {{ cargando ? 'Generando...' : 'Exportar Excel' }}
+          {{ cargando ? 'GENERANDO...' : 'EXPORTAR EXCEL' }}
         </button>
       </div>
     </form>
   </section>
-  <div class="mensaje-error" *ngIf="mensajeError" role="alert">{{ mensajeError }}</div>
+  @if (mensajeError) {
+    <div class="mensaje-error" role="alert">{{ mensajeError }}</div>
+  }
 </div>

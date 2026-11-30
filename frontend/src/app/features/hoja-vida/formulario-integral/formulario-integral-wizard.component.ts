@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule } from '@angular/router';
 
 // ✅ Subformularios (pasos)
@@ -17,7 +17,6 @@ import { ViewChild } from '@angular/core';
   selector: 'app-formulario-integral-wizard',
   standalone: true,
   imports: [
-    CommonModule,
     RouterModule,
     DatosPersonalesUpsertComponent,
     UbicacionesUpsertComponent,
@@ -27,8 +26,9 @@ import { ViewChild } from '@angular/core';
     ReferenciasPersonalesUpsertComponent,
     SarlaftUpsertComponent,
     PermisosEspecialesUpsertComponent
-  ],
+],
   templateUrl: './formulario-integral-wizard.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./formulario-integral-wizard.component.scss']
 })
 export class FormularioIntegralWizardComponent {

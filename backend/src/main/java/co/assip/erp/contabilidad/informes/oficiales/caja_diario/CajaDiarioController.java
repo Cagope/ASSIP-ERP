@@ -5,7 +5,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -14,21 +16,24 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/contabilidad/informes/oficiales/caja-diario")
-@PreAuthorize("hasAuthority('CONTABILIDAD_VIEW')")
 public class CajaDiarioController {
 
     private final CajaDiarioService service;
     private final CajaDiarioPdfService pdf;
     private final CajaDiarioExcelService excel;
+    private final UsuarioSesionService sesion;
+    private final LogEventoService logEventoService;
 
     /**
      * Devuelve libro diario, subtotales por fecha y resumen por cuenta.
      */
     @PostMapping("/consultar")
     public CajaDiarioService.Resultado consultar(
-            @RequestBody CajaDiarioService.Filtro filtro) {
+            @RequestBody CajaDiarioService.Filtro filtro, HttpServletRequest request) {
 
-        return service.consultar(filtro);
+        var resultado = service.consultar(filtro);
+        registrarAuditoria(resultado, "CONSULTAR CAJA Y DIARIO", "", request);
+        return resultado;
     }
 
     /**
@@ -40,7 +45,7 @@ public class CajaDiarioController {
             produces = MediaType.APPLICATION_PDF_VALUE
     )
     public ResponseEntity<byte[]> pdf(
-            @RequestBody SolicitudPdf solicitud) {
+            @RequestBody SolicitudPdf solicitud, HttpServletRequest request) {
 
         var resultado = service.consultar(solicitud.filtro());
 
@@ -50,10 +55,12 @@ public class CajaDiarioController {
         );
 
         String nombreArchivo =
-                "caja_diario_" +
+                "caja_diario_" + resultado.codigoAgencia() + "_" +
                         resultado.ano() + "_" +
                         (resultado.acumuladoAnual() ? "anual" : String.format("%02d", resultado.mes())) + ".pdf";
 
+        registrarAuditoria(resultado, "EXPORTAR CAJA Y DIARIO",
+                " | Formato=PDF | Presentacion=" + solicitud.formato() + " | Archivo=" + nombreArchivo, request);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(
@@ -72,15 +79,18 @@ public class CajaDiarioController {
             produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
     public ResponseEntity<byte[]> excel(
-            @RequestBody CajaDiarioService.Filtro filtro) {
+            @RequestBody CajaDiarioService.Filtro filtro, HttpServletRequest request) {
 
         var resultado = service.consultar(filtro);
 
         String nombreArchivo =
-                "caja_diario_" +
+                "caja_diario_" + resultado.codigoAgencia() + "_" +
                         resultado.ano() + "_" +
                         (resultado.acumuladoAnual() ? "anual" : String.format("%02d", resultado.mes())) + ".xlsx";
 
+        byte[] bytes = excel.generar(resultado);
+        registrarAuditoria(resultado, "EXPORTAR CAJA Y DIARIO",
+                " | Formato=EXCEL | Archivo=" + nombreArchivo, request);
         return ResponseEntity.ok()
                 .contentType(
                         MediaType.parseMediaType(
@@ -91,7 +101,20 @@ public class CajaDiarioController {
                         HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"" + nombreArchivo + "\""
                 )
-                .body(excel.generar(resultado));
+                .body(bytes);
+    }
+
+    private void registrarAuditoria(CajaDiarioService.Resultado r, String accion,
+                                    String detalle, HttpServletRequest request) {
+        String descripcion = "Agencia=" + r.codigoAgencia() + " - " + r.nombreAgencia()
+                + " | Periodo=" + (r.acumuladoAnual() ? String.valueOf(r.ano()) : String.format("%04d-%02d", r.ano(), r.mes()))
+                + " | Desde=" + r.desde() + " | Hasta=" + r.hasta()
+                + " | Nivel=" + r.nivel() + " | Registros=" + r.diario().size()
+                + " | Cuentas=" + r.resumen().size()
+                + " | Debitos=" + r.totalDebito().toPlainString()
+                + " | Creditos=" + r.totalCredito().toPlainString()
+                + " | Diferencia=" + r.diferencia().toPlainString();
+        logEventoService.registrarEvento(sesion.idUsuario(), "CONTABILIDAD", accion, descripcion + detalle, request);
     }
 
     /**

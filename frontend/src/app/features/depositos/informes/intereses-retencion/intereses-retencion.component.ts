@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
@@ -24,6 +24,7 @@ import {
     HeaderActionsComponent
   ],
   templateUrl: './intereses-retencion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./intereses-retencion.component.scss']
 })
 export class InteresesRetencionComponent implements OnInit {

@@ -1,6 +1,7 @@
 
 package co.assip.erp.contabilidad.informes.pyg.sin_formato;
 
+import co.assip.erp.shared.pdf.AssipPdf;
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualRespuestaDTO.FirmanteDTO;
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualRespuestaDTO.FirmasDTO;
 import com.lowagie.text.Document;
@@ -21,8 +22,6 @@ import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
@@ -316,12 +315,7 @@ public class PyGSinFormatoPdfService {
 
     /** Aplica formato colombiano a los valores monetarios. */
     private String numero(BigDecimal valor) {
-        DecimalFormatSymbols simbolos =
-                DecimalFormatSymbols.getInstance(COLOMBIA);
-        DecimalFormat formato = new DecimalFormat(
-                "#,##0.00;(#,##0.00)", simbolos
-        );
-        return formato.format(valor == null ? BigDecimal.ZERO : valor);
+        return AssipPdf.numeroCero(valor);
     }
 
     /** Evita valores nulos en las descripciones. */

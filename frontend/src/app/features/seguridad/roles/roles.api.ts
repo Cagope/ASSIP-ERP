@@ -1,82 +1,40 @@
-// src/app/features/seguridad/roles/roles.api.ts
-
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
-import { PermisoRol, Rol } from './roles.models';
+import { PermisoRol, Rol, RolGuardar } from './roles.models';
 
-/**
- * Servicio para consumir la API de Roles
- * y administrar sus permisos.
- */
 @Injectable({ providedIn: 'root' })
 export class RolesApi {
-
   private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${environment.apiUrl}/seguridad/roles`;
+  private readonly rolPermisosUrl = `${environment.apiUrl}/seguridad/rol-permisos`;
 
-  private readonly baseUrl =
-    `${environment.apiUrl}/seguridad/roles`;
-
-  private readonly rolPermisosUrl =
-    `${environment.apiUrl}/seguridad/rol-permisos`;
-
-  // =========================================================
-  // ROLES
-  // =========================================================
-
-  listar() {
-    return this.http.get<Rol[]>(
-      this.baseUrl
-    );
+  listar(auditar = false) {
+    return this.http.get<Rol[]>(this.baseUrl, { params: new HttpParams().set('auditar', String(auditar)) });
   }
 
   obtener(idRol: number) {
-    return this.http.get<Rol>(
-      `${this.baseUrl}/${idRol}`
-    );
+    return this.http.get<Rol>(`${this.baseUrl}/${idRol}`);
   }
 
-  crear(data: Rol) {
-    return this.http.post<Rol>(
-      this.baseUrl,
-      data
-    );
+  crear(data: RolGuardar) {
+    return this.http.post<Rol>(this.baseUrl, data);
   }
 
-  actualizar(
-    idRol: number,
-    data: Rol
-  ) {
-    return this.http.put<Rol>(
-      `${this.baseUrl}/${idRol}`,
-      data
-    );
+  actualizar(idRol: number, data: RolGuardar) {
+    return this.http.put<Rol>(`${this.baseUrl}/${idRol}`, data);
   }
 
-  eliminar(idRol: number) {
-    return this.http.delete<void>(
-      `${this.baseUrl}/${idRol}`
-    );
+  cambiarEstado(idRol: number, activo: boolean) {
+    const params = new HttpParams().set('activo', String(activo));
+    return this.http.patch<Rol>(`${this.baseUrl}/${idRol}/estado`, null, { params });
   }
-
-  // =========================================================
-  // PERMISOS DEL ROL
-  // =========================================================
 
   listarPermisosRol(idRol: number) {
-    return this.http.get<PermisoRol[]>(
-      `${this.rolPermisosUrl}/${idRol}`
-    );
+    return this.http.get<PermisoRol[]>(`${this.rolPermisosUrl}/${idRol}`);
   }
 
-  actualizarPermisosRol(
-    idRol: number,
-    idsPermisos: number[]
-  ) {
-    return this.http.put<void>(
-      `${this.rolPermisosUrl}/${idRol}`,
-      idsPermisos
-    );
+  actualizarPermisosRol(idRol: number, idsPermisos: number[]) {
+    return this.http.put<PermisoRol[]>(`${this.rolPermisosUrl}/${idRol}`, idsPermisos);
   }
 }

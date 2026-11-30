@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
@@ -27,6 +27,7 @@ import {
     NumericFormatDirective
   ],
   templateUrl: './promedios.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./promedios.component.scss']
 })
 export class PromediosComponent implements OnInit {
@@ -49,6 +50,8 @@ export class PromediosComponent implements OnInit {
     codigoForma: '0',
     limitePantalla: 20
   };
+
+  filtrosConsultados: { fechaCorte: string; agencia: string; forma: string } | null = null;
 
   cargando = false;
   error = '';
@@ -124,11 +127,6 @@ export class PromediosComponent implements OnInit {
       return;
     }
 
-    if (!this.filtros.idAgencia) {
-      this.error = 'Debe seleccionar una agencia.';
-      return;
-    }
-
     if (!limite || limite <= 0) {
       this.error = 'Debe indicar un límite válido.';
       return;
@@ -140,17 +138,25 @@ export class PromediosComponent implements OnInit {
     }
 
     this.cargando = true;
+    const filtros = { ...this.filtros, limitePantalla: limite };
+    const agencia = filtros.idAgencia === 0
+      ? 'TODAS LAS AUTORIZADAS'
+      : this.agencias.find(a => a.idAgencia === filtros.idAgencia)?.nombreAgencia || '';
+    const forma = filtros.codigoForma === '0'
+      ? 'TODAS'
+      : filtros.codigoForma;
 
     try {
 
       const response =
         await this.api.consultar({
-          fechaCorte: this.filtros.fechaCorte,
-          idAgencia: Number(this.filtros.idAgencia),
-          codigoForma: this.filtros.codigoForma || '0',
+          fechaCorte: filtros.fechaCorte,
+          idAgencia: Number(filtros.idAgencia),
+          codigoForma: filtros.codigoForma || '0',
           limitePantalla: limite
         });
 
+      this.filtrosConsultados = { fechaCorte: filtros.fechaCorte, agencia, forma };
       this.resumen =
         response.resumen;
 
@@ -191,6 +197,7 @@ export class PromediosComponent implements OnInit {
       limitePantalla: 20
     };
 
+    this.filtrosConsultados = null;
     this.resumen = null;
 
     this.formas = [];
@@ -206,11 +213,15 @@ export class PromediosComponent implements OnInit {
 
   exportar(): void {
 
+    if (!this.filtrosConsultados || this.cargando) return;
+
     this.exporter.exportarExcel(
       this.resumen,
       this.formas,
       this.itemsExcel,
-      this.filtros.fechaCorte
+      this.filtrosConsultados.fechaCorte,
+      this.filtrosConsultados.agencia,
+      this.filtrosConsultados.forma
     );
 
   }

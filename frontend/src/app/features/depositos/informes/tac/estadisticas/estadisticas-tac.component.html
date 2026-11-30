@@ -1,0 +1,55 @@
+<section class="pagina">
+  <h2>ESTADÍSTICAS T.A.C.</h2>
+  <div class="filtros bloque">
+    <label>AGENCIA
+      <select [(ngModel)]="agencia" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option [ngValue]="null">Seleccione</option>
+        <option *ngIf="agencias.length > 1" [ngValue]="0">TODAS LAS AGENCIAS AUTORIZADAS</option>
+        <option *ngFor="let a of agencias" [ngValue]="a.id">{{a.codigo}} - {{a.nombre}}</option>
+      </select>
+    </label>
+    <label>FECHA DE CORTE
+      <input type="date" [(ngModel)]="fechaCorte" (ngModelChange)="invalidar()" [max]="hoy" [disabled]="ocupado">
+    </label>
+    <button (click)="consultar()" [disabled]="ocupado || !valido">CONSULTAR</button>
+    <button class="secundario" (click)="limpiar()" [disabled]="ocupado">LIMPIAR</button>
+    <button class="secundario" (click)="excel()" [disabled]="ocupado || !resultado">EXCEL</button>
+  </div>
+  <p *ngIf="ocupado">Procesando...</p>
+  <p class="error" *ngIf="error">{{error}}</p>
+  <ng-container *ngIf="resultado as r">
+    <div class="resumen">
+      <div class="bloque"><span>TOTAL T.A.C.</span><strong>{{r.resumen.totalCuentas}}</strong></div>
+      <div class="bloque"><span>AL DÍA</span><strong>{{r.resumen.alDia}}</strong></div>
+      <div class="bloque"><span>CON CUOTAS VENCIDAS</span><strong class="mora">{{r.resumen.vencidas}}</strong></div>
+      <div class="bloque"><span>TOTAL CUOTAS VENCIDAS</span><strong>{{r.resumen.cuotasVencidas}}</strong></div>
+      <div class="bloque"><span>SALDO TOTAL</span><strong>{{moneda(r.resumen.saldoTotal)}}</strong></div>
+      <div class="bloque"><span>VALOR FALTANTE</span><strong>{{moneda(r.resumen.valorFaltante)}}</strong></div>
+    </div>
+    <p *ngIf="r.resumen.sinCalculo">Cuentas sin cálculo por cuota inválida: {{r.resumen.sinCalculo}}</p>
+    <div class="graficas">
+      <div class="bloque"><h3>CUMPLIMIENTO DE CUOTAS</h3>
+        <div class="donut" [style.background]="'conic-gradient(#15803d 0% '+porcentaje(r.resumen.alDia,r.resumen.totalCuentas)+'%, #dc2626 '+porcentaje(r.resumen.alDia,r.resumen.totalCuentas)+'% '+porcentaje(r.resumen.alDia+r.resumen.vencidas,r.resumen.totalCuentas)+'%, #cbd5e1 0)'">
+          <strong>{{porcentaje(r.resumen.alDia,r.resumen.totalCuentas) | number:'1.0-1'}}%</strong>
+        </div><p>Al día: {{r.resumen.alDia}} | Vencidas: {{r.resumen.vencidas}} | Sin cálculo: {{r.resumen.sinCalculo}}</p>
+      </div>
+      <div class="bloque"><h3>DISTRIBUCIÓN DE CUOTAS VENCIDAS</h3>
+        <div class="barra-fila" *ngFor="let d of distribucion"><span>{{d.etiqueta}}</span><div class="pista"><div class="barra" [style.width.%]="porcentaje(d.cantidad,r.resumen.totalCuentas)"></div></div><b>{{d.cantidad}}</b></div>
+      </div>
+      <div class="bloque"><h3>CUMPLIMIENTO POR AGENCIAS</h3>
+        <div *ngFor="let g of r.grupos"><p>{{g.agencia.codigo}} - {{g.agencia.nombre}}</p><div class="pista apilada"><div class="barra verde" [style.width.%]="porcentaje(g.resumen.alDia,g.resumen.totalCuentas)"></div><div class="barra" [style.width.%]="porcentaje(g.resumen.vencidas,g.resumen.totalCuentas)"></div></div><small>Al día: {{g.resumen.alDia}} | Vencidas: {{g.resumen.vencidas}}</small></div>
+      </div>
+      <div class="bloque"><h3>VALOR ESPERADO Y SALDO ACUMULADO</h3>
+        <p>Esperado: {{moneda(r.resumen.valorEsperado)}}</p><div class="pista"><div class="barra gris" [style.width.%]="porcentaje(r.resumen.valorEsperado, r.resumen.valorEsperado > r.resumen.saldoTotal ? r.resumen.valorEsperado : r.resumen.saldoTotal)"></div></div>
+        <p>Saldo: {{moneda(r.resumen.saldoTotal)}}</p><div class="pista"><div class="barra verde" [style.width.%]="porcentaje(r.resumen.saldoTotal, r.resumen.valorEsperado > r.resumen.saldoTotal ? r.resumen.valorEsperado : r.resumen.saldoTotal)"></div></div>
+      </div>
+    </div>
+    <div class="bloque tabla"><h3>RESUMEN POR AGENCIAS</h3><table><thead><tr><th>AGENCIA</th><th>CUENTAS</th><th>AL DÍA</th><th>VENCIDAS</th><th>SIN CÁLCULO</th><th>CUOTAS VENCIDAS</th><th>SALDO</th><th>VALOR FALTANTE</th></tr></thead><tbody><tr *ngFor="let g of r.grupos"><td>{{g.agencia.codigo}} - {{g.agencia.nombre}}</td><td>{{g.resumen.totalCuentas}}</td><td>{{g.resumen.alDia}}</td><td>{{g.resumen.vencidas}}</td><td>{{g.resumen.sinCalculo}}</td><td>{{g.resumen.cuotasVencidas}}</td><td class="numero">{{moneda(g.resumen.saldoTotal)}}</td><td class="numero">{{moneda(g.resumen.valorFaltante)}}</td></tr></tbody></table></div>
+    <p>Cuotas estimadas por saldo histórico (incluye intereses) y días calendario / 30. Último movimiento no equivale necesariamente a un pago. — indica dato no calculable.</p>
+    <div class="bloque tabla" *ngFor="let g of r.grupos">
+      <h3>DETALLE — {{g.agencia.codigo}} - {{g.agencia.nombre}}</h3>
+      <table><thead><tr><th>CUENTA</th><th>DOCUMENTO</th><th>TITULAR</th><th>APERTURA</th><th>VENCIMIENTO</th><th>PLAZO</th><th>CUOTA</th><th>SALDO</th><th>ESPERADAS</th><th>PAGADAS</th><th>VENCIDAS</th><th>FALTANTE</th><th>ÚLTIMO MOVIMIENTO</th></tr></thead>
+      <tbody><tr *ngFor="let d of g.detalle"><td>{{d.cuenta}}</td><td>{{d.documento}}</td><td>{{d.titular}}</td><td>{{d.fechaInicial | date:'dd/MM/yyyy'}}</td><td>{{d.fechaFinal | date:'dd/MM/yyyy'}}</td><td>{{d.plazo}}</td><td class="numero">{{d.cuota == null ? '—' : moneda(d.cuota)}}</td><td class="numero">{{moneda(d.corto+d.largo)}}</td><td>{{d.cuotasEsperadas ?? '—'}}</td><td>{{d.cuotasPagadas ?? '—'}}</td><td [class.mora]="(d.cuotasVencidas ?? 0)>0">{{d.cuotasVencidas ?? '—'}}</td><td class="numero">{{d.valorFaltante == null ? '—' : moneda(d.valorFaltante)}}</td><td>{{d.ultimoMovimiento ? (d.ultimoMovimiento | date:'dd/MM/yyyy') : '—'}}</td></tr><tr *ngIf="!g.detalle.length"><td colspan="13">Sin cuentas activas.</td></tr></tbody></table>
+    </div>
+  </ng-container>
+</section>

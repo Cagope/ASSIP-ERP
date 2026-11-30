@@ -42,6 +42,12 @@ export interface Usuario {
 
   nombreCompleto: string | null;
 
+  // Datos de Hoja de Vida disponibles para filtros administrativos.
+  documento?: string | null;
+  nombres?: string | null;
+  primerApellido?: string | null;
+  segundoApellido?: string | null;
+
   email: string | null;
 
   activo: boolean | null;

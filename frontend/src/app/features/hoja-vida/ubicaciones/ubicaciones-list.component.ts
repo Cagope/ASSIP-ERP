@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -55,6 +55,7 @@ type UbicacionInforme =
     HeaderActionsComponent
   ],
   templateUrl: './ubicaciones-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./ubicaciones-list.component.scss']
 })
 export class UbicacionesListComponent

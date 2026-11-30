@@ -5,15 +5,16 @@
     <h2>Formulario Integral — Hoja de Vida</h2>
 
     <div class="wizard-steps">
-      <div
-        *ngFor="let paso of pasos; let i = index"
-        class="wizard-step"
-        [class.active]="pasoActual === i + 1"
-        [class.completed]="pasoActual > i + 1"
-        (click)="irA(i + 1)">
-        <div class="step-number">{{ i + 1 }}</div>
-        <div class="step-label">{{ paso }}</div>
-      </div>
+      @for (paso of pasos; track paso; let i = $index) {
+        <div
+          class="wizard-step"
+          [class.active]="pasoActual === i + 1"
+          [class.completed]="pasoActual > i + 1"
+          (click)="irA(i + 1)">
+          <div class="step-number">{{ i + 1 }}</div>
+          <div class="step-label">{{ paso }}</div>
+        </div>
+      }
     </div>
   </div>
 
@@ -90,23 +91,25 @@
       Anterior
     </button>
 
-    <button
-      *ngIf="pasoActual < pasos.length"
-      type="button"
-      class="btn btn--primary"
-      (click)="siguiente()"
-      [disabled]="!formValidoPorPaso[pasoActual - 1]">
-      Siguiente
-    </button>
+    @if (pasoActual < pasos.length) {
+      <button
+        type="button"
+        class="btn btn--primary"
+        (click)="siguiente()"
+        [disabled]="!formValidoPorPaso[pasoActual - 1]">
+        Siguiente
+      </button>
+    }
 
-    <button
-      *ngIf="pasoActual === pasos.length"
-      type="button"
-      class="btn btn--primary"
-      (click)="finalizar()"
-      [disabled]="!todosValidos()">
-      Finalizar
-    </button>
+    @if (pasoActual === pasos.length) {
+      <button
+        type="button"
+        class="btn btn--primary"
+        (click)="finalizar()"
+        [disabled]="!todosValidos()">
+        Finalizar
+      </button>
+    }
 
   </div>
 </div>

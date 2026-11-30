@@ -1,8 +1,8 @@
 <form [formGroup]="form" class="ingreso-activos-form">
 
   <!-- =====================================================
-       CONTEXTO DE TRABAJO (AGENCIA)
-       ===================================================== -->
+  CONTEXTO DE TRABAJO (AGENCIA)
+  ===================================================== -->
   <div class="card">
     <h3>Agencia de trabajo</h3>
 
@@ -12,25 +12,26 @@
 
         <select
           class="form-control"
-          [value]="session.getAgenciaActiva()?.idAgencia"
+          [value]="$safeNavigationMigration(session.getAgenciaActiva()?.idAgencia)"
           (change)="onChangeAgencia($any($event.target).value)"
-        >
+          >
           <option value="">-- Seleccione agencia --</option>
 
-          <option
-            *ngFor="let ag of session.getAgencias()"
-            [value]="ag.idAgencia"
-          >
-            {{ ag.codigoAgencia }} — {{ ag.nombreAgencia }}
-          </option>
+          @for (ag of session.getAgencias(); track ag) {
+            <option
+              [value]="ag.idAgencia"
+              >
+              {{ ag.codigoAgencia }} — {{ ag.nombreAgencia }}
+            </option>
+          }
         </select>
       </div>
     </div>
   </div>
 
   <!-- =====================================================
-       HEADER DEL COMPROBANTE
-       ===================================================== -->
+  HEADER DEL COMPROBANTE
+  ===================================================== -->
   <fieldset formGroupName="header" class="card">
     <legend>Comprobante contable</legend>
 
@@ -47,13 +48,16 @@
         <select class="form-control" formControlName="tipoComprobante">
           <option value="">-- Seleccione --</option>
 
-          <option
-            *ngFor="let t of tiposComprobantes"
-            [value]="t.tipoComprobante"
-          >
-            {{ t.tipoComprobante }} — {{ t.nombreTipoComprobante }}
-            <span *ngIf="!t.comprobanteActivo"> (Inactivo)</span>
-          </option>
+          @for (t of tiposComprobantes; track t) {
+            <option
+              [value]="t.tipoComprobante"
+              >
+              {{ t.tipoComprobante }} — {{ t.nombreTipoComprobante }}
+              @if (!t.comprobanteActivo) {
+                <span> (Inactivo)</span>
+              }
+            </option>
+          }
         </select>
       </div>
 
@@ -63,280 +67,264 @@
           type="text"
           formControlName="numeroComprobante"
           placeholder="Automático si se deja vacío"
-        />
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label>Tipo de adquisición *</label>
-      <select class="form-control" formControlName="idTipoAdquisicion">
-        <option value="">-- Seleccione --</option>
-        <option
-          *ngFor="let t of tiposAdquisicion"
-          [value]="t.idTipoAdquisicion">
-          {{ t.nombreTipoAdquisicion }}
-        </option>
-      </select>
-    </div>
-
-
-    <!-- ===== PROVEEDOR / CUENTA FACTURA ===== -->
-    <div class="grid grid-2">
-
-      <div class="form-group full autocomplete">
-        <label>Proveedor *</label>
-
-        <input
-          type="text"
-          [formControl]="proveedorCtrl"
-          placeholder="Buscar proveedor por nombre o documento…"
-        />
-
-        <ul class="autocomplete-list" *ngIf="proveedores.length">
-          <li
-            *ngFor="let p of proveedores"
-            (click)="seleccionarProveedor(p)"
-          >
-            <strong>{{ p.nombreCompleto }}</strong>
-            <small> — {{ p.documento }}</small>
-          </li>
-        </ul>
-      </div>
-
-      <div class="form-group full autocomplete">
-        <label>Cuenta contable factura *</label>
-
-        <input
-          type="text"
-          [formControl]="ctaFacturaCtrl"
-          placeholder="Buscar cuenta por código o nombre…"
-        />
-
-        <ul class="autocomplete-list" *ngIf="cuentasFactura.length">
-          <li
-            *ngFor="let c of cuentasFactura"
-            (click)="seleccionarCuentaFactura(c)"
-          >
-            <strong>{{ c.codigoCuenta }}</strong>
-            <small> — {{ c.nombreCuenta }}</small>
-          </li>
-        </ul>
-      </div>
-
-    </div>
-
-    <div class="form-group">
-      <label>Detalle *</label>
-      <textarea
-        formControlName="detalle"
-        maxlength="100"
-        rows="2"
-      ></textarea>
-      <small>Máximo 100 caracteres</small>
-    </div>
-  </fieldset>
-
-  <!-- =====================================================
-       ITEMS (ACTIVOS)
-       ===================================================== -->
-  <div class="card">
-    <div class="card-header">
-      <h3>Activos a ingresar</h3>
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="agregarItem()"
-        [disabled]="!headerValido">
-        Agregar activo
-      </button>
-
-    </div>
-
-    <div formArrayName="items">
-
-      <div
-        *ngFor="let item of items.controls; let i = index"
-        class="item"
-        [formGroupName]="i"
-      >
-
-        <div class="item-header">
-          <h4>Activo #{{ i + 1 }}</h4>
-          <button
-            type="button"
-            class="btn btn--ghost-danger btn-quitar"
-            (click)="eliminarItem(i)">
-            Quitar
-          </button>
+          />
         </div>
+      </div>
 
-        <!-- ================= DATOS BÁSICOS ================= -->
-        <div class="grid grid-3">
-          <div class="form-group">
-            <label>Placa *</label>
-            <input type="text" formControlName="placaActivo" />
-          </div>
+      <div class="form-group">
+        <label>Tipo de adquisición *</label>
+        <select class="form-control" formControlName="idTipoAdquisicion">
+          <option value="">-- Seleccione --</option>
+          @for (t of tiposAdquisicion; track t) {
+            <option
+              [value]="t.idTipoAdquisicion">
+              {{ t.nombreTipoAdquisicion }}
+            </option>
+          }
+        </select>
+      </div>
 
-          <div class="form-group">
-            <label>Nombre *</label>
-            <input type="text" formControlName="nombreActivo" />
-          </div>
 
-          <div class="form-group">
-            <label>Garantía</label>
-            <input type="date" formControlName="fechaGarantia" />
-          </div>
-        </div>
+      <!-- ===== PROVEEDOR / CUENTA FACTURA ===== -->
+      <div class="grid grid-2">
 
-        <!-- ================= RESPONSABLE ================= -->
         <div class="form-group full autocomplete">
-          <label>Responsable</label>
+          <label>Proveedor *</label>
 
           <input
             type="text"
-            [formControl]="responsableCtrl[i]"
-            placeholder="Buscar responsable por nombre o documento…"
-          />
-
-          <ul class="autocomplete-list" *ngIf="responsables[i]?.length">
-            <li
-              *ngFor="let r of responsables[i]"
-              (click)="seleccionarResponsable(i, r)"
-            >
-              <strong>{{ r.nombreCompleto }}</strong>
-              <small> — {{ r.documento }}</small>
-            </li>
-          </ul>
-        </div>
-
-        <!-- ================= DEPRECIACIÓN / ESTADO ================= -->
-        <div class="grid grid-3">
-
-          <div class="form-group">
-            <label>Forma depreciación *</label>
-            <select class="form-control" formControlName="idFormaDepreciacion">
-              <option value="">-- Seleccione --</option>
-              <option
-                *ngFor="let f of formasDepreciacion"
-                [value]="f.idFormaDepreciacion">
-                {{ f.nombreForma }}
-              </option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>Estado activo *</label>
-            <select class="form-control" formControlName="idEstadoActivo">
-              <option value="">-- Seleccione --</option>
-              <option
-                *ngFor="let e of estadosActivo"
-                [value]="e.idEstadoActivo">
-                {{ e.nombreEstadoActivo }}
-              </option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>Localización *</label>
-            <select class="form-control" formControlName="idUbicacion">
-              <option value="">-- Seleccione --</option>
-              <option
-                *ngFor="let u of localizaciones"
-                [value]="u.idLocalizacion">
-                {{ u.nombre }}
-              </option>
-            </select>
-          </div>
-
-        </div>
-
-        <!-- ================= BLOQUE / MESES ================= -->
-        <div class="grid grid-3">
-
-          <div class="form-group">
-            <label>Bloque</label>
-            <select class="form-control" formControlName="idBloque">
-              <option value="">-- Seleccione --</option>
-              <option
-                *ngFor="let b of bloques"
-                [value]="b.idBloque">
-                {{ b.codigoBloque }} — {{ b.nombreBloque }}
-              </option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>Meses *</label>
-            <input
-              type="number"
-              class="form-control input-number"
-              formControlName="mesesDepreciacion"
-            />
-          </div>
-
-          <!-- 👇 ESPACIADOR VISUAL (NO SE VE, PERO ALINEA) -->
-          <div class="form-group" style="visibility: hidden;">
-            <label>_</label>
-            <input type="text" />
-          </div>
-
-        </div>
-
-        <!-- ================= VALORES ================= -->
-        <div class="grid grid-3">
-          <div class="form-group">
-            <label>Valor histórico *</label>
-
-            <input
-              type="text"
-              class="form-control input-number"
-              formControlName="valorHistorico"
-              numericFormat
+            [formControl]="proveedorCtrl"
+            placeholder="Buscar proveedor por nombre o documento…"
             />
 
+            @if (proveedores.length) {
+              <ul class="autocomplete-list">
+                @for (p of proveedores; track p) {
+                  <li
+                    (click)="seleccionarProveedor(p)"
+                    >
+                    <strong>{{ p.nombreCompleto }}</strong>
+                    <small> — {{ p.documento }}</small>
+                  </li>
+                }
+              </ul>
+            }
           </div>
 
-          <div class="form-group">
-            <label>IVA</label>
-
-            <input
-              type="text"
-              class="form-control input-number"
-              formControlName="valorIva"
-              numericFormat
-            />
-
-          </div>
-
-          <div class="form-group">
-            <label>Retención</label>
-
-            <input
-              type="text"
-              class="form-control input-number"
-              formControlName="valorRetencion"
-              numericFormat
-            />
-
-
-          </div>
-        </div>
-
-        <!-- ================= CUENTAS ================= -->
-        <div class="grid grid-3">
-
-          <!-- ===== CUENTA ACTIVO ===== -->
           <div class="form-group full autocomplete">
-            <label>Cuenta activo *</label>
+            <label>Cuenta contable factura *</label>
 
             <input
               type="text"
-              [formControl]="ctaActivoCtrl[i]"
-              placeholder="Buscar cuenta por código o nombre…" />
+              [formControl]="ctaFacturaCtrl"
+              placeholder="Buscar cuenta por código o nombre…"
+              />
 
-            <ul class="autocomplete-list" *ngIf="cuentasActivo[i]?.length">
-              <li
-                *ngFor="let c of cuentasActivo[i]"
+              @if (cuentasFactura.length) {
+                <ul class="autocomplete-list">
+                  @for (c of cuentasFactura; track c) {
+                    <li
+                      (click)="seleccionarCuentaFactura(c)"
+                      >
+                      <strong>{{ c.codigoCuenta }}</strong>
+                      <small> — {{ c.nombreCuenta }}</small>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+
+          </div>
+
+          <div class="form-group">
+            <label>Detalle *</label>
+            <textarea
+              formControlName="detalle"
+              maxlength="100"
+              rows="2"
+            ></textarea>
+            <small>Máximo 100 caracteres</small>
+          </div>
+        </fieldset>
+
+        <!-- =====================================================
+        ITEMS (ACTIVOS)
+        ===================================================== -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Activos a ingresar</h3>
+            <button
+              type="button"
+              class="btn btn--primary"
+              (click)="agregarItem()"
+              [disabled]="!headerValido">
+              Agregar activo
+            </button>
+
+          </div>
+
+          <div formArrayName="items">
+
+            @for (item of items.controls; track item; let i = $index) {
+              <div
+                class="item"
+                [formGroupName]="i"
+                >
+                <div class="item-header">
+                  <h4>Activo #{{ i + 1 }}</h4>
+                  <button
+                    type="button"
+                    class="btn btn--ghost-danger btn-quitar"
+                    (click)="eliminarItem(i)">
+                    Quitar
+                  </button>
+                </div>
+                <!-- ================= DATOS BÁSICOS ================= -->
+                <div class="grid grid-3">
+                  <div class="form-group">
+                    <label>Placa *</label>
+                    <input type="text" formControlName="placaActivo" />
+                  </div>
+                  <div class="form-group">
+                    <label>Nombre *</label>
+                    <input type="text" formControlName="nombreActivo" />
+                  </div>
+                  <div class="form-group">
+                    <label>Garantía</label>
+                    <input type="date" formControlName="fechaGarantia" />
+                  </div>
+                </div>
+                <!-- ================= RESPONSABLE ================= -->
+                <div class="form-group full autocomplete">
+                  <label>Responsable</label>
+                  <input
+                    type="text"
+                    [formControl]="responsableCtrl[i]"
+                    placeholder="Buscar responsable por nombre o documento…"
+                    />
+                    @if (responsables[i]?.length) {
+                      <ul class="autocomplete-list">
+                        @for (r of responsables[i]; track r) {
+                          <li
+                            (click)="seleccionarResponsable(i, r)"
+                            >
+                            <strong>{{ r.nombreCompleto }}</strong>
+                            <small> — {{ r.documento }}</small>
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </div>
+                  <!-- ================= DEPRECIACIÓN / ESTADO ================= -->
+                  <div class="grid grid-3">
+                    <div class="form-group">
+                      <label>Forma depreciación *</label>
+                      <select class="form-control" formControlName="idFormaDepreciacion">
+                        <option value="">-- Seleccione --</option>
+                        @for (f of formasDepreciacion; track f) {
+                          <option
+                            [value]="f.idFormaDepreciacion">
+                            {{ f.nombreForma }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label>Estado activo *</label>
+                      <select class="form-control" formControlName="idEstadoActivo">
+                        <option value="">-- Seleccione --</option>
+                        @for (e of estadosActivo; track e) {
+                          <option
+                            [value]="e.idEstadoActivo">
+                            {{ e.nombreEstadoActivo }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label>Localización *</label>
+                      <select class="form-control" formControlName="idUbicacion">
+                        <option value="">-- Seleccione --</option>
+                        @for (u of localizaciones; track u) {
+                          <option
+                            [value]="u.idLocalizacion">
+                            {{ u.nombre }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                  <!-- ================= BLOQUE / MESES ================= -->
+                  <div class="grid grid-3">
+                    <div class="form-group">
+                      <label>Bloque</label>
+                      <select class="form-control" formControlName="idBloque">
+                        <option value="">-- Seleccione --</option>
+                        @for (b of bloques; track b) {
+                          <option
+                            [value]="b.idBloque">
+                            {{ b.codigoBloque }} — {{ b.nombreBloque }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label>Meses *</label>
+                      <input
+                        type="number"
+                        class="form-control input-number"
+                        formControlName="mesesDepreciacion"
+                        />
+                      </div>
+                      <!-- 👇 ESPACIADOR VISUAL (NO SE VE, PERO ALINEA) -->
+                      <div class="form-group" style="visibility: hidden;">
+                        <label>_</label>
+                        <input type="text" />
+                      </div>
+                    </div>
+                    <!-- ================= VALORES ================= -->
+                    <div class="grid grid-3">
+                      <div class="form-group">
+                        <label>Valor histórico *</label>
+                        <input
+                          type="text"
+                          class="form-control input-number"
+                          formControlName="valorHistorico"
+                          numericFormat
+                          />
+                        </div>
+                        <div class="form-group">
+                          <label>IVA</label>
+                          <input
+                            type="text"
+                            class="form-control input-number"
+                            formControlName="valorIva"
+                            numericFormat
+                            />
+                          </div>
+                          <div class="form-group">
+                            <label>Retención</label>
+                            <input
+                              type="text"
+                              class="form-control input-number"
+                              formControlName="valorRetencion"
+                              numericFormat
+                              />
+                            </div>
+                          </div>
+                          <!-- ================= CUENTAS ================= -->
+                          <div class="grid grid-3">
+                            <!-- ===== CUENTA ACTIVO ===== -->
+                            <div class="form-group full autocomplete">
+                              <label>Cuenta activo *</label>
+                              <input
+                                type="text"
+                                [formControl]="ctaActivoCtrl[i]"
+                                placeholder="Buscar cuenta por código o nombre…" />
+                                @if (cuentasActivo[i]?.length) {
+                                  <ul class="autocomplete-list">
+                                    @for (c of cuentasActivo[i]; track c) {
+                                      <li
                 (click)="seleccionarCuentaItem(
           i,
           'idCuentaActivo',
@@ -345,24 +333,24 @@
           cuentasActivo,
           c
         )">
-                <strong>{{ c.codigoCuenta }}</strong>
-                <small> — {{ c.nombreCuenta }}</small>
-              </li>
-            </ul>
-          </div>
-
-          <!-- ===== CUENTA DEPRECIACIÓN ===== -->
-          <div class="form-group full autocomplete">
-            <label>Cuenta depreciación *</label>
-
-            <input
-              type="text"
-              [formControl]="ctaDepreciacionCtrl[i]"
-              placeholder="Buscar cuenta…" />
-
-            <ul class="autocomplete-list" *ngIf="cuentasDepreciacion[i]?.length">
-              <li
-                *ngFor="let c of cuentasDepreciacion[i]"
+                                        <strong>{{ c.codigoCuenta }}</strong>
+                                        <small> — {{ c.nombreCuenta }}</small>
+                                      </li>
+                                    }
+                                  </ul>
+                                }
+                              </div>
+                              <!-- ===== CUENTA DEPRECIACIÓN ===== -->
+                              <div class="form-group full autocomplete">
+                                <label>Cuenta depreciación *</label>
+                                <input
+                                  type="text"
+                                  [formControl]="ctaDepreciacionCtrl[i]"
+                                  placeholder="Buscar cuenta…" />
+                                  @if (cuentasDepreciacion[i]?.length) {
+                                    <ul class="autocomplete-list">
+                                      @for (c of cuentasDepreciacion[i]; track c) {
+                                        <li
                 (click)="seleccionarCuentaItem(
           i,
           'idCuentaDepreciacion',
@@ -371,24 +359,24 @@
           cuentasDepreciacion,
           c
         )">
-                <strong>{{ c.codigoCuenta }}</strong>
-                <small> — {{ c.nombreCuenta }}</small>
-              </li>
-            </ul>
-          </div>
-
-          <!-- ===== CUENTA GASTO ===== -->
-          <div class="form-group full autocomplete">
-            <label>Cuenta gasto *</label>
-
-            <input
-              type="text"
-              [formControl]="ctaGastoCtrl[i]"
-              placeholder="Buscar cuenta…" />
-
-            <ul class="autocomplete-list" *ngIf="cuentasGasto[i]?.length">
-              <li
-                *ngFor="let c of cuentasGasto[i]"
+                                          <strong>{{ c.codigoCuenta }}</strong>
+                                          <small> — {{ c.nombreCuenta }}</small>
+                                        </li>
+                                      }
+                                    </ul>
+                                  }
+                                </div>
+                                <!-- ===== CUENTA GASTO ===== -->
+                                <div class="form-group full autocomplete">
+                                  <label>Cuenta gasto *</label>
+                                  <input
+                                    type="text"
+                                    [formControl]="ctaGastoCtrl[i]"
+                                    placeholder="Buscar cuenta…" />
+                                    @if (cuentasGasto[i]?.length) {
+                                      <ul class="autocomplete-list">
+                                        @for (c of cuentasGasto[i]; track c) {
+                                          <li
                 (click)="seleccionarCuentaItem(
           i,
           'idCuentaGasto',
@@ -397,28 +385,26 @@
           cuentasGasto,
           c
         )">
-                <strong>{{ c.codigoCuenta }}</strong>
-                <small> — {{ c.nombreCuenta }}</small>
-              </li>
-            </ul>
-          </div>
-
-        </div>
-
-        <div class="grid grid-3">
-
-          <!-- ===== CUENTA CONTROL ===== -->
-          <div class="form-group full autocomplete">
-            <label>Cuenta control *</label>
-
-            <input
-              type="text"
-              [formControl]="ctaControlCtrl[i]"
-              placeholder="Buscar cuenta…" />
-
-            <ul class="autocomplete-list" *ngIf="cuentasControl[i]?.length">
-              <li
-                *ngFor="let c of cuentasControl[i]"
+                                            <strong>{{ c.codigoCuenta }}</strong>
+                                            <small> — {{ c.nombreCuenta }}</small>
+                                          </li>
+                                        }
+                                      </ul>
+                                    }
+                                  </div>
+                                </div>
+                                <div class="grid grid-3">
+                                  <!-- ===== CUENTA CONTROL ===== -->
+                                  <div class="form-group full autocomplete">
+                                    <label>Cuenta control *</label>
+                                    <input
+                                      type="text"
+                                      [formControl]="ctaControlCtrl[i]"
+                                      placeholder="Buscar cuenta…" />
+                                      @if (cuentasControl[i]?.length) {
+                                        <ul class="autocomplete-list">
+                                          @for (c of cuentasControl[i]; track c) {
+                                            <li
                 (click)="seleccionarCuentaItem(
           i,
           'idCuentaControl',
@@ -427,24 +413,24 @@
           cuentasControl,
           c
         )">
-                <strong>{{ c.codigoCuenta }}</strong>
-                <small> — {{ c.nombreCuenta }}</small>
-              </li>
-            </ul>
-          </div>
-
-          <!-- ===== CUENTA IVA ===== -->
-          <div class="form-group full autocomplete">
-            <label>Cuenta IVA</label>
-
-            <input
-              type="text"
-              [formControl]="ctaIvaCtrl[i]"
-              placeholder="Buscar cuenta…" />
-
-            <ul class="autocomplete-list" *ngIf="cuentasIva[i]?.length">
-              <li
-                *ngFor="let c of cuentasIva[i]"
+                                              <strong>{{ c.codigoCuenta }}</strong>
+                                              <small> — {{ c.nombreCuenta }}</small>
+                                            </li>
+                                          }
+                                        </ul>
+                                      }
+                                    </div>
+                                    <!-- ===== CUENTA IVA ===== -->
+                                    <div class="form-group full autocomplete">
+                                      <label>Cuenta IVA</label>
+                                      <input
+                                        type="text"
+                                        [formControl]="ctaIvaCtrl[i]"
+                                        placeholder="Buscar cuenta…" />
+                                        @if (cuentasIva[i]?.length) {
+                                          <ul class="autocomplete-list">
+                                            @for (c of cuentasIva[i]; track c) {
+                                              <li
                 (click)="seleccionarCuentaItem(
           i,
           'idCuentaIvaActivo',
@@ -453,24 +439,24 @@
           cuentasIva,
           c
         )">
-                <strong>{{ c.codigoCuenta }}</strong>
-                <small> — {{ c.nombreCuenta }}</small>
-              </li>
-            </ul>
-          </div>
-
-          <!-- ===== CUENTA RETENCIÓN ===== -->
-          <div class="form-group full autocomplete">
-            <label>Cuenta retención</label>
-
-            <input
-              type="text"
-              [formControl]="ctaRetencionCtrl[i]"
-              placeholder="Buscar cuenta…" />
-
-            <ul class="autocomplete-list" *ngIf="cuentasRetencion[i]?.length">
-              <li
-                *ngFor="let c of cuentasRetencion[i]"
+                                                <strong>{{ c.codigoCuenta }}</strong>
+                                                <small> — {{ c.nombreCuenta }}</small>
+                                              </li>
+                                            }
+                                          </ul>
+                                        }
+                                      </div>
+                                      <!-- ===== CUENTA RETENCIÓN ===== -->
+                                      <div class="form-group full autocomplete">
+                                        <label>Cuenta retención</label>
+                                        <input
+                                          type="text"
+                                          [formControl]="ctaRetencionCtrl[i]"
+                                          placeholder="Buscar cuenta…" />
+                                          @if (cuentasRetencion[i]?.length) {
+                                            <ul class="autocomplete-list">
+                                              @for (c of cuentasRetencion[i]; track c) {
+                                                <li
                 (click)="seleccionarCuentaItem(
           i,
           'idCuentaRetencion',
@@ -479,134 +465,128 @@
           cuentasRetencion,
           c
         )">
-                <strong>{{ c.codigoCuenta }}</strong>
-                <small> — {{ c.nombreCuenta }}</small>
-              </li>
-            </ul>
-          </div>
+                                                  <strong>{{ c.codigoCuenta }}</strong>
+                                                  <small> — {{ c.nombreCuenta }}</small>
+                                                </li>
+                                              }
+                                            </ul>
+                                          }
+                                        </div>
+                                      </div>
+                                    </div>
+                                  }
+                                </div>
+                              </div>
 
-        </div>
 
+                              <!-- =====================================================
+                              RESUMEN DE TOTALES (UNA SOLA LÍNEA)
+                              ===================================================== -->
+                              <div class="card resumen-totales">
+                                <div class="grid grid-4 resumen-row">
 
-      </div>
-    </div>
-  </div>
+                                  <div class="resumen-item">
+                                    <span class="label">Ítems</span>
+                                    <span class="value">{{ totalItems }}</span>
+                                  </div>
 
+                                  <div class="resumen-item">
+                                    <span class="label">Total histórico</span>
+                                    <span class="value">
+                                      {{ totalValorHistorico | number:'1.0-2' }}
+                                    </span>
+                                  </div>
 
-  <!-- =====================================================
-     RESUMEN DE TOTALES (UNA SOLA LÍNEA)
-     ===================================================== -->
-  <div class="card resumen-totales">
-    <div class="grid grid-4 resumen-row">
+                                  <div class="resumen-item">
+                                    <span class="label">IVA</span>
+                                    <span class="value">
+                                      {{ totalIva | number:'1.0-2' }}
+                                    </span>
+                                  </div>
 
-      <div class="resumen-item">
-        <span class="label">Ítems</span>
-        <span class="value">{{ totalItems }}</span>
-      </div>
+                                  <div class="resumen-item">
+                                    <span class="label">Retención</span>
+                                    <span class="value">
+                                      {{ totalRetencion | number:'1.0-2' }}
+                                    </span>
+                                  </div>
 
-      <div class="resumen-item">
-        <span class="label">Total histórico</span>
-        <span class="value">
-        {{ totalValorHistorico | number:'1.0-2' }}
-      </span>
-      </div>
+                                </div>
+                              </div>
 
-      <div class="resumen-item">
-        <span class="label">IVA</span>
-        <span class="value">
-        {{ totalIva | number:'1.0-2' }}
-      </span>
-      </div>
+                              <!-- =====================================================
+                              VISTA PREVIA CONTABLE
+                              ===================================================== -->
+                              @if (lineasContables.length) {
+                                <div class="card">
+                                  <h3>Vista previa contable</h3>
+                                  <table class="tabla-contable tabla-fija">
+                                    <thead>
+                                      <tr>
+                                        <th style="width:140px">Código</th>
+                                        <th>Cuenta</th>
+                                        <th class="num">Débito</th>
+                                        <th class="num">Crédito</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      @for (l of lineasContables; track l) {
+                                        <tr>
+                                          <!-- Código -->
+                                          <td>
+                                            {{ l.cuenta.split('—')[0].trim() }}
+                                          </td>
+                                          <!-- Nombre -->
+                                          <td>
+                                            {{ l.cuenta.split('—')[1]?.trim() }}
+                                          </td>
+                                          <!-- Débito -->
+                                          <td class="num">
+                                            {{ l.debito ? (l.debito | number:'1.0-2') : '' }}
+                                          </td>
+                                          <!-- Crédito -->
+                                          <td class="num">
+                                            {{ l.credito ? (l.credito | number:'1.0-2') : '' }}
+                                          </td>
+                                        </tr>
+                                      }
+                                    </tbody>
+                                    <!-- ===== TOTALES CONTABLES ===== -->
+                                    <tfoot>
+                                      <tr class="totales">
+                                        <td colspan="2"><strong>Totales</strong></td>
+                                        <td class="num">
+                                          <strong>{{ totalDebitoContable | number:'1.0-2' }}</strong>
+                                        </td>
+                                        <td class="num">
+                                          <strong>{{ totalCreditoContable | number:'1.0-2' }}</strong>
+                                        </td>
+                                      </tr>
+                                    </tfoot>
+                                  </table>
+                                </div>
+                              }
 
-      <div class="resumen-item">
-        <span class="label">Retención</span>
-        <span class="value">
-        {{ totalRetencion | number:'1.0-2' }}
-      </span>
-      </div>
+                              <!-- =====================================================
+                              ACCIONES
+                              ===================================================== -->
+                              <div class="form-actions">
 
-    </div>
-  </div>
+                                <button
+                                  type="button"
+                                  class="btn btn--secondary"
+                                  (click)="cancelar()">
+                                  Cancelar
+                                </button>
 
-    <!-- =====================================================
-     VISTA PREVIA CONTABLE
-     ===================================================== -->
-  <div class="card" *ngIf="lineasContables.length">
+                                <button
+                                  type="button"
+                                  class="btn btn--primary"
+                                  (click)="guardar()"
+                                  [disabled]="!puedeGuardar">
+                                  Guardar
+                                </button>
 
-    <h3>Vista previa contable</h3>
+                              </div>
 
-    <table class="tabla-contable tabla-fija">
-      <thead>
-      <tr>
-        <th style="width:140px">Código</th>
-        <th>Cuenta</th>
-        <th class="num">Débito</th>
-        <th class="num">Crédito</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr *ngFor="let l of lineasContables">
-        <!-- Código -->
-        <td>
-          {{ l.cuenta.split('—')[0].trim() }}
-        </td>
-
-        <!-- Nombre -->
-        <td>
-          {{ l.cuenta.split('—')[1]?.trim() }}
-        </td>
-
-        <!-- Débito -->
-        <td class="num">
-          {{ l.debito ? (l.debito | number:'1.0-2') : '' }}
-        </td>
-
-        <!-- Crédito -->
-        <td class="num">
-          {{ l.credito ? (l.credito | number:'1.0-2') : '' }}
-        </td>
-      </tr>
-      </tbody>
-
-      <!-- ===== TOTALES CONTABLES ===== -->
-      <tfoot>
-      <tr class="totales">
-        <td colspan="2"><strong>Totales</strong></td>
-
-        <td class="num">
-          <strong>{{ totalDebitoContable | number:'1.0-2' }}</strong>
-        </td>
-
-        <td class="num">
-          <strong>{{ totalCreditoContable | number:'1.0-2' }}</strong>
-        </td>
-      </tr>
-      </tfoot>
-    </table>
-
-  </div>
-
-  <!-- =====================================================
-       ACCIONES
-       ===================================================== -->
-  <div class="form-actions">
-
-    <button
-      type="button"
-      class="btn btn--secondary"
-      (click)="cancelar()">
-      Cancelar
-    </button>
-
-    <button
-      type="button"
-      class="btn btn--primary"
-      (click)="guardar()"
-      [disabled]="!puedeGuardar">
-      Guardar
-    </button>
-
-  </div>
-
-</form>
+                            </form>

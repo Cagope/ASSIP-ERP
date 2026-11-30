@@ -6,6 +6,7 @@ import co.assip.erp.depositos.interesdiario_sm.dto.InteresDiarioSMItemDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -38,14 +39,15 @@ public class InteresDiarioSMController {
 
     @PostMapping("/aplicar")
     public void aplicar(
-            @RequestBody InteresDiarioSMEntradaDTO input
+            @RequestBody InteresDiarioSMEntradaDTO input,
+            HttpServletRequest request
     ) {
 
         Integer idUsuario = usuarioSesionService.idUsuario();
 
         validarAcceso(idUsuario);
 
-        service.aplicar(input, idUsuario);
+        service.aplicar(input, idUsuario, request);
     }
 
     @GetMapping("/proximo-comprobante/{idAgencia}/{tipoComprobante}")

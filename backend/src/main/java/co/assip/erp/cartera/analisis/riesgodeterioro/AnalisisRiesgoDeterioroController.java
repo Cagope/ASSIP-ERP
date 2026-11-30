@@ -1,4 +1,7 @@
 package co.assip.erp.cartera.analisis.riesgodeterioro;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+
 
 import co.assip.erp.cartera.analisis.riesgodeterioro.dto.*;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
@@ -17,6 +20,9 @@ import java.util.List;
 public class AnalisisRiesgoDeterioroController {
 
     private static final String PERMISO_VIEW = "CARTERA_ANALISIS_VIEW";
+    private final LogEventoService logEventoService;
+    private final HttpServletRequest httpRequest;
+
 
     private final AnalisisRiesgoDeterioroService service;
     private final UsuarioSesionService usuarioSesionService;
@@ -54,11 +60,11 @@ public class AnalisisRiesgoDeterioroController {
 
         validarAcceso();
 
-        return service.consultarResumen(
+        return auditar("Consultó el resumen del informe Riesgo y Deterioro.", service.consultarResumen(
                 fechaCorte,
                 idAgencia,
                 idLineaCredito
-        );
+        ));
     }
 
     // =========================================================
@@ -210,11 +216,11 @@ public class AnalisisRiesgoDeterioroController {
 
         validarAcceso();
 
-        return service.consultarDetalle(
+        return auditar("Consultó el detalle del informe Riesgo y Deterioro.", service.consultarDetalle(
                 fechaCorte,
                 idAgencia,
                 idLineaCredito
-        );
+        ));
     }
 
     // =========================================================
@@ -232,5 +238,42 @@ public class AnalisisRiesgoDeterioroController {
                 usuarioActual,
                 PERMISO_VIEW
         );
+    }
+
+    // Auditoría funcional: solo registra consultas completadas correctamente.
+    // La operación original se evalúa antes de llamar a este método.
+    private <T> T auditar(String descripcion, T resultado) {
+        StringBuilder detalle = new StringBuilder(descripcion);
+        String[][] filtros = {
+                {"fechaCorte", "Fecha de corte"},
+                {"fechaDesde", "Fecha desde"},
+                {"fechaHasta", "Fecha hasta"},
+                {"idAgencia", "Agencia (ID)"},
+                {"idLineaCredito", "Línea de crédito (ID)"},
+                {"tipoEdad", "Tipo de edad"},
+                {"dimension", "Dimensión"},
+                {"criterio", "Criterio"},
+                {"limite", "Límite"}
+        };
+        for (String[] filtro : filtros) {
+            String valor = httpRequest.getParameter(filtro[0]);
+            if (valor != null && !valor.isBlank()) {
+                detalle.append(" ").append(filtro[1]).append(": ")
+                        .append(valor.length() > 50 ? valor.substring(0, 50) : valor).append(";");
+            }
+        }
+        String ruta = httpRequest.getRequestURI();
+        if (ruta.contains("/persona/") || ruta.contains("/credito/")
+                || ruta.contains("/bien/") || ruta.matches(".*/creditos/\\d+")) {
+            detalle.append(" Recurso consultado: ").append(ruta).append(".");
+        }
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "CONSULTAR RIESGO Y DETERIORO",
+                detalle.toString(),
+                httpRequest
+        );
+        return resultado;
     }
 }

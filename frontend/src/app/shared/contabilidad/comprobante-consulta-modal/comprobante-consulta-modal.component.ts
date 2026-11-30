@@ -1,5 +1,5 @@
 
-import { CommonModule } from '@angular/common';
+
 import {
   Component,
   EventEmitter,
@@ -7,7 +7,8 @@ import {
   OnChanges,
   Output,
   SimpleChanges,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { finalize } from 'rxjs';
 import { ComprobantesConsultaService } from '../../../features/contabilidad/comprobantes/consulta/comprobantes-consulta.api';
@@ -27,8 +28,9 @@ export interface ReferenciaComprobanteModal {
 @Component({
   selector: 'app-comprobante-consulta-modal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './comprobante-consulta-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './comprobante-consulta-modal.component.scss'
 })
 export class ComprobanteConsultaModalComponent implements OnChanges {

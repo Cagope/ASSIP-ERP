@@ -26,14 +26,15 @@
             (ngModelChange)="cambiarAgencia()"
             [disabled]="cargando"
             required
-          >
-            <option [ngValue]="0">Seleccione una agencia</option>
-            <option
-              *ngFor="let agencia of agencias"
-              [ngValue]="agencia.idAgencia"
             >
-              {{ agencia.codigoAgencia }} - {{ agencia.nombreAgencia }}
-            </option>
+            <option [ngValue]="0">Seleccione una agencia</option>
+            @for (agencia of agencias; track agencia) {
+              <option
+                [ngValue]="agencia.idAgencia"
+                >
+                {{ agencia.codigoAgencia }} - {{ agencia.nombreAgencia }}
+              </option>
+            }
           </select>
         </div>
 
@@ -48,7 +49,7 @@
             (ngModelChange)="cambiarFiltros()"
             [disabled]="cargando"
             required
-          />
+            />
         </div>
 
         <!-- FECHA FINAL -->
@@ -62,7 +63,7 @@
             (ngModelChange)="cambiarFiltros()"
             [disabled]="cargando"
             required
-          />
+            />
         </div>
 
         <!-- MODALIDAD -->
@@ -75,13 +76,14 @@
             (ngModelChange)="cambiarFiltros()"
             [disabled]="cargando"
             required
-          >
-            <option
-              *ngFor="let modalidad of modalidades"
-              [ngValue]="modalidad.value"
             >
-              {{ modalidad.label }}
-            </option>
+            @for (modalidad of modalidades; track modalidad) {
+              <option
+                [ngValue]="modalidad.value"
+                >
+                {{ modalidad.label }}
+              </option>
+            }
           </select>
         </div>
       </div>
@@ -91,7 +93,7 @@
           type="submit"
           class="btn-consultar"
           [disabled]="cargando || !formConsulta.valid"
-        >
+          >
           {{ cargando ? 'Consultando...' : 'Consultar' }}
         </button>
         <button
@@ -100,7 +102,7 @@
           (click)="exportarExcel()"
           [disabled]="cargando || !resultadoVigente || !tieneResultados"
           title="Exportar los movimientos consultados a Excel"
-        >
+          >
           Exportar Excel
         </button>
       </div>
@@ -108,109 +110,109 @@
   </section>
 
   <!-- MENSAJE DE ERROR -->
-  <div
-    *ngIf="mensajeError"
-    class="mensaje-error"
-    role="alert"
-  >
-    {{ mensajeError }}
-  </div>
+  @if (mensajeError) {
+    <div
+      class="mensaje-error"
+      role="alert"
+      >
+      {{ mensajeError }}
+    </div>
+  }
 
   <!-- ESTADO DE CARGA -->
-  <div *ngIf="cargando" class="mensaje-estado">
-    Consultando movimientos contables...
-  </div>
+  @if (cargando) {
+    <div class="mensaje-estado">
+      Consultando movimientos contables...
+    </div>
+  }
 
   <!-- INFORME EN PANTALLA: MISMA ESTRUCTURA DE CAJA - DIARIO -->
-  <section
-    *ngIf="resultadoVigente && informe as resultado"
-    class="panel-resultados"
-  >
-    <div class="resultado-encabezado">
-      <div>
-        <h3>Libro Diario Resumido</h3>
-        <p class="resultado-subtitulo">
-          {{ nombreAgenciaInforme }} ·
-          {{ resultado.fechaInicial }} a {{ resultado.fechaFinal }} ·
-          {{ nombreModalidadInforme }}
-        </p>
-      </div>
-
-
-    </div>
-
-    <div *ngIf="tieneResultados; else sinResultados" class="tabla-contenedor">
-      <table class="tabla-informe">
-        <thead>
-          <tr>
-            <th>Fecha</th>
-            <th>{{ resultado.modalidad === 'CUENTA' ? 'Código' : 'Tipo' }}</th>
-            <th>{{ resultado.modalidad === 'CUENTA' ? 'Cuenta' : 'Comprobante' }}</th>
-            <th class="numero">Débito</th>
-            <th class="numero">Crédito</th>
-          </tr>
-        </thead>
-
-        <tbody *ngFor="let grupo of gruposDiarios">
-          <tr class="fila-fecha">
-            <td colspan="5">FECHA: {{ grupo.fecha }}</td>
-          </tr>
-
-          <tr *ngFor="let fila of grupo.filas" class="fila-movimiento">
-            <td>{{ fila.fecha }}</td>
-            <td class="codigo">{{ fila.codigoAgrupacion }}</td>
-            <td class="descripcion">{{ fila.nombreAgrupacion }}</td>
-            <td class="numero">{{ fila.totalDebitos | number:'1.2-2':'es-CO' }}</td>
-            <td class="numero">{{ fila.totalCreditos | number:'1.2-2':'es-CO' }}</td>
-          </tr>
-
-          <tr class="fila-total-dia">
-            <td colspan="3">TOTAL DEL DÍA {{ grupo.fecha }}</td>
-            <td class="numero">{{ grupo.totalDebitos | number:'1.2-2':'es-CO' }}</td>
-            <td class="numero">{{ grupo.totalCreditos | number:'1.2-2':'es-CO' }}</td>
-          </tr>
-        </tbody>
-
-        <tfoot>
-          <tr class="fila-totales">
-            <td colspan="3">TOTAL GENERAL</td>
-            <td class="numero">{{ resultado.totalDebitos | number:'1.2-2':'es-CO' }}</td>
-            <td class="numero">{{ resultado.totalCreditos | number:'1.2-2':'es-CO' }}</td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-
-    <!-- SIN RESULTADOS -->
-    <ng-template #sinResultados>
-      <div class="mensaje-estado">
-        No se encontraron movimientos contables para los filtros seleccionados.
-      </div>
-    </ng-template>
-
-    <!-- RESUMEN CONTABLE -->
-    <div class="resumen-contable">
-      <div class="resumen-item">
-        <span>Total débitos</span>
-        <strong>
-          {{ resultado.totalDebitos | number:'1.2-2':'es-CO' }}
-        </strong>
-      </div>
-      <div class="resumen-item">
-        <span>Total créditos</span>
-        <strong>
-          {{ resultado.totalCreditos | number:'1.2-2':'es-CO' }}
-        </strong>
-      </div>
-      <div
-        class="resumen-item"
-        [class.con-diferencia]="resultado.diferencia !== 0"
+  @if (resultadoVigente && informe; as resultado) {
+    <section
+      class="panel-resultados"
       >
-        <span>Diferencia contable</span>
-        <strong>
-          {{ resultado.diferencia | number:'1.2-2':'es-CO' }}
-        </strong>
+      <div class="resultado-encabezado">
+        <div>
+          <h3>Libro Diario Resumido</h3>
+          <p class="resultado-subtitulo">
+            {{ nombreAgenciaInforme }} ·
+            {{ resultado.fechaInicial }} a {{ resultado.fechaFinal }} ·
+            {{ nombreModalidadInforme }}
+          </p>
+        </div>
       </div>
-    </div>
-  </section>
+      @if (tieneResultados) {
+        <div class="tabla-contenedor">
+          <table class="tabla-informe">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>{{ resultado.modalidad === 'CUENTA' ? 'Código' : 'Tipo' }}</th>
+                <th>{{ resultado.modalidad === 'CUENTA' ? 'Cuenta' : 'Comprobante' }}</th>
+                <th class="numero">Débito</th>
+                <th class="numero">Crédito</th>
+              </tr>
+            </thead>
+            @for (grupo of gruposDiarios; track grupo) {
+              <tbody>
+                <tr class="fila-fecha">
+                  <td colspan="5">FECHA: {{ grupo.fecha }}</td>
+                </tr>
+                @for (fila of grupo.filas; track fila) {
+                  <tr class="fila-movimiento">
+                    <td>{{ fila.fecha }}</td>
+                    <td class="codigo">{{ fila.codigoAgrupacion }}</td>
+                    <td class="descripcion">{{ fila.nombreAgrupacion }}</td>
+                    <td class="numero">{{ fila.totalDebitos | number:'1.2-2':'es-CO' }}</td>
+                    <td class="numero">{{ fila.totalCreditos | number:'1.2-2':'es-CO' }}</td>
+                  </tr>
+                }
+                <tr class="fila-total-dia">
+                  <td colspan="3">TOTAL DEL DÍA {{ grupo.fecha }}</td>
+                  <td class="numero">{{ grupo.totalDebitos | number:'1.2-2':'es-CO' }}</td>
+                  <td class="numero">{{ grupo.totalCreditos | number:'1.2-2':'es-CO' }}</td>
+                </tr>
+              </tbody>
+            }
+            <tfoot>
+              <tr class="fila-totales">
+                <td colspan="3">TOTAL GENERAL</td>
+                <td class="numero">{{ resultado.totalDebitos | number:'1.2-2':'es-CO' }}</td>
+                <td class="numero">{{ resultado.totalCreditos | number:'1.2-2':'es-CO' }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      } @else {
+        <div class="mensaje-estado">
+          No se encontraron movimientos contables para los filtros seleccionados.
+        </div>
+      }
+      <!-- SIN RESULTADOS -->
+      <!-- RESUMEN CONTABLE -->
+      <div class="resumen-contable">
+        <div class="resumen-item">
+          <span>Total débitos</span>
+          <strong>
+            {{ resultado.totalDebitos | number:'1.2-2':'es-CO' }}
+          </strong>
+        </div>
+        <div class="resumen-item">
+          <span>Total créditos</span>
+          <strong>
+            {{ resultado.totalCreditos | number:'1.2-2':'es-CO' }}
+          </strong>
+        </div>
+        <div
+          class="resumen-item"
+          [class.con-diferencia]="resultado.diferencia !== 0"
+          >
+          <span>Diferencia contable</span>
+          <strong>
+            {{ resultado.diferencia | number:'1.2-2':'es-CO' }}
+          </strong>
+        </div>
+      </div>
+    </section>
+  }
 </div>

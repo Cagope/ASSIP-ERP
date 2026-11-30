@@ -30,6 +30,9 @@ public class EventosLiquidacionRepository {
                 ec.id_empleado,
                 e.id_agencia,
                 dp.documento AS documento_empleado,
+                dp.nombres AS nombres_empleado,
+                dp.primer_apellido AS primer_apellido_empleado,
+                dp.segundo_apellido AS segundo_apellido_empleado,
                 CASE
                     WHEN dp.tipo_persona = '2' THEN COALESCE(dp.nombres, '')
                     ELSE TRIM(
@@ -78,6 +81,9 @@ public class EventosLiquidacionRepository {
                     .idAgencia(rs.getInt("id_agencia"))
                     .documentoEmpleado(rs.getString("documento_empleado"))
                     .nombreEmpleado(rs.getString("nombre_empleado"))
+                    .nombresEmpleado(rs.getString("nombres_empleado"))
+                    .primerApellidoEmpleado(rs.getString("primer_apellido_empleado"))
+                    .segundoApellidoEmpleado(rs.getString("segundo_apellido_empleado"))
                     .fechaDocumento(rs.getDate("fecha_documento") != null ? rs.getDate("fecha_documento").toLocalDate() : null)
                     .fechaInicio(rs.getDate("fecha_inicio") != null ? rs.getDate("fecha_inicio").toLocalDate() : null)
                     .fechaFin(rs.getDate("fecha_fin") != null ? rs.getDate("fecha_fin").toLocalDate() : null)

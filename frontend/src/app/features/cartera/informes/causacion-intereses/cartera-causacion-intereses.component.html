@@ -1,0 +1,54 @@
+<section class="informe-general">
+  <header class="encabezado">
+    <h2>CAUSACIÓN DE INTERESES</h2>
+  </header>
+  <form class="filtros" (ngSubmit)="consultar()">
+    <fieldset class="campos-filtro" [disabled]="ocupado || cargando || exportando">
+      <label class="campo-amplio" for="agencia">AGENCIA
+        <select id="agencia" name="agencia" [(ngModel)]="agencia" (ngModelChange)="invalidar()">
+          <option [ngValue]="null">{{ cargando ? 'Cargando agencias...' : 'Seleccione' }}</option>
+          <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+        </select>
+      </label>
+      <label>DESDE<input type="date" name="desde" [(ngModel)]="desde" (ngModelChange)="invalidar()"></label>
+      <label>HASTA<input type="date" name="hasta" [(ngModel)]="hasta" (ngModelChange)="invalidar()"></label>
+      <label>TIPO DE CAUSACIÓN<select name="tipo" [(ngModel)]="tipo" (ngModelChange)="invalidar()"><option value="">TODOS</option><option value="MENSUAL">MENSUAL</option></select></label>
+      <label>CLASIFICACIÓN<select name="clasificacion" [(ngModel)]="clasificacion" (ngModelChange)="invalidar()" ><option value="">TODOS</option><option *ngFor="let o of opciones['clasificaciones']" [value]="o.codigo">{{o.descripcion}}</option></select></label>
+      <label>LÍNEA<select name="linea" [(ngModel)]="linea" (ngModelChange)="invalidar()" ><option value="">TODOS</option><option *ngFor="let o of opciones['lineas']" [value]="o.codigo">{{o.descripcion}}</option></select></label>
+      <label>ZONA<select name="zona" [(ngModel)]="zona" (ngModelChange)="cambiarZona()" ><option value="">TODOS</option><option *ngFor="let o of opciones['zonas']" [value]="o.codigo">{{o.descripcion}}</option></select></label>
+      <label>SUBZONA<select name="subzona" [(ngModel)]="subzona" (ngModelChange)="invalidar()" [disabled]="!zona"><option value="">TODOS</option><option *ngFor="let o of subzonasDisponibles" [value]="o.codigo">{{o.descripcion}}</option></select></label>
+      <label>MUNICIPIO<select name="municipio" [(ngModel)]="municipio" (ngModelChange)="invalidar()" ><option value="">TODOS</option><option *ngFor="let o of opciones['municipios']" [value]="o.codigo">{{o.descripcion}}</option></select></label>
+      <label>GARANTÍA<select name="garantia" [(ngModel)]="garantia" (ngModelChange)="invalidar()"><option value="">TODAS</option><option value="P">PERSONAL</option><option value="R">REAL</option></select></label>
+    </fieldset>
+    <div class="acciones">
+      <button type="submit" class="btn-consultar" [disabled]="cargando||ocupado||exportando||agencia===null||!desde||!hasta">CONSULTAR</button>
+      <button type="button" class="btn-limpiar" (click)="limpiar()" [disabled]="cargando||ocupado||exportando">LIMPIAR</button>
+      <button type="button" class="btn-exportar" (click)="excel()" [disabled]="ocupado||exportando||!resultado?.detalle?.length">EXPORTAR EXCEL</button>
+      <button type="button" *ngIf="!cargando&&!agencias.length" (click)="cargarFiltros()">REINTENTAR</button>
+    </div>
+  </form>
+  <p *ngIf="cargando">Cargando filtros...</p><p *ngIf="ocupado">Consultando causaciones...</p><p *ngIf="exportando">Generando Excel...</p>
+  <p class="error" *ngIf="error" role="alert">{{error}}</p>
+  <ng-container *ngIf="resultado">
+    <p>Período: {{resultado.desde}} a {{resultado.hasta}}. Características del crédito según maestro actual.</p>
+    <p *ngIf="!resultado.detalle.length">No se encontraron causaciones para los filtros seleccionados.</p>
+    <div class="resumen">
+      <div>Total causado<strong>{{global.valor|number:'1.0-2'}}</strong></div>
+      <div>Causaciones<strong>{{global.causaciones}}</strong></div>
+      <div>Créditos distintos<strong>{{global.creditos}}</strong></div>
+      <div>Asociados distintos<strong>{{global.asociados}}</strong></div>
+      <div>Causaciones en cero<strong>{{global.ceros}}</strong></div>
+    </div>
+    <article class="panel-resumen" *ngFor="let b of bloques">
+      <h3>{{b.titulo}}</h3>
+      <div class="tabla-contenedor"><table><thead><tr><th>Grupo</th><th>Créditos</th><th>Asociados</th><th>Causaciones</th><th>Valor causado</th></tr></thead><tbody>
+        <tr *ngFor="let r of b.filas"><td>{{r.nombre}}</td><td>{{r.creditos}}</td><td>{{r.asociados}}</td><td>{{r.causaciones}}</td><td>{{r.valor|number:'1.0-2'}}</td></tr>
+      </tbody></table></div>
+      <div class="grafico" *ngIf="b.filas.length && (b.titulo==='AGENCIA'||b.titulo==='PERÍODO MENSUAL'||b.titulo==='TIPO DE CAUSACIÓN')">
+        <div class="columnas"><div class="grupo" *ngFor="let r of b.filas"><div class="barras"><div class="azul" [style.height.%]="altura(r.creditos,b.filas,'creditos')" [title]="r.creditos"></div><div class="verde" [style.height.%]="altura(r.valor,b.filas,'valor')" [title]="r.valor"></div></div><small>{{r.nombre}}</small></div></div>
+        <div class="leyenda">🔵 Créditos　🟢 Valor causado (escalas independientes)</div>
+      </div>
+    </article>
+    <article class="panel-resumen"><h3>DETALLE GENERAL</h3><div class="tabla-contenedor"><table><thead><tr><th *ngFor="let c of columnas">{{c[1]}}</th></tr></thead><tbody><tr *ngFor="let r of resultado.detalle"><td *ngFor="let c of columnas">{{r[c[0]]}}</td></tr></tbody></table></div></article>
+  </ng-container>
+</section>

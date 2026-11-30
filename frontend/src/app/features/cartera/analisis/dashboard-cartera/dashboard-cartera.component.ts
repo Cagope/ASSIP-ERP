@@ -2,7 +2,8 @@ import { CommonModule } from '@angular/common';
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -52,6 +53,7 @@ import {
     DashboardCarteraDonutChartComponent
   ],
   templateUrl: './dashboard-cartera.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dashboard-cartera.component.scss']
 })
 export class DashboardCarteraComponent implements OnInit {

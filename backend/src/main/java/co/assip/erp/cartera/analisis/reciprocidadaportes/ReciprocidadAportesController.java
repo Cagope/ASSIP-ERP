@@ -1,4 +1,7 @@
 package co.assip.erp.cartera.analisis.reciprocidadaportes;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+
 
 import co.assip.erp.cartera.analisis.reciprocidadaportes.dto.*;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
@@ -18,6 +21,9 @@ import java.util.Map;
 public class ReciprocidadAportesController {
 
     private static final String PERMISO_VIEW = "CARTERA_ANALISIS_VIEW";
+    private final LogEventoService logEventoService;
+    private final HttpServletRequest httpRequest;
+
 
     private final ReciprocidadAportesService service;
     private final UsuarioSesionService usuarioSesionService;
@@ -64,7 +70,7 @@ public class ReciprocidadAportesController {
 
         validarAcceso();
 
-        return service.obtenerResumen(fechaCorte);
+        return auditar("Consultó el informe Reciprocidad de Aportes. Fecha de corte: " + fechaCorte + ".", service.obtenerResumen(fechaCorte));
     }
 
     // =========================================================
@@ -115,10 +121,10 @@ public class ReciprocidadAportesController {
 
         validarAcceso();
 
-        return service.listarDetallePorPersona(
+        return auditar("Consultó el detalle de una persona en Reciprocidad de Aportes. Fecha de corte: " + fechaCorte + ".", service.listarDetallePorPersona(
                 fechaCorte,
                 idDatosPersonal
-        );
+        ));
     }
 
     // =========================================================
@@ -136,5 +142,17 @@ public class ReciprocidadAportesController {
                 usuarioActual,
                 PERMISO_VIEW
         );
+    }
+
+    // Auditoría funcional: únicamente consulta general y detalle abierto por el funcionario.
+    private <T> T auditar(String descripcion, T resultado) {
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "CONSULTAR RECIPROCIDAD DE APORTES",
+                descripcion,
+                httpRequest
+        );
+        return resultado;
     }
 }

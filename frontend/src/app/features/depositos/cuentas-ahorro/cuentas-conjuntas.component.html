@@ -23,137 +23,151 @@
           placeholder="Buscar asociado por nombre o documento..."
           [class.input-error]="errores.asociado">
 
-        <ul class="autocomplete-list" *ngIf="asociados.length > 0">
-          <li
-            *ngFor="let a of asociados"
-            (click)="seleccionarAsociado(a)">
-            <strong>{{ a.nombreCompleto }}</strong>
-            <small> — {{ a.documento }}</small>
-          </li>
-        </ul>
+          @if (asociados.length > 0) {
+            <ul class="autocomplete-list">
+              @for (a of asociados; track a) {
+                <li
+                  (click)="seleccionarAsociado(a)">
+                  <strong>{{ a.nombreCompleto }}</strong>
+                  <small> — {{ a.documento }}</small>
+                </li>
+              }
+            </ul>
+          }
 
-        <small class="hint">
-          Escriba al menos 3 caracteres para buscar.
-        </small>
+          <small class="hint">
+            Escriba al menos 3 caracteres para buscar.
+          </small>
 
-        <small
-          class="field-error"
-          *ngIf="errores.asociado">
-          {{ errores.asociado }}
-        </small>
+          @if (errores.asociado) {
+            <small
+              class="field-error"
+              >
+              {{ errores.asociado }}
+            </small>
+          }
+        </div>
+
+        <div class="f-row">
+          <label>Documento</label>
+          <input
+            type="text"
+            [(ngModel)]="nuevo.documento"
+            placeholder="Documento del asociado"
+            disabled>
+          </div>
+
+          <div class="f-row">
+            <label>Nombre</label>
+            <input
+              type="text"
+              [(ngModel)]="nuevo.nombreCompleto"
+              placeholder="Nombre completo del asociado"
+              disabled>
+            </div>
+
+            <div class="f-row full">
+              <label>Acción conjunta *</label>
+
+              <select
+                [(ngModel)]="nuevo.codigoAccion"
+                (ngModelChange)="limpiarError('accion')"
+                [class.input-error]="errores.accion">
+
+                <option value="">Seleccione una acción conjunta...</option>
+
+                @for (a of accionesConjunta; track a) {
+                  <option
+                    [value]="a.codigoAccion">
+                    {{ a.descripcionAccion }}
+                  </option>
+                }
+
+              </select>
+
+              @if (errores.accion) {
+                <small
+                  class="field-error"
+                  >
+                  {{ errores.accion }}
+                </small>
+              }
+            </div>
+
+          </div>
+
+          <div class="cc-actions">
+
+            <button
+              type="button"
+              class="btn btn--primary"
+              (click)="agregar()"
+              [disabled]="!puedeEditar">
+              Agregar
+            </button>
+
+          </div>
+
+        </div>
+
+        <div class="cc-card">
+
+          <h4>Listado de asociados conjuntos</h4>
+
+          @if (cargando) {
+            <div class="loading">
+              Cargando...
+            </div>
+          }
+
+          @if (error) {
+            <div class="error">
+              {{ error }}
+            </div>
+          }
+
+          @if (lista.length > 0) {
+            <table
+              class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Documento</th>
+                  <th>Nombre</th>
+                  <th>Acción conjunta</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of lista; track item; let i = $index) {
+                  <tr>
+                    <td>{{ i + 1 }}</td>
+                    <td>{{ item.documento }}</td>
+                    <td>{{ item.nombreCompleto }}</td>
+                    <td>{{ item.descripcionAccion }}</td>
+                    <td>
+                      <button
+                        type="button"
+                        class="btn-action-delete"
+                        (click)="eliminar(item)"
+                        [disabled]="!puedeEditar"
+                        title="Eliminar">
+                        🗑️
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          @if (!cargando && lista.length === 0) {
+            <div class="empty">
+              <strong>No hay asociados conjuntos registrados.</strong>
+              <span>Agregue un asociado conjunto para que aparezca en la lista.</span>
+            </div>
+          }
+
+        </div>
+
       </div>
-
-      <div class="f-row">
-        <label>Documento</label>
-        <input
-          type="text"
-          [(ngModel)]="nuevo.documento"
-          placeholder="Documento del asociado"
-          disabled>
-      </div>
-
-      <div class="f-row">
-        <label>Nombre</label>
-        <input
-          type="text"
-          [(ngModel)]="nuevo.nombreCompleto"
-          placeholder="Nombre completo del asociado"
-          disabled>
-      </div>
-
-      <div class="f-row full">
-        <label>Acción conjunta *</label>
-
-        <select
-          [(ngModel)]="nuevo.codigoAccion"
-          (ngModelChange)="limpiarError('accion')"
-          [class.input-error]="errores.accion">
-
-          <option value="">Seleccione una acción conjunta...</option>
-
-          <option
-            *ngFor="let a of accionesConjunta"
-            [value]="a.codigoAccion">
-            {{ a.descripcionAccion }}
-          </option>
-
-        </select>
-
-        <small
-          class="field-error"
-          *ngIf="errores.accion">
-          {{ errores.accion }}
-        </small>
-      </div>
-
-    </div>
-
-    <div class="cc-actions">
-
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="agregar()"
-        [disabled]="!puedeEditar">
-        Agregar
-      </button>
-
-    </div>
-
-  </div>
-
-  <div class="cc-card">
-
-    <h4>Listado de asociados conjuntos</h4>
-
-    <div *ngIf="cargando" class="loading">
-      Cargando...
-    </div>
-
-    <div *ngIf="error" class="error">
-      {{ error }}
-    </div>
-
-    <table
-      *ngIf="lista.length > 0"
-      class="data-table">
-
-      <thead>
-      <tr>
-        <th>#</th>
-        <th>Documento</th>
-        <th>Nombre</th>
-        <th>Acción conjunta</th>
-        <th>Acciones</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr *ngFor="let item of lista; let i = index">
-        <td>{{ i + 1 }}</td>
-        <td>{{ item.documento }}</td>
-        <td>{{ item.nombreCompleto }}</td>
-        <td>{{ item.descripcionAccion }}</td>
-        <td>
-          <button
-            type="button"
-            class="btn-action-delete"
-            (click)="eliminar(item)"
-            [disabled]="!puedeEditar"
-            title="Eliminar">
-            🗑️
-          </button>
-        </td>
-      </tr>
-      </tbody>
-
-    </table>
-
-    <div *ngIf="!cargando && lista.length === 0" class="empty">
-      <strong>No hay asociados conjuntos registrados.</strong>
-      <span>Agregue un asociado conjunto para que aparezca en la lista.</span>
-    </div>
-
-  </div>
-
-</div>

@@ -1,4 +1,7 @@
 package co.assip.erp.cartera.analisis.matrizrodamiento;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+
 
 import co.assip.erp.cartera.analisis.matrizrodamiento.dto.MatrizRodamientoCorteDTO;
 import co.assip.erp.cartera.analisis.matrizrodamiento.dto.MatrizRodamientoDTO;
@@ -27,6 +30,9 @@ public class MatrizRodamientoController {
     // =========================================================
     // DEPENDENCIAS
     // =========================================================
+    private final LogEventoService logEventoService;
+    private final HttpServletRequest httpRequest;
+
 
     private final MatrizRodamientoService service;
     private final UsuarioSesionService usuarioSesionService;
@@ -42,9 +48,7 @@ public class MatrizRodamientoController {
 
         validarAcceso();
 
-        return ResponseEntity.ok(
-                service.listarCortesDisponibles()
-        );
+        return ResponseEntity.ok(service.listarCortesDisponibles());
     }
 
     // =========================================================
@@ -82,13 +86,10 @@ public class MatrizRodamientoController {
 
         validarAcceso();
 
-        return ResponseEntity.ok(
-                service.calcular(
-                        tipoPartida,
-                        fechaPartida,
-                        fechaComparacion
-                )
-        );
+        MatrizRodamientoDTO resultado = service.calcular(tipoPartida, fechaPartida, fechaComparacion);
+        registrarConsulta("Consultó el informe Matriz de Rodamiento. "
+                + descripcionPeriodo(tipoPartida, fechaPartida, fechaComparacion));
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -132,15 +133,12 @@ public class MatrizRodamientoController {
 
         validarAcceso();
 
-        return ResponseEntity.ok(
-                service.listarDetalleCelda(
-                        tipoPartida,
-                        fechaPartida,
-                        fechaComparacion,
-                        categoriaAnterior,
-                        categoriaPartida
-                )
-        );
+        List<MatrizRodamientoDetalleDTO> resultado = service.listarDetalleCelda(
+                tipoPartida, fechaPartida, fechaComparacion, categoriaAnterior, categoriaPartida);
+        registrarConsulta("Consultó el detalle de la celda " + categoriaAnterior + " a "
+                + categoriaPartida + " de la Matriz de Rodamiento. "
+                + descripcionPeriodo(tipoPartida, fechaPartida, fechaComparacion));
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -158,5 +156,28 @@ public class MatrizRodamientoController {
                 usuarioActual,
                 PERMISO_VIEW
         );
+    }
+
+    // Registrar solamente la consulta general y los detalles solicitados.
+    private void registrarConsulta(String descripcion) {
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "CONSULTAR MATRIZ DE RODAMIENTO",
+                descripcion,
+                httpRequest
+        );
+    }
+
+    private String descripcionPeriodo(String tipoPartida, LocalDate fechaPartida,
+                                      LocalDate fechaComparacion) {
+        StringBuilder descripcion = new StringBuilder("Tipo de partida: ")
+                .append(tipoPartida)
+                .append("; Fecha de comparación: ")
+                .append(fechaComparacion);
+        if (fechaPartida != null) {
+            descripcion.append("; Fecha de partida: ").append(fechaPartida);
+        }
+        return descripcion.append(".").toString();
     }
 }

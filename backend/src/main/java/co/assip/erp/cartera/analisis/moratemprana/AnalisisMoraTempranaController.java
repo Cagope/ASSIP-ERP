@@ -1,4 +1,7 @@
 package co.assip.erp.cartera.analisis.moratemprana;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+
 
 import co.assip.erp.cartera.analisis.moratemprana.dto.MoraTempranaCosechaDTO;
 import co.assip.erp.cartera.analisis.moratemprana.dto.MoraTempranaDetalleDTO;
@@ -30,6 +33,9 @@ public class AnalisisMoraTempranaController {
     // =========================================================
     // DEPENDENCIAS
     // =========================================================
+    private final LogEventoService logEventoService;
+    private final HttpServletRequest httpRequest;
+
 
     private final AnalisisMoraTempranaService service;
     private final UsuarioSesionService usuarioSesionService;
@@ -95,7 +101,7 @@ public class AnalisisMoraTempranaController {
                         idLineaCredito
                 );
 
-        return ResponseEntity.ok(resultado);
+        return auditar("Consultó el resumen del informe Mora Temprana.", ResponseEntity.ok(resultado));
     }
 
     // =========================================================
@@ -272,7 +278,7 @@ public class AnalisisMoraTempranaController {
                         indicador
                 );
 
-        return ResponseEntity.ok(resultado);
+        return auditar("Consultó el detalle del informe Mora Temprana.", ResponseEntity.ok(resultado));
     }
 
     // =========================================================
@@ -290,5 +296,48 @@ public class AnalisisMoraTempranaController {
                 usuarioActual,
                 PERMISO_VIEW
         );
+    }
+
+    // Etiquetas legibles de los filtros registrados en la auditoría.
+    private String nombreFiltro(String filtro) {
+        return switch (filtro) {
+            case "cosechaDesde" -> "Cosecha desde";
+            case "cosechaHasta" -> "Cosecha hasta";
+            case "idAgencia" -> "Agencia (ID)";
+            case "idLineaCredito" -> "Línea de crédito (ID)";
+            case "indicador" -> "Indicador";
+            default -> filtro;
+        };
+    }
+
+    // Auditoría funcional: solo registra consultas completadas correctamente.
+    // La operación original se evalúa antes de llamar a este método.
+    private <T> T auditar(String descripcion, T resultado) {
+        StringBuilder detalle = new StringBuilder(descripcion);
+        String[] filtros = {
+                "fechaCorte", "fechaDesde", "fechaHasta", "cosechaDesde", "cosechaHasta",
+                "hastaCorte", "cosecha", "idAgencia", "idLineaCredito", "indicador",
+                "fechaInicial", "fechaFinal", "periodoDesde", "periodoHasta"
+        };
+        for (String filtro : filtros) {
+            String valor = httpRequest.getParameter(filtro);
+            if (valor != null && !valor.isBlank()) {
+                detalle.append(" ").append(nombreFiltro(filtro)).append(": ")
+                        .append(valor.length() > 50 ? valor.substring(0, 50) : valor).append(";");
+            }
+        }
+        String ruta = httpRequest.getRequestURI();
+        if (ruta.contains("/persona/") || ruta.contains("/credito/")
+                || ruta.contains("/bien/") || ruta.matches(".*/creditos/\\d+")) {
+            detalle.append(" Recurso consultado: ").append(ruta).append(".");
+        }
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "CONSULTAR MORA TEMPRANA",
+                detalle.toString(),
+                httpRequest
+        );
+        return resultado;
     }
 }

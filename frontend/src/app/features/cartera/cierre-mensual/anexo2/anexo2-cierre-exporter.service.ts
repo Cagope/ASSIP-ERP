@@ -2,7 +2,7 @@ import {
   Injectable
 } from '@angular/core';
 
-import * as XLSX from 'xlsx';
+import { Workbook, Worksheet } from 'exceljs';
 
 import {
   DetalleAnexo2,
@@ -39,9 +39,9 @@ export class Anexo2CierreExporterService {
   // EXPORTAR MODELO
   // =========================================================
 
-  exportarModelo(
+  async exportarModelo(
     datos: DatosExportacionAnexo2
-  ): void {
+  ): Promise<void> {
 
     if (!datos) {
       return;
@@ -57,7 +57,7 @@ export class Anexo2CierreExporterService {
     }
 
     const wb =
-      XLSX.utils.book_new();
+      new Workbook();
 
 
     // =======================================================
@@ -107,10 +107,7 @@ export class Anexo2CierreExporterService {
     const nombreArchivo =
       `ANEXO2_MODELO_${datos.idModeloPe}_${this.periodo(datos.fechaCorte)}.xlsx`;
 
-    XLSX.writeFile(
-      wb,
-      nombreArchivo
-    );
+    await this.descargarLibro(wb, nombreArchivo);
 
   }
 
@@ -120,7 +117,7 @@ export class Anexo2CierreExporterService {
   // =========================================================
 
   private agregarResumen(
-    wb: XLSX.WorkBook,
+    wb: Workbook,
     datos: DatosExportacionAnexo2
   ): void {
 
@@ -221,24 +218,14 @@ export class Anexo2CierreExporterService {
 
 
     const ws =
-      XLSX.utils.aoa_to_sheet(
-        filas
-      );
+      this.crearHojaDesdeFilas(wb, filas, 'RESUMEN');
 
 
     // =======================================================
     // FORMATOS
     // =======================================================
 
-    ws['!cols'] = [
-      { wch: 24 },
-      { wch: 18 },
-      { wch: 18 },
-      { wch: 20 },
-      { wch: 16 },
-      { wch: 22 },
-      { wch: 20 }
-    ];
+    this.establecerAnchos(ws, [24,18,18,20,16,22,20]);
 
 
     this.formatearColumnaNumerica(
@@ -290,16 +277,10 @@ export class Anexo2CierreExporterService {
     );
 
 
-    ws['!autofilter'] = {
-      ref: `A7:G${filas.length}`
-    };
+    ws.autoFilter = `A7:G${filas.length}`;
 
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      ws,
-      'RESUMEN'
-    );
+    ws.name = 'RESUMEN';
 
   }
 
@@ -309,7 +290,7 @@ export class Anexo2CierreExporterService {
   // =========================================================
 
   private agregarResultado(
-    wb: XLSX.WorkBook,
+    wb: Workbook,
     detalle: DetalleAnexo2[]
   ): void {
 
@@ -490,9 +471,7 @@ export class Anexo2CierreExporterService {
       );
 
     const ws =
-      XLSX.utils.json_to_sheet(
-        filas
-      );
+      this.crearHojaDesdeObjetos(wb, filas);
 
     this.ajustarHoja(
       ws,
@@ -529,11 +508,7 @@ export class Anexo2CierreExporterService {
       '0.0000'
     );
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      ws,
-      'RESULTADO'
-    );
+    ws.name = 'RESULTADO';
   }
 
   // =========================================================
@@ -541,7 +516,7 @@ export class Anexo2CierreExporterService {
   // =========================================================
 
   private agregarHojaTrabajo(
-    wb: XLSX.WorkBook,
+    wb: Workbook,
     trabajo: TrabajoAnexo2[]
   ): void {
 
@@ -1004,9 +979,7 @@ export class Anexo2CierreExporterService {
 
 
     const ws =
-      XLSX.utils.json_to_sheet(
-        filas
-      );
+      this.crearHojaDesdeObjetos(wb, filas);
 
 
     this.ajustarHoja(
@@ -1131,11 +1104,7 @@ export class Anexo2CierreExporterService {
     );
 
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      ws,
-      'HOJA_TRABAJO'
-    );
+    ws.name = 'HOJA_TRABAJO';
 
   }
 
@@ -1145,7 +1114,7 @@ export class Anexo2CierreExporterService {
   // =========================================================
 
  private agregarMora(
-   wb: XLSX.WorkBook,
+   wb: Workbook,
    mora: MoraAnexo2[]
  ): void {
 
@@ -1434,9 +1403,7 @@ export class Anexo2CierreExporterService {
    // =======================================================
 
    const ws =
-     XLSX.utils.json_to_sheet(
-       filas
-     );
+     this.crearHojaDesdeObjetos(wb, filas);
 
 
    const cantidadColumnas =
@@ -1483,27 +1450,17 @@ export class Anexo2CierreExporterService {
    // ANCHOS
    // =======================================================
 
-   if (ws['!cols']) {
+   {
 
-     ws['!cols'][6] = {
-       wch: 14
-     };
+     ws.getColumn(7).width = 14;
 
-     ws['!cols'][7] = {
-       wch: 28
-     };
+     ws.getColumn(8).width = 28;
 
-     ws['!cols'][8] = {
-       wch: 16
-     };
+     ws.getColumn(9).width = 16;
 
-     ws['!cols'][9] = {
-       wch: 18
-     };
+     ws.getColumn(10).width = 18;
 
-     ws['!cols'][10] = {
-       wch: 34
-     };
+     ws.getColumn(11).width = 34;
 
 
      for (
@@ -1512,18 +1469,12 @@ export class Anexo2CierreExporterService {
        i++
      ) {
 
-       ws['!cols'][i] = {
-         wch: 13
-       };
+       ws.getColumn(i + 1).width = 13;
      }
    }
 
 
-   XLSX.utils.book_append_sheet(
-     wb,
-     ws,
-     'MORA'
-   );
+   ws.name = 'MORA';
  }
 
 
@@ -1531,170 +1482,111 @@ export class Anexo2CierreExporterService {
   // AJUSTAR HOJA
   // =========================================================
 
+  private crearHojaDesdeFilas(
+    libro: Workbook,
+    filas: unknown[][],
+    nombre: string
+  ): Worksheet {
+    const hoja = libro.addWorksheet(nombre);
+    for (const fila of filas) {
+      hoja.addRow(fila as (string | number | boolean | null)[]);
+    }
+    return hoja;
+  }
+
+  private crearHojaDesdeObjetos(
+    libro: Workbook,
+    filas: Record<string, unknown>[]
+  ): Worksheet {
+    const hoja = libro.addWorksheet(`TEMP_${libro.worksheets.length + 1}`);
+    if (filas.length === 0) {
+      return hoja;
+    }
+    const columnas = Object.keys(filas[0]);
+    hoja.addRow(columnas);
+    for (const fila of filas) {
+      hoja.addRow(columnas.map(columna => {
+        const valor = fila[columna];
+        if (valor == null) return null;
+        if (typeof valor === 'string' || typeof valor === 'number' || typeof valor === 'boolean' || valor instanceof Date) return valor;
+        return String(valor);
+      }));
+    }
+    return hoja;
+  }
+
+  private establecerAnchos(hoja: Worksheet, anchos: number[]): void {
+    anchos.forEach((ancho, indice) => {
+      hoja.getColumn(indice + 1).width = ancho;
+    });
+  }
+
   private ajustarHoja(
-    ws: XLSX.WorkSheet,
+    ws: Worksheet,
     cantidadFilas: number,
     cantidadColumnas: number
   ): void {
-
-    const anchoColumnas:
-      XLSX.ColInfo[] = [];
-
-    for (
-      let i = 0;
-      i < cantidadColumnas;
-      i++
-    ) {
-
-      anchoColumnas.push({
-        wch: 16
-      });
-
+    for (let i = 1; i <= cantidadColumnas; i++) {
+      ws.getColumn(i).width = 16;
     }
-
-
-    ws['!cols'] =
-      anchoColumnas;
-
-
     if (cantidadFilas > 0) {
-
-      const ultimaColumna =
-        XLSX.utils.encode_col(
-          Math.max(
-            cantidadColumnas - 1,
-            0
-          )
-        );
-
-      ws['!autofilter'] = {
-        ref:
-          `A1:${ultimaColumna}${cantidadFilas + 1}`
+      ws.autoFilter = {
+        from: { row: 1, column: 1 },
+        to: { row: cantidadFilas + 1, column: cantidadColumnas }
       };
-
     }
-
   }
 
-
-  // =========================================================
-  // FORMATEAR COLUMNAS POR NOMBRE
-  // =========================================================
-
   private formatearColumnasPorNombre(
-    ws: XLSX.WorkSheet,
+    ws: Worksheet,
     nombresColumnas: string[],
     formato: string
   ): void {
-
-    if (!ws['!ref']) {
-      return;
-    }
-
-
-    const rango =
-      XLSX.utils.decode_range(
-        ws['!ref']
-      );
-
-
-    for (
-      let columna = rango.s.c;
-      columna <= rango.e.c;
-      columna++
-    ) {
-
-      const cabeceraDireccion =
-        XLSX.utils.encode_cell({
-          r: 0,
-          c: columna
-        });
-
-      const cabecera =
-        ws[cabeceraDireccion];
-
-
-      if (!cabecera) {
-        continue;
+    const encabezados = ws.getRow(1);
+    for (let columna = 1; columna <= ws.columnCount; columna++) {
+      const nombre = String(encabezados.getCell(columna).value ?? '').trim();
+      if (nombresColumnas.includes(nombre)) {
+        this.formatearColumnaNumerica(ws, columna - 1, 1, ws.rowCount - 1, formato);
       }
-
-
-      const nombre =
-        String(
-          cabecera.v ?? ''
-        ).trim();
-
-
-      if (
-        !nombresColumnas.includes(
-          nombre
-        )
-      ) {
-        continue;
-      }
-
-
-      this.formatearColumnaNumerica(
-        ws,
-        columna,
-        1,
-        rango.e.r,
-        formato
-      );
-
     }
-
   }
 
-
-  // =========================================================
-  // FORMATEAR COLUMNA NUMÉRICA
-  // =========================================================
-
   private formatearColumnaNumerica(
-    ws: XLSX.WorkSheet,
+    ws: Worksheet,
     columna: number,
     filaInicio: number,
     filaFin: number,
     formato: string
   ): void {
-
-    for (
-      let fila = filaInicio;
-      fila <= filaFin;
-      fila++
-    ) {
-
-      const direccion =
-        XLSX.utils.encode_cell({
-          r: fila,
-          c: columna
-        });
-
-      const celda =
-        ws[direccion];
-
-
-      if (
-        !celda
-        || celda.t !== 'n'
-      ) {
-        continue;
+    for (let fila = filaInicio; fila <= filaFin; fila++) {
+      const celda = ws.getRow(fila + 1).getCell(columna + 1);
+      if (typeof celda.value === 'number') {
+        celda.numFmt = formato;
       }
-
-
-      celda.z =
-        formato;
-
     }
-
   }
 
+  private async descargarLibro(libro: Workbook, nombreArchivo: string): Promise<void> {
+    const contenido = await libro.xlsx.writeBuffer();
+    const blob = new Blob([new Uint8Array(contenido)], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombreArchivo;
+    document.body.appendChild(enlace);
+    try {
+      enlace.click();
+    } finally {
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
 
   // =========================================================
   // NOMBRE DEL MODELO
   // =========================================================
-
   private obtenerNombreModelo(
     datos: DatosExportacionAnexo2
   ): string {

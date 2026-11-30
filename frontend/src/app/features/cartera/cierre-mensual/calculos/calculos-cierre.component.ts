@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -26,6 +26,7 @@ import {
     FormsModule
   ],
   templateUrl: './calculos-cierre.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./calculos-cierre.component.scss']
 })
 export class CalculosCierreComponent implements OnInit {

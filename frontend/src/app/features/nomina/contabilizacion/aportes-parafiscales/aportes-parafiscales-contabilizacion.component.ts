@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SessionService } from '../../../../core/auth/session.service';
@@ -30,6 +30,7 @@ interface ResumenCuentaDTO {
   selector: 'app-aportes-parafiscales-contabilizacion',
   imports: [CommonModule, FormsModule],
   templateUrl: './aportes-parafiscales-contabilizacion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./aportes-parafiscales-contabilizacion.component.scss']
 })
 export class AportesParafiscalesContabilizacionComponent {

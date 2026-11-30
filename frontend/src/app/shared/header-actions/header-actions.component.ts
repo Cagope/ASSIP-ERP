@@ -1,11 +1,12 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+
 
 @Component({
   selector: 'app-header-actions',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './header-actions.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./header-actions.component.scss']
 })
 export class HeaderActionsComponent {

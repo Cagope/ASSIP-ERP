@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -53,6 +53,7 @@ import { BienesInmueblesSegurosApi } from './bienes-inmuebles-seguros.api';
     NumericFormatDirective
   ],
   templateUrl: './bienes-inmuebles-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./bienes-inmuebles-upsert.component.scss']
 })
 export class BienesInmueblesUpsertComponent implements OnInit {

@@ -1,7 +1,7 @@
 <!-- =========================================================
-     ASSIP ERP - LAYOUT PRINCIPAL
-     COOPVALLE
-     ========================================================= -->
+ASSIP ERP - LAYOUT PRINCIPAL
+COOPVALLE
+========================================================= -->
 
 <div class="layout">
 
@@ -58,23 +58,20 @@
       <!-- Agencia activa -->
       <div class="header-left">
 
-        <div
-          class="agency-info"
-          *ngIf="agenciaActual">
-
-          <div class="agency-details">
-
-            <span class="agency-name">
-              {{ agenciaActual.nombreAgencia }}
-            </span>
-
-            <span class="agency-code">
-              Agencia {{ agenciaActual.codigoAgencia }}
-            </span>
-
+        @if (agenciaActual) {
+          <div
+            class="agency-info"
+            >
+            <div class="agency-details">
+              <span class="agency-name">
+                {{ agenciaActual.nombreAgencia }}
+              </span>
+              <span class="agency-code">
+                Agencia {{ agenciaActual.codigoAgencia }}
+              </span>
+            </div>
           </div>
-
-        </div>
+        }
 
       </div>
 
@@ -133,40 +130,36 @@
     </header>
 
     <!-- =====================================================
-         RUTA DE NAVEGACIÓN - BREADCRUMB
-         ===================================================== -->
-    <nav
-      class="breadcrumb-bar"
-      *ngIf="breadcrumbs.length > 0"
-      aria-label="Ruta de navegación">
-
-      <ol class="breadcrumb-list">
-
-        <li
-          class="breadcrumb-item"
-          *ngFor="let item of breadcrumbs; let first = first; let last = last"
-          [class.breadcrumb-current]="last">
-
-          <!-- Separador antes de cada nivel, excepto el primero -->
-          <span
-            class="breadcrumb-separator"
-            *ngIf="!first"
-            aria-hidden="true">
-            /
-          </span>
-
-          <!-- Nombre del módulo, grupo o pantalla -->
-          <span
-            class="breadcrumb-label"
-            [attr.aria-current]="last ? 'page' : null">
-            {{ item.label }}
-          </span>
-
-        </li>
-
-      </ol>
-
-    </nav>
+    RUTA DE NAVEGACIÓN - BREADCRUMB
+    ===================================================== -->
+    @if (breadcrumbs.length > 0) {
+      <nav
+        class="breadcrumb-bar"
+        aria-label="Ruta de navegación">
+        <ol class="breadcrumb-list">
+          @for (item of breadcrumbs; track item; let first = $first; let last = $last) {
+            <li
+              class="breadcrumb-item"
+              [class.breadcrumb-current]="last">
+              <!-- Separador antes de cada nivel, excepto el primero -->
+              @if (!first) {
+                <span
+                  class="breadcrumb-separator"
+                  aria-hidden="true">
+                  /
+                </span>
+              }
+              <!-- Nombre del módulo, grupo o pantalla -->
+              <span
+                class="breadcrumb-label"
+                [attr.aria-current]="last ? 'page' : null">
+                {{ item.label }}
+              </span>
+            </li>
+          }
+        </ol>
+      </nav>
+    }
 
     <!-- ================= CONTENIDO ================= -->
     <main class="main">

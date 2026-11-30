@@ -275,7 +275,7 @@ public class CdatCancelacionService {
         // CDAT: 051 = CANCELACION CAPITAL EFECTIVO
         mov.setTipoMovimiento("051");
 
-        mov.setModulo("11");
+        mov.setModulo("04");
         mov.setTarjeta("N");
         mov.setEstablecimiento("CANCELACION CDAT");
 
@@ -324,7 +324,7 @@ public class CdatCancelacionService {
 
             mov.setTipoMovimiento("008");
 
-            mov.setModulo("11");
+            mov.setModulo("04");
             mov.setTarjeta("N");
 
             mov.setEstablecimiento("CANCELACION CDAT");
@@ -411,7 +411,7 @@ public class CdatCancelacionService {
 
             mov.setTipoMovimiento("773");
 
-            mov.setModulo("11");
+            mov.setModulo("04");
             mov.setTarjeta("N");
 
             mov.setEstablecimiento("RENOVACION CDAT");

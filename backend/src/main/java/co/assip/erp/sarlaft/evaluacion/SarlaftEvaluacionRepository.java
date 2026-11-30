@@ -13,10 +13,6 @@ public class SarlaftEvaluacionRepository {
 
     public void completarDatosPersona(ReglasInput input) {
 
-        System.out.println("==== ENTRA SARLAFT EVALUACION REPOSITORY ====");
-        System.out.println("input null = " + (input == null));
-        System.out.println("idDatosPersonal = " + (input == null ? null : input.getIdDatosPersonal()));
-        System.out.println("============================================");
 
         if (input == null || input.getIdDatosPersonal() == null) {
             return;

@@ -3,6 +3,8 @@ package co.assip.erp.depositos.retiro_asociado;
 import co.assip.erp.depositos.retiro_asociado.dto.RetiroAsociadoEntradaDTO;
 import co.assip.erp.depositos.retiro_asociado.dto.RetiroAsociadoPreviewDTO;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,7 @@ public class RetiroAsociadoService {
     private final RetiroAsociadoContabilizacionService contabilizacionService;
     private final JdbcTemplate jdbc;
     private final CajasMovimientosService cajasMovimientosService;
+    private final LogEventoService logEventoService;
 
     /**
      * Consulta informativa de las cuentas con saldo del asociado.
@@ -221,7 +224,7 @@ public class RetiroAsociadoService {
      * La distribución por cuenta se calcula en el servidor.
      */
     @Transactional(rollbackFor = Exception.class)
-    public void aplicar(RetiroAsociadoEntradaDTO entrada) {
+    public void aplicar(RetiroAsociadoEntradaDTO entrada, HttpServletRequest request) {
         validarIdentificacion(entrada);
         Integer idUsuario = usuarioSesionService.idUsuario();
         if (idUsuario == null || idUsuario <= 0) {
@@ -351,6 +354,41 @@ public class RetiroAsociadoService {
                     entrada.idDatosPersonal(), "RETIRO-" + entrada.idDatosPersonal(),
                     tipoGlobal, numeroCaja, idUsuario);
         }
+
+        // Una auditoría funcional para el retiro integral completo.
+        // Participa en la transacción financiera y no altera las operaciones de Tesorería.
+        String asociado = jdbc.queryForObject("""
+                SELECT TRIM(dp.documento) || ' - ' ||
+                       TRIM(CONCAT_WS(' ', dp.primer_apellido, dp.segundo_apellido, dp.nombres))
+                FROM hoja_vida.datos_personales dp
+                WHERE dp.id_datos_personal = ?
+                """, String.class, entrada.idDatosPersonal());
+        String agenciaOperacion = jdbc.queryForObject("""
+                SELECT TRIM(codigo_agencia)
+                FROM general.datos_agencias
+                WHERE id_agencia = ?
+                """, String.class, entrada.idAgenciaOperacion());
+        List<String> comprobantes = new ArrayList<>();
+        for (var comprobante : numeros.entrySet()) {
+            String codigoAgencia = jdbc.queryForObject("""
+                    SELECT TRIM(codigo_agencia)
+                    FROM general.datos_agencias
+                    WHERE id_agencia = ?
+                    """, String.class, comprobante.getKey().idAgencia());
+            comprobantes.add("agencia " + codigoAgencia + " "
+                    + comprobante.getKey().tipoComprobante() + " " + comprobante.getValue());
+        }
+        comprobantes.sort(String::compareTo);
+        String descripcion = "RETIRO INTEGRAL ASOCIADO: asociado " + asociado
+                + ", agencia operación " + agenciaOperacion
+                + ", cuentas retiradas " + cuentas.size()
+                + ", valor total " + sumarSaldos(cuentas).toPlainString()
+                + ", Caja " + global.caja().toPlainString()
+                + ", CxP " + global.cxp().toPlainString()
+                + ", fecha " + entrada.fechaProceso()
+                + ", comprobantes " + String.join("; ", comprobantes) + ".";
+        logEventoService.registrarEvento(idUsuario, "DEPOSITOS",
+                "APLICAR RETIRO INTEGRAL ASOCIADO", descripcion, request);
     }
 
     /** Recupera el identificador del comprobante original sin depender de su cuenta origen consolidada. */

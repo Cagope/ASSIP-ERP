@@ -1,6 +1,8 @@
 package co.assip.erp.seguridad.autenticacion;
 
 import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.seguridad.auditoria.LogEventoHttpWriter;
+import co.assip.erp.seguridad.auditoria.LogEvento;
 import co.assip.erp.seguridad.rolespermisos.dto.RolPermisoDTO;
 import co.assip.erp.seguridad.rolespermisos.RolPermisoService;
 import co.assip.erp.seguridad.usuarios.Usuario;
@@ -40,6 +42,7 @@ public class AuthController {
     private final AuthService authService;
     private final PasswordService passwordService;
     private final LogEventoService logEventoService;
+    private final LogEventoHttpWriter logEventoHttpWriter;
     private final JwtService jwtService;
     private final UsuarioAgenciaService usuarioAgenciaService;
     private final UsuarioRolService usuarioRolService;
@@ -324,6 +327,27 @@ public class AuthController {
             );
 
         } catch (RuntimeException ex) {
+
+            // El inicio de sesión fue rechazado. La auditoría se
+            // confirma en una transacción independiente y nunca
+            // almacena la contraseña ni el cuerpo de la petición.
+            try {
+                LogEvento evento = LogEvento.builder()
+                        .idUsuario(null)
+                        .modulo("SEGURIDAD")
+                        .accion("LOGIN")
+                        .descripcion("Intento de inicio de sesión no autorizado")
+                        .ipOrigen(obtenerIpOrigen(httpRequest))
+                        .userAgent(httpRequest.getHeader("User-Agent"))
+                        .resultado("RECHAZADA")
+                        .build();
+
+                logEventoHttpWriter.registrar(evento);
+            } catch (Exception auditoriaEx) {
+                // La auditoría no debe cambiar la respuesta de autenticación.
+                org.slf4j.LoggerFactory.getLogger(AuthController.class)
+                        .error("No fue posible registrar el LOGIN rechazado", auditoriaEx);
+            }
 
             return respuestaError(
                     HttpStatus.UNAUTHORIZED,
@@ -623,6 +647,42 @@ public class AuthController {
      * Construye una respuesta uniforme
      * para errores de autenticación.
      */
+    /**
+     * Registra un LOGIN rechazado en una transacción independiente.
+     * Nunca almacena la contraseña ni el contenido de la solicitud.
+     * El registro de auditoría no debe cambiar la respuesta de autenticación.
+     */
+    private void registrarLoginRechazado(
+            Usuario solicitud,
+            HttpServletRequest httpRequest
+    ) {
+        try {
+            Integer idUsuario = null;
+            if (solicitud != null && solicitud.getUsername() != null) {
+                Usuario encontrado = authService.buscarUsuarioPorUsername(
+                        solicitud.getUsername()
+                );
+                if (encontrado != null) {
+                    idUsuario = encontrado.getIdUsuario();
+                }
+            }
+
+            LogEvento evento = LogEvento.builder()
+                    .idUsuario(idUsuario)
+                    .modulo("SEGURIDAD")
+                    .accion("LOGIN")
+                    .descripcion("Intento de inicio de sesión no autorizado")
+                    .ipOrigen(obtenerIpOrigen(httpRequest))
+                    .userAgent(httpRequest.getHeader("User-Agent"))
+                    .resultado("RECHAZADA")
+                    .build();
+
+            logEventoHttpWriter.registrar(evento);
+        } catch (Exception auditoriaError) {
+            // Una falla del log no debe alterar el rechazo de autenticación.
+        }
+    }
+
     private ResponseEntity<Map<String, Object>> respuestaError(
             HttpStatus estado,
             String mensaje

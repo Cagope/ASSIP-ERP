@@ -257,3 +257,63 @@ h2 {
   }
 
 }
+
+/* Filtros de liquidación diaria: presentación compacta, sin alterar la lógica. */
+.filtros-liquidacion {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.filtros-liquidacion .f-row {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.filtros-liquidacion .filtro-agencia { width: 225px; }
+.filtros-liquidacion .filtro-fecha { width: 140px; }
+.filtros-liquidacion .filtro-tipo { width: 195px; }
+.filtros-liquidacion .filtro-numero { width: 145px; }
+
+.filtros-liquidacion .f-row input,
+.filtros-liquidacion .f-row select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+}
+
+.filtros-liquidacion .filtros-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.filtros-liquidacion .filtros-acciones .btn {
+  width: auto;
+  min-height: 36px;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.filtros-liquidacion .filtros-acciones .btn--primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.filtros-liquidacion .filtros-acciones .btn--secondary {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+}
+
+@media (max-width: 700px) {
+  .filtros-liquidacion .f-row {
+    width: 100%;
+  }
+}

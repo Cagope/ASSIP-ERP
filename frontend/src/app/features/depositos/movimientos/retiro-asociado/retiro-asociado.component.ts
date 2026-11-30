@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NumericFormatDirective } from '../../../../shared/utils/numeric-format.directive';
 import { SessionService } from '../../../../core/auth/session.service';
@@ -23,6 +23,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, NumericFormatDirective],
   templateUrl: './retiro-asociado.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./retiro-asociado.component.scss']
 })
 export class RetiroAsociadoComponent implements OnInit {

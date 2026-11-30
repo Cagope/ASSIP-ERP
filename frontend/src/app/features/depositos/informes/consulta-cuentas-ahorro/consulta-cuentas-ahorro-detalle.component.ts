@@ -5,7 +5,8 @@ import {
   EventEmitter,
   OnChanges,
   SimpleChanges,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -22,6 +23,7 @@ import { ReportQueryRequest } from '../../../../shared/reporting/reporting.api';
     ExtractoModalComponent
   ],
   templateUrl: './consulta-cuentas-ahorro-detalle.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./consulta-cuentas-ahorro-detalle.component.scss'],
 })
 export class CuentasAhorroDetalleComponent implements OnChanges {

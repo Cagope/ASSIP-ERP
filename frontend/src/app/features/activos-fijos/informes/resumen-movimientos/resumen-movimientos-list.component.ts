@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -14,6 +14,7 @@ import { ResumenMovimientosExporterService } from './resumen-movimientos-exporte
   selector: 'app-resumen-movimientos-list',
   templateUrl: './resumen-movimientos-list.component.html',
   styleUrls: ['./resumen-movimientos-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, HeaderActionsComponent]
 })
 export class ResumenMovimientosListComponent implements OnInit {

@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnDestroy } from '@angular/core';
+import { Component, inject, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, Subject, debounceTime, distinctUntilChanged, switchMap, of, catchError, takeUntil } from 'rxjs';
-import * as XLSX from 'xlsx';
+import { Workbook } from 'exceljs';
 import { InformeReversion, InformeReversionFiltro, InformeReversionAsociado } from './informe-reversion.models';
 import { InformeReversionService } from './informe-reversion.service';
 
@@ -12,6 +12,7 @@ import { InformeReversionService } from './informe-reversion.service';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './informe-reversion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./informe-reversion.component.scss']
 })
 export class InformeReversionComponent implements OnDestroy {
@@ -135,7 +136,7 @@ export class InformeReversionComponent implements OnDestroy {
   }
 
   /** Genera un archivo Excel a partir de los datos efectivamente consultados. */
-  exportarExcel(): void {
+  async exportarExcel(): Promise<void> {
     if (this.cargando || !this.consultado || !this.registros.length) return;
     const filas = this.registros.map(r => ({
       'Fecha reversión': r.fechaReversion,
@@ -165,21 +166,38 @@ export class InformeReversionComponent implements OnDestroy {
       'Otros': Number(r.otros || 0),
       'Valor reversado': Number(r.valorReversado || 0)
     }));
-    const hoja = XLSX.utils.json_to_sheet(filas);
-    // Mantiene los códigos como texto para conservar ceros iniciales.
+    const libro = new Workbook();
+    const hoja = libro.addWorksheet('Reversiones');
     const encabezados = Object.keys(filas[0]);
-    for (const nombre of ['Código agencia receptora', 'Código línea de crédito']) {
-      const columna = encabezados.indexOf(nombre);
-      if (columna < 0) continue;
-      for (let fila = 1; fila <= filas.length; fila++) {
-        const celda = hoja[XLSX.utils.encode_cell({ r: fila, c: columna })];
-        if (celda) { celda.t = 's'; celda.v = String(celda.v ?? ''); }
-      }
+    hoja.addRow(encabezados);
+    for (const fila of filas) {
+      hoja.addRow(encabezados.map(nombre => {
+        const valor = fila[nombre as keyof typeof fila];
+        return typeof valor === 'number' ? valor : String(valor ?? '');
+      }));
     }
-    hoja['!cols'] = Object.keys(filas[0]).map(k => ({ wch: Math.max(15, Math.min(38, k.length + 5)) }));
-    const libro = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(libro, hoja, 'Reversiones');
-    XLSX.writeFile(libro, `reversiones_cartera_${this.filtro.fechaInicial}_${this.filtro.fechaFinal}.xlsx`);
+    encabezados.forEach((nombre, index) => {
+      hoja.getColumn(index + 1).width = Math.max(15, Math.min(38, nombre.length + 5));
+    });
+    try {
+      const contenido = await libro.xlsx.writeBuffer();
+      const blob = new Blob([new Uint8Array(contenido)], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = `reversiones_cartera_${this.filtro.fechaInicial}_${this.filtro.fechaFinal}.xlsx`;
+      document.body.appendChild(enlace);
+      try {
+        enlace.click();
+      } finally {
+        enlace.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch (error) {
+      this.error = 'No fue posible exportar las reversiones a Excel.';
+    }
   }
 
   /** Devuelve la fecha local sin desplazamientos UTC. */

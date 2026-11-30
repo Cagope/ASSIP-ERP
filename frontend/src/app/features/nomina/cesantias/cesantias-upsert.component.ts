@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 
@@ -16,13 +16,13 @@ import { PersonaBusquedaDTO } from '../../../shared/personas/personas-busqueda.d
   selector: 'app-cesantias-upsert',
   templateUrl: './cesantias-upsert.component.html',
   styleUrls: ['./cesantias-upsert.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     FormsModule,
     RouterModule,
     HeaderActionsComponent,
     PersonasSelectorComponent
-  ],
+],
 })
 export class CesantiasUpsertComponent implements OnInit {
 

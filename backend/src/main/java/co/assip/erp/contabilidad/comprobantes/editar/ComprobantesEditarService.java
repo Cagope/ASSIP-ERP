@@ -3,7 +3,6 @@ package co.assip.erp.contabilidad.comprobantes.editar;
 import co.assip.erp.contabilidad.plan_cuentas.PlanCuenta;
 import co.assip.erp.contabilidad.plan_cuentas.PlanCuentaRepository;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
-import co.assip.erp.seguridad.auditoria.LogEventoService;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import co.assip.erp.seguridad.usuarios.UsuarioRepository;
@@ -37,7 +36,6 @@ public class ComprobantesEditarService {
     private final UsuarioRolService usuarioRolService;
     private final AccessValidator accessValidator;
     private final JdbcTemplate jdbc;
-    private final LogEventoService logEventoService;
 
     public record MovimientoEdicion(
             Integer idAuxiliarContable,
@@ -58,7 +56,7 @@ public class ComprobantesEditarService {
 
     /** Valida y actualiza el comprobante completo sin cambiar su identidad ni fecha contable. */
     @Transactional
-    public void editar(Integer agencia, String tipo, String numero,
+    public LocalDate editar(Integer agencia, String tipo, String numero,
                        SolicitudEdicion solicitud, HttpServletRequest request) {
         if (agencia == null || agencia <= 0 || tipo == null || tipo.isBlank()
                 || numero == null || numero.isBlank() || solicitud == null
@@ -158,9 +156,7 @@ public class ComprobantesEditarService {
                 }
             }
         }
-        logEventoService.registrarEvento(usuarioId, "CONTABILIDAD", "COMPROBANTE_EDITAR",
-                "Agencia=" + agencia + "; tipo=" + tipo + "; numero=" + numero
-                        + "; origen=MANUAL", request);
+        return fecha;
     }
 
     /** Valida cuentas, terceros, importes y controles de cada movimiento. */

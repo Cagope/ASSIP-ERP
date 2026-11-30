@@ -81,10 +81,11 @@ export class Formato9999Api {
    * El backend devuelve las fechas del reporte
    * en formato ddMMyyyy.
    */
-  consultar(fechaCorte: string): Observable<AsociadoSES[]> {
+  consultar(fechaCorte: string, auditar = true): Observable<AsociadoSES[]> {
 
     const params = new HttpParams()
-      .set('fechaCorte', fechaCorte);
+      .set('fechaCorte', fechaCorte)
+      .set('auditar', String(auditar));
 
     return this.http.get<AsociadoSES[]>(
       this.baseUrl,
@@ -110,5 +111,10 @@ export class Formato9999Api {
       this.formatosUrl,
       { params }
     );
+  }
+  auditarExportacion(fechaCorte: string, registros: number, formato: 'TXT' | 'EXCEL'): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/auditoria-exportacion`, {
+      fechaCorte, registros, formato
+    });
   }
 }

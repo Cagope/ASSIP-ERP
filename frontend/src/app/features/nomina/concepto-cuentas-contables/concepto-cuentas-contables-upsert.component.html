@@ -5,157 +5,143 @@
     subtitulo="Crear / Editar"
   ></app-header-actions>
 
-  <div class="card" *ngIf="!loading; else cargandoTpl">
+  @if (!loading) {
+    <div class="card">
+      <div class="form-grid">
+        <!-- =========================
+        AGENCIA (1°)
+        ========================= -->
+        <div class="form-group">
+          <label>Agencia *</label>
+          <select
+            class="form-control"
+            [(ngModel)]="form.idAgencia"
+            (change)="onChangeAgencia(form.idAgencia)"
+            [disabled]="!!idMapeo"
+            >
+            <option [ngValue]="null">
+              -- Seleccione agencia --
+            </option>
+            @for (ag of agencias; track ag) {
+              <option
+                [ngValue]="ag.idAgencia"
+                >
+                {{ ag.nombreAgencia }}
+              </option>
+            }
+          </select>
+        </div>
+        <!-- =========================
+        CONCEPTO NÓMINA (2°)
+        ========================= -->
+        <div class="form-group">
+          <label>Concepto Nómina *</label>
+          <select
+            class="form-control"
+            [(ngModel)]="form.codigoConcepto"
+            [disabled]="!!idMapeo"
+            >
+            <option [ngValue]="null">
+              -- Seleccione concepto --
+            </option>
+            @for (c of conceptos; track c) {
+              <option
+                [ngValue]="c.codigoConcepto"
+                >
+                {{ c.codigoConcepto }} - {{ c.nombreConcepto }}
+              </option>
+            }
+          </select>
+        </div>
+        <!-- =========================
+        CUENTA DÉBITO
+        ========================= -->
+        <div class="form-group full">
+          <label>Cuenta Débito *</label>
+          <input
+            type="text"
+            class="form-control"
+            [formControl]="ctaDebitoCtrl"
+            placeholder="Buscar cuenta contable..."
+            />
+            @if (cuentasDebito.length > 0) {
+              <ul
+                class="autocomplete"
+                >
+                @for (c of cuentasDebito; track c) {
+                  <li
+                    (click)="seleccionarCuentaDebito(c)"
+                    >
+                    {{ c.codigoCuenta }} — {{ c.nombreCuenta }}
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+          <!-- =========================
+          CUENTA CRÉDITO
+          ========================= -->
+          <div class="form-group full">
+            <label>Cuenta Crédito *</label>
+            <input
+              type="text"
+              class="form-control"
+              [formControl]="ctaCreditoCtrl"
+              placeholder="Buscar cuenta contable..."
+              />
+              @if (cuentasCredito.length > 0) {
+                <ul
+                  class="autocomplete"
+                  >
+                  @for (c of cuentasCredito; track c) {
+                    <li
+                      (click)="seleccionarCuentaCredito(c)"
+                      >
+                      {{ c.codigoCuenta }} — {{ c.nombreCuenta }}
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+            <!-- =========================
+            ACTIVO
+            ========================= -->
+            <div class="form-group">
+              <label>Activo</label>
+              <select
+                class="form-control"
+                [(ngModel)]="form.activo"
+                >
+                <option [ngValue]="true">Sí</option>
+                <option [ngValue]="false">No</option>
+              </select>
+            </div>
+          </div>
+          <!-- =========================
+          ACCIONES
+          ========================= -->
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="volver()"
+              [disabled]="guardando"
+              >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="btn btn--primary"
+              (click)="guardar()"
+              [disabled]="guardando || !puedeEditar"
+              >
+              {{ guardando ? 'Guardando...' : 'Guardar' }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="loading">Cargando...</div>
+      }
 
-    <div class="form-grid">
-
-      <!-- =========================
-           AGENCIA (1°)
-           ========================= -->
-      <div class="form-group">
-        <label>Agencia *</label>
-
-        <select
-          class="form-control"
-          [(ngModel)]="form.idAgencia"
-          (change)="onChangeAgencia(form.idAgencia)"
-          [disabled]="!!idMapeo"
-        >
-          <option [ngValue]="null">
-            -- Seleccione agencia --
-          </option>
-
-          <option
-            *ngFor="let ag of agencias"
-            [ngValue]="ag.idAgencia"
-          >
-            {{ ag.nombreAgencia }}
-          </option>
-        </select>
-      </div>
-
-      <!-- =========================
-           CONCEPTO NÓMINA (2°)
-           ========================= -->
-      <div class="form-group">
-        <label>Concepto Nómina *</label>
-
-        <select
-          class="form-control"
-          [(ngModel)]="form.codigoConcepto"
-          [disabled]="!!idMapeo"
-        >
-          <option [ngValue]="null">
-            -- Seleccione concepto --
-          </option>
-
-          <option
-            *ngFor="let c of conceptos"
-            [ngValue]="c.codigoConcepto"
-          >
-            {{ c.codigoConcepto }} - {{ c.nombreConcepto }}
-          </option>
-        </select>
-      </div>
-
-      <!-- =========================
-           CUENTA DÉBITO
-           ========================= -->
-      <div class="form-group full">
-        <label>Cuenta Débito *</label>
-
-        <input
-          type="text"
-          class="form-control"
-          [formControl]="ctaDebitoCtrl"
-          placeholder="Buscar cuenta contable..."
-        />
-
-        <ul
-          class="autocomplete"
-          *ngIf="cuentasDebito.length > 0"
-        >
-          <li
-            *ngFor="let c of cuentasDebito"
-            (click)="seleccionarCuentaDebito(c)"
-          >
-            {{ c.codigoCuenta }} — {{ c.nombreCuenta }}
-          </li>
-        </ul>
-      </div>
-
-      <!-- =========================
-           CUENTA CRÉDITO
-           ========================= -->
-      <div class="form-group full">
-        <label>Cuenta Crédito *</label>
-
-        <input
-          type="text"
-          class="form-control"
-          [formControl]="ctaCreditoCtrl"
-          placeholder="Buscar cuenta contable..."
-        />
-
-        <ul
-          class="autocomplete"
-          *ngIf="cuentasCredito.length > 0"
-        >
-          <li
-            *ngFor="let c of cuentasCredito"
-            (click)="seleccionarCuentaCredito(c)"
-          >
-            {{ c.codigoCuenta }} — {{ c.nombreCuenta }}
-          </li>
-        </ul>
-      </div>
-
-      <!-- =========================
-           ACTIVO
-           ========================= -->
-      <div class="form-group">
-        <label>Activo</label>
-
-        <select
-          class="form-control"
-          [(ngModel)]="form.activo"
-        >
-          <option [ngValue]="true">Sí</option>
-          <option [ngValue]="false">No</option>
-        </select>
-      </div>
-
-    </div>
-
-    <!-- =========================
-         ACCIONES
-         ========================= -->
-    <div class="form-actions">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="volver()"
-        [disabled]="guardando"
-      >
-        Cancelar
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="guardar()"
-        [disabled]="guardando || !puedeEditar"
-      >
-        {{ guardando ? 'Guardando...' : 'Guardar' }}
-      </button>
 
     </div>
-
-  </div>
-
-  <ng-template #cargandoTpl>
-    <div class="loading">Cargando...</div>
-  </ng-template>
-
-</div>

@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormControl } from '@angular/forms';
 
@@ -27,13 +27,13 @@ import { of } from 'rxjs';
   selector: 'app-concepto-cuentas-contables-upsert',
   templateUrl: './concepto-cuentas-contables-upsert.component.html',
   styleUrls: ['./concepto-cuentas-contables-upsert.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     RouterModule,
     FormsModule,
     ReactiveFormsModule,
     HeaderActionsComponent
-  ],
+],
 })
 export class ConceptoCuentasContablesUpsertComponent implements OnInit {
 

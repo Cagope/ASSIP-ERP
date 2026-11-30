@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { DashboardCdatApi } from './dashboard-cdat.api';
@@ -19,6 +19,7 @@ import {
     CommonModule
   ],
   templateUrl: './dashboard-cdat.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dashboard-cdat.component.scss']
 })
 export class DashboardCdatComponent implements OnInit {

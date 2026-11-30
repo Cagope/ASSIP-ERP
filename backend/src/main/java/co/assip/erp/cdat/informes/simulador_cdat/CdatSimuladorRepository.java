@@ -77,7 +77,7 @@ public class CdatSimuladorRepository {
         }
 
         sql.append("""
-            ORDER BY codigo_forma, codigo_cuenta
+            ORDER BY id_forma_ahorro, codigo_cuenta
             LIMIT 200
             """);
 

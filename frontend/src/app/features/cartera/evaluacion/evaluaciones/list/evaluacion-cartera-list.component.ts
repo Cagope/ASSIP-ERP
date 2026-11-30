@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -45,6 +46,7 @@ import {
     HeaderActionsComponent
   ],
   templateUrl: './evaluacion-cartera-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './evaluacion-cartera-list.component.scss'
 })
 export class EvaluacionCarteraListComponent implements OnInit {
@@ -92,11 +94,58 @@ export class EvaluacionCarteraListComponent implements OnInit {
     EvaluacionCarteraGuardar =
       this.crearModeloNuevaEvaluacion();
 
+  // Año y mes de la nueva evaluación; la fecha se genera automáticamente.
+  nuevoAnio = String(new Date().getFullYear());
+
+  nuevoMes = '';
+
+  get fechaCorteNuevaEvaluacion(): string {
+    const anio = Number(this.nuevoAnio);
+    const mes = Number(this.nuevoMes);
+
+    if (!Number.isInteger(anio) || anio < 1900 || anio > 9999 ||
+        !Number.isInteger(mes) || mes < 1 || mes > 12) {
+      return '';
+    }
+
+    const ultimoDia = new Date(anio, mes, 0).getDate();
+    return `${anio}-${String(mes).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`;
+  }
+
   // =========================================================
   // FILTROS
   // =========================================================
 
-  filtroFechaCorte = '';
+  filtroAnio = '';
+
+  filtroMes = '';
+
+  readonly meses = [
+    { valor: '01', nombre: 'Enero' },
+    { valor: '02', nombre: 'Febrero' },
+    { valor: '03', nombre: 'Marzo' },
+    { valor: '04', nombre: 'Abril' },
+    { valor: '05', nombre: 'Mayo' },
+    { valor: '06', nombre: 'Junio' },
+    { valor: '07', nombre: 'Julio' },
+    { valor: '08', nombre: 'Agosto' },
+    { valor: '09', nombre: 'Septiembre' },
+    { valor: '10', nombre: 'Octubre' },
+    { valor: '11', nombre: 'Noviembre' },
+    { valor: '12', nombre: 'Diciembre' }
+  ];
+
+  get aniosDisponibles(): number[] {
+    const anios = new Set<number>();
+    anios.add(new Date().getFullYear());
+    for (const evaluacion of this.evaluaciones) {
+      const anio = Number(evaluacion.fechaCorte?.slice(0, 4));
+      if (Number.isInteger(anio) && anio > 1900) {
+        anios.add(anio);
+      }
+    }
+    return Array.from(anios).sort((a, b) => b - a);
+  }
 
   filtroEstado = '';
 
@@ -187,6 +236,9 @@ export class EvaluacionCarteraListComponent implements OnInit {
     this.nuevaEvaluacion =
       this.crearModeloNuevaEvaluacion();
 
+    this.nuevoAnio = String(new Date().getFullYear());
+    this.nuevoMes = '';
+
     this.mostrarNuevaEvaluacion =
       true;
   }
@@ -212,6 +264,9 @@ export class EvaluacionCarteraListComponent implements OnInit {
 
     this.nuevaEvaluacion =
       this.crearModeloNuevaEvaluacion();
+
+    this.nuevoAnio = String(new Date().getFullYear());
+    this.nuevoMes = '';
   }
 
   // =========================================================
@@ -230,6 +285,9 @@ export class EvaluacionCarteraListComponent implements OnInit {
     this.error = '';
 
     this.mensaje = '';
+
+    // El backend sigue recibiendo la fecha de corte ISO habitual.
+    this.nuevaEvaluacion.fechaCorte = this.fechaCorteNuevaEvaluacion;
 
     const validacion =
       this.validarNuevaEvaluacion();
@@ -338,7 +396,9 @@ export class EvaluacionCarteraListComponent implements OnInit {
 
   limpiar(): void {
 
-    this.filtroFechaCorte = '';
+    this.filtroAnio = '';
+
+    this.filtroMes = '';
 
     this.filtroEstado = '';
 
@@ -353,9 +413,9 @@ export class EvaluacionCarteraListComponent implements OnInit {
 
   private aplicarFiltros(): void {
 
-    const fecha =
-      this.filtroFechaCorte
-        .trim();
+    const anio = this.filtroAnio.trim();
+
+    const mes = this.filtroMes.trim();
 
     const estado =
       this.filtroEstado
@@ -366,10 +426,13 @@ export class EvaluacionCarteraListComponent implements OnInit {
         .filter(
           evaluacion => {
 
-            const cumpleFecha =
-              !fecha
-              || evaluacion.fechaCorte
-              === fecha;
+            const fechaCorte = evaluacion.fechaCorte ?? '';
+
+            const cumpleAnio =
+              !anio || fechaCorte.slice(0, 4) === anio;
+
+            const cumpleMes =
+              !mes || fechaCorte.slice(5, 7) === mes;
 
             const cumpleEstado =
               !estado
@@ -377,7 +440,8 @@ export class EvaluacionCarteraListComponent implements OnInit {
               === estado;
 
             return (
-              cumpleFecha
+              cumpleAnio
+              && cumpleMes
               && cumpleEstado
             );
           }
@@ -548,7 +612,7 @@ export class EvaluacionCarteraListComponent implements OnInit {
     ) {
 
       return (
-        'Debe seleccionar la fecha de corte.'
+        'Debe seleccionar el año y el mes de corte.'
       );
     }
 

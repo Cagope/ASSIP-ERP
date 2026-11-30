@@ -8,7 +8,6 @@ import co.assip.erp.contabilidad.cierres.diario.dto.CierreDiarioResumenDTO;
 import co.assip.erp.contabilidad.periodos.PeriodosContablesRepository;
 import co.assip.erp.general.agencia.Agencia;
 import co.assip.erp.general.agencia.AgenciaRepository;
-import co.assip.erp.seguridad.auditoria.LogEventoService;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
@@ -53,7 +52,6 @@ public class CierreDiarioService {
     private final UsuarioRepository usuarios;
     private final UsuarioRolService usuariosRoles;
     private final AccessValidator accessValidator;
-    private final LogEventoService logEventoService;
 
     /**
      * Consulta los días del mes y consolida sus resultados.
@@ -312,21 +310,6 @@ public class CierreDiarioService {
             );
         }
 
-        logEventoService.registrarEvento(
-                idUsuario,
-                "CONTABILIDAD",
-                "CIERRE_DIARIO",
-                "Agencia=" + idAgencia
-                        + "; fecha=" + fecha
-                        + "; estado=A->C"
-                        + "; comprobantes=" + resumen.cantidadComprobantes()
-                        + "; movimientos=" + resumen.cantidadMovimientos()
-                        + "; debitos=" + resumen.totalDebitos()
-                        + "; creditos=" + resumen.totalCreditos()
-                        + "; diferencia=" + resumen.diferencia(),
-                request
-        );
-
         return new CierreDiarioResumenDTO(
                 idAgencia,
                 fecha,
@@ -421,17 +404,6 @@ public class CierreDiarioService {
                     "No fue posible registrar el historial de reapertura."
             );
         }
-
-        logEventoService.registrarEvento(
-                idUsuario,
-                "CONTABILIDAD",
-                "REAPERTURA_DIARIA",
-                "Agencia=" + idAgencia
-                        + "; fecha=" + fecha
-                        + "; estado=C->A"
-                        + "; justificacion=" + motivo,
-                request
-        );
 
         return construirRespuesta(
                 idAgencia,

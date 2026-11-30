@@ -1,8 +1,8 @@
-
+﻿
 <!-- =========================================================
-     ASSIP ERP - PANTALLA PRINCIPAL
-     COOPVALLE
-     ========================================================= -->
+ASSIP ERP - PANTALLA PRINCIPAL
+COOPVALLE
+========================================================= -->
 
 <section class="inicio-page">
 
@@ -14,7 +14,7 @@
     <div class="inicio-section-heading">
 
       <h2 id="inicio-modulos-titulo">
-        Módulos del sistema
+        MÃ³dulos del sistema
       </h2>
 
       <span class="inicio-section-description">
@@ -23,51 +23,46 @@
 
     </div>
 
-    <!-- Tarjetas de módulos autorizados -->
-    <div
-      class="inicio-grid"
-      *ngIf="modulos.length > 0; else sinModulos">
-
-      <button
-        *ngFor="let modulo of modulos; trackBy: trackByIndex"
-        type="button"
-        class="inicio-card"
-        (click)="abrirModulo(modulo.index)"
-        [attr.aria-label]="'Abrir módulo ' + modulo.title + ' en el menú lateral'">
-
-        <!-- Icono del módulo -->
-        <span
-          class="inicio-card-icon"
-          aria-hidden="true">
-
-          <lucide-icon
-            [img]="icons[modulo.icon || ''] || icons['general']"
-            [size]="28"
-            [strokeWidth]="1.8">
-          </lucide-icon>
-
-        </span>
-
-        <!-- Nombre del módulo -->
-        <span class="inicio-card-title">
-          {{ modulo.title }}
-        </span>
-
-        <!-- Descripción del módulo -->
-        <span class="inicio-card-action">
-          {{ modulo.descripcion }}
-        </span>
-
-      </button>
-
-    </div>
-
-    <ng-template #sinModulos>
+    <!-- Tarjetas de mÃ³dulos autorizados -->
+    @if (modulos.length > 0) {
+      <div
+        class="inicio-grid"
+        >
+        @for (modulo of modulos; track trackByIndex($index, modulo)) {
+          <button
+            type="button"
+            class="inicio-card"
+            (click)="abrirModulo(modulo.index)"
+            [attr.aria-label]="'Abrir mÃ³dulo ' + modulo.title + ' en el menÃº lateral'">
+            <!-- Icono del mÃ³dulo -->
+            <span
+              class="inicio-card-icon"
+              aria-hidden="true">
+              <ng-icon
+                [svg]="icons[modulo.icon || ''] || icons['general']"
+                size="28px"
+                [strokeWidth]="1.8">
+              </ng-icon>
+            </span>
+            <!-- Nombre del mÃ³dulo -->
+            <span class="inicio-card-title">
+              {{ modulo.title }}
+            </span>
+            <!-- DescripciÃ³n del mÃ³dulo -->
+            <span class="inicio-card-action">
+              {{ modulo.descripcion }}
+            </span>
+          </button>
+        }
+      </div>
+    } @else {
       <p class="inicio-empty">
-        No hay módulos disponibles para su usuario.
+        No hay mÃ³dulos disponibles para su usuario.
       </p>
-    </ng-template>
+    }
+
 
   </section>
 
 </section>
+

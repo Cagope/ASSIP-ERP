@@ -16,665 +16,455 @@
   <!-- CARGANDO -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="cargando"
-    class="estado-pantalla">
-
-    Cargando evaluación de cartera...
-
-  </div>
+  @if (cargando) {
+    <div
+      class="estado-pantalla">
+      Cargando evaluación de cartera...
+    </div>
+  }
 
 
   <!-- ===================================================== -->
   <!-- ERROR -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="error"
-    class="alert alert--error">
-
-    {{ error }}
-
-  </div>
+  @if (error) {
+    <div
+      class="alert alert--error">
+      {{ error }}
+    </div>
+  }
 
 
   <!-- ===================================================== -->
   <!-- MENSAJE -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="mensaje"
-    class="alert alert--success">
-
-    {{ mensaje }}
-
-  </div>
+  @if (mensaje) {
+    <div
+      class="alert alert--success">
+      {{ mensaje }}
+    </div>
+  }
 
 
   <!-- ===================================================== -->
   <!-- EVALUACIÓN -->
   <!-- ===================================================== -->
 
-  <ng-container
-    *ngIf="!cargando && evaluacion as e">
-
-
+  @if (!cargando && evaluacion; as e) {
     <!-- =================================================== -->
     <!-- IDENTIFICACIÓN -->
     <!-- =================================================== -->
-
     <section class="card evaluacion-cabecera">
-
       <div class="evaluacion-cabecera__principal">
-
         <div>
-
           <span class="seccion-etiqueta">
             Evaluación de cartera
           </span>
-
           <h2>
             Corte
             {{ e.fechaCorte | date:'dd/MM/yyyy' }}
           </h2>
-
         </div>
-
-
         <div class="estado-contenedor">
-
           <span>
             Estado
           </span>
-
           <strong
             class="estado"
             [class.estado--proceso]="e.estado === 'P'"
             [class.estado--definitiva]="e.estado === 'D'">
-
             {{ descripcionEstado(e.estado) }}
-
           </strong>
-
         </div>
-
       </div>
-
-
       <div class="datos-generales-grid">
-
         <div>
-
           <span>
             Fecha de corte
           </span>
-
           <strong>
             {{ e.fechaCorte | date:'dd/MM/yyyy' }}
           </strong>
-
         </div>
-
-
         <div>
-
           <span>
             Fecha de inicio
           </span>
-
           <strong>
-
-            <ng-container
-              *ngIf="e.fechaEjecucion; else sinFechaInicio">
-
+            @if (e.fechaEjecucion) {
               {{
               e.fechaEjecucion
               | date:'dd/MM/yyyy HH:mm'
               }}
-
-            </ng-container>
-
-            <ng-template #sinFechaInicio>
+            } @else {
               Sin registrar
-            </ng-template>
-
+            }
           </strong>
-
         </div>
-
-
         <div>
-
           <span>
             Situación del proceso
           </span>
-
           <strong>
-
-            <ng-container
-              *ngIf="pendienteEjecucion">
-
+            @if (pendienteEjecucion) {
               Pendiente de ejecutar
-
-            </ng-container>
-
-            <ng-container
-              *ngIf="ejecutadaEnRevision">
-
+            }
+            @if (ejecutadaEnRevision) {
               Ejecutada - En revisión
-
-            </ng-container>
-
-            <ng-container
-              *ngIf="esDefinitiva">
-
+            }
+            @if (esDefinitiva) {
               Definitiva
-
-            </ng-container>
-
+            }
           </strong>
-
         </div>
-
       </div>
-
     </section>
-
-
     <!-- =================================================== -->
     <!-- PENDIENTE DE EJECUCIÓN -->
     <!-- =================================================== -->
-
-    <section
-      *ngIf="pendienteEjecucion"
-      class="card proceso-pendiente-card">
-
-      <div class="proceso-pendiente">
-
-        <div class="proceso-pendiente__contenido">
-
-          <h3>
-            Evaluación pendiente de ejecutar
-          </h3>
-
-          <p>
-            El proceso fue creado para el corte
-            <strong>
-              {{ e.fechaCorte | date:'dd/MM/yyyy' }}
-            </strong>,
-            pero todavía no se han calculado los resultados
-            de la evaluación.
-          </p>
-
-          <p>
-            Al ejecutar, el sistema tomará la cartera
-            correspondiente al corte y aplicará las reglas
-            vigentes de evaluación.
-          </p>
-
+    @if (pendienteEjecucion) {
+      <section
+        class="card proceso-pendiente-card">
+        <div class="proceso-pendiente">
+          <div class="proceso-pendiente__contenido">
+            <h3>
+              Evaluación pendiente de ejecutar
+            </h3>
+            <p>
+              El proceso fue creado para el corte
+              <strong>
+                {{ e.fechaCorte | date:'dd/MM/yyyy' }}
+              </strong>,
+              pero todavía no se han calculado los resultados
+              de la evaluación.
+            </p>
+            <p>
+              Al ejecutar, el sistema tomará la cartera
+              correspondiente al corte y aplicará las reglas
+              vigentes de evaluación.
+            </p>
+          </div>
         </div>
-
-      </div>
-
-    </section>
-
-
+      </section>
+    }
     <!-- =================================================== -->
     <!-- RESUMEN GENERAL -->
     <!-- SOLO DESPUÉS DE EJECUTAR -->
     <!-- =================================================== -->
-
-    <section
-      *ngIf="tieneResultados"
-      class="card">
-
-      <div class="seccion-titulo">
-
-        <div>
-
-          <h3>
-            Resumen de la evaluación
-          </h3>
-
-          <span>
-            Información consolidada del proceso ejecutado.
-          </span>
-
+    @if (tieneResultados) {
+      <section
+        class="card">
+        <div class="seccion-titulo">
+          <div>
+            <h3>
+              Resumen de la evaluación
+            </h3>
+            <span>
+              Información consolidada del proceso ejecutado.
+            </span>
+          </div>
         </div>
-
-      </div>
-
-
-      <div class="resumen-general-grid">
-
-        <article>
-
-          <span>
-            Créditos evaluados
-          </span>
-
-          <strong>
-            {{
-            e.cantidadCreditos
-            | number:'1.0-0'
-            }}
-          </strong>
-
-        </article>
-
-
-        <article>
-
-          <span>
-            Asociados
-          </span>
-
-          <strong>
-            {{
-            e.cantidadAsociados
-            | number:'1.0-0'
-            }}
-          </strong>
-
-        </article>
-
-
-        <article class="resumen-saldo">
-
-          <span>
-            Saldo total evaluado
-          </span>
-
-          <strong>
-            {{
-            e.saldoTotalEvaluado
-            | currency:'COP':'symbol-narrow':'1.0-0'
-            }}
-          </strong>
-
-        </article>
-
-      </div>
-
-    </section>
-
-
+        <div class="resumen-general-grid">
+          <article>
+            <span>
+              Créditos evaluados
+            </span>
+            <strong>
+              {{
+              e.cantidadCreditos
+              | number:'1.0-0'
+              }}
+            </strong>
+          </article>
+          <article>
+            <span>
+              Asociados
+            </span>
+            <strong>
+              {{
+              e.cantidadAsociados
+              | number:'1.0-0'
+              }}
+            </strong>
+          </article>
+          <article class="resumen-saldo">
+            <span>
+              Saldo total evaluado
+            </span>
+            <strong>
+              {{
+              e.saldoTotalEvaluado
+              | currency:'COP':'symbol-narrow':'1.0-0'
+              }}
+            </strong>
+          </article>
+        </div>
+      </section>
+    }
     <!-- =================================================== -->
     <!-- RESULTADOS / RECOMENDACIONES -->
     <!-- SOLO DESPUÉS DE EJECUTAR -->
     <!-- =================================================== -->
-
-    <section
-      *ngIf="tieneResultados"
-      class="card">
-
-      <div class="seccion-titulo">
-
-        <div>
-
-          <h3>
-            Recomendaciones de la evaluación
-          </h3>
-
-          <span>
-            Resultado informativo sugerido por el motor
-            de evaluación.
-          </span>
-
+    @if (tieneResultados) {
+      <section
+        class="card">
+        <div class="seccion-titulo">
+          <div>
+            <h3>
+              Recomendaciones de la evaluación
+            </h3>
+            <span>
+              Resultado informativo sugerido por el motor
+              de evaluación.
+            </span>
+          </div>
         </div>
-
-      </div>
-
-
-      <div class="resultados-grid">
-
-        <!-- RECLASIFICAR -->
-
-        <article
+        <div class="resultados-grid">
+          <!-- RECLASIFICAR -->
+          <article
           class="
             resultado-card
             resultado-card--reclasificar
           ">
-
-          <span class="resultado-card__titulo">
-            Reclasificar
-          </span>
-
-          <strong>
-            {{
-            e.cantidadRecalificados
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <small>
-            Créditos cuya edad de riesgo sugerida es superior
-            a la edad vigente.
-          </small>
-
-        </article>
-
-
-        <!-- HABILITAR -->
-
-        <article
+            <span class="resultado-card__titulo">
+              Reclasificar
+            </span>
+            <strong>
+              {{
+              e.cantidadRecalificados
+              | number:'1.0-0'
+              }}
+            </strong>
+            <small>
+              Créditos cuya edad de riesgo sugerida es superior
+              a la edad vigente.
+            </small>
+          </article>
+          <!-- HABILITAR -->
+          <article
           class="
             resultado-card
             resultado-card--habilitar
           ">
-
-          <span class="resultado-card__titulo">
-            Habilitar
-          </span>
-
-          <strong>
-            {{
-            e.cantidadHabilitados
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <small>
-            Créditos cuya edad de riesgo sugerida es inferior
-            a la edad vigente.
-          </small>
-
-        </article>
-
-
-        <!-- MANTENER -->
-
-        <article
+            <span class="resultado-card__titulo">
+              Habilitar
+            </span>
+            <strong>
+              {{
+              e.cantidadHabilitados
+              | number:'1.0-0'
+              }}
+            </strong>
+            <small>
+              Créditos cuya edad de riesgo sugerida es inferior
+              a la edad vigente.
+            </small>
+          </article>
+          <!-- MANTENER -->
+          <article
           class="
             resultado-card
             resultado-card--mantener
           ">
-
-          <span class="resultado-card__titulo">
-            Mantener
-          </span>
-
+            <span class="resultado-card__titulo">
+              Mantener
+            </span>
+            <strong>
+              {{
+              e.cantidadMantenidos
+              | number:'1.0-0'
+              }}
+            </strong>
+            <small>
+              Créditos para los cuales se recomienda mantener
+              la edad de riesgo vigente.
+            </small>
+          </article>
+        </div>
+        <div class="nota-informativa">
           <strong>
-            {{
-            e.cantidadMantenidos
-            | number:'1.0-0'
-            }}
+            Importante:
           </strong>
-
-          <small>
-            Créditos para los cuales se recomienda mantener
-            la edad de riesgo vigente.
-          </small>
-
-        </article>
-
-      </div>
-
-
-      <div class="nota-informativa">
-
-        <strong>
-          Importante:
-        </strong>
-
-        esta evaluación es informativa y genera recomendaciones.
-        No modifica directamente la edad de riesgo de los créditos.
-
-      </div>
-
-    </section>
-
-
+          esta evaluación es informativa y genera recomendaciones.
+          No modifica directamente la edad de riesgo de los créditos.
+        </div>
+      </section>
+    }
     <!-- =================================================== -->
     <!-- COMITÉ DE RIESGOS Y CONSEJO -->
     <!-- SOLO DESPUÉS DE EJECUTAR -->
     <!-- =================================================== -->
-
-    <section
-      *ngIf="tieneResultados"
-      class="card">
-
-      <div class="seccion-titulo">
-
-        <div>
-
-          <h3>
-            Aprobaciones y actas
-          </h3>
-
-          <span>
-            Información asociada al seguimiento
-            de la evaluación.
-          </span>
-
-        </div>
-
-      </div>
-
-
-      <div class="actas-grid">
-
-        <!-- COMITÉ -->
-
-        <div class="acta-bloque">
-
-          <h4>
-            Comité de Riesgos
-          </h4>
-
-          <div class="datos-generales-grid">
-
-            <div>
-
-              <span>
-                Fecha
-              </span>
-
-              <strong>
-                {{
-                e.fechaComiteRiesgos
-                ? (
-                e.fechaComiteRiesgos
-                | date:'dd/MM/yyyy'
-                )
-                : 'Sin registrar'
-                }}
-              </strong>
-
-            </div>
-
-
-            <div>
-
-              <span>
-                Número de acta
-              </span>
-
-              <strong>
-                {{
-                e.numeroActaRiesgos
-                || 'Sin registrar'
-                }}
-              </strong>
-
-            </div>
-
+    @if (tieneResultados) {
+      <section
+        class="card">
+        <div class="seccion-titulo">
+          <div>
+            <h3>
+              Aprobaciones y actas
+            </h3>
+            <span>
+              Información asociada al seguimiento
+              de la evaluación.
+            </span>
           </div>
-
         </div>
-
-
-        <!-- CONSEJO -->
-
-        <div class="acta-bloque">
-
-          <h4>
-            Consejo
-          </h4>
-
-          <div class="datos-generales-grid">
-
-            <div>
-
-              <span>
-                Fecha
-              </span>
-
-              <strong>
-                {{
-                e.fechaConsejo
-                ? (
-                e.fechaConsejo
-                | date:'dd/MM/yyyy'
-                )
-                : 'Sin registrar'
-                }}
-              </strong>
-
+        <div class="actas-grid">
+          <!-- COMITÉ -->
+          <div class="acta-bloque">
+            <h4>
+              Comité de Riesgos
+            </h4>
+            <div class="datos-generales-grid">
+              <div>
+                <span>
+                  Fecha
+                </span>
+                <strong>
+                  {{
+                  e.fechaComiteRiesgos
+                  ? (
+                  e.fechaComiteRiesgos
+                  | date:'dd/MM/yyyy'
+                  )
+                  : 'Sin registrar'
+                  }}
+                </strong>
+              </div>
+              <div>
+                <span>
+                  Número de acta
+                </span>
+                <strong>
+                  {{
+                  e.numeroActaRiesgos
+                  || 'Sin registrar'
+                  }}
+                </strong>
+              </div>
             </div>
-
-
-            <div>
-
-              <span>
-                Número de acta
-              </span>
-
-              <strong>
-                {{
-                e.numeroActaConsejo
-                || 'Sin registrar'
-                }}
-              </strong>
-
-            </div>
-
           </div>
-
+          <!-- CONSEJO -->
+          <div class="acta-bloque">
+            <h4>
+              Consejo
+            </h4>
+            <div class="datos-generales-grid">
+              <div>
+                <span>
+                  Fecha
+                </span>
+                <strong>
+                  {{
+                  e.fechaConsejo
+                  ? (
+                  e.fechaConsejo
+                  | date:'dd/MM/yyyy'
+                  )
+                  : 'Sin registrar'
+                  }}
+                </strong>
+              </div>
+              <div>
+                <span>
+                  Número de acta
+                </span>
+                <strong>
+                  {{
+                  e.numeroActaConsejo
+                  || 'Sin registrar'
+                  }}
+                </strong>
+              </div>
+            </div>
+          </div>
         </div>
-
-      </div>
-
-    </section>
-
-
+      </section>
+    }
     <!-- =================================================== -->
     <!-- OBSERVACIONES -->
     <!-- =================================================== -->
-
-    <section
-      *ngIf="
-        tieneResultados
-        && e.observaciones
-      "
-      class="card">
-
-      <div class="seccion-titulo">
-
-        <div>
-
-          <h3>
-            Observaciones
-          </h3>
-
+    @if (
+      tieneResultados
+      && e.observaciones
+      ) {
+      <section
+        class="card">
+        <div class="seccion-titulo">
+          <div>
+            <h3>
+              Observaciones
+            </h3>
+          </div>
         </div>
-
-      </div>
-
-      <div class="observaciones">
-        {{ e.observaciones }}
-      </div>
-
-    </section>
-
-
+        <div class="observaciones">
+          {{ e.observaciones }}
+        </div>
+      </section>
+    }
     <!-- =================================================== -->
     <!-- ACCIONES -->
     <!-- =================================================== -->
-
     <section class="card acciones-card">
-
       <div class="acciones-principales">
-
         <!-- VOLVER -->
-
         <button
           type="button"
           class="btn btn--cancel"
           [disabled]="procesando"
           (click)="volver()">
-
           Volver
-
         </button>
-
-
         <!-- EJECUTAR / VOLVER A EJECUTAR -->
-
-        <button
-          *ngIf="estaEnProceso"
-          type="button"
-          class="btn btn--primary"
+        @if (estaEnProceso) {
+          <button
+            type="button"
+            class="btn btn--primary"
           [disabled]="
             !puedeEditar
             || !puedeEjecutar
           "
-          (click)="ejecutarEvaluacion()">
-
-          {{ textoBotonEjecutar }}
-
-        </button>
-
-
+            (click)="ejecutarEvaluacion()">
+            {{ textoBotonEjecutar }}
+          </button>
+        }
         <!-- VER RESULTADOS -->
-
-        <button
-          *ngIf="tieneResultados"
-          type="button"
-          class="btn btn--secondary"
-          [disabled]="!puedeVerResultados"
-          (click)="verResultados()">
-
-          Ver resultados
-
-        </button>
-
-
+        @if (tieneResultados) {
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [disabled]="!puedeVerResultados"
+            (click)="verResultados()">
+            Ver resultados
+          </button>
+        }
         <!-- MARCAR DEFINITIVA -->
-
-        <button
-          *ngIf="estaEnProceso && tieneResultados"
-          type="button"
-          class="btn btn--success"
+        @if (estaEnProceso && tieneResultados) {
+          <button
+            type="button"
+            class="btn btn--success"
           [disabled]="
             !puedeEditar
             || !puedeMarcarDefinitiva
           "
-          (click)="marcarDefinitiva()">
-
-          {{
-          marcandoDefinitiva
-          ? 'Marcando definitiva...'
-          : 'Marcar definitiva'
-          }}
-
-        </button>
-
-
+            (click)="marcarDefinitiva()">
+            {{
+            marcandoDefinitiva
+            ? 'Marcando definitiva...'
+            : 'Marcar definitiva'
+            }}
+          </button>
+        }
         <!-- YA DEFINITIVA -->
-
-        <span
-          *ngIf="esDefinitiva"
-          class="definitiva-mensaje">
-
-          Evaluación definitiva
-
-        </span>
-
+        @if (esDefinitiva) {
+          <span
+            class="definitiva-mensaje">
+            Evaluación definitiva
+          </span>
+        }
       </div>
-
     </section>
-
-  </ng-container>
+  }
 
 </div>

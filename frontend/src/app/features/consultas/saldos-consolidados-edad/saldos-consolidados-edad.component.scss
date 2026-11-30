@@ -1,0 +1,124 @@
+.informe {
+  padding: 16px;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 13px;
+}
+h2 {
+  color: #14532d;
+  font-size: 18px;
+}
+.filtros, .paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-weight: 600;
+}
+input, select, button {
+  height: 36px;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 0 10px;
+  background: white;
+  font: inherit;
+}
+input {
+  width: 100px;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+}
+/* Botones de filtros: estándar de informes. */
+.filtros button {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+}
+
+.filtros button:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.filtros button.principal {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #fff;
+}
+
+.filtros button.principal:hover:not(:disabled) {
+  background: #1e40af;
+  border-color: #1e40af;
+}
+
+.filtros button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+.resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+.resumen div {
+  flex: 1;
+  min-width: 140px;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+}
+strong {
+  display: block;
+  margin-top: 8px;
+  color: #14532d;
+  font-size: 16px;
+}
+.tabla {
+  overflow: auto;
+  max-height: 65vh;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+th, td {
+  padding: 8px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: #14532d;
+  color: white;
+}
+.numero {
+  text-align: right;
+}
+.paginacion {
+  margin-top: 12px;
+  align-items: center;
+}
+.error {
+  color: #b91c1c;
+}

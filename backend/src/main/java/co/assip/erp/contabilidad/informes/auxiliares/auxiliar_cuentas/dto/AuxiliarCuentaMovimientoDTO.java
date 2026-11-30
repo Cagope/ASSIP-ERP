@@ -34,6 +34,7 @@ public record AuxiliarCuentaMovimientoDTO(
         LocalDateTime fechaEdicion,
         String origenModulo,
         String documentoOrigen,
-        String documentoSoporte
+        String documentoSoporte,
+        String codigoAgencia
 ) {
 }

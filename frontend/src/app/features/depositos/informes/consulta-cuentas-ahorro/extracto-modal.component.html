@@ -1,164 +1,215 @@
 <!-- extracto-modal.component.html -->
-<div class="modal-backdrop" *ngIf="visible" (click)="onCerrar()">
-  <div class="modal" (click)="$event.stopPropagation()">
+@if (visible) {
+  <div class="modal-backdrop" (click)="onCerrar()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <!-- 🔹 Encabezado de ventana -->
+      <h3 class="modal-title no-print">EXTRACTO DE CUENTA</h3>
+      <!-- Filtros de fechas -->
+      <div class="extracto-filtros no-print">
+        <div class="campo">
+          <label for="fechaInicial">Fecha inicial</label>
+          <input
+            id="fechaInicial"
+            type="date"
+            [(ngModel)]="fechaInicial"
+            [max]="fechaFinal || undefined"
+            />
+          </div>
+          <div class="campo">
+            <label for="fechaFinal">Fecha final</label>
+            <input
+              id="fechaFinal"
+              type="date"
+              [(ngModel)]="fechaFinal"
+              [min]="fechaInicial || undefined"
+              />
+            </div>
+          </div>
+          <!--Botones de acción -->
+          <div class="form-actions no-print">
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="onCerrar()">
+              CANCELAR
+            </button>
+<button
+              type="button"
+              class="btn btn--primary"
+              (click)="consultar()"
+              [disabled]="cargando">
+              CONSULTAR
+            </button>
+          </div>
+          <!--Estado -->
+          @if (cargando) {
+            <div class="cargando">⏳ Consultando información...</div>
+          }
+          @if (!cargando && resumen) {
+            <section class="page extracto-documento">
+              <div class="extracto-header">
+                <div>
+                  <h2>EXTRACTO DE MOVIMIENTOS</h2>
 
-    <!-- 🔹 Encabezado de ventana -->
-    <h3 class="modal-title no-print">Informe de Extracto</h3>
-
-    <!-- Filtros de fechas -->
-    <div class="extracto-filtros no-print">
-      <div class="campo">
-        <label for="fechaInicial">Fecha inicial</label>
-        <input
-          id="fechaInicial"
-          type="date"
-          [(ngModel)]="fechaInicial"
-          [max]="fechaFinal || undefined"
-        />
+                </div>
+                <div class="periodo">
+                  <span>Desde</span>
+                  <strong>{{ fechaInicial | date:'yyyy-MM-dd' }}</strong>
+                  <span>Hasta</span>
+                  <strong>{{ fechaFinal | date:'yyyy-MM-dd' }}</strong>
+                </div>
+              </div>
+              <div class="datos-asociado">
+                <div>
+                  <span>Señor(a)</span>
+                  <strong>{{ resumen.nombreCompleto }}</strong>
+                </div>
+                <div>
+                  <span>Documento</span>
+                  <strong>{{ resumen.documento }}</strong>
+                </div>
+                <div>
+                  <span>Dirección</span>
+                  <strong>{{ resumen.direccion || '-' }}</strong>
+                </div>
+                <div>
+                  <span>Cuenta número</span>
+                  <strong>{{ resumen.codigoCuenta?.trim() }}</strong>
+                </div>
+                <div>
+                  <span>Tipo de depósito</span>
+                  <strong>{{ resumen.codigoForma }} - {{ resumen.nombreForma }}</strong>
+                </div>
+                <div>
+                  <span>Agencia</span>
+                  <strong>{{ resumen.nombreAgencia }}</strong>
+                </div>
+              </div>
+              <div class="resumen-extracto">
+                <div>
+                  <span>Saldo inicial</span>
+                  <strong>{{ resumen.saldoInicial | number:'1.2-2' }}</strong>
+                </div>
+                <div>
+                  <span>Total créditos</span>
+                  <strong>{{ resumen.totalCreditos | number:'1.2-2' }}</strong>
+                </div>
+                <div>
+                  <span>Total débitos</span>
+                  <strong>{{ resumen.totalDebitos | number:'1.2-2' }}</strong>
+                </div>
+                <div>
+                  <span>Nuevo saldo</span>
+                  <strong>{{ resumen.saldoFinal | number:'1.2-2' }}</strong>
+                </div>
+              </div>
+              @if (movimientos.length > 0) {
+                <div class="acciones-extracto no-print">
+                  <div class="acciones-extracto-botones">
+                    <button type="button" class="btn btn--primary extracto-pdf-btn" (click)="generarPdf()" [disabled]="!consultaVigente || generandoPdf || cargando">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h8" />
+                      </svg>
+                      GENERAR PDF
+                    </button>
+                    <button type="button" class="btn btn--secondary extracto-excel-btn" (click)="exportar()" [disabled]="!consultaVigente || cargando">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <rect x="4" y="3" width="16" height="18" rx="2" />
+                        <path d="M4 9h16 M4 15h16 M12 9v12" />
+                      </svg>
+                      EXPORTAR EXCEL
+                    </button>
+                  </div>
+                  <small class="extracto-seguridad">PDF protegido con el documento del titular.</small>
+                </div>
+              }
+              @if (movimientos.length > 0) {
+                <div
+                  class="table-container">
+                  <table class="tabla-extracto tabla-movimientos">
+                    <thead>
+                      <tr>
+                        <th rowspan="2">
+                          Fecha
+                        </th>
+                        <th colspan="2">
+                          Concepto
+                        </th>
+                        <th colspan="2">
+                          Comprobante
+                        </th>
+                        <th
+                          rowspan="2"
+                          class="right">
+                          Débito
+                        </th>
+                        <th
+                          rowspan="2"
+                          class="right">
+                          Crédito
+                        </th>
+                        <th
+                          rowspan="2"
+                          class="right">
+                          Saldo
+                        </th>
+                      </tr>
+                      <tr>
+                        <th>
+                          Tipo
+                        </th>
+                        <th>
+                          Descripción
+                        </th>
+                        <th>
+                          Tipo
+                        </th>
+                        <th>
+                          Número
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (m of movimientos; track m) {
+                        <tr>
+                          <td>
+                            {{ m.fecha_movimiento | date:'yyyy-MM-dd' }}
+                          </td>
+                          <td>
+                            {{ m.tipo_movimiento }}
+                          </td>
+                          <td>
+                            {{ m.descripcion_movimiento }}
+                          </td>
+                          <td>
+                            {{ m.tipo_comprobante }}
+                          </td>
+                          <td>
+                            {{ m.numero_comprobante }}
+                          </td>
+                          <td class="right">
+                            {{ m.valor_debito | number:'1.2-2' }}
+                          </td>
+                          <td class="right">
+                            {{ m.valor_credito | number:'1.2-2' }}
+                          </td>
+                          <td class="right">
+                            {{ m.saldo_resultante | number:'1.2-2' }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+              @if (movimientos.length === 0) {
+                <div
+                  class="empty">
+                  No hay movimientos en el rango seleccionado.
+                </div>
+              }
+            </section>
+          }
+        </div>
       </div>
-
-      <div class="campo">
-        <label for="fechaFinal">Fecha final</label>
-        <input
-          id="fechaFinal"
-          type="date"
-          [(ngModel)]="fechaFinal"
-          [min]="fechaInicial || undefined"
-        />
-      </div>
-    </div>
-
-    <!--Botones de acción -->
-    <div class="form-actions no-print">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="onCerrar()">
-        Cancelar
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="onImprimir()"
-        [disabled]="!movimientos.length">
-        Imprimir
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="consultar()"
-        [disabled]="cargando">
-        Consultar
-      </button>
-
-    </div>
-
-    <!--Estado -->
-    <div *ngIf="cargando" class="cargando">⏳ Consultando información...</div>
-
-    <!--Contenido imprimible -->
-    <div id="extracto-print-area" *ngIf="!cargando && movimientos.length">
-
-      <!--Encabezado institucional -->
-      <header class="informe-header">
-        <div class="header-left">
-          <img src="assets/logo-web.png" alt="Logo" />
-        </div>
-
-        <div class="header-center">
-          <h2>ERP ASSIP SOLIDARIA Y FINANCIERA</h2>
-          <p>Calle 6 No. 3a - 22 — Tel: 3107114523</p>
-          <p>www.assip.co</p>
-          <h3>INFORME DE EXTRACTO DE CUENTA</h3>
-        </div>
-
-        <div class="header-right">
-          <p><strong>Fecha emisión:</strong></p>
-          <p>{{ hoy | date:'yyyy-MM-dd HH:mm' }}</p>
-          <p><strong>Página:</strong> 1 de 1</p>
-        </div>
-      </header>
-
-      <!-- 👤 Datos del asociado -->
-      <section class="informe-info">
-        <table>
-          <tr>
-            <td><strong>Cédula:</strong></td>
-            <td>{{ asociado?.documento || '—' }}</td>
-            <td><strong>Nombre del asociado:</strong></td>
-            <td>{{ asociado?.nombreCompleto || '—' }}</td>
-          </tr>
-          <tr>
-            <td><strong>Forma de ahorro:</strong></td>
-            <td>{{ formaAhorro }}</td>
-            <td><strong>Código de cuenta:</strong></td>
-            <td>{{ codigoCuenta }}</td>
-          </tr>
-          <tr>
-            <td><strong>Período:</strong></td>
-            <td colspan="3">{{ fechaInicial }} al {{ fechaFinal }}</td>
-          </tr>
-        </table>
-      </section>
-
-      <!--Totales al inicio -->
-      <section class="informe-totales">
-        <table>
-          <tr>
-            <td><strong>Saldo Inicial:</strong></td>
-            <td class="num">{{ resumen?.saldoInicial | number:'1.0-2' }}</td>
-            <td><strong>Total Débitos:</strong></td>
-            <td class="num">{{ resumen?.totalDebitos | number:'1.0-2' }}</td>
-          </tr>
-          <tr>
-            <td><strong>Total Créditos:</strong></td>
-            <td class="num">{{ resumen?.totalCreditos | number:'1.0-2' }}</td>
-            <td><strong>Saldo Final:</strong></td>
-            <td class="num">{{ resumen?.saldoFinal | number:'1.0-2' }}</td>
-          </tr>
-        </table>
-      </section>
-
-
-      <!--Detalle de movimientos -->
-      <section class="informe-tabla">
-        <table class="tabla-extracto">
-          <thead>
-          <tr>
-            <th>Fecha</th>
-            <th>Movimiento</th>
-            <th>Comprobante</th>
-            <th>Débito</th>
-            <th>Crédito</th>
-            <th>Saldo</th>
-          </tr>
-          </thead>
-          <tbody>
-          <tr *ngFor="let m of movimientos">
-            <td>{{ m.fecha_movimiento | date:'yyyy-MM-dd' }}</td>
-            <td>{{ m.tipo_movimiento }}</td>
-            <td>{{ m.numero_comprobante }}</td>
-            <td class="num">{{ m.valor_debito | number:'1.0-2' }}</td>
-            <td class="num">{{ m.valor_credito | number:'1.0-2' }}</td>
-            <td class="num">{{ m.saldo_resultante | number:'1.0-2' }}</td>
-          </tr>
-          </tbody>
-        </table>
-      </section>
-
-      <!--Pie institucional -->
-      <footer class="informe-footer">
-        <p>Documento generado electrónicamente por el sistema ERP ASSIP.</p>
-        <p>No requiere firma manuscrita para su validez.</p>
-      </footer>
-    </div>
-
-    <!--Sin resultados -->
-    <p *ngIf="!cargando && !movimientos.length" class="sin-datos">
-      No se encontraron movimientos para el rango seleccionado.
-    </p>
-  </div>
-</div>
+    }

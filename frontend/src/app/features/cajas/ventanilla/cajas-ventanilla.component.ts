@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -22,6 +22,7 @@ import { NumericFormatDirective } from '../../../shared/utils/numeric-format.dir
     NumericFormatDirective
   ],
   templateUrl: './cajas-ventanilla.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './cajas-ventanilla.component.scss'
 })
 export class CajasVentanillaComponent implements OnInit {

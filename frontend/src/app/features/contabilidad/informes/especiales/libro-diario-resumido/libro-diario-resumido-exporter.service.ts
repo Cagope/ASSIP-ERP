@@ -40,10 +40,10 @@ export class LibroDiarioResumidoExporterService {
    *
    * No consulta nuevamente ni modifica los movimientos contables.
    */
-  exportar(
+  async exportar(
     informe: LibroDiarioResumidoResponse,
     agencia: LibroDiarioResumidoAgenciaExportacion
-  ): void {
+  ): Promise<void> {
 
     if (!informe.filas.length) {
       return;
@@ -125,7 +125,7 @@ export class LibroDiarioResumidoExporterService {
     // GENERACIÓN DEL ARCHIVO
     // =========================================================
 
-    this.excel.exportar({
+    await this.excel.exportar({
       nombreArchivo:
         `Libro_Diario_Resumido_${informe.modalidad}_` +
         `${this.segmentoArchivo(agencia.codigoAgencia)}_` +

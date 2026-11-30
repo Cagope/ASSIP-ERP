@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import * as XLSX from 'xlsx';
+import { Workbook } from 'exceljs';
 import {
   RollForwardDetalle,
   RollForwardLinea,
@@ -9,13 +9,13 @@ import {
 @Injectable({ providedIn: 'root' })
 export class RollForwardExporterService {
 
-  exportar(params: {
+  async exportar(params: {
     resumen: RollForwardResumen;
     lineas: RollForwardLinea[];
     historico: RollForwardResumen[];
     detalle: RollForwardDetalle[];
-  }): void {
-    const wb = XLSX.utils.book_new();
+  }): Promise<void> {
+    const wb = new Workbook();
 
     const resumen = [
       { Indicador: 'Corte anterior', Valor: params.resumen.fechaCorteAnterior },
@@ -57,33 +57,50 @@ export class RollForwardExporterService {
       { Indicador: 'Diferencia control créditos', Valor: params.resumen.diferenciaControlCreditos }
     ];
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      XLSX.utils.json_to_sheet(resumen),
-      'Resumen'
-    );
+    this.agregarHoja(wb, 'Resumen', resumen);
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      XLSX.utils.json_to_sheet(params.lineas),
-      'Lineas'
-    );
+    this.agregarHoja(wb, 'Lineas', params.lineas);
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      XLSX.utils.json_to_sheet(params.historico),
-      'Historico'
-    );
+    this.agregarHoja(wb, 'Historico', params.historico);
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      XLSX.utils.json_to_sheet(params.detalle),
-      'Detalle'
-    );
+    this.agregarHoja(wb, 'Detalle', params.detalle);
 
-    XLSX.writeFile(
-      wb,
-      `roll-forward-${params.resumen.fechaCorteAnterior}-${params.resumen.fechaCorte}.xlsx`
-    );
+    await this.descargar(wb, `roll-forward-${params.resumen.fechaCorteAnterior}-${params.resumen.fechaCorte}.xlsx`);
   }
+
+  private agregarHoja(libro: Workbook, nombre: string, registros: object[]): void {
+    const hoja = libro.addWorksheet(nombre);
+    if (!registros.length) return;
+
+    const columnas = Object.keys(registros[0]);
+    hoja.addRow(columnas);
+    for (const registro of registros) {
+      const datos = registro as Record<string, unknown>;
+      hoja.addRow(columnas.map(columna => {
+        const valor = datos[columna];
+        if (valor === null || valor === undefined) return null;
+        if (typeof valor === 'number' || typeof valor === 'string' || typeof valor === 'boolean') return valor;
+        return String(valor);
+      }));
+    }
+  }
+
+  private async descargar(libro: Workbook, nombre: string): Promise<void> {
+    const contenido = await libro.xlsx.writeBuffer();
+    const archivo = new Blob([contenido as BlobPart], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(archivo);
+    const enlace = document.createElement('a');
+    try {
+      enlace.href = url;
+      enlace.download = nombre;
+      document.body.appendChild(enlace);
+      enlace.click();
+    } finally {
+      enlace.remove();
+      URL.revokeObjectURL(url);
+    }
+  }
+
 }

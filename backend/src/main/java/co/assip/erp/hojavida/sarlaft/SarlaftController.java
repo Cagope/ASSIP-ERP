@@ -1,6 +1,10 @@
 package co.assip.erp.hojavida.sarlaft;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.hojavida.datos_personales.DatosPersonales;
+import co.assip.erp.hojavida.datos_personales.DatosPersonalesService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -33,15 +37,21 @@ public class SarlaftController {
     private final SarlaftService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final DatosPersonalesService datosPersonalesService;
 
     public SarlaftController(
             SarlaftService service,
             UsuarioSesionService usuarioSesionService,
-            AccessValidator accessValidator
+            AccessValidator accessValidator,
+            LogEventoService logEventoService,
+            DatosPersonalesService datosPersonalesService
     ) {
         this.service = service;
         this.usuarioSesionService = usuarioSesionService;
         this.accessValidator = accessValidator;
+        this.logEventoService = logEventoService;
+        this.datosPersonalesService = datosPersonalesService;
     }
 
     // ==========================================================
@@ -96,7 +106,8 @@ public class SarlaftController {
 
     @PostMapping
     public ResponseEntity<Sarlaft> crear(
-            @RequestBody Sarlaft sarlaft
+            @RequestBody Sarlaft sarlaft,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
@@ -105,6 +116,7 @@ public class SarlaftController {
             Sarlaft creado =
                     service.crear(sarlaft);
 
+            registrarAuditoria("CREAR DATOS SARLAFT", creado, request);
             return ResponseEntity.ok(creado);
 
         } catch (IllegalArgumentException ex) {
@@ -119,13 +131,17 @@ public class SarlaftController {
     @PutMapping("/{id}")
     public ResponseEntity<Sarlaft> actualizar(
             @PathVariable Integer id,
-            @RequestBody Sarlaft sarlaft
+            @RequestBody Sarlaft sarlaft,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.actualizar(id, sarlaft)
-                .map(ResponseEntity::ok)
+        var guardado = service.actualizar(id, sarlaft);
+        guardado.ifPresent(dato ->
+                registrarAuditoria("MODIFICAR DATOS SARLAFT", dato, request)
+        );
+        return guardado.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -135,14 +151,50 @@ public class SarlaftController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable Integer id
+            @PathVariable Integer id,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        service.eliminar(id);
+        var anterior = service.buscarPorId(id);
+        if (anterior.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
 
-        return ResponseEntity.noContent().build();
+        if (service.eliminar(id)) {
+            registrarAuditoria("ELIMINAR DATOS SARLAFT", anterior.get(), request);
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.notFound().build();
+    }
+
+    /** Registra solo la actuación y la identidad del titular, sin datos sensibles SARLAFT. */
+    private void registrarAuditoria(String accion, Sarlaft dato, HttpServletRequest request) {
+        String identificacion = datosPersonalesService.buscarPorId(dato.getIdDatosPersonal())
+                .map(this::identificarTitular)
+                .orElse("persona con identificador interno " + dato.getIdDatosPersonal());
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "HOJA_VIDA",
+                accion,
+                accion + " del titular " + identificacion + ".",
+                request
+        );
+    }
+
+    private String identificarTitular(DatosPersonales persona) {
+        String nombre = String.join(" ",
+                valor(persona.getNombres()),
+                valor(persona.getPrimerApellido()),
+                valor(persona.getSegundoApellido())
+        ).trim();
+        return nombre + ", documento " + valor(persona.getDocumento());
+    }
+
+    private static String valor(String texto) {
+        return texto == null ? "" : texto.trim();
     }
 
     // ==========================================================

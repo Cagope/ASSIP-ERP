@@ -9,8 +9,6 @@ import org.springframework.stereotype.Component;
 import co.assip.erp.shared.math.MathUtils;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDate;
 
 @Component
 @RequiredArgsConstructor
@@ -61,32 +59,7 @@ public class IbcCalculator {
     // =========================================================
     // 🔎 DÍAS LABORADOS (PERÍODO vs CONTRATO)
     // =========================================================
-    private Integer obtenerDiasLaborados(
-            Integer idPeriodoNomina,
-            LocalDate fechaInicioContrato,
-            LocalDate fechaFinContrato
-    ) {
 
-        String sql = """
-            SELECT
-              GREATEST(
-                0,
-                LEAST(p.fecha_fin, COALESCE(:fechaFinContrato, p.fecha_fin))
-                - GREATEST(p.fecha_inicio, :fechaInicioContrato)
-                + 1
-              )::int
-            FROM nomina.periodos_nomina p
-            WHERE p.id_periodo = :idPeriodo
-        """;
-
-        MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("idPeriodo", idPeriodoNomina)
-                .addValue("fechaInicioContrato", fechaInicioContrato)
-                .addValue("fechaFinContrato", fechaFinContrato);
-
-        Integer dias = jdbc.queryForObject(sql, params, Integer.class);
-        return dias != null ? dias : 0;
-    }
 
     // =========================================================
 // 🔎 NOVEDADES DEVENGADO QUE AFECTAN IBC

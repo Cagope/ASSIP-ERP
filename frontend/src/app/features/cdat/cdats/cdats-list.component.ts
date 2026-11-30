@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { CdatsApi, CdatListDTO } from './cdats.api';
@@ -8,6 +8,7 @@ import { CdatsApi, CdatListDTO } from './cdats.api';
   standalone: true,
   imports: [CommonModule, RouterModule],
   templateUrl: './cdats-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cdats-list.component.scss']
 })
 export class CdatsListComponent implements OnInit {

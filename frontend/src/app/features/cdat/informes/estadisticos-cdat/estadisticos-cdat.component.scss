@@ -1,22 +1,70 @@
 @use '../../../../../styles/informes-base';
 
-.filters-grid {
-  display: grid;
-  grid-template-columns:
-    repeat(2, 1fr);
-  gap: 1rem;
+/* Filtros compactos: fechas y acciones en una misma fila. */
+.filtros-card {
+  background: #ffffff;
+  border: 1px solid #dbe3ec;
+  border-radius: 8px;
 }
 
-.filters-grid .form-actions {
-  width: auto;
-  margin-top: 0;
-
+.filters-toolbar {
   display: flex;
-  flex-direction: row;
-  align-items: end;
-  justify-content: flex-end;
-  gap: 0.75rem;
+  align-items: flex-end;
   flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filters-toolbar > .f-row {
+  flex: 0 0 140px;
+  width: 140px;
+  min-width: 140px;
+}
+
+.filters-toolbar .f-row input[type='date'] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #ffffff;
+}
+
+.filters-toolbar .filters-actions {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: auto;
+  margin: 0;
+}
+
+.filters-toolbar .filters-actions .btn {
+  box-sizing: border-box;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.filters-toolbar .filters-actions .btn--primary {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.filters-toolbar .filters-actions .btn--secondary {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+}
+
+.filters-toolbar .filters-actions .btn--secondary:hover:not(:disabled) {
+  background: #f1f5f9;
 }
 
 .cards-grid {
@@ -34,7 +82,6 @@
 
 .stat-label {
   display: block;
-
   font-size: 0.8rem;
   color: #64748b;
 }
@@ -42,30 +89,28 @@
 .stat-value {
   display: block;
   margin-top: 0.4rem;
-
   font-size: 1.3rem;
   font-weight: 800;
-
   color: #0f172a;
 }
 
 @media (max-width: 1200px) {
-
   .cards-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-
 }
 
 @media (max-width: 768px) {
+  .filters-toolbar > .f-row {
+    flex: 1 1 140px;
+    max-width: 100%;
+  }
 
-  .filters-grid,
+  .filters-toolbar .filters-actions {
+    width: 100%;
+  }
+
   .cards-grid {
     grid-template-columns: 1fr;
   }
-
-  .filters-grid .form-actions {
-    justify-content: flex-start;
-  }
-
 }

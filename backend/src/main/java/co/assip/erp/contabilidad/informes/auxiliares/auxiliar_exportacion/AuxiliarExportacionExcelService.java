@@ -18,8 +18,8 @@ public class AuxiliarExportacionExcelService {
         "Dirección", "Departamento", "Municipio", "País", "Cuenta", "Nombre cuenta", "Naturaleza"};
     private final AuxiliarExportacionRepository repository;
 
-    public byte[] generar(int agencia, java.time.LocalDate inicio, java.time.LocalDate fin, boolean resumido) {
-        List<Map<String,Object>> filas = repository.consultar(agencia, inicio, fin, resumido);
+    public byte[] generar(int agencia, java.time.LocalDate inicio, java.time.LocalDate fin, boolean resumido, boolean consolidado) {
+        List<Map<String,Object>> filas = repository.consultar(agencia, inicio, fin, resumido, consolidado);
         try (var libro = new XSSFWorkbook(); var salida = new ByteArrayOutputStream()) {
             Sheet datos = libro.createSheet(resumido ? "Auxiliar resumido" : "Auxiliar detallado");
             Sheet alertas = libro.createSheet("Alertas terceros");
@@ -30,6 +30,7 @@ public class AuxiliarExportacionExcelService {
             CellStyle numero = libro.createCellStyle();
             numero.setDataFormat(libro.createDataFormat().getFormat("#,##0.00;[Red](#,##0.00)"));
             List<String> titulos = new ArrayList<>(Arrays.asList(BASE));
+            if (consolidado && !resumido) titulos.add("Agencia");
             if (!resumido) titulos.addAll(List.of("Fecha", "Tipo comprobante", "Número comprobante", "Detalle"));
             titulos.addAll(List.of("Débito", "Crédito", "Saldo según naturaleza"));
             Row cab = datos.createRow(0);
@@ -49,6 +50,7 @@ public class AuxiliarExportacionExcelService {
                     valor(fila,"direccion"),valor(fila,"departamento"),valor(fila,"municipio"),
                     valor(fila,"pais"),valor(fila,"cuenta"),valor(fila,"nombre_cuenta"),valor(fila,"naturaleza")};
                 for(String v:valores) row.createCell(col++).setCellValue(v);
+                if (consolidado && !resumido) row.createCell(col++).setCellValue(valor(fila,"agencia"));
                 if(!resumido){
                     row.createCell(col++).setCellValue(valor(fila,"fecha"));
                     row.createCell(col++).setCellValue(valor(fila,"tipo_comprobante"));

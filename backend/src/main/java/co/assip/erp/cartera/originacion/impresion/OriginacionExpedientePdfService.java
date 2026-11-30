@@ -4,8 +4,8 @@ import co.assip.erp.cartera.originacion.aprobacion.dto.SolicitudAprobacionActuac
 import co.assip.erp.cartera.originacion.aprobacion.dto.SolicitudAprobacionFotosDTO;
 import co.assip.erp.general.empresas.EmpresaDTO;
 import co.assip.erp.shared.config.EmpresaConfigService;
+import static co.assip.erp.shared.pdf.AssipPdf.numeroOriginacion;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.lowagie.text.Chunk;
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -29,9 +29,6 @@ import org.springframework.stereotype.Service;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -456,12 +453,12 @@ public class OriginacionExpedientePdfService {
         if (n.isNumber()) {
             String k = clave.toLowerCase(Locale.ROOT);
             if (k.contains("tasa") || k.contains("porcentaje") || k.startsWith("porce")) {
-                return formatoNumero(n.decimalValue(), 4) + " %";
+                return numeroOriginacion(n.decimalValue(), 4) + " %";
             }
             if (k.startsWith("valor_") || k.startsWith("saldo_") || k.startsWith("total_")
                     || k.contains("ingreso") || k.contains("egreso") || k.contains("patrimonio")
                     || k.contains("activo") || k.contains("pasivo") || k.contains("cuota")) {
-                return "$ " + formatoNumero(n.decimalValue(), 2);
+                return "$ " + numeroOriginacion(n.decimalValue(), 2);
             }
             return n.asText();
         }
@@ -473,13 +470,6 @@ public class OriginacionExpedientePdfService {
         return s.replace('_', ' ');
     }
 
-    private static String formatoNumero(BigDecimal numero, int decimales) {
-        DecimalFormatSymbols simbolos = new DecimalFormatSymbols(new Locale("es", "CO"));
-        simbolos.setGroupingSeparator('.');
-        simbolos.setDecimalSeparator(',');
-        DecimalFormat f = new DecimalFormat(decimales == 4 ? "#,##0.####" : "#,##0.##", simbolos);
-        return f.format(numero);
-    }
 
     private static String mostrarFecha(LocalDate fecha) {
         return fecha == null ? "No registrada" : fecha.format(FECHA);

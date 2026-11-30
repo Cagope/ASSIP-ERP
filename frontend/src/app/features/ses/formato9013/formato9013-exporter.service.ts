@@ -97,10 +97,10 @@ export class Formato9013ExporterService {
    * Incluye identificación del asociado,
    * los campos oficiales y un resumen financiero.
    */
-  exportarExcel(
+  async exportarExcel(
     registros: Formato9013DTO[],
     fechaCorte: string
-  ): void {
+  ): Promise<void> {
 
     this.validarRegistros(registros);
 
@@ -170,7 +170,7 @@ export class Formato9013ExporterService {
       ]
     ];
 
-    this.excelExport.exportar({
+    await this.excelExport.exportar({
       nombreArchivo:
         this.nombreBase(codigoEntidad, fechaCorte) +
         '.xlsx',

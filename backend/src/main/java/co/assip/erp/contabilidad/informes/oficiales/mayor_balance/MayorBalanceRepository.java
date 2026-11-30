@@ -48,37 +48,38 @@ public class MayorBalanceRepository {
      * Los saldos son acumulados de cierre: movimiento = cierre final - cierre inicial.
      * Se utiliza nivel 3, conforme al Mayor y Balance de VB6.
      */
-    public List<Cuenta> consultar(int agencia, int ano, int mesFinal, boolean anual) {
+    public List<Cuenta> consultar(List<Integer> agencias, int ano, int mesFinal, boolean anual) {
         String sql = """
             WITH inicio AS (
                 SELECT id_agencia, id_catalogo_cuenta, valor_debito, valor_credito
                 FROM contabilidad.cierres_anuales
-                WHERE id_agencia = :agencia AND ano = :anoAnterior AND (:anual OR :mesFinal = 1)
+                WHERE id_agencia IN (:agencias) AND ano = :anoAnterior AND (:anual OR :mesFinal = 1)
                 UNION ALL
                 SELECT id_agencia, id_catalogo_cuenta, valor_debito, valor_credito
                 FROM contabilidad.periodos_contables_saldos
-                WHERE id_agencia = :agencia AND ano = :ano AND mes = :mesAnterior
+                WHERE id_agencia IN (:agencias) AND ano = :ano AND mes = :mesAnterior
                   AND NOT :anual AND :mesFinal > 1
             ), fin AS (
                 SELECT id_agencia, id_catalogo_cuenta, valor_debito, valor_credito
                 FROM contabilidad.periodos_contables_saldos
-                WHERE id_agencia = :agencia AND ano = :ano AND mes = :mesFinal
+                WHERE id_agencia IN (:agencias) AND ano = :ano AND mes = :mesFinal
             )
-            SELECT TRIM(c.codigo_cuenta) codigo, TRIM(c.nombre_cuenta) nombre,
-                   TRIM(c.naturaleza_cuenta) naturaleza,
-                   COALESCE(i.valor_debito, 0) debito_inicial,
-                   COALESCE(i.valor_credito, 0) credito_inicial,
-                   COALESCE(f.valor_debito, 0) debito_final,
-                   COALESCE(f.valor_credito, 0) credito_final
+            SELECT TRIM(c.codigo_cuenta) codigo, (ARRAY_AGG(TRIM(c.nombre_cuenta) ORDER BY c.id_agencia, c.id_catalogo_cuenta))[1] nombre,
+                   (ARRAY_AGG(TRIM(c.naturaleza_cuenta) ORDER BY c.id_agencia, c.id_catalogo_cuenta))[1] naturaleza,
+                   SUM(COALESCE(i.valor_debito, 0)) debito_inicial,
+                   SUM(COALESCE(i.valor_credito, 0)) credito_inicial,
+                   SUM(COALESCE(f.valor_debito, 0)) debito_final,
+                   SUM(COALESCE(f.valor_credito, 0)) credito_final
             FROM contabilidad.catalogo_cuentas c
             LEFT JOIN inicio i ON i.id_catalogo_cuenta = c.id_catalogo_cuenta
                               AND i.id_agencia = c.id_agencia
             LEFT JOIN fin f ON f.id_catalogo_cuenta = c.id_catalogo_cuenta
                            AND f.id_agencia = c.id_agencia
-            WHERE c.id_agencia = :agencia AND c.nivel_cuenta = 3
+            WHERE c.id_agencia IN (:agencias) AND c.nivel_cuenta = 3
+            GROUP BY TRIM(c.codigo_cuenta)
             ORDER BY TRIM(c.codigo_cuenta)
             """;
-        var p = new MapSqlParameterSource().addValue("agencia", agencia)
+        var p = new MapSqlParameterSource().addValue("agencias", agencias)
             .addValue("ano", ano).addValue("anoAnterior", ano - 1)
             .addValue("mesFinal", mesFinal).addValue("mesAnterior", mesFinal - 1)
             .addValue("anual", anual);

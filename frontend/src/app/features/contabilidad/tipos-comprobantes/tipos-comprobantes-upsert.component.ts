@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -15,7 +15,8 @@ import { SessionService } from '../../../core/auth/session.service';
 @Component({
   standalone: true,
   selector: 'app-tipos-comprobantes-upsert',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './tipos-comprobantes-upsert.component.html'
 })
 export class TiposComprobantesUpsertComponent implements OnInit {
@@ -83,11 +84,15 @@ export class TiposComprobantesUpsertComponent implements OnInit {
       : this.api.crear(payload);
 
     request.subscribe({
-      next: () => this.router.navigate(['/contabilidad/tipos-comprobantes'])
+      next: () => this.router.navigate(['/contabilidad/tipos-comprobantes'], {
+        state: { retornoMantenimiento: true }
+      })
     });
   }
 
   cancelar(): void {
-    this.router.navigate(['/contabilidad/tipos-comprobantes']);
+    this.router.navigate(['/contabilidad/tipos-comprobantes'], {
+        state: { retornoMantenimiento: true }
+      });
   }
 }

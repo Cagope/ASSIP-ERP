@@ -1,7 +1,9 @@
 package co.assip.erp.depositos.informes.extracto_asociado;
 
 import co.assip.erp.depositos.informes.extracto_asociado.dto.*;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ public class ExtractoAsociadoController {
     private final ExtractoAsociadoService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     @GetMapping("/buscar-asociados")
     public List<ExtractoAsociadoBusquedaDTO> buscarAsociados(
@@ -43,12 +46,48 @@ public class ExtractoAsociadoController {
 
     @PostMapping
     public ExtractoAsociadoResponseDTO consultar(
-            @RequestBody ExtractoAsociadoRequestDTO request
+            @RequestBody ExtractoAsociadoRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarAcceso();
 
-        return service.consultar(request);
+        ExtractoAsociadoResponseDTO resultado = service.consultar(request);
+
+        // Se registra el documento de negocio, nunca el ID interno del asociado.
+        String documento = resultado.getResumen() == null
+                ? "NO DISPONIBLE"
+                : resultado.getResumen().getDocumento();
+        int cuentas = resultado.getCuentas() == null
+                ? 0
+                : resultado.getCuentas().size();
+        int movimientos = resultado.getMovimientos() == null
+                ? 0
+                : resultado.getMovimientos().size();
+
+        String descripcion = "CONSULTAR EXTRACTO ASOCIADO: documento="
+                + (documento == null || documento.isBlank() ? "NO DISPONIBLE" : documento.trim())
+                + "; período=" + request.getFechaInicial() + " a " + request.getFechaFinal()
+                + "; forma de ahorro=" + filtroForma(request.getCodigoForma())
+                + "; cuentas devueltas=" + cuentas
+                + "; movimientos devueltos=" + movimientos
+                + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "DEPOSITOS",
+                "CONSULTAR EXTRACTO ASOCIADO",
+                descripcion,
+                httpRequest
+        );
+
+        return resultado;
+    }
+
+    private String filtroForma(String codigoForma) {
+        return codigoForma == null || codigoForma.isBlank() || "0".equals(codigoForma.trim())
+                ? "TODAS"
+                : codigoForma.trim();
     }
 
     private void validarAcceso() {

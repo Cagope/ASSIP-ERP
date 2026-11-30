@@ -1,12 +1,11 @@
 import {
   Component,
   inject,
-  signal
+  signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   ReactiveFormsModule,
@@ -36,10 +35,10 @@ type EtapaAcceso =
   selector: 'app-login',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule
-  ],
+],
   templateUrl: './login.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./login.component.scss']
 })
 export class LoginComponent {

@@ -1,24 +1,80 @@
 @use '../../../../../styles/informes-base';
 
+/* Filtros compactos: mismo patrón de SES - Formato 3. */
+.filtros-card {
+  background: #fff;
+  border: 1px solid #dbe3ec;
+  border-radius: 8px;
+}
+
 .filters-grid {
-  display: grid;
-  grid-template-columns:
-    1.3fr
-    1fr
-    1fr;
-  gap: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.filters-grid .f-row {
+  flex: 0 0 auto;
+  width: 140px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.filters-grid .f-row:first-child {
+  width: 195px;
+}
+
+.filters-grid .f-row label {
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.filters-grid .f-row input,
+.filters-grid .f-row select {
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #fff;
+  font-size: 13px;
 }
 
 .filters-grid .form-actions {
-  width: auto;
-  margin-top: 0;
-
   display: flex;
-  flex-direction: row;
+  width: auto;
+  margin: 0;
   align-items: end;
-  justify-content: flex-end;
-  gap: 0.75rem;
+  justify-content: flex-start;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.filters-grid .form-actions .btn {
+  height: 36px;
+  min-height: 36px;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.filters-grid .form-actions .btn--primary {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #fff;
+}
+
+.filters-grid .form-actions .btn--secondary {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+}
+
+.filters-grid .form-actions .btn--secondary:not(:disabled):hover {
+  background: #f1f5f9;
 }
 
 .cards-grid {
@@ -105,7 +161,7 @@
   color: #334155;
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1350px) {
 
   .cards-grid {
     grid-template-columns: repeat(2, 1fr);

@@ -21,7 +21,9 @@ public class SaldosCorteRepository {
 
     public List<SaldosCorteItemDTO> consultar(
             String fechaCorte,
-            String agencia
+            String agencia,
+            String codigoForma,
+            List<Integer> agencias
     ) {
 
         String sql = """
@@ -122,7 +124,9 @@ public class SaldosCorteRepository {
                 LEFT JOIN mov m
                     ON m.id_cuenta_ahorro = c.id_cuenta_ahorro
 
-                WHERE (:agencia = '0' OR c.id_agencia = CAST(:agencia AS INTEGER))
+                WHERE c.id_agencia IN (:agencias)
+                  AND (:agencia = '0' OR c.id_agencia = CAST(:agencia AS INTEGER))
+                  AND (:codigoForma = '0' OR LPAD(f.codigo_forma, 2, '0') = :codigoForma)
             )
 
             SELECT *
@@ -138,7 +142,9 @@ public class SaldosCorteRepository {
                 sql,
                 Map.of(
                         "fechaCorte", fechaCorte,
-                        "agencia", agencia
+                        "agencia", agencia,
+                        "codigoForma", codigoForma,
+                        "agencias", agencias
                 ),
                 (rs, i) -> {
 
@@ -184,113 +190,6 @@ public class SaldosCorteRepository {
                     dto.setSaldoCorte(rs.getDouble("saldo_corte"));
 
                     return dto;
-                }
-        );
-    }
-
-    public List<Map<String, Object>> resumenPorAgencia(
-            String fechaCorte,
-            String agencia
-    ) {
-
-        String sql = """
-            WITH mov AS (
-                SELECT
-                    e.id_cuenta_ahorro,
-                    COALESCE(SUM(e.valor_debito), 0) AS total_debitos,
-                    COALESCE(SUM(e.valor_credito), 0) AS total_creditos
-                FROM depositos.extractos_cuentas_ahorros e
-                WHERE e.fecha_movimiento <= CAST(:fechaCorte AS DATE)
-                GROUP BY
-                    e.id_cuenta_ahorro
-            ),
-
-            base AS (
-                SELECT
-                    c.id_agencia,
-
-                    LPAD(a.codigo_agencia, 2, '0') AS codigo_agencia,
-                    a.nombre_agencia,
-
-                    LPAD(f.codigo_forma, 2, '0') AS codigo_forma,
-                    f.nombre_forma,
-
-                    COALESCE(m.total_debitos, 0) AS total_debitos,
-                    COALESCE(m.total_creditos, 0) AS total_creditos,
-
-                    COALESCE(m.total_creditos, 0)
-                    - COALESCE(m.total_debitos, 0) AS saldo_corte
-
-                FROM depositos.cuentas_ahorro c
-
-                INNER JOIN general.datos_agencias a
-                    ON a.id_agencia = c.id_agencia
-
-                INNER JOIN depositos.formas_ahorro f
-                    ON f.id_forma_ahorro = c.id_forma_ahorro
-
-                LEFT JOIN mov m
-                    ON m.id_cuenta_ahorro = c.id_cuenta_ahorro
-
-                WHERE (:agencia = '0' OR c.id_agencia = CAST(:agencia AS INTEGER))
-            )
-
-            SELECT
-                id_agencia,
-                codigo_agencia,
-                nombre_agencia,
-                codigo_forma,
-                nombre_forma,
-
-                COUNT(*) AS cantidad,
-
-                COALESCE(SUM(total_debitos), 0) AS total_debitos,
-                COALESCE(SUM(total_creditos), 0) AS total_creditos,
-                COALESCE(SUM(saldo_corte), 0) AS saldo,
-
-                COALESCE(AVG(saldo_corte), 0) AS saldo_promedio,
-                COALESCE(MIN(saldo_corte), 0) AS saldo_minimo,
-                COALESCE(MAX(saldo_corte), 0) AS saldo_maximo
-
-            FROM base
-            WHERE saldo_corte <> 0
-
-            GROUP BY
-                id_agencia,
-                codigo_agencia,
-                nombre_agencia,
-                codigo_forma,
-                nombre_forma
-
-            ORDER BY
-                codigo_agencia,
-                codigo_forma
-            """;
-
-        return jdbc.query(
-                sql,
-                Map.of(
-                        "fechaCorte", fechaCorte,
-                        "agencia", agencia
-                ),
-                (rs, i) -> {
-                    Map<String, Object> item =
-                            new HashMap<>();
-
-                    item.put("idAgencia", rs.getInt("id_agencia"));
-                    item.put("codigoAgencia", rs.getString("codigo_agencia"));
-                    item.put("nombreAgencia", rs.getString("nombre_agencia"));
-                    item.put("codigoForma", rs.getString("codigo_forma"));
-                    item.put("nombreForma", rs.getString("nombre_forma"));
-                    item.put("cantidad", rs.getInt("cantidad"));
-                    item.put("totalDebitos", rs.getDouble("total_debitos"));
-                    item.put("totalCreditos", rs.getDouble("total_creditos"));
-                    item.put("saldo", rs.getDouble("saldo"));
-                    item.put("saldoPromedio", rs.getDouble("saldo_promedio"));
-                    item.put("saldoMinimo", rs.getDouble("saldo_minimo"));
-                    item.put("saldoMaximo", rs.getDouble("saldo_maximo"));
-
-                    return item;
                 }
         );
     }

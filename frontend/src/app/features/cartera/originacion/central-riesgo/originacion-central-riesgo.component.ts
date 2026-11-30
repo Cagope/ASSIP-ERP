@@ -4,7 +4,8 @@ import {
 
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -51,6 +52,7 @@ import {
     NumericFormatDirective
   ],
   templateUrl: './originacion-central-riesgo.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './originacion-central-riesgo.component.scss'
 })
 export class OriginacionCentralRiesgoComponent implements OnInit {
@@ -186,12 +188,7 @@ export class OriginacionCentralRiesgoComponent implements OnInit {
         this.cargando = false;
         this.cargandoCatalogos = false;
 
-        if (this.registros.length > 0) {
-
-          this.seleccionarRegistro(
-            this.registros[0]
-          );
-        }
+        // La selección del deudor es manual: no abrir automáticamente el primero.
       },
 
       error: (error) => {
@@ -459,17 +456,10 @@ export class OriginacionCentralRiesgoComponent implements OnInit {
           detalle
         );
 
-        // Regresar al listado para continuar con el siguiente participante.
-        this.registroSeleccionado = null;
-        this.detalleActual = null;
-
+        // Mantener el deudor seleccionado y su detalle tras guardar.
+        // Así permanecen visibles las acciones y se puede continuar a Análisis.
         this.mensajeExito =
-          'Información guardada. Seleccione el siguiente deudor pendiente en el listado.';
-
-        setTimeout(() => {
-          document.getElementById('listado-centrales-deudores')
-            ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 0);
+          'Información de central de riesgo guardada correctamente.';
       },
 
       error: (error) => {

@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  ViewChild
+  ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -134,6 +135,7 @@ interface FormularioCredito {
   templateUrl:
     './originacion-solicitud.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './originacion-solicitud.component.scss'
   ]

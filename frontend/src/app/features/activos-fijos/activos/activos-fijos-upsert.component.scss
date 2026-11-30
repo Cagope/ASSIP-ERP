@@ -115,3 +115,66 @@ input[type='number'],
   }
 
 }
+
+/* =========================================================
+   BUSCADORES DE PERSONAS — ESTILO COMPROBANTES CONTABLES
+   Solo responsable y proveedor; conserva autocompletado.
+========================================================= */
+
+.buscador-persona {
+  > input {
+    display: block;
+    width: 100%;
+    height: 36px;
+    min-height: 36px;
+    padding: 0.45rem 0.6rem;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #111827;
+    font-family: 'Segoe UI', sans-serif;
+    font-size: 13px;
+
+    &:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+  }
+
+  > .autocomplete-list {
+    top: calc(100% + 3px);
+    left: 0;
+    width: 100%;
+    max-height: 260px;
+    padding: 4px 0;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.15);
+
+    li {
+      min-height: 34px;
+      padding: 8px 10px;
+      box-sizing: border-box;
+      border-bottom: 1px solid #f1f5f9;
+      color: #1f2937;
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      &:hover {
+        background: #eff6ff;
+        color: #1d4ed8;
+      }
+    }
+  }
+}

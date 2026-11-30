@@ -1,4 +1,3 @@
-
 /**
  * Menú funcional de Contabilidad.
  * Las opciones se muestran según los permisos efectivos del usuario.
@@ -7,6 +6,16 @@
 export const contabilidadMenu = {
   title: 'Contabilidad',
   items: [
+    {
+      label: 'Información Exógena DIAN',
+      children: [
+        {
+          label: 'Formato 1020 Versión 7',
+          route: '/contabilidad/dian/exogena/formato-1020-v7',
+          permiso: 'CONTABILIDAD_VIEW'
+        }
+      ]
+    },
     // =========================================================
     // OPERACIÓN
     // =========================================================
@@ -156,6 +165,11 @@ export const contabilidadMenu = {
               label: 'Mayor y Balance',
               route: '/contabilidad/informes/oficiales/mayor-balance',
               permiso: 'CONTABILIDAD_INFORMES_OFICIALES_VIEW'
+            },
+            {
+              label: 'Libro de Registro Social',
+              route: '/contabilidad/informes/libro-registro-social',
+              permiso: 'CONTABILIDAD_LIBRO_REGISTRO_SOCIAL'
             }
           ]
         },
@@ -192,6 +206,20 @@ export const contabilidadMenu = {
               permiso: 'CONTABILIDAD_INFORMES_ESPECIALES_VIEW'
             }
           ]
+        }
+      ]
+    },
+
+    // =========================================================
+    // ANÁLISIS - DASHBOARDS CONTABLES
+    // =========================================================
+    {
+      label: 'Análisis',
+      children: [
+        {
+          label: 'Dashboards contables',
+          route: '/contabilidad/dashboard',
+          permiso: 'CONTABILIDAD_VIEW'
         }
       ]
     },

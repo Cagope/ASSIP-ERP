@@ -26,6 +26,10 @@ export interface MovimientoInteragenciaCuenta {
   valorCanje?: number;
   saldoDisponible?: number;
 
+  tipoDocumentoSoporte?: string;
+  numeroInicialLibreta?: string;
+  numeroFinalLibreta?: string;
+
   estadoCuenta?: string;
   estadoOperativo?: boolean;
   mensajeOperativo?: string;

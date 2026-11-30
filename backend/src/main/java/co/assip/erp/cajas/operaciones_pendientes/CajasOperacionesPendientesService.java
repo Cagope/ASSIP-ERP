@@ -1,9 +1,10 @@
 package co.assip.erp.cajas.operaciones_pendientes;
 
 import co.assip.erp.cajas.operaciones_pendientes.dto.CajaOperacionPendienteDTO;
-import co.assip.erp.cartera.pago_cuotas_v1.motor.PagoCuotasMotorService;
 import co.assip.erp.cajas.provisiones.CajasUsuariosService;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -21,6 +22,7 @@ public class CajasOperacionesPendientesService {
     private final CajasUsuariosService cajasUsuariosService;
     private final UsuarioSesionService usuarioSesionService;
     private final NamedParameterJdbcTemplate jdbc;
+    private final LogEventoService logEventoService;
 
     /** Lista los movimientos pendientes de la caja autorizada para la fecha indicada. */
     @Transactional(readOnly = true)
@@ -34,18 +36,11 @@ public class CajasOperacionesPendientesService {
         return repository.listarPendientes(idCaja, fechaContable);
     }
 
-    /** Conserva temporalmente el contrato del controlador; la vista previa se realiza en Cartera. */
-    @Deprecated
-    @Transactional(readOnly = true)
-    public PagoCuotasMotorService.ComprobantePrevio previsualizarComprobante(
-            Long idMovimientoCaja, Long idCaja) {
-        throw new UnsupportedOperationException(
-                "La vista previa del comprobante CC se realiza en Cartera antes de enviar el pago a Caja.");
-    }
 
     /** Confirma exclusivamente la recepción física; nunca contabiliza ni aplica pagos de Cartera. */
     @Transactional
-    public void confirmar(Long idMovimientoCaja, Long idCaja, String huellaRevisada) {
+    public void confirmar(Long idMovimientoCaja, Long idCaja, String huellaRevisada,
+                         HttpServletRequest request) {
         if (idMovimientoCaja == null || idMovimientoCaja <= 0) {
             throw new IllegalArgumentException("Debe indicar la operación pendiente.");
         }
@@ -65,16 +60,19 @@ public class CajasOperacionesPendientesService {
                 throw new IllegalStateException(
                         "El pago aún no está aplicado en Cartera o no corresponde a esta caja; no se confirmó el recaudo.");
             }
+            auditarConfirmacion(idMovimientoCaja, idCaja, idUsuario, request);
             return;
         }
 
         if (esReversaPagoCuotasCartera(operacion)) {
             confirmarDevolucionCartera(idMovimientoCaja, idCaja, operacion, idUsuario);
+            auditarConfirmacion(idMovimientoCaja, idCaja, idUsuario, request);
             return;
         }
 
         if (esReversaProrrogaCartera(operacion)) {
             confirmarDevolucionProrroga(idMovimientoCaja, idCaja, operacion, idUsuario);
+            auditarConfirmacion(idMovimientoCaja, idCaja, idUsuario, request);
             return;
         }
 
@@ -84,6 +82,75 @@ public class CajasOperacionesPendientesService {
             throw new IllegalStateException(
                     "La operación ya fue atendida, no se encuentra pendiente o no pertenece a la caja actual.");
         }
+        auditarConfirmacion(idMovimientoCaja, idCaja, idUsuario, request);
+    }
+
+
+    /**
+     * Audita una única confirmación física después de actualizar correctamente
+     * el movimiento. La auditoría participa en la misma transacción.
+     */
+    private void auditarConfirmacion(Long idMovimientoCaja, Long idCaja,
+                                    Integer idUsuario, HttpServletRequest request) {
+        var params = new MapSqlParameterSource()
+                .addValue("idMovimientoCaja", idMovimientoCaja)
+                .addValue("idCaja", idCaja);
+
+        String descripcion = jdbc.queryForObject("""
+                SELECT
+                    'CONFIRMAR OPERACION PENDIENTE CAJA: movimiento ' || m.id_movimiento_caja
+                    || ', agencia ' || COALESCE(TRIM(a.codigo_agencia), 'SIN CODIGO')
+                    || ', caja ' || m.id_caja
+                    || ', origen ' || COALESCE(m.modulo_origen, '')
+                    || '/' || COALESCE(m.proceso_origen, '')
+                    || ', referencia ' || COALESCE(m.codigo_referencia, '')
+                    || ', asociado ' || COALESCE(TRIM(dp.documento), 'NO IDENTIFICADO')
+                    || ' - ' || COALESCE(NULLIF(TRIM(CONCAT_WS(' ',
+                        dp.nombres, dp.primer_apellido, dp.segundo_apellido)), ''), 'NO IDENTIFICADO')
+                    || ', naturaleza ' || COALESCE(m.naturaleza, '')
+                    || ', medio ' || COALESCE(m.medio_pago, '')
+                    || ', valor ' || m.valor
+                    || ', comprobante ' || COALESCE(TRIM(m.tipo_comprobante), '')
+                    || ' ' || COALESCE(TRIM(m.numero_comprobante), '')
+                    || ', estado ' || m.estado
+                FROM cajas.movimientos_caja m
+                JOIN cajas.cajas c ON c.id_caja = m.id_caja
+                LEFT JOIN general.datos_agencias a ON a.id_agencia = c.id_agencia
+                LEFT JOIN cdat.cuentas_cdats cd
+                    ON m.tabla_origen = 'cdat.cuentas_cdats'
+                   AND cd.id_cuenta_cdat = m.id_origen
+                LEFT JOIN depositos.cuentas_ahorro ca
+                    ON m.tabla_origen = 'depositos.cuentas_ahorro'
+                   AND ca.id_cuenta_ahorro = m.id_origen
+                LEFT JOIN cartera.pagos_cuotas pc
+                    ON m.modulo_origen = 'CARTERA'
+                   AND m.proceso_origen IN ('PAGO_CUOTAS', 'REVERSA_PAGO_CUOTAS')
+                   AND m.tabla_origen = 'cartera.pagos_cuotas'
+                   AND pc.id_pago = m.id_origen
+                   AND (pc.id_movimiento_caja = m.id_movimiento_caja
+                        OR (m.proceso_origen = 'REVERSA_PAGO_CUOTAS'
+                            AND pc.id_caja = m.id_caja))
+                LEFT JOIN cartera.carteras_creditos cc
+                    ON (m.tabla_origen = 'cartera.carteras_creditos'
+                        AND cc.id_cartera_credito = m.id_origen)
+                    OR (pc.id_pago IS NOT NULL
+                        AND cc.id_cartera_credito = pc.id_cartera_credito)
+                LEFT JOIN hoja_vida.datos_personales dp
+                    ON dp.id_datos_personal = COALESCE(
+                        CASE WHEN m.tabla_origen = 'hoja_vida.datos_personales'
+                             THEN m.id_origen END,
+                        cd.id_datos_personal, ca.id_datos_personal, cc.id_datos_personal)
+                WHERE m.id_movimiento_caja = :idMovimientoCaja
+                  AND m.id_caja = :idCaja
+                  AND m.estado = 'REGISTRADO'
+                """, params, String.class);
+
+        if (descripcion == null || descripcion.isBlank()) {
+            throw new IllegalStateException("No se pudo identificar la operación confirmada para auditoría.");
+        }
+        logEventoService.registrarEvento(
+                idUsuario, "CAJAS", "CONFIRMAR OPERACION PENDIENTE CAJA",
+                descripcion, request);
     }
 
     /** Identifica los movimientos de pago de cuotas provenientes de Cartera. */

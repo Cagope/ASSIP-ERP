@@ -21,55 +21,57 @@
     </div>
   </div>
 
-  <div *ngIf="cargando">Cargando...</div>
+  @if (cargando) {
+    <div>Cargando...</div>
+  }
 
-  <div *ngIf="error" class="error">
-    {{ error }}
-  </div>
+  @if (error) {
+    <div class="error">
+      {{ error }}
+    </div>
+  }
 
   <!-- TABLA -->
-  <table class="table table-sm table-bordered" *ngIf="!cargando && lista.length > 0">
-
-    <thead>
-    <tr>
-      <th>Cdat</th>
-      <th>Cliente</th>
-      <th>Fecha Apertura</th>
-      <th>Vencimiento</th>
-      <th class="text-end">Valor</th>
-      <th class="text-end">Saldo</th>
-      <th>Estado</th>
-      <th>Origen</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    <tr *ngFor="let c of lista">
-
-      <td>{{ c.codigoCdat }}</td>
-      <td>{{ c.nombreCompleto }}</td>
-      <td>{{ c.fechaAperturaCdat }}</td>
-      <td>{{ c.fechaVencimientoCdat }}</td>
-
-      <td class="text-end">
-        {{ c.valorAperturaCdat | number:'1.0-0' }}
-      </td>
-
-      <td class="text-end">
-        {{ c.saldoActualCdat | number:'1.0-0' }}
-      </td>
-
-      <td>{{ c.estadoCdat }}</td>
-      <td>{{ c.origenCdat }}</td>
-
-    </tr>
-    </tbody>
-
-  </table>
+  @if (!cargando && lista.length > 0) {
+    <table class="table table-sm table-bordered">
+      <thead>
+        <tr>
+          <th>Cdat</th>
+          <th>Cliente</th>
+          <th>Fecha Apertura</th>
+          <th>Vencimiento</th>
+          <th class="text-end">Valor</th>
+          <th class="text-end">Saldo</th>
+          <th>Estado</th>
+          <th>Origen</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of lista; track c) {
+          <tr>
+            <td>{{ c.codigoCdat }}</td>
+            <td>{{ c.nombreCompleto }}</td>
+            <td>{{ c.fechaAperturaCdat }}</td>
+            <td>{{ c.fechaVencimientoCdat }}</td>
+            <td class="text-end">
+              {{ c.valorAperturaCdat | number:'1.0-0' }}
+            </td>
+            <td class="text-end">
+              {{ c.saldoActualCdat | number:'1.0-0' }}
+            </td>
+            <td>{{ c.estadoCdat }}</td>
+            <td>{{ c.origenCdat }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
 
   <!-- VACÍO -->
-  <div *ngIf="!cargando && lista.length === 0" class="empty">
-    No hay CDATs registrados.
-  </div>
+  @if (!cargando && lista.length === 0) {
+    <div class="empty">
+      No hay CDATs registrados.
+    </div>
+  }
 
 </div>

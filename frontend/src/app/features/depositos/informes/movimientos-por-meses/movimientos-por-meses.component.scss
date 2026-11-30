@@ -1,181 +1,139 @@
 @use '../informes-base';
 
-/* =========================================
-   FILTROS
-========================================= */
-
+/* Filtros de consulta: estándar institucional, sin alterar su comportamiento. */
 .filtros {
-  grid-template-columns:
-    170px
-    minmax(220px, 1fr)
-    minmax(220px, 1fr)
-    150px
-    300px
-    auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 10px;
 
   .f-row {
+    flex: 0 1 auto;
+    min-width: 0;
 
     label {
       margin-bottom: 5px;
-
       color: #374151;
-
       font-size: 12px;
       font-weight: 600;
     }
 
     input,
     select {
-      height: 38px;
+      box-sizing: border-box;
+      width: 100%;
+      height: 36px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #fff;
+      font-size: 12px;
+    }
+  }
 
-      border-radius: 8px;
+  .f-row:nth-child(1) { width: 140px; }
+  .f-row:nth-child(2) { width: 180px; }
+  .f-row:nth-child(3) { width: 180px; }
+  .f-row:nth-child(4) { width: 145px; }
 
-      font-size: 13px;
+  .f-row:nth-child(4) label { white-space: nowrap; }
+
+  .input-number { text-align: right; }
+
+  .tipo-informe {
+    width: 250px;
+
+    .toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      box-sizing: border-box;
+      height: 36px;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
     }
 
+    .toggle-button {
+      border: 0;
+      background: #fff;
+      color: #374151;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .toggle-button.active {
+      background: #0d6efd;
+      color: #fff;
+    }
   }
 
+  .form-actions {
+    display: flex;
+    flex: 0 0 auto;
+    width: auto;
+    margin-left: 0;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 8px;
+
+    .btn {
+      box-sizing: border-box;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .btn--primary {
+      background: #1d4ed8;
+      border: 1px solid #1d4ed8;
+      color: #fff;
+    }
+
+    .btn--secondary {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+    }
+  }
 }
 
-/* =========================================
-   TIPO INFORME
-========================================= */
-
-.tipo-informe {
-
-  .toggle-group {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-
-    height: 38px;
-
-    overflow: hidden;
-
-    background: #fff;
-
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
-  }
-
-  .toggle-button {
-    border: none;
-
-    background: #fff;
-
-    color: #374151;
-
-    cursor: pointer;
-
-    font-size: 12px;
-    font-weight: 700;
-
-    transition: all 0.2s ease;
-  }
-
-  .toggle-button.active {
-    background: #0d6efd;
-    color: #fff;
-  }
-
-}
-
-/* =========================================
-   RESUMEN
-========================================= */
-
+/* Resultados existentes. */
 .resumen {
-
-  .cards {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
+  .cards { grid-template-columns: repeat(4, 1fr); }
   .card {
-
-    &.blue {
-      border-left-color: #0d6efd;
-    }
-
-    &.green {
-      border-left-color: #198754;
-    }
-
-    &.red {
-      border-left-color: #dc3545;
-    }
-
-    &.gray {
-      border-left-color: #6b7280;
-    }
-
+    &.blue { border-left-color: #0d6efd; }
+    &.green { border-left-color: #198754; }
+    &.red { border-left-color: #dc3545; }
+    &.gray { border-left-color: #6b7280; }
   }
-
 }
 
-/* =========================================
-   ACCIONES
-========================================= */
+.form-actions-result { margin-top: 14px; }
+.tabla-resumen { th, td { white-space: nowrap; } }
+.positive { color: #047857; font-weight: 600; }
+.negative { color: #b42318; font-weight: 600; }
 
-.form-actions-result {
-  margin-top: 14px;
-}
-
-/* =========================================
-   TABLA
-========================================= */
-
-.tabla-resumen {
-
-  th,
-  td {
-    white-space: nowrap;
-  }
-
-}
-
-/* =========================================
-   VALORES
-========================================= */
-
-.positive {
-  color: #047857;
-  font-weight: 600;
-}
-
-.negative {
-  color: #b42318;
-  font-weight: 600;
-}
-
-/* =========================================
-   RESPONSIVE
-========================================= */
-
-@media (max-width: 1300px) {
-
+@media (max-width: 900px) {
   .filtros {
-    grid-template-columns:
-      170px
-      1fr
-      1fr
-      150px;
-
-    .tipo-informe,
-    .form-actions {
-      grid-column: 1 / -1;
-    }
+    display: flex;
+    .form-actions { width: auto; justify-content: flex-start; }
   }
-
-  .resumen .cards {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
+  .resumen .cards { grid-template-columns: repeat(2, 1fr); }
 }
 
-@media (max-width: 700px) {
-
-  .filtros,
-  .resumen .cards {
-    grid-template-columns: 1fr;
+@media (max-width: 600px) {
+  .filtros {
+    .f-row:nth-child(1),
+    .f-row:nth-child(2),
+    .f-row:nth-child(3),
+    .f-row:nth-child(4),
+    .tipo-informe { width: 100%; }
   }
-
+  .resumen .cards { grid-template-columns: 1fr; }
 }

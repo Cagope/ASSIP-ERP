@@ -96,9 +96,9 @@
     background: #fff;
 
     border: 1px solid rgba(0, 0, 0, 0.1);
-    border-radius: 12px;
+    border-radius: 6px;
 
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
 
     li {
       display: flex;
@@ -107,7 +107,7 @@
 
       padding: 8px 10px;
 
-      border-radius: 10px;
+      border-radius: 4px;
 
       cursor: pointer;
 
@@ -247,4 +247,138 @@
     width: 100%;
   }
 
+}
+
+/* Acciones de informe: diseño unificado, sin modificar los filtros. */
+.maestro-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.maestro-actions .maestro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.maestro-actions .maestro-btn--primary {
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  color: #fff;
+}
+
+.maestro-actions .maestro-btn--primary:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.maestro-actions .maestro-btn--secondary {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+}
+
+.maestro-actions .maestro-btn--secondary:hover:not(:disabled) {
+  background: #f8fafc;
+}
+
+.maestro-actions .maestro-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   MAESTRO DE ACTIVOS - TABLA LEGIBLE Y DESPLAZAMIENTO HORIZONTAL
+   No altera filtros, consultas, impresión ni exportación.
+============================================================ */
+
+.page {
+  min-width: 0;
+}
+
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid #dbe3ec;
+  border-radius: 8px;
+}
+
+.table-wrap .maestro-table {
+  width: 100%;
+  min-width: 1620px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0;
+  color: #1e293b;
+}
+
+.table-wrap .maestro-table th,
+.table-wrap .maestro-table td {
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.table-wrap .maestro-table thead th {
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.table-wrap .maestro-table tbody td {
+  font-size: 12px;
+}
+
+.table-wrap .maestro-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+.table-wrap .maestro-table tbody tr:hover {
+  background: #eff6ff;
+}
+
+.table-wrap .maestro-table .col-id { width: 55px; }
+.table-wrap .maestro-table .col-placa { width: 105px; }
+.table-wrap .maestro-table .col-activo { width: 290px; }
+.table-wrap .maestro-table .col-agencia { width: 195px; }
+.table-wrap .maestro-table .col-estado { width: 125px; }
+.table-wrap .maestro-table .col-responsable { width: 290px; }
+.table-wrap .maestro-table .col-valor { width: 185px; }
+
+.table-wrap .maestro-table th.text-end,
+.table-wrap .maestro-table td.text-end {
+  text-align: right;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-wrap .maestro-table td.col-placa {
+  white-space: nowrap;
 }

@@ -9,358 +9,326 @@
   </app-header-actions>
 
   <!-- PASO 1 — BUSCAR CUENTAS -->
-  <div *ngIf="paso === 1" class="list-container">
-
-    <h3>Buscar Cuenta / Asociado</h3>
-
-    <div class="info-agencia" *ngIf="agenciaActiva">
-      <strong>Agencia activa:</strong>
-      {{ agenciaActiva.nombre_agencia || agenciaActiva.nombreAgencia || ('Agencia ' + agenciaActiva.id_agencia) }}
-    </div>
-
-    <div class="filters">
-
-      <input
-        type="text"
-        placeholder="Documento"
-        [(ngModel)]="filtros.documento"
-        name="documento"
-        (keyup.enter)="buscar()">
-
-      <input
-        type="text"
-        placeholder="Nombres"
-        [(ngModel)]="filtros.nombres"
-        name="nombres"
-        (keyup.enter)="buscar()">
-
-      <input
-        type="text"
-        placeholder="Primer Apellido"
-        [(ngModel)]="filtros.primer_apellido"
-        name="primer_apellido"
-        (keyup.enter)="buscar()">
-
-      <input
-        type="text"
-        placeholder="Segundo Apellido"
-        [(ngModel)]="filtros.segundo_apellido"
-        name="segundo_apellido"
-        (keyup.enter)="buscar()">
-
-      <button type="button" class="btn btn--primary" (click)="buscar()">
-        Buscar
-      </button>
-
-      <button type="button" class="btn btn--secondary" (click)="limpiar()">
-        Limpiar
-      </button>
-
-    </div>
-
-    <div *ngIf="cargandoBusqueda" class="loading">Buscando cuentas...</div>
-    <div *ngIf="errorBusqueda" class="error">{{ errorBusqueda }}</div>
-
-    <table *ngIf="!cargandoBusqueda && resultados.length > 0" class="data-table">
-      <thead>
-      <tr>
-        <th>#</th>
-        <th>Documento</th>
-        <th>Nombre del Ahorrador</th>
-        <th>Tipo de Ahorro</th>
-        <th>Código</th>
-        <th>Estado</th>
-        <th class="right">Saldo Actual</th>
-        <th>Acciones</th>
-        <th>Nueva cuenta</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr *ngFor="let c of resultados; let i = index">
-
-        <td>{{ i + 1 }}</td>
-        <td>{{ c.documento }}</td>
-        <td>{{ c.nombre_completo }}</td>
-        <td>{{ c.nombre_forma_ahorro }}</td>
-        <td>{{ c.codigo_cuenta }}</td>
-        <td>{{ c.nombre_estado }}</td>
-        <td class="right">{{ c.saldo_actual_cuenta | number:'1.0-0' }}</td>
-
-        <td class="acciones-cuenta">
-
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="seleccionarPersona(c)"
-            title="Consultar cuenta">
-            👁️
-          </button>
-
-          <button
-            type="button"
-            class="btn btn--secondary btn-sm"
-            (click)="abrirDetalleCuenta(c, 'BENEFICIARIOS')">
-            Beneficiarios
-          </button>
-
-          <button
-            type="button"
-            class="btn btn--secondary btn-sm"
-            (click)="abrirDetalleCuenta(c, 'PODERES')">
-            Poderes
-          </button>
-
-          <button
-            type="button"
-            class="btn btn--secondary btn-sm"
-            (click)="abrirDetalleCuenta(c, 'CONJUNTAS')">
-            Cuentas conjuntas
-          </button>
-
-        </td>
-
-        <td>
-          <button
-            *ngIf="puedeEditar && esPrimeraFilaAsociado(c, i)"
-            type="button"
-            class="btn btn--success btn-nueva-cuenta"
-            (click)="abrirNuevaCuenta(asociadoDesdeFila(c))"
-            title="Abrir nueva cuenta">
-
-            <span class="icono">➕</span>
-            <span>Nueva cuenta</span>
-
-          </button>
-        </td>
-
-      </tr>
-      </tbody>
-    </table>
-
-    <div
-      *ngIf="!cargandoBusqueda && resultados.length === 0 && filtrosActivos()"
-      class="empty">
-      No se encontraron resultados.
-    </div>
-
-  </div>
-
-  <!-- PASO 2 — FORMULARIO DE CREACIÓN / EDICIÓN -->
-  <div *ngIf="paso === 2" class="list-container form-container">
-
-    <h3>Datos del Asociado</h3>
-
-    <div class="persona-box">
-      <p><strong>Nombre:</strong> {{ persona?.nombre_completo }}</p>
-      <p><strong>Documento:</strong> {{ persona?.documento }}</p>
-      <p><strong>Agencia:</strong> {{ persona?.agencia }}</p>
-    </div>
-
-    <hr>
-
-    <h3>
-      {{ modoNuevaCuenta ? 'Datos de la Nueva Cuenta' : 'Datos de la Cuenta' }}
-    </h3>
-
-    <form (ngSubmit)="validar()">
-
-      <div class="grid grid-2 gap">
-
-        <div class="f-row">
-          <label>Forma de ahorro</label>
-          <select
-            [(ngModel)]="nuevo.idFormaAhorro"
-            name="idFormaAhorro"
-            (change)="aplicarReglasPorForma()"
-            [disabled]="!modoNuevaCuenta">
-
-            <option [ngValue]="0">Seleccione forma de ahorro...</option>
-
-            <option
-              *ngFor="let f of formasAhorro"
-              [ngValue]="obtenerIdForma(f)">
-              {{ f.codigoForma }} - {{ f.nombreForma }}
-            </option>
-
-          </select>
+  @if (paso === 1) {
+    <div class="list-container">
+      <h3>Buscar Cuenta / Asociado</h3>
+      @if (agenciaActiva) {
+        <div class="info-agencia">
+          <strong>Agencia activa:</strong>
+          {{ agenciaActiva.nombre_agencia || agenciaActiva.nombreAgencia || ('Agencia ' + agenciaActiva.id_agencia) }}
         </div>
-
-        <div class="f-row">
-          <label>Próximo código de cuenta</label>
+      }
+      <div class="filters">
+        <input
+          type="text"
+          placeholder="Documento"
+          [(ngModel)]="filtros.documento"
+          name="documento"
+          autocomplete="on"
+          (keyup.enter)="buscar()">
           <input
             type="text"
-            [value]="modoNuevaCuenta ? codigoCuentaSugerido : persona?.codigo"
-            disabled>
-        </div>
-
-        <div class="f-row">
-          <label>Fecha de Apertura</label>
-          <input
-            type="date"
-            [value]="detalleCuenta?.fechaAperturaCuenta || fechaAperturaSugerida"
-            disabled>
-        </div>
-
-        <ng-container *ngIf="esForma07()">
-
-          <div class="f-row">
-            <label>Plazo (meses)</label>
+            placeholder="Nombres"
+            [(ngModel)]="filtros.nombres"
+            name="nombres"
+            (keyup.enter)="buscar()">
             <input
-              type="number"
-              [(ngModel)]="nuevo.plazoCuenta"
-              name="plazoCuenta"
-              (input)="calcularFechaFinal()">
-          </div>
+              type="text"
+              placeholder="Primer Apellido"
+              [(ngModel)]="filtros.primer_apellido"
+              name="primer_apellido"
+              (keyup.enter)="buscar()">
+              <input
+                type="text"
+                placeholder="Segundo Apellido"
+                [(ngModel)]="filtros.segundo_apellido"
+                name="segundo_apellido"
+                (keyup.enter)="buscar()">
+                <button type="button" class="btn btn--primary" (click)="buscar()">
+                  Buscar
+                </button>
+                <button type="button" class="btn btn--secondary" (click)="limpiar()">
+                  Limpiar
+                </button>
+              </div>
+              @if (cargandoBusqueda) {
+                <div class="loading">Buscando cuentas...</div>
+              }
+              @if (errorBusqueda) {
+                <div class="error">{{ errorBusqueda }}</div>
+              }
+              @if (!cargandoBusqueda && resultados.length > 0) {
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Documento</th>
+                      <th>Nombre del Ahorrador</th>
+                      <th>Tipo de Ahorro</th>
+                      <th>Código</th>
+                      <th>Estado</th>
+                      <th class="right">Saldo Actual</th>
+                      <th>Acciones</th>
+                      <th>Nueva cuenta</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of resultados; track c; let i = $index) {
+                      <tr>
+                        <td>{{ i + 1 }}</td>
+                        <td>{{ c.documento }}</td>
+                        <td>{{ c.nombre_completo }}</td>
+                        <td>{{ c.nombre_forma_ahorro }}</td>
+                        <td>{{ c.codigo_cuenta }}</td>
+                        <td>{{ c.nombre_estado }}</td>
+                        <td class="right">{{ c.saldo_actual_cuenta | number:'1.0-0' }}</td>
+                        <td class="acciones-cuenta">
+                          <button
+                            class="btn-action-edit"
+                            type="button"
+                            (click)="seleccionarPersona(c)"
+                            title="Consultar cuenta">
+                            👁️
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn--secondary btn-sm"
+                            (click)="abrirDetalleCuenta(c, 'BENEFICIARIOS')">
+                            Beneficiarios
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn--secondary btn-sm"
+                            (click)="abrirDetalleCuenta(c, 'PODERES')">
+                            Poderes
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn--secondary btn-sm"
+                            (click)="abrirDetalleCuenta(c, 'CONJUNTAS')">
+                            Cuentas conjuntas
+                          </button>
+                          @if (puedeEditar) {
+                            <button
+                              type="button"
+                              class="btn btn--secondary btn-sm"
+                              [disabled]="eliminandoCuenta || tieneSaldoCuenta(c)"
+                              (click)="eliminarCuenta(c)"
+                              [title]="tieneSaldoCuenta(c) ? 'No se puede eliminar: la cuenta tiene saldo inicial o actual distinto de cero' : 'Eliminar cuenta sin saldos ni historia operativa'">
+                              ELIMINAR
+                            </button>
+                          }
+                        </td>
+                        <td>
+                          @if (puedeEditar && esPrimeraFilaAsociado(c, i)) {
+                            <button
+                              type="button"
+                              class="btn btn--success btn-nueva-cuenta"
+                              (click)="abrirNuevaCuenta(asociadoDesdeFila(c))"
+                              title="Abrir nueva cuenta">
+                              <span class="icono">➕</span>
+                              <span>Nueva cuenta</span>
+                            </button>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+              @if (!cargandoBusqueda && resultados.length === 0 && filtrosActivos()) {
+                <div
+                  class="empty">
+                  No se encontraron resultados.
+                </div>
+              }
+            </div>
+          }
 
-          <div class="f-row">
-            <label>Fecha Final</label>
-            <input
-              type="date"
-              [value]="fechaFinalCalculada"
-              disabled>
-          </div>
+          <!-- PASO 2 — FORMULARIO DE CREACIÓN / EDICIÓN -->
+          @if (paso === 2) {
+            <div class="list-container form-container">
+              <h3>Datos del Asociado</h3>
+              <div class="persona-box">
+                <p><strong>Nombre:</strong> {{ persona?.nombre_completo }}</p>
+                <p><strong>Documento:</strong> {{ persona?.documento }}</p>
+                <p><strong>Agencia:</strong> {{ persona?.agencia }}</p>
+              </div>
+              <hr>
+                <h3>
+                  {{ modoNuevaCuenta ? 'Datos de la Nueva Cuenta' : 'Datos de la Cuenta' }}
+                </h3>
+                <form (ngSubmit)="validar()">
+                  <div class="grid grid-2 gap">
+                    <div class="f-row">
+                      <label>Forma de ahorro</label>
+                      <select
+                        [(ngModel)]="nuevo.idFormaAhorro"
+                        name="idFormaAhorro"
+                        (change)="aplicarReglasPorForma()"
+                        [disabled]="!modoNuevaCuenta">
+                        <option [ngValue]="0">Seleccione forma de ahorro...</option>
+                        @for (f of formasAhorro; track f) {
+                          <option
+                            [ngValue]="obtenerIdForma(f)">
+                            {{ f.codigoForma }} - {{ f.nombreForma }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                    <div class="f-row">
+                      <label>Próximo código de cuenta</label>
+                      <input
+                        type="text"
+                        [value]="modoNuevaCuenta ? codigoCuentaSugerido : $safeNavigationMigration(persona?.codigo)"
+                        disabled>
+                      </div>
+                      <div class="f-row">
+                        <label>Fecha de Apertura</label>
+                        <input
+                          type="date"
+                          [value]="detalleCuenta?.fechaAperturaCuenta || fechaAperturaSugerida"
+                          disabled>
+                        </div>
+                        @if (esForma07()) {
+                          <div class="f-row">
+                            <label>Plazo (meses)</label>
+                            <input
+                              type="number"
+                              [(ngModel)]="nuevo.plazoCuenta"
+                              name="plazoCuenta"
+                              (input)="calcularFechaFinal()">
+                            </div>
+                            <div class="f-row">
+                              <label>Fecha Final</label>
+                              <input
+                                type="date"
+                                [value]="fechaFinalCalculada"
+                                disabled>
+                              </div>
+                              <div class="f-row">
+                                <label>Cuota Mensual</label>
+                                <input
+                                  type="number"
+                                  [(ngModel)]="nuevo.cuotaMensualCuenta"
+                                  name="cuotaMensualCuenta">
+                                </div>
+                                <div class="f-row">
+                                  <label>Tasa (%)</label>
+                                  <input
+                                    type="number"
+                                    [(ngModel)]="nuevo.tasa"
+                                    name="tasa">
+                                  </div>
+                                }
+                                <div class="f-row">
+                                  <label>GMF</label>
+                                  <select
+                                    [(ngModel)]="nuevo.gmfCuentaCuenta"
+                                    name="gmfCuentaCuenta"
+                                    [disabled]="nuevo.idFormaAhorro == 1">
+                                    @for (g of tiposGmf; track g) {
+                                      <option [value]="g.codigoTipoGmf">
+                                        {{ g.descripcionTiposGmf }}
+                                      </option>
+                                    }
+                                  </select>
+                                </div>
+                                <div class="f-row">
+                                  <label>Retención en la Fuente</label>
+                                  <select
+                                    [(ngModel)]="nuevo.retencionFuenteCuenta"
+                                    name="retencionFuenteCuenta"
+                                    [disabled]="nuevo.idFormaAhorro == 1">
+                                    <option [ngValue]="true">Sí</option>
+                                    <option [ngValue]="false">No</option>
+                                  </select>
+                                </div>
+                              </div>
+                              <div class="form-actions">
+                                <button
+                                  type="button"
+                                  class="btn btn--secondary"
+                                  (click)="regresar()">
+                                  Cancelar
+                                </button>
+                                <button
+                                  type="submit"
+                                  class="btn btn--primary"
+                                  [disabled]="!puedeEditar">
+                                  Validar
+                                </button>
+                              </div>
+                            </form>
+                            @if (validacion) {
+                              <div
+                                class="validacion-box"
+                                [class.ok]="validacion.ok"
+                                [class.err]="!validacion.ok">
+                                {{ validacion.mensaje }}
+                              </div>
+                            }
+                            @if (validacion?.ok) {
+                              <div class="form-actions">
+                                <button
+                                  type="button"
+                                  class="btn btn--secondary"
+                                  (click)="regresar()">
+                                  Cancelar
+                                </button>
+                                <button
+                                  type="button"
+                                  class="btn btn--primary"
+                                  (click)="crear()"
+                                  [disabled]="!puedeEditar">
+                                  Guardar
+                                </button>
+                              </div>
+                            }
+                          </div>
+                        }
 
-          <div class="f-row">
-            <label>Cuota Mensual</label>
-            <input
-              type="number"
-              [(ngModel)]="nuevo.cuotaMensualCuenta"
-              name="cuotaMensualCuenta">
-          </div>
+                        <!-- PASO 3 — DETALLE / ACCIONES DE CUENTA -->
+                        @if (paso === 3) {
+                          <div class="list-container">
+                            <div class="acciones-superior">
+                              <button
+                                type="button"
+                                class="btn btn--secondary"
+                                (click)="regresar()">
+                                Regresar
+                              </button>
+                            </div>
+                            <h3>Detalle de Cuenta</h3>
+                            <div class="persona-box">
+                              <p><strong>Cuenta:</strong> {{ detalleCuenta?.codigoCuenta }}</p>
+                              <p><strong>Forma:</strong> {{ detalleCuenta?.nombreForma }}</p>
+                              <p><strong>Agencia:</strong> {{ detalleCuenta?.nombreAgencia }}</p>
+                              <p><strong>Estado:</strong> {{ detalleCuenta?.nombreEstado || detalleCuenta?.estadoCuenta }}</p>
+                            </div>
+                            <hr>
+                              @if (accionDetalle === 'CONJUNTAS') {
+                                <app-cuentas-conjuntas
+                                  [idCuentaAhorro]="detalleCuenta?.idCuentaAhorro ?? null"
+                                  [accionesConjunta]="accionesConjunta"
+                                  (cerrar)="regresarDetalle()">
+                                </app-cuentas-conjuntas>
+                              }
+                              @if (accionDetalle === 'BENEFICIARIOS') {
+                                <app-beneficiarios
+                                  [idCuentaAhorro]="detalleCuenta?.idCuentaAhorro ?? null"
+                                  [beneficiarios]="detalleCuenta?.beneficiarios ?? []"
+                                  (cerrar)="regresarDetalle()">
+                                </app-beneficiarios>
+                              }
+                              @if (accionDetalle === 'PODERES') {
+                                <app-poderes
+                                  [idCuentaAhorro]="detalleCuenta?.idCuentaAhorro ?? null"
+                                  [poderes]="detalleCuenta?.poderes ?? []"
+                                  (cerrar)="regresarDetalle()">
+                                </app-poderes>
+                              }
+                            </div>
+                          }
 
-          <div class="f-row">
-            <label>Tasa (%)</label>
-            <input
-              type="number"
-              [(ngModel)]="nuevo.tasa"
-              name="tasa">
-          </div>
-
-        </ng-container>
-
-        <div class="f-row">
-          <label>GMF</label>
-          <select
-            [(ngModel)]="nuevo.gmfCuentaCuenta"
-            name="gmfCuentaCuenta"
-            [disabled]="nuevo.idFormaAhorro == 1">
-
-            <option *ngFor="let g of tiposGmf" [value]="g.codigoTipoGmf">
-              {{ g.descripcionTiposGmf }}
-            </option>
-
-          </select>
-        </div>
-
-        <div class="f-row">
-          <label>Retención en la Fuente</label>
-          <select
-            [(ngModel)]="nuevo.retencionFuenteCuenta"
-            name="retencionFuenteCuenta"
-            [disabled]="nuevo.idFormaAhorro == 1">
-
-            <option [ngValue]="true">Sí</option>
-            <option [ngValue]="false">No</option>
-
-          </select>
-        </div>
-
-      </div>
-
-      <div class="form-actions">
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="regresar()">
-          Cancelar
-        </button>
-
-        <button
-          type="submit"
-          class="btn btn--primary"
-          [disabled]="!puedeEditar">
-          Validar
-        </button>
-
-      </div>
-
-    </form>
-
-    <div
-      *ngIf="validacion"
-      class="validacion-box"
-      [class.ok]="validacion.ok"
-      [class.err]="!validacion.ok">
-      {{ validacion.mensaje }}
-    </div>
-
-    <div *ngIf="validacion?.ok" class="form-actions">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="regresar()">
-        Cancelar
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="crear()"
-        [disabled]="!puedeEditar">
-        Guardar
-      </button>
-
-    </div>
-
-  </div>
-
-  <!-- PASO 3 — DETALLE / ACCIONES DE CUENTA -->
-  <div *ngIf="paso === 3" class="list-container">
-
-    <div class="acciones-superior">
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="regresar()">
-        Regresar
-      </button>
-    </div>
-
-    <h3>Detalle de Cuenta</h3>
-
-    <div class="persona-box">
-      <p><strong>Cuenta:</strong> {{ detalleCuenta?.codigoCuenta }}</p>
-      <p><strong>Forma:</strong> {{ detalleCuenta?.nombreForma }}</p>
-      <p><strong>Agencia:</strong> {{ detalleCuenta?.nombreAgencia }}</p>
-      <p><strong>Estado:</strong> {{ detalleCuenta?.nombreEstado || detalleCuenta?.estadoCuenta }}</p>
-    </div>
-
-    <hr>
-
-    <app-cuentas-conjuntas
-      *ngIf="accionDetalle === 'CONJUNTAS'"
-      [idCuentaAhorro]="detalleCuenta?.idCuentaAhorro ?? null"
-      [accionesConjunta]="accionesConjunta"
-      (cerrar)="regresarDetalle()">
-    </app-cuentas-conjuntas>
-
-    <app-beneficiarios
-      *ngIf="accionDetalle === 'BENEFICIARIOS'"
-      [idCuentaAhorro]="detalleCuenta?.idCuentaAhorro ?? null"
-      [beneficiarios]="detalleCuenta?.beneficiarios ?? []"
-      (cerrar)="regresarDetalle()">
-    </app-beneficiarios>
-
-    <app-poderes
-      *ngIf="accionDetalle === 'PODERES'"
-      [idCuentaAhorro]="detalleCuenta?.idCuentaAhorro ?? null"
-      [poderes]="detalleCuenta?.poderes ?? []"
-      (cerrar)="regresarDetalle()">
-    </app-poderes>
-
-  </div>
-
-</div>
+                        </div>

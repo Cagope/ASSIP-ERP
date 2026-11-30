@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
@@ -24,6 +24,7 @@ import {
     HeaderActionsComponent
   ],
   templateUrl: './resumen-tipo-movimiento.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./resumen-tipo-movimiento.component.scss']
 })
 export class ResumenTipoMovimientoComponent implements OnInit {
@@ -216,15 +217,58 @@ export class ResumenTipoMovimientoComponent implements OnInit {
 
   }
 
-  exportar(): void {
+  exportando = false;
 
-    this.exporter.exportarExcel(
-      this.items,
-      this.resumen,
-      this.filtros.fechaInicial,
-      this.filtros.fechaFinal
-    );
+  async exportar(): Promise<void> {
 
+    if (this.exportando || this.cargando || !this.items.length) {
+      return;
+    }
+
+    this.error = '';
+    this.exportando = true;
+
+    // Se obtiene el detalle completo de todos los tipos en una sola petición.
+    // No depende de cuáles filas haya abierto el usuario en pantalla.
+    const filtrosActuales = { ...this.filtros };
+
+    try {
+      const response = await this.api.detalle({
+        fechaInicial: filtrosActuales.fechaInicial,
+        fechaFinal: filtrosActuales.fechaFinal,
+        idAgencia: Number(filtrosActuales.idAgencia || 0),
+        codigoForma: filtrosActuales.codigoForma || '0',
+        codigoMovimiento: '0'
+      });
+
+      const agenciaSeleccionada = this.agencias.find(
+        agencia => Number(agencia.idAgencia) === Number(filtrosActuales.idAgencia)
+      );
+      const formaSeleccionada = this.formas.find(
+        forma => String(forma.codigoForma) === String(filtrosActuales.codigoForma)
+      );
+
+      await this.exporter.exportarExcel(
+        this.items,
+        this.resumen,
+        response.items || [],
+        filtrosActuales.fechaInicial,
+        filtrosActuales.fechaFinal,
+        agenciaSeleccionada
+          ? String(agenciaSeleccionada.nombreAgencia || '')
+          : 'TODAS',
+        formaSeleccionada
+          ? `${formaSeleccionada.codigoForma} - ${formaSeleccionada.nombreForma}`
+          : 'TODAS'
+      );
+
+    } catch (e: any) {
+      console.error('Error exportando resumen por tipo de movimiento:', e);
+      this.error = e?.error?.message || e?.message ||
+        'No fue posible generar el Excel con los detalles por agencia.';
+    } finally {
+      this.exportando = false;
+    }
   }
 
   private fechaHoy(): string {

@@ -4,7 +4,8 @@ import {
 
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -50,6 +51,7 @@ import {
   templateUrl:
     './cosechas.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './cosechas.component.scss'
   ]

@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -15,12 +15,12 @@ import { CargosExporterService } from './cargos-exporter.service';
   selector: 'app-cargos-list',
   templateUrl: './cargos-list.component.html',
   styleUrls: ['./cargos-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     RouterModule,
     FormsModule,
     HeaderActionsComponent
-  ],
+],
 })
 export class CargosListComponent implements OnInit {
 
@@ -34,8 +34,23 @@ export class CargosListComponent implements OnInit {
   cargos: CargoListDTO[] = [];
   loading = false;
 
-  // filtro simple
-  q = '';
+  // Filtros independientes.
+  nombreFiltro = '';
+  estadoFiltro = '';
+  nombreAplicado = '';
+  estadoAplicado = '';
+
+  buscar(): void {
+    this.nombreAplicado = this.nombreFiltro.trim().toLocaleLowerCase();
+    this.estadoAplicado = this.estadoFiltro;
+  }
+
+  limpiar(): void {
+    this.nombreFiltro = '';
+    this.estadoFiltro = '';
+    this.nombreAplicado = '';
+    this.estadoAplicado = '';
+  }
 
   // =========================================================
   // PERMISOS
@@ -66,18 +81,18 @@ export class CargosListComponent implements OnInit {
   }
 
   get cargosFiltrados(): CargoListDTO[] {
-    const q = (this.q ?? '').trim().toLowerCase();
+    return this.cargos.filter(cargo => {
+      const coincideNombre = !this.nombreAplicado ||
+        (cargo.nombreCargo ?? '').toLocaleLowerCase().includes(this.nombreAplicado);
 
-    if (!q) {
-      return this.cargos;
-    }
+      const coincideEstado = !this.estadoAplicado ||
+        (this.estadoAplicado === 'ACTIVO' ? cargo.activo : !cargo.activo);
 
-    return this.cargos.filter(x =>
-      (x.nombreCargo ?? '').toLowerCase().includes(q)
-    );
+      return coincideNombre && coincideEstado;
+    });
   }
 
-  // =========================================================
+// =========================================================
   // ACCIONES HEADER
   // =========================================================
 

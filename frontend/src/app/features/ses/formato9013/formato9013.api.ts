@@ -67,4 +67,7 @@ export class Formato9013Api {
       { params }
     );
   }
+  auditarExportacion(fechaCorte: string, registros: number, formato: 'TXT' | 'EXCEL'): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/auditoria-exportacion`, { fechaCorte, registros, formato });
+  }
 }

@@ -1,5 +1,6 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { NOMBRES_MESES } from '../../../../shared/constants/meses.constants';
+
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, finalize } from 'rxjs';
 import { SessionService } from '../../../../core/auth/session.service';
@@ -10,14 +11,15 @@ interface AgenciaOpcion { idAgencia: number; codigoAgencia: string; nombreAgenci
 /** Presenta la consolidación mensual y confirma el cierre autorizado. */
 @Component({
   selector: 'app-cierre-mensual', standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './cierre-mensual.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './cierre-mensual.component.scss'
 })
 export class CierreMensualComponent implements OnInit {
   private readonly session = inject(SessionService);
   private readonly api = inject(CierreMensualApi);
-  readonly meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  readonly meses = NOMBRES_MESES;
   readonly moneda = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   agencias: AgenciaOpcion[] = [];
   idAgencia = 0;

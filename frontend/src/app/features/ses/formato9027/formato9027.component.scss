@@ -85,12 +85,12 @@
   &:disabled { opacity: .55; cursor: not-allowed; }
 }
 
-.btn-primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
-.btn-primary:hover:not(:disabled) { background: #1e40af; }
-.btn-success { background: #0f766e; border-color: #0f766e; color: #fff; }
-.btn-success:hover:not(:disabled) { background: #115e59; }
-.btn-excel { background: #15803d; border-color: #15803d; color: #fff; }
-.btn-excel:hover:not(:disabled) { background: #166534; }
+.btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+.btn-success { background: #2563eb; border-color: #2563eb; color: #fff; }
+.btn-success:hover:not(:disabled) { background: #1d4ed8; }
+.btn-excel { background: #2563eb; border-color: #2563eb; color: #fff; }
+.btn-excel:hover:not(:disabled) { background: #1d4ed8; }
 .btn-secondary { background: #fff; border-color: #cbd5e1; color: #475569; }
 .btn-secondary:hover:not(:disabled) { background: #f1f5f9; }
 
@@ -207,7 +207,7 @@ button:not(.btn) {
   th {
     position: sticky;
     top: 0;
-    background: #17365d;
+    background: #2563eb;
     color: #fff;
     text-align: left;
   }

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -19,6 +19,7 @@ import { ConsolidadoConceptosInformeExporterService } from './consolidado-concep
   selector: 'app-consolidado-conceptos-informe',
   imports: [CommonModule, FormsModule],
   templateUrl: './consolidado-conceptos-informe.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./consolidado-conceptos-informe.component.scss']
 })
 export class ConsolidadoConceptosInformeComponent implements OnInit {

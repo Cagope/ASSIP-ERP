@@ -75,3 +75,14 @@
   }
 
 }
+
+/* Identificación del titular y ancho del formulario */
+:host { display: block; width: 100%; }
+.form-container { width: 100%; max-width: 1160px; margin: 0 auto; box-sizing: border-box; }
+.titular-sarlaft { padding: 16px 20px; margin-bottom: 18px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-family: 'Segoe UI', sans-serif; }
+.titular-sarlaft__titulo { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #475569; margin-bottom: 8px; }
+.titular-sarlaft__nombre { font-size: 16px; font-weight: 700; color: #0f172a; }
+.titular-sarlaft__documento, .titular-sarlaft__pendiente { margin-top: 4px; font-size: 13px; color: #475569; }
+.form-actions .btn--danger { background: #b91c1c; border: 1px solid #b91c1c; color: #fff; }
+.form-actions .btn--danger:hover:not(:disabled) { background: #991b1b; }
+.form-actions .btn--danger:disabled { opacity: .55; cursor: not-allowed; }

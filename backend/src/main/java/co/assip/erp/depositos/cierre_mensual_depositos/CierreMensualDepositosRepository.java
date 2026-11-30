@@ -142,6 +142,7 @@ public class CierreMensualDepositosRepository {
 
                 SELECT
                     ca.id_agencia,
+                    da.codigo_agencia,
                     ca.id_forma_ahorro,
 
                     fa.codigo_forma,
@@ -228,6 +229,9 @@ public class CierreMensualDepositosRepository {
 
                 FROM depositos.cuentas_ahorro ca
 
+                LEFT JOIN general.datos_agencias da
+                    ON da.id_agencia = ca.id_agencia
+
                 INNER JOIN depositos.formas_ahorro fa
                     ON fa.id_forma_ahorro =
                        ca.id_forma_ahorro
@@ -291,6 +295,8 @@ public class CierreMensualDepositosRepository {
                                                 "id_agencia"
                                         )
                                 )
+
+                                .codigoAgencia(rs.getString("codigo_agencia"))
 
                                 .idFormaAhorro(
                                         rs.getInt(
@@ -1585,13 +1591,17 @@ public class CierreMensualDepositosRepository {
 
         String sql = """
                 SELECT
-                    id_agencia,
+                    cd.id_agencia,
+                    da.codigo_agencia,
+                    COALESCE(dp.tipo_persona, '') AS tipo_persona,
+                    COALESCE(dp.codigo_genero, '') AS codigo_genero,
+                    COALESCE(dp.nombre_genero, '') AS nombre_genero,
                     id_forma_ahorro,
                     codigo_forma,
                     nombre_forma,
                     id_cuenta_ahorro,
                     codigo_cuenta,
-                    id_datos_personal,
+                    cd.id_datos_personal,
                     documento,
                     nombre_completo,
                     estado_cuenta,
@@ -1609,10 +1619,17 @@ public class CierreMensualDepositosRepository {
                     cuenta_activa,
                     cuenta_conjunta,
                     accion_conjunta
-                FROM depositos.cierres_mensuales_detalle
-                WHERE id_cierre_mensual = ?
+                FROM depositos.cierres_mensuales_detalle cd
+                LEFT JOIN general.datos_agencias da ON da.id_agencia = cd.id_agencia
+                LEFT JOIN (
+                    SELECT DISTINCT ON (id_datos_personal)
+                        id_datos_personal, tipo_persona, codigo_genero, nombre_genero
+                    FROM reporting.vw_hoja_vida_general_total
+                    ORDER BY id_datos_personal, fecha_creacion DESC NULLS LAST
+                ) dp ON dp.id_datos_personal = cd.id_datos_personal
+                WHERE cd.id_cierre_mensual = ?
                 ORDER BY
-                    id_agencia,
+                    cd.id_agencia,
                     codigo_forma,
                     codigo_cuenta
                 """;
@@ -1625,6 +1642,10 @@ public class CierreMensualDepositosRepository {
                                 .builder()
 
                                 .idAgencia(rs.getInt("id_agencia"))
+                                .codigoAgencia(rs.getString("codigo_agencia"))
+                                .tipoPersona(rs.getString("tipo_persona"))
+                                .codigoGenero(rs.getString("codigo_genero"))
+                                .nombreGenero(rs.getString("nombre_genero"))
                                 .idFormaAhorro(rs.getInt("id_forma_ahorro"))
                                 .codigoForma(rs.getString("codigo_forma"))
                                 .nombreForma(rs.getString("nombre_forma"))

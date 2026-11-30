@@ -1,5 +1,6 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 
@@ -12,9 +13,12 @@ import { SessionService } from '../../../core/auth/session.service';
   selector: 'app-periodos-generador',
   templateUrl: './periodos-generador.component.html',
   styleUrls: ['./periodos-generador.component.scss'],
-  imports: [CommonModule, FormsModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormsModule, RouterModule],
 })
 export class PeriodosGeneradorComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(PeriodosGeneradorApi);
   private readonly generalApi = inject(GeneralApi);
@@ -64,17 +68,17 @@ export class PeriodosGeneradorComponent implements OnInit {
     }
 
     if (!this.form.idAgencia) {
-      alert('La agencia es obligatoria.');
+      this.mensajesUi.informar('La agencia es obligatoria.');
       return;
     }
 
     if (!this.form.anio) {
-      alert('El año es obligatorio.');
+      this.mensajesUi.informar('El año es obligatorio.');
       return;
     }
 
     if (!this.form.tipoPeriodo) {
-      alert('Seleccione el tipo de período.');
+      this.mensajesUi.informar('Seleccione el tipo de período.');
       return;
     }
 
@@ -83,13 +87,13 @@ export class PeriodosGeneradorComponent implements OnInit {
     this.api.generar(this.form).subscribe({
       next: () => {
         this.loading = false;
-        alert('Períodos generados correctamente.');
+        this.mensajesUi.informar('Períodos generados correctamente.');
         this.volver();
       },
       error: (err) => {
         console.error('Error generando períodos', err);
         this.loading = false;
-        alert('No se pudieron generar los períodos.');
+        this.mensajesUi.informar('No se pudieron generar los períodos.');
       }
     });
   }

@@ -7,6 +7,7 @@ import co.assip.erp.depositos.transferencias.dto.TransferenciaCuentasRequestDTO;
 import co.assip.erp.depositos.transferencias.dto.TransferenciaCuentasResultadoDTO;
 
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -205,7 +206,8 @@ public class TransferenciaCuentasController {
     public TransferenciaCuentasPreviewDTO preview(
 
             @RequestBody
-            TransferenciaCuentasRequestDTO entrada
+            TransferenciaCuentasRequestDTO entrada,
+            HttpServletRequest request
     ) {
 
         return service.preview(
@@ -242,11 +244,13 @@ public class TransferenciaCuentasController {
     public TransferenciaCuentasResultadoDTO aplicar(
 
             @RequestBody
-            TransferenciaCuentasRequestDTO entrada
+            TransferenciaCuentasRequestDTO entrada,
+            HttpServletRequest request
     ) {
 
         return service.aplicar(
-                entrada
+                entrada,
+                request
         );
     }
 

@@ -1,0 +1,155 @@
+<div class="page">
+  <app-header-actions
+    titulo="Cheques en caja"
+    [mostrarNuevo]="false"
+    [mostrarImprimir]="false"
+    [mostrarExportar]="false">
+  </app-header-actions>
+
+  <div class="card">
+    <form class="filtros filtros-estandar" (ngSubmit)="buscar()">
+      <div class="f-row">
+        <label for="agencia">AGENCIA</label>
+        <select id="agencia" name="agencia" [(ngModel)]="filtros.agencia"
+          (ngModelChange)="actualizarCajas()" [disabled]="cargando || cargandoFiltros">
+          <option [ngValue]="0">{{ cargandoFiltros ? 'CARGANDO...' : 'TODAS' }}</option>
+          <option *ngFor="let a of agencias" [ngValue]="a.idAgencia">
+            {{ a.codigoAgencia }} - {{ a.nombreAgencia }}
+          </option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="caja">CAJA</label>
+        <select id="caja" name="caja" [(ngModel)]="filtros.caja" (ngModelChange)="resultado = null" [disabled]="cargando || cargandoFiltros">
+          <option [ngValue]="0">TODAS</option>
+          <option *ngFor="let c of cajas" [ngValue]="c.idCaja">{{ c.codigoAgencia }} - {{ c.codigoCaja }} - {{ c.nombreCaja }}</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="banco">BANCO EMISOR</label>
+        <select id="banco" name="banco" [(ngModel)]="filtros.banco" (ngModelChange)="resultado = null" [disabled]="cargando || cargandoFiltros">
+          <option [ngValue]="0">TODOS</option>
+          <option *ngFor="let b of bancos" [ngValue]="b.codigoBanco">{{ b.codigoBanco }} - {{ b.nombreBanco }}</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="estado">ESTADO</label>
+        <select id="estado" name="estado" [(ngModel)]="filtros.estado" (ngModelChange)="resultado = null" [disabled]="cargando || cargandoFiltros">
+          <option value="RECIBIDO">RECIBIDO</option>
+          <option value="CONSIGNADO">CONSIGNADO</option>
+          <option value="TODOS">TODOS</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary"
+          [disabled]="cargandoFiltros || cargando || !agencias.length">CONSULTAR</button>
+        <button type="button" class="btn btn--secondary" (click)="exportar()"
+          [disabled]="cargando || !resultado?.items?.length">EXPORTAR EXCEL</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="loading" *ngIf="cargandoFiltros">Cargando filtros...</div>
+  <div class="error" *ngIf="error">{{ error }}</div>
+  <div class="loading" *ngIf="cargando">Consultando...</div>
+
+  <ng-container *ngIf="resultado as r">
+    <div class="card resultado">
+      <section class="resumen">
+        <h3>Resumen del informe</h3>
+        <div class="cards">
+          <div class="card blue">
+            <div class="label">RECIBIDOS</div>
+            <div class="value right">{{ r.resumen.recibidos | number:'1.0-0' }}</div>
+            <div class="value right">{{ r.resumen.valorRecibidos | number:'1.2-2' }}</div>
+          </div>
+          <div class="card gray">
+            <div class="label">CONSIGNADOS</div>
+            <div class="value right">{{ r.resumen.consignados | number:'1.0-0' }}</div>
+            <div class="value right">{{ r.resumen.valorConsignados | number:'1.2-2' }}</div>
+          </div>
+          <div class="card gray">
+            <div class="label">SIN CONFIRMACIÓN</div>
+            <div class="value right">{{ r.resumen.sinConfirmacion | number:'1.0-0' }}</div>
+            <div class="value right">{{ r.resumen.valorSinConfirmacion | number:'1.2-2' }}</div>
+          </div>
+          <div class="card green">
+            <div class="label">TOTAL</div>
+            <div class="value right">{{ r.resumen.total | number:'1.0-0' }}</div>
+            <div class="value right">{{ r.resumen.valorTotal | number:'1.2-2' }}</div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="card resultado">
+      <h3>Detalle de cheques</h3>
+      <div class="empty" *ngIf="!r.items.length">No se encontraron cheques.</div>
+      <div class="table-container" *ngIf="r.items.length">
+        <table class="tabla-detalle">
+          <thead>
+            <tr>
+              <th>AGENCIA</th>
+              <th>NOMBRE AGENCIA</th>
+              <th>CAJA</th>
+              <th>NOMBRE CAJA</th>
+              <th>TIPO CAJA</th>
+              <th>CODIGO BANCO</th>
+              <th>BANCO EMISOR</th>
+              <th>CHEQUE</th>
+              <th>FECHA RECIBIDO</th>
+              <th>DIAS</th>
+              <th>VALOR</th>
+              <th>ESTADO</th>
+              <th>FECHA ESTADO</th>
+              <th>MODULO</th>
+              <th>PROCESO</th>
+              <th>REFERENCIA</th>
+              <th>DOCUMENTO TITULAR</th>
+              <th>TITULAR</th>
+              <th>FORMA</th>
+              <th>DOCUMENTO SOPORTE</th>
+              <th>TIPO COMPROBANTE</th>
+              <th>COMPROBANTE</th>
+              <th>CONCEPTO</th>
+              <th>FECHA CONSIGNACION</th>
+              <th>NUMERO CONSIGNACION</th>
+              <th>FECHA CONFIRMACION</th>
+              <th>OBSERVACION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of r.items">
+              <td>{{ c.codigoAgencia }}</td>
+              <td>{{ c.agencia }}</td>
+              <td>{{ c.codigoCaja }}</td>
+              <td>{{ c.caja }}</td>
+              <td>{{ c.tipoCaja }}</td>
+              <td class="right">{{ c.codigoBanco }}</td>
+              <td>{{ c.banco }}</td>
+              <td>{{ c.cheque }}</td>
+              <td>{{ c.fechaRecibido }}</td>
+              <td class="right">{{ c.dias }}</td>
+              <td class="right">{{ c.valor | number:'1.2-2' }}</td>
+              <td>{{ c.estado }}</td>
+              <td>{{ c.fechaEstado }}</td>
+              <td>{{ c.modulo }}</td>
+              <td>{{ c.proceso }}</td>
+              <td>{{ c.referencia }}</td>
+              <td>{{ c.documento }}</td>
+              <td>{{ c.titular }}</td>
+              <td>{{ c.forma }}</td>
+              <td>{{ c.soporte }}</td>
+              <td>{{ c.tipoComprobante }}</td>
+              <td>{{ c.comprobante }}</td>
+              <td>{{ c.concepto }}</td>
+              <td>{{ c.fechaConsignacion }}</td>
+              <td>{{ c.numeroConsignacion }}</td>
+              <td>{{ c.fechaConfirmacion }}</td>
+              <td>{{ c.observacion }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </ng-container>
+</div>

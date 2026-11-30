@@ -1,4 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { MensajesUiService } from '../../../../shared/services/mensajes-ui.service';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -26,9 +27,12 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, HeaderActionsComponent],
   templateUrl: './interes-mensual-sm-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./interes-mensual-sm-list.component.scss']
 })
 export class InteresMensualSmListComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(InteresMensualSmApi);
   private readonly generalApi = inject(GeneralApi);
@@ -66,6 +70,7 @@ export class InteresMensualSmListComponent implements OnInit {
   };
 
   cargando = false;
+  aplicando = false;
   error = '';
   resultados: any[] = [];
 
@@ -314,14 +319,14 @@ export class InteresMensualSmListComponent implements OnInit {
       return;
     }
 
-    if (!confirm(
+    if (!this.mensajesUi.confirmar(
       '¿Desea aplicar los intereses?\n\n' +
       'Este proceso actualizará saldos y generará extractos.'
     )) {
       return;
     }
 
-    this.cargando = true;
+    this.aplicando = true;
 
     try {
 
@@ -337,7 +342,7 @@ export class InteresMensualSmListComponent implements OnInit {
 
       await this.api.aplicar(body);
 
-      alert('Proceso aplicado correctamente.');
+      this.mensajesUi.informar('Proceso aplicado correctamente.');
 
       this.limpiar();
 
@@ -351,7 +356,7 @@ export class InteresMensualSmListComponent implements OnInit {
 
     } finally {
 
-      this.cargando = false;
+      this.aplicando = false;
     }
   }
 
@@ -494,7 +499,7 @@ export class InteresMensualSmListComponent implements OnInit {
   exportar(): void {
 
     if (!this.resultados.length) {
-      alert('No hay datos para exportar.');
+      this.mensajesUi.informar('No hay datos para exportar.');
       return;
     }
 
@@ -520,31 +525,29 @@ export class InteresMensualSmListComponent implements OnInit {
     const nombreForma =
       formaSel?.nombreForma ?? 'FORMA';
 
-    const fileName =
-      `INT_MENSUAL_SM_` +
-      `AG${String(codigoAgencia).padStart(2, '0')}_` +
-      `${nombreForma
-        .replace(/\s+/g, '_')
-        .toUpperCase()}_` +
-      `${this.filtros.fechaLiquidacion}.xlsx`;
-
     this.exporter.exportarExcel(this.resultados, {
-
-      fileName,
-
-      fechaProceso:
-        this.filtros.fechaProceso,
-
-      fechaLiquidacion:
-        this.filtros.fechaLiquidacion,
-
-      codigoAgencia:
-        String(codigoAgencia).padStart(2, '0'),
-
+      fechaProceso: this.filtros.fechaProceso,
+      fechaLiquidacion: this.filtros.fechaLiquidacion,
+      codigoAgencia: String(codigoAgencia).padStart(2, '0'),
       nombreAgencia,
-
       codigoForma,
-      nombreForma
+      nombreForma,
+      tipoComprobante: this.filtros.tipoComprobante,
+      numeroComprobante: this.filtros.numeroComprobante,
+      cuentasContables: {
+        gasto: {
+          codigo: formaSel?.codigoCuentaGasto ?? '',
+          nombre: formaSel?.nombreCuentaGasto ?? ''
+        },
+        ahorro: {
+          codigo: formaSel?.codigoCuentaFormaCorto ?? '',
+          nombre: formaSel?.nombreCuentaFormaCorto ?? ''
+        },
+        retencion: {
+          codigo: formaSel?.codigoCuentaRetencionFuente ?? '',
+          nombre: formaSel?.nombreCuentaRetencionFuente ?? ''
+        }
+      }
     });
   }
 
@@ -554,7 +557,7 @@ export class InteresMensualSmListComponent implements OnInit {
   imprimir(): void {
 
     if (!this.resultados.length) {
-      alert('No hay información para imprimir.');
+      this.mensajesUi.informar('No hay información para imprimir.');
       return;
     }
 

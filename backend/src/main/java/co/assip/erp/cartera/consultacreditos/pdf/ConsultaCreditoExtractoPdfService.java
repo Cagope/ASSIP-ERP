@@ -33,14 +33,11 @@ import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
+import co.assip.erp.shared.pdf.AssipPdf;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Genera el extracto de un crédito en formato PDF.
@@ -1025,24 +1022,7 @@ public class ConsultaCreditoExtractoPdfService {
             BigDecimal valor
     ) {
 
-        DecimalFormatSymbols simbolos =
-                new DecimalFormatSymbols(
-                        new Locale("es", "CO")
-                );
-
-        simbolos.setGroupingSeparator('.');
-        simbolos.setDecimalSeparator(',');
-
-        DecimalFormat formato = new DecimalFormat(
-                "$ #,##0",
-                simbolos
-        );
-
-        formato.setRoundingMode(
-                RoundingMode.HALF_UP
-        );
-
-        return formato.format(decimal(valor));
+        return AssipPdf.pesosExtractoCartera(decimal(valor));
     }
 
     private String comprobante(

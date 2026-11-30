@@ -188,6 +188,17 @@ public class SolicitudFinancieroService {
          * - hoja_vida.financieros
          * - hoja_vida.datos_personales
          */
+        // Evitar actualizar la fotografía y Hoja de Vida cuando los datos
+        // enviados son equivalentes a los ya registrados en la solicitud.
+        Optional<SolicitudFinancieroDetalleDTO> anterior = repository.buscarPorDeudor(
+                request.getIdSolicitudDeudor()
+        );
+        if (anterior.isPresent()
+                && anterior.get().getIdSolicitudDeudorFinanciero() != null
+                && SolicitudFinancieroCambios.coincideConRequest(request, anterior.get())) {
+            return anterior.get();
+        }
+
         repository.guardar(
                 request,
                 idUsuario

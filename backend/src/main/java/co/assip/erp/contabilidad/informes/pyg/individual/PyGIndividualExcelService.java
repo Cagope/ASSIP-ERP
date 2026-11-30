@@ -1,6 +1,8 @@
 
 package co.assip.erp.contabilidad.informes.pyg.individual;
 
+import co.assip.erp.contabilidad.informes.compartido.EstilosExcelContable;
+
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -248,37 +250,14 @@ public class PyGIndividualExcelService {
             Short fondo,
             boolean numerico
     ) {
-        CellStyle estilo = libro.createCellStyle();
-
-        Font fuente = libro.createFont();
-        fuente.setFontName("Arial");
-        fuente.setFontHeightInPoints(tamano);
-        fuente.setBold(negrita);
-
-        if (fondo != null && fondo == AZUL) {
-            fuente.setColor(IndexedColors.WHITE.getIndex());
-        }
-
-        estilo.setFont(fuente);
-        estilo.setVerticalAlignment(VerticalAlignment.CENTER);
-
-        if (fondo != null) {
-            estilo.setFillForegroundColor(fondo);
-            estilo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-        }
-
-        if (numerico) {
-            estilo.setAlignment(HorizontalAlignment.RIGHT);
-            estilo.setDataFormat(
-                    libro.createDataFormat().getFormat(
-                            FORMATO_NUMERO
-                    )
-            );
-        } else {
-            estilo.setAlignment(HorizontalAlignment.LEFT);
-        }
-
-        return estilo;
+        return EstilosExcelContable.estiloPyG(
+                libro,
+                negrita,
+                tamano,
+                fondo,
+                numerico ? FORMATO_NUMERO : null,
+                true
+        );
     }
 
     /**

@@ -4,7 +4,7 @@
     titulo="Regla 003 — Forma 03 prohibida para mayores"
     [mostrarNuevo]="false"
     [mostrarImprimir]="false"
-    [mostrarExportar]="true"
+    [mostrarExportar]="false"
     (exportar)="exportar()">
   </app-header-actions>
 
@@ -12,51 +12,48 @@
     <form class="filtros" (ngSubmit)="buscar()">
 
       <div class="f-row">
-        <label>Desde</label>
-        <input type="date" [(ngModel)]="filtros.desde" name="desde" />
-      </div>
-
-      <div class="f-row">
-        <label>Hasta</label>
-        <input type="date" [(ngModel)]="filtros.hasta" name="hasta" />
+        <label for="fechaCorte">Fecha de corte</label>
+        <input
+          id="fechaCorte"
+          type="date"
+          [(ngModel)]="fechaCorte"
+          name="fechaCorte"
+          required
+        />
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn btn--secondary" (click)="limpiar()">
-          Limpiar
-        </button>
-
-        <button type="submit" class="btn btn--primary">
-          Buscar
-        </button>
+        <button type="submit" class="btn btn--primary">BUSCAR</button>
+        <button type="button" class="btn btn--secondary" (click)="limpiar()">LIMPIAR</button>
+        <button type="button" class="btn btn--secondary" (click)="exportar()">EXPORTAR EXCEL</button>
       </div>
 
     </form>
   </div>
 
-  <div *ngIf="cargando" class="loading">Cargando...</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
+  @if (cargando) {
+    <div class="loading">Cargando...</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
 
-  <section *ngIf="registros.length > 0" class="card resumen">
-
-    <h3>Resumen general</h3>
-
-    <div class="cards">
-
-      <div class="card red">
-        <div class="label">Total irregulares</div>
-        <div class="value big right">{{ resumen.irregulares | number }}</div>
-      </div>
-
-      <div class="card">
-        <div class="label">Total aportes</div>
-        <div class="value big right">
-          {{ resumen.totalAportes | number:'1.0-0' }}
+  @if (registros.length > 0) {
+    <section class="card resumen">
+      <h3>Resumen general</h3>
+      <div class="cards">
+        <div class="card red">
+          <div class="label">Total irregulares</div>
+          <div class="value big right">{{ resumen.irregulares | number }}</div>
+        </div>
+        <div class="card">
+          <div class="label">Total aportes</div>
+          <div class="value big right">
+            {{ resumen.totalAportes | number:'1.0-0' }}
+          </div>
         </div>
       </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 </div>

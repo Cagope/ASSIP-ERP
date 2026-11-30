@@ -3,6 +3,9 @@ package co.assip.erp.cartera.reversion_prorrogas;
 import co.assip.erp.cartera.pago_cuotas_v1.PagoCuotasV1Repository;
 import co.assip.erp.cartera.pago_cuotas_v1.PagoCuotasV1Service;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.transaction.annotation.Transactional;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import jakarta.validation.Valid;
@@ -33,6 +36,7 @@ public class ReversionProrrogasController {
     private final UsuarioSesionService sesion;
     private final AccessValidator accessValidator;
     private final JdbcTemplate jdbc;
+    private final LogEventoService logEventoService;
 
     /** Reutiliza la búsqueda de créditos y aplica los permisos de consulta. */
     @GetMapping("/asociados/{idAsociado}/creditos")
@@ -91,16 +95,63 @@ public class ReversionProrrogasController {
     }
 
 
-    /** Ejecuta la reversión atómica validada por el servicio financiero. */
+    /** Confirma y registra la auditoría funcional en la misma transacción. */
     @PostMapping("/creditos/{idCredito}/prorrogas/{idProrroga}/confirmar")
+    @Transactional(rollbackFor = Exception.class)
     public ReversionProrrogasService.ResultadoReversion confirmar(
             @PathVariable Integer idCredito,
             @PathVariable Long idProrroga,
-            @Valid @RequestBody ConfirmarRequest solicitud) {
+            @Valid @RequestBody ConfirmarRequest solicitud,
+            HttpServletRequest peticionHttp) {
         permiso(EXECUTE);
         validarCredito(idCredito);
-        return service.confirmarReversion(idCredito, idProrroga,
+
+        // Identificación de la operación antes de cambiar su estado.
+        var original = jdbc.queryForMap("""
+                SELECT p.numero_prorroga, p.fecha_aplicacion,
+                       p.valor_total_pagado, p.tipo_comprobante,
+                       p.numero_comprobante, p.id_agencia,
+                       c.pagare_cartera, dp.documento,
+                       TRIM(CONCAT_WS(' ', dp.nombres,
+                           dp.primer_apellido, dp.segundo_apellido)) AS titular
+                  FROM cartera.creditos_prorrogas p
+                  JOIN cartera.carteras_creditos c
+                    ON c.id_cartera_credito = p.id_cartera_credito
+                  JOIN hoja_vida.datos_personales dp
+                    ON dp.id_datos_personal = c.id_datos_personal
+                 WHERE p.id_credito_prorroga = ?
+                   AND p.id_cartera_credito = ?
+                   AND p.id_agencia = c.id_agencia
+                """, idProrroga, idCredito);
+
+        var resultado = service.confirmarReversion(
+                idCredito, idProrroga,
                 solicitud.fechaReversion(), solicitud.motivo().trim());
+
+        String accion = "REVERSAR PRORROGA DE CREDITO";
+        String descripcion = accion
+                + ": id prórroga=" + idProrroga
+                + "; número prórroga=" + original.get("numero_prorroga")
+                + "; pagaré=" + original.get("pagare_cartera")
+                + "; cédula titular=" + original.get("documento")
+                + "; nombre titular=" + original.get("titular")
+                + "; id crédito=" + idCredito
+                + "; agencia=" + original.get("id_agencia")
+                + "; fecha aplicación original=" + original.get("fecha_aplicacion")
+                + "; valor original=" + original.get("valor_total_pagado")
+                + "; id pago original=" + resultado.idPago()
+                + "; comprobante original=" + original.get("tipo_comprobante")
+                + "-" + original.get("numero_comprobante")
+                + "; comprobante reversión=CC-" + resultado.numeroComprobante()
+                + "; fecha reversión=" + solicitud.fechaReversion()
+                + "; motivo=" + solicitud.motivo().trim()
+                + "; capital restituido=" + resultado.capitalRestituido()
+                + "; ahorros devueltos=" + resultado.ahorrosDevueltos()
+                + "; estado prórroga=REVERSADA; estado pago=REVERSADO.";
+
+        logEventoService.registrarEvento(
+                sesion.idUsuario(), "CARTERA", accion, descripcion, peticionHttp);
+        return resultado;
     }
 
     /** Comprueba la agencia autorizada antes de consultar o modificar una prórroga. */

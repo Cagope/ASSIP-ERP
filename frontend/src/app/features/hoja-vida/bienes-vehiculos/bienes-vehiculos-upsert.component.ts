@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -44,6 +44,7 @@ import { SessionService } from '../../../core/auth/session.service';
     NumericFormatDirective
   ],
   templateUrl: './bienes-vehiculos-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./bienes-vehiculos-upsert.component.scss']
 })
 

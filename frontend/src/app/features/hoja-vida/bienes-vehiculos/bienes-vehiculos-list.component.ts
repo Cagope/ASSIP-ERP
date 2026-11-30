@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +19,7 @@ import {
     HeaderActionsComponent
   ],
   templateUrl: './bienes-vehiculos-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./bienes-vehiculos-list.component.scss']
 })
 export class BienesVehiculosListComponent implements OnInit {

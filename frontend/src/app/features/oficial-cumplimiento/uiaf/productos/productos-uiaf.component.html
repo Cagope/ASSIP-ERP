@@ -1,0 +1,139 @@
+<section class="uiaf-page">
+  <header class="page-header">
+    <h1>PRODUCTOS UIAF</h1>
+    <p>OFICIAL DE CUMPLIMIENTO / INFORMES PARA UIAF</p>
+  </header>
+
+  <div class="panel filtros">
+    <div class="campo">
+      <label for="uiaf-anio">AÑO</label>
+      <select id="uiaf-anio" [(ngModel)]="anio" (ngModelChange)="invalidar()">
+        @for (valor of anios; track valor) { <option [ngValue]="valor">{{ valor }}</option> }
+      </select>
+    </div>
+    <div class="campo">
+      <label for="uiaf-mes">MES</label>
+      <select id="uiaf-mes" [(ngModel)]="mes" (ngModelChange)="invalidar()">
+        @for (nombre of meses; track $index) { <option [ngValue]="$index + 1">{{ nombre }}</option> }
+      </select>
+    </div>
+    <button type="button" class="principal" (click)="consultar()" [disabled]="cargando || exportando">
+      {{ cargando ? 'CONSULTANDO...' : 'CONSULTAR' }}
+    </button>
+    <button type="button" (click)="exportar('productos')" [disabled]="!puedeExportar">
+      EXPORTAR PRODUCTOS
+    </button>
+    <button type="button" (click)="exportar('titulares')" [disabled]="!puedeExportar">
+      EXPORTAR TITULARES
+    </button>
+  </div>
+
+  @if (error) { <p class="alerta error" role="alert">{{ error }}</p> }
+  @if (mensaje) { <p class="alerta correcto" role="status">{{ mensaje }}</p> }
+
+  @if (consultado) {
+    <section class="resumen-tipos" aria-label="Saldos por tipo de producto UIAF">
+      <h2>SALDOS POR TIPO DE PRODUCTO UIAF</h2>
+      <div class="panel tabla-resumen-contenedor">
+        <table class="tabla-resumen">
+          <thead>
+            <tr>
+              <th scope="col">CÓDIGO</th>
+              <th scope="col">PRODUCTO</th>
+              <th scope="col" class="numero">CANTIDAD</th>
+              <th scope="col" class="numero">SALDO</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tipo of resumenPorTipo; track tipo.codigo) {
+              <tr>
+                <td class="tipo-codigo">{{ tipo.codigo }}</td>
+                <td>{{ tipo.descripcion }}</td>
+                <td class="numero">{{ tipo.cantidad | number:'1.0-0':'es-CO' }}</td>
+                <td class="numero saldo-resumen">{{ tipo.saldo | number:'1.2-2':'es-CO' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="sin-datos">NO HAY PRODUCTOS PARA EL PERÍODO CONSULTADO.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="detalle-productos" aria-label="Detalle de productos UIAF">
+      <div class="detalle-encabezado">
+        <div>
+          <h2>DETALLE DE PRODUCTOS</h2>
+          <p>{{ registros.length | number:'1.0-0':'es-CO' }} REGISTROS · AGENCIAS 2 Y 3</p>
+        </div>
+        <button
+          type="button"
+          class="boton-detalle"
+          (click)="alternarDetalle()"
+          [attr.aria-expanded]="mostrarDetalle"
+          aria-controls="uiaf-tabla-detalle">
+          {{ mostrarDetalle ? 'OCULTAR DETALLE' : 'MOSTRAR DETALLE' }}
+        </button>
+      </div>
+
+      @if (mostrarDetalle) {
+        <div id="uiaf-tabla-detalle" class="panel tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>CSC</th><th>MÓDULO</th><th>PRODUCTO</th><th>TIPO</th>
+                <th>APERTURA</th><th>MUNICIPIO</th><th>ESTADO</th>
+                <th class="numero">ENTRADAS</th><th class="numero">SALIDAS</th>
+                <th class="numero">SALDO</th><th>DOCUMENTO</th><th>NOMBRE</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of registrosPagina; track $index) {
+                <tr>
+                  <td>{{ fila.csc }}</td><td>{{ fila.modulo }}</td><td>{{ fila.producto }}</td>
+                  <td>{{ fila.tipoProducto }}</td><td>{{ fila.fechaApertura || '' }}</td>
+                  <td>{{ fila.municipio || '' }}</td><td>{{ fila.estado }}</td>
+                  <td class="numero">{{ fila.valorEntradas | number:'1.2-2':'es-CO' }}</td>
+                  <td class="numero">{{ fila.valorSalidas | number:'1.2-2':'es-CO' }}</td>
+                  <td class="numero">{{ fila.valorSaldo | number:'1.2-2':'es-CO' }}</td>
+                  <td>{{ fila.documento || '' }}</td><td>{{ fila.nombre || '' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="12" class="sin-datos">NO SE ENCONTRARON PRODUCTOS PARA EL PERÍODO.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="paginacion" aria-label="Paginación del detalle">
+          <div class="paginacion-cantidad">
+            <label for="uiaf-tamano-pagina">REGISTROS POR PÁGINA</label>
+            <select
+              id="uiaf-tamano-pagina"
+              [(ngModel)]="tamanoPagina"
+              (ngModelChange)="cambiarTamanoPagina()">
+              @for (tamano of tamanosPagina; track tamano) {
+                <option [ngValue]="tamano">{{ tamano }}</option>
+              }
+            </select>
+          </div>
+          <span class="paginacion-estado">
+            {{ primerRegistro | number:'1.0-0':'es-CO' }}–{{ ultimoRegistro | number:'1.0-0':'es-CO' }}
+            DE {{ registros.length | number:'1.0-0':'es-CO' }}
+          </span>
+          <div class="paginacion-botones">
+            <button type="button" (click)="irAPagina(1)" [disabled]="paginaActual === 1" aria-label="Primera página">«</button>
+            <button type="button" (click)="irAPagina(paginaActual - 1)" [disabled]="paginaActual === 1" aria-label="Página anterior">‹</button>
+            <span>PÁGINA {{ paginaActual | number:'1.0-0':'es-CO' }} DE {{ totalPaginas | number:'1.0-0':'es-CO' }}</span>
+            <button type="button" (click)="irAPagina(paginaActual + 1)" [disabled]="paginaActual === totalPaginas" aria-label="Página siguiente">›</button>
+            <button type="button" (click)="irAPagina(totalPaginas)" [disabled]="paginaActual === totalPaginas" aria-label="Última página">»</button>
+          </div>
+        </div>
+      }
+    </section>
+  }
+</section>

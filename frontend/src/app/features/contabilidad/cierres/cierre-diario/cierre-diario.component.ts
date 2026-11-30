@@ -1,6 +1,7 @@
+import { mesesConValor } from '../../../../shared/constants/meses.constants';
 
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { SessionService } from '../../../../core/auth/session.service';
@@ -29,6 +30,7 @@ interface AgenciaOpcion {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './cierre-diario.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './cierre-diario.component.scss'
 })
 export class CierreDiarioComponent implements OnInit {
@@ -37,20 +39,7 @@ export class CierreDiarioComponent implements OnInit {
   private readonly printService = inject(CierreDiarioPrintService);
   private readonly exporterService = inject(CierreDiarioExporterService);
 
-  readonly meses = [
-    { valor: 1, nombre: 'Enero' },
-    { valor: 2, nombre: 'Febrero' },
-    { valor: 3, nombre: 'Marzo' },
-    { valor: 4, nombre: 'Abril' },
-    { valor: 5, nombre: 'Mayo' },
-    { valor: 6, nombre: 'Junio' },
-    { valor: 7, nombre: 'Julio' },
-    { valor: 8, nombre: 'Agosto' },
-    { valor: 9, nombre: 'Septiembre' },
-    { valor: 10, nombre: 'Octubre' },
-    { valor: 11, nombre: 'Noviembre' },
-    { valor: 12, nombre: 'Diciembre' }
-  ];
+  readonly meses = mesesConValor();
 
   agencias: AgenciaOpcion[] = [];
   idAgencia = 0;

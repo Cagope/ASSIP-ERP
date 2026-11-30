@@ -1,5 +1,8 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -13,17 +16,26 @@ import { HeaderActionsComponent } from '../../../shared/header-actions/header-ac
 @Component({
   selector: 'app-agencia-list',
   standalone: true,
-  imports: [CommonModule, HeaderActionsComponent],
+  imports: [HeaderActionsComponent, FormsModule],
   templateUrl: './agencia-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./agencia-list.component.scss']
 })
 export class AgenciaListComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
   private readonly api = inject(AgenciasApi);
   private readonly exporter = inject(AgenciasExporterService);
   private readonly router = inject(Router);
   private readonly catalogos = inject(CatalogosApi);
 
   agencias: (Agencia & { nombreDepartamento?: string; nombreCiudad?: string })[] = [];
+  agenciasFiltradas: (Agencia & { nombreDepartamento?: string; nombreCiudad?: string })[] = [];
+  filtroCodigo = '';
+  filtroNombre = '';
+  private codigoAplicado = '';
+  private nombreAplicado = '';
+
   departamentos: Departamento[] = [];
   ciudades: Ciudad[] = [];
 
@@ -54,6 +66,32 @@ export class AgenciaListComponent implements OnInit {
     }
   }
 
+  private normalizar(valor: string): string {
+    return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().trim();
+  }
+
+  private aplicarFiltros(): void {
+    this.agenciasFiltradas = this.agencias.filter((agencia) =>
+      (!this.codigoAplicado || this.normalizar(agencia.codigoAgencia ?? '').includes(this.codigoAplicado)) &&
+      (!this.nombreAplicado || this.normalizar(agencia.nombreAgencia ?? '').includes(this.nombreAplicado))
+    );
+  }
+
+  buscar(): void {
+    this.codigoAplicado = this.normalizar(this.filtroCodigo);
+    this.nombreAplicado = this.normalizar(this.filtroNombre);
+    this.aplicarFiltros();
+    void this.auditarListado('CONSULTA');
+  }
+
+  limpiar(): void {
+    this.filtroCodigo = '';
+    this.filtroNombre = '';
+    this.codigoAplicado = '';
+    this.nombreAplicado = '';
+    this.aplicarFiltros();
+  }
+
   private obtenerNombreDepartamento(id?: number): string {
     const dep = this.departamentos.find((d) => d.idDepartamento === id);
     return dep?.nombreDepartamento ?? '';
@@ -73,22 +111,40 @@ export class AgenciaListComponent implements OnInit {
   }
 
   eliminarAgencia(id: number): void {
-    if (!confirm('¿Desea eliminar esta agencia de forma permanente?')) return;
+    if (!this.mensajesUi.confirmar('¿Desea eliminar esta agencia de forma permanente?')) return;
 
     this.api.eliminar(id).subscribe({
       next: () => this.ngOnInit(),
-      error: (err) => alert(`❌ Error eliminando la agencia: ${err.message}`),
+      error: (err) => this.mensajesUi.informar(`❌ Error eliminando la agencia: ${err.message}`),
     });
   }
 
-  exportarExcel(): void {
-    this.exporter.exportarExcel(this.agencias);
+  private async auditarListado(operacion: 'CONSULTA' | 'EXCEL' | 'IMPRESION'): Promise<void> {
+    try {
+      await firstValueFrom(this.api.auditarListado(operacion, this.codigoAplicado,
+        this.nombreAplicado, this.agenciasFiltradas.length));
+    } catch {
+      this.mensajesUi.informar('No fue posible registrar la auditoría del listado.');
+    }
+  }
+
+  async exportarExcel(): Promise<void> {
+    if (!this.agenciasFiltradas.length) {
+      this.mensajesUi.informar('No hay agencias para exportar.');
+      return;
+    }
+    try {
+      await this.exporter.exportarExcel(this.agenciasFiltradas);
+      await this.auditarListado('EXCEL');
+    } catch {
+      this.mensajesUi.informar('Error exportando agencias.');
+    }
   }
 
   /** 🖨️ Imprimir listado limpio de agencias */
   imprimirListado(): void {
-    if (!this.agencias || this.agencias.length === 0) {
-      alert('⚠️ No hay agencias para imprimir.');
+    if (this.agenciasFiltradas.length === 0) {
+      this.mensajesUi.informar('⚠️ No hay agencias para imprimir.');
       return;
     }
 
@@ -96,7 +152,7 @@ export class AgenciaListComponent implements OnInit {
     setTimeout(() => {
       const tablaEl = document.getElementById('tabla-agencias');
       if (!tablaEl) {
-        alert('⚠️ No se encontró la tabla de agencias.');
+        this.mensajesUi.informar('⚠️ No se encontró la tabla de agencias.');
         return;
       }
 
@@ -117,6 +173,7 @@ export class AgenciaListComponent implements OnInit {
         detalle2: '', // opcional
         user: 'admin'
       });
+      void this.auditarListado('IMPRESION');
     }, 300); // <-- deja 300 ms para garantizar que el DOM esté completo
   }
 

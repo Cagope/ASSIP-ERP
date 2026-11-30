@@ -26,11 +26,14 @@ public class LibroDiarioResumidoService {
     private static final String MODALIDAD_TIPO_COMPROBANTE = "TIPO_COMPROBANTE";
 
     private final LibroDiarioResumidoRepository repository;
+    private final co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository balanceRepository;
 
     public LibroDiarioResumidoService(
-            LibroDiarioResumidoRepository repository
+            LibroDiarioResumidoRepository repository,
+            co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository balanceRepository
     ) {
         this.repository = repository;
+        this.balanceRepository = balanceRepository;
     }
 
     /**
@@ -48,17 +51,21 @@ public class LibroDiarioResumidoService {
 
         String modalidad = filtro.modalidad().trim().toUpperCase(Locale.ROOT);
 
+        boolean consolidado = filtro.idAgencia() == 1;
+        List<Integer> agencias = consolidado ? balanceRepository.listarAgenciasOperativas().stream()
+                .map(a -> a.idAgencia()).toList() : List.of(filtro.idAgencia());
+        if (agencias.isEmpty()) throw new IllegalArgumentException("No existen agencias operativas.");
         List<LibroDiarioResumidoFilaDTO> filas;
 
         if (MODALIDAD_CUENTA.equals(modalidad)) {
             filas = repository.consultarPorCuenta(
-                    filtro.idAgencia(),
+                    agencias, consolidado,
                     filtro.fechaInicial(),
                     filtro.fechaFinal()
             );
         } else {
             filas = repository.consultarPorTipoComprobante(
-                    filtro.idAgencia(),
+                    agencias, consolidado,
                     filtro.fechaInicial(),
                     filtro.fechaFinal()
             );

@@ -1,13 +1,12 @@
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   Component,
   EventEmitter,
   Input,
   Output,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -51,11 +50,11 @@ export type ConsultaCreditosAsociado =
   selector: 'app-consulta-creditos-buscador',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule
-  ],
+],
   templateUrl:
     './consulta-creditos-buscador.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './consulta-creditos-buscador.component.scss'
   ]

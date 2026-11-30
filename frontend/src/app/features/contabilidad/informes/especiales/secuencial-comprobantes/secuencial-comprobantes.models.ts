@@ -14,6 +14,7 @@ export interface SecuencialComprobantesFiltro {
  * Los movimientos se agrupan por tipo, número y fecha.
  */
 export interface SecuencialComprobantesFila {
+  codigoAgencia: string;
   tipoComprobante: string;
   nombreTipoComprobante: string;
   numeroComprobante: string;
@@ -41,6 +42,7 @@ export interface SecuencialComprobantesResponse {
  * Permite presentar encabezados, detalle y subtotales por corte.
  */
 export interface SecuencialComprobantesGrupo {
+  codigoAgencia: string;
   tipoComprobante: string;
   nombreTipoComprobante: string;
   comprobantes: SecuencialComprobantesFila[];

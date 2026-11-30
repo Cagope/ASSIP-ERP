@@ -101,3 +101,82 @@
   }
 
 }
+
+/* Filtros ARL: mismo estándar visual de los catálogos de Nómina */
+.arl-list {
+  .filtros-card {
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .filtros-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .filtro-campo {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    label {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .form-control {
+      box-sizing: border-box;
+      width: 100%;
+      height: 36px;
+      min-height: 36px;
+      padding: 0 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      color: #1e293b;
+      font: 13px 'Segoe UI', sans-serif;
+
+      &:focus {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+      }
+    }
+  }
+
+  .filtros-acciones {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+
+    button {
+      height: 36px;
+      padding: 0 18px;
+      border-radius: 6px;
+      font: 600 13px 'Segoe UI', sans-serif;
+      cursor: pointer;
+    }
+
+    .btn-buscar {
+      border: 1px solid #2563eb;
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .btn-limpiar {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .filtros-grid { grid-template-columns: 1fr; }
+    .filtros-acciones { justify-content: flex-start; }
+  }
+}

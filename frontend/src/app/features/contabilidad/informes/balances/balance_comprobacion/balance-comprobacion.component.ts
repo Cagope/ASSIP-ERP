@@ -1,6 +1,6 @@
 
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { SessionService } from '../../../../../core/auth/session.service';
@@ -32,12 +32,12 @@ interface AgenciaOpcion {
   selector: 'app-balance-comprobacion',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     MovimientosCuentaModalComponent,
     ComprobanteConsultaModalComponent
-  ],
+],
   templateUrl: './balance-comprobacion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './balance-comprobacion.component.scss'
 })
 export class BalanceComprobacionComponent implements OnInit {

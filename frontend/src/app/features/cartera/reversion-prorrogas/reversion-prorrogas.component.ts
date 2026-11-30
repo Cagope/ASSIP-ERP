@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, inject } from '@angular/core';
+import { Component, OnDestroy, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { ConsultaCreditosBuscadorComponent, ConsultaCreditosAsociado } from '../consulta-creditos/buscador/consulta-creditos-buscador.component';
@@ -14,6 +14,7 @@ import { ProrrogaResumen, ResultadoReversionProrroga, VistaPreviaReversionProrro
   standalone: true,
   imports: [CommonModule, FormsModule, ConsultaCreditosBuscadorComponent],
   templateUrl: './reversion-prorrogas.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./reversion-prorrogas.component.scss']
 })
 export class ReversionProrrogasComponent implements OnDestroy {

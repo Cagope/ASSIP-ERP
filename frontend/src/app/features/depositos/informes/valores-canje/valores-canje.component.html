@@ -1,0 +1,115 @@
+<div class="page">
+  <app-header-actions
+    titulo="Valores en canje"
+    [mostrarNuevo]="false"
+    [mostrarImprimir]="false"
+    [mostrarExportar]="false">
+  </app-header-actions>
+
+  <div class="card">
+    <form class="filtros filtros-estandar" (ngSubmit)="buscar()">
+      <div class="f-row">
+        <label for="agencia">Agencia</label>
+        <select id="agencia" name="agencia" [(ngModel)]="filtros.agencia"
+          (ngModelChange)="actualizarFormas()" [disabled]="cargando || cargandoFiltros">
+          <option [ngValue]="0">{{ cargandoFiltros ? 'CARGANDO...' : 'TODAS' }}</option>
+          <option *ngFor="let a of agencias" [ngValue]="a.idAgencia">
+            {{ a.codigoAgencia }} - {{ a.nombreAgencia }}
+          </option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="codigoForma">Forma de ahorro</label>
+        <select id="codigoForma" name="codigoForma" [(ngModel)]="filtros.codigoForma"
+          (ngModelChange)="resultado = null" [disabled]="cargando || cargandoFiltros">
+          <option value="0">{{ cargandoFiltros ? 'CARGANDO...' : 'TODAS' }}</option>
+          <option *ngFor="let f of formas" [value]="f.codigoForma">
+            {{ f.codigoForma }} - {{ f.nombreForma }}
+          </option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary"
+          [disabled]="cargandoFiltros || cargando || !agencias.length">CONSULTAR</button>
+        <button type="button" class="btn btn--secondary" (click)="exportar()"
+          [disabled]="cargando || !resultado?.items?.length">EXPORTAR EXCEL</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="loading" *ngIf="cargandoFiltros">Cargando agencias y formas de ahorro...</div>
+  <div class="error" *ngIf="error">{{ error }}</div>
+  <div class="loading" *ngIf="cargando">Consultando...</div>
+
+  <ng-container *ngIf="resultado as r">
+    <div class="card resultado">
+      <section class="resumen">
+        <h3>Resumen del informe</h3>
+        <div class="cards">
+          <div class="card blue">
+            <div class="label">Titulares</div>
+            <div class="value right">{{ r.resumen.titulares | number:'1.0-0' }}</div>
+          </div>
+          <div class="card gray">
+            <div class="label">Cuentas</div>
+            <div class="value right">{{ r.resumen.cuentas | number:'1.0-0' }}</div>
+          </div>
+          <div class="card gray">
+            <div class="label">Cheques</div>
+            <div class="value right">{{ r.resumen.cheques | number:'1.0-0' }}</div>
+          </div>
+          <div class="card gray">
+            <div class="label">Valor canje</div>
+            <div class="value right">{{ r.resumen.valorCanje | number:'1.2-2' }}</div>
+          </div>
+          <div class="card gray">
+            <div class="label">Valor liberado</div>
+            <div class="value right">{{ r.resumen.valorLiberado | number:'1.2-2' }}</div>
+          </div>
+          <div class="card green">
+            <div class="label">Saldo pendiente</div>
+            <div class="value right">{{ r.resumen.saldoPendiente | number:'1.2-2' }}</div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="card resultado">
+      <h3>Detalle de canjes pendientes</h3>
+      <div class="empty" *ngIf="!r.items.length">No se encontraron canjes pendientes.</div>
+      <div class="table-container" *ngIf="r.items.length">
+        <table class="tabla-detalle">
+          <thead><tr>
+            <th>Agencia</th>
+            <th>Forma</th>
+            <th>Cuenta</th>
+            <th>Documento</th>
+            <th>Titular</th>
+            <th>Estado cuenta</th>
+            <th>Cheque</th>
+            <th>Fecha ingreso</th>
+            <th>Días</th>
+            <th>Estado canje</th>
+            <th>Valor canje</th>
+            <th>Valor liberado</th>
+            <th>Pendiente</th>
+          </tr></thead>
+          <tbody><tr *ngFor="let c of r.items">
+            <td>{{ c.codigoAgencia }}</td>
+            <td>{{ c.forma }}</td>
+            <td>{{ c.cuenta }}</td>
+            <td>{{ c.documento }}</td>
+            <td>{{ c.titular }}</td>
+            <td>{{ c.estadoCuenta }}</td>
+            <td>{{ c.cheque }}</td>
+            <td>{{ c.fechaIngreso }}</td>
+            <td class="right">{{ c.dias }}</td>
+            <td>{{ c.estadoCanje === 'A' ? 'ACTIVO' : c.estadoCanje }}</td>
+            <td class="right">{{ c.valorCanje | number:'1.2-2' }}</td>
+            <td class="right">{{ c.valorLiberado | number:'1.2-2' }}</td>
+            <td class="right">{{ c.saldoPendiente | number:'1.2-2' }}</td>
+          </tr></tbody>
+        </table>
+      </div>
+    </div>
+  </ng-container>
+</div>

@@ -287,3 +287,128 @@
     grid-column: span 12;
   }
 }
+
+/* Selectores de central, año y mes */
+.f-row select {
+  min-height: 36px;
+  padding: 0 .65rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+}
+
+.f-row select:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+/* =========================================================
+   CAPTURA DE ARCHIVO CSV
+   ========================================================= */
+.archivo-panel {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.archivo-captura {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.2rem;
+  min-height: 104px;
+  border: 1px dashed #94a3b8;
+  border-radius: 10px;
+  background: #f8fafc;
+  transition: border-color .15s, background-color .15s;
+}
+
+.archivo-captura--seleccionado {
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.archivo-captura__icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 52px;
+  height: 52px;
+  border-radius: 10px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: .85rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+
+.archivo-captura__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.archivo-captura__contenido strong {
+  font-size: .93rem;
+  color: #1f2937;
+  overflow-wrap: anywhere;
+}
+
+.archivo-captura__contenido span {
+  font-size: .81rem;
+  color: #64748b;
+}
+
+.archivo-captura__boton {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: .65rem 1rem;
+  border: 1px solid #166534;
+  border-radius: 6px;
+  background: #fff;
+  color: #166534;
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.archivo-captura__boton:hover {
+  background: #dcfce7;
+}
+
+.archivo-captura__boton--inactivo {
+  opacity: .5;
+  pointer-events: none;
+}
+
+.archivo-captura input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.archivo-ayuda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem 1.25rem;
+  margin-top: .6rem;
+  color: #64748b;
+  font-size: .74rem;
+  font-weight: 600;
+}
+
+@media (max-width: 650px) {
+  .archivo-captura {
+    flex-wrap: wrap;
+  }
+
+  .archivo-captura__boton {
+    width: 100%;
+    text-align: center;
+  }
+}

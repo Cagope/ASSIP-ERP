@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -14,7 +14,8 @@ import { SessionService } from '../../../core/auth/session.service';
   selector: 'app-secciones-list',
   templateUrl: './secciones-list.component.html',
   styleUrls: ['./secciones-list.component.scss'],
-  imports: [CommonModule, RouterModule, FormsModule, HeaderActionsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [RouterModule, FormsModule, HeaderActionsComponent],
 })
 export class SeccionesListComponent implements OnInit {
 
@@ -28,8 +29,27 @@ export class SeccionesListComponent implements OnInit {
   secciones: SeccionNominaDTO[] = [];
   loading = false;
 
-  // ✅ filtro simple
-  q = '';
+  // Filtros de captura y filtros aplicados.
+  codigoFiltro = '';
+  nombreFiltro = '';
+  estadoFiltro = '';
+
+  private codigoAplicado = '';
+  private nombreAplicado = '';
+  private estadoAplicado = '';
+
+  buscar(): void {
+    this.codigoAplicado = this.codigoFiltro.trim().toLocaleLowerCase();
+    this.nombreAplicado = this.nombreFiltro.trim().toLocaleLowerCase();
+    this.estadoAplicado = this.estadoFiltro;
+  }
+
+  limpiar(): void {
+    this.codigoFiltro = '';
+    this.nombreFiltro = '';
+    this.estadoFiltro = '';
+    this.buscar();
+  }
 
   get puedeEditar(): boolean {
     return this.session.tienePermiso('NOMINA_PARAMETROS_EDIT');
@@ -56,13 +76,18 @@ export class SeccionesListComponent implements OnInit {
   }
 
   get seccionesFiltradas(): SeccionNominaDTO[] {
-    const q = (this.q ?? '').trim().toLowerCase();
-    if (!q) return this.secciones;
+    return this.secciones.filter(seccion => {
+      const coincideCodigo = !this.codigoAplicado ||
+        (seccion.codigo ?? '').toLocaleLowerCase().includes(this.codigoAplicado);
 
-    return this.secciones.filter(x =>
-      (x.codigo ?? '').toLowerCase().includes(q) ||
-      (x.nombreSeccion ?? '').toLowerCase().includes(q)
-    );
+      const coincideNombre = !this.nombreAplicado ||
+        (seccion.nombreSeccion ?? '').toLocaleLowerCase().includes(this.nombreAplicado);
+
+      const coincideEstado = !this.estadoAplicado ||
+        (this.estadoAplicado === 'ACTIVO' ? seccion.activo : !seccion.activo);
+
+      return coincideCodigo && coincideNombre && coincideEstado;
+    });
   }
 
   nuevo(): void {

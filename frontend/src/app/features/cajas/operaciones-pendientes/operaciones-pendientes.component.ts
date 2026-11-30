@@ -1,6 +1,7 @@
+import { obtenerMensajeErrorHttp } from '../../../shared/utils/error-http';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { CajasProvisionApi } from '../provisiones/cajas-provision.api';
 import { CajaProvisionActiva } from '../provisiones/cajas-provision.models';
@@ -16,6 +17,7 @@ import { CajaOperacionPendiente } from './operaciones-pendientes.models';
     CommonModule
   ],
   templateUrl: './operaciones-pendientes.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './operaciones-pendientes.component.scss'
 })
 export class OperacionesPendientesComponent implements OnInit {
@@ -89,7 +91,7 @@ export class OperacionesPendientesComponent implements OnInit {
           this.cargando = false;
 
           this.mensajeError =
-            this.obtenerMensajeError(
+            obtenerMensajeErrorHttp(
               error,
               'No existe una caja abierta para el usuario actual.'
             );
@@ -125,7 +127,7 @@ export class OperacionesPendientesComponent implements OnInit {
         this.cargando = false;
 
         this.mensajeError =
-          this.obtenerMensajeError(
+          obtenerMensajeErrorHttp(
             error,
             'No fue posible consultar las operaciones pendientes.'
           );
@@ -223,7 +225,7 @@ export class OperacionesPendientesComponent implements OnInit {
         this.confirmando = false;
 
         this.mensajeError =
-          this.obtenerMensajeError(
+          obtenerMensajeErrorHttp(
             error,
             'No fue posible confirmar la operación.'
           );
@@ -274,29 +276,5 @@ export class OperacionesPendientesComponent implements OnInit {
 
   // =========================================================
   // ERRORES
-  // =========================================================
-
-  private obtenerMensajeError(
-    error: HttpErrorResponse,
-    mensajePredeterminado: string
-  ): string {
-
-    if (
-      typeof error.error === 'string'
-      && error.error.trim()
-    ) {
-      return error.error;
-    }
-
-    if (
-      error.error
-      && typeof error.error === 'object'
-      && typeof error.error.message === 'string'
-      && error.error.message.trim()
-    ) {
-      return error.error.message;
-    }
-
-    return mensajePredeterminado;
-  }
+  // =========================================================
 }

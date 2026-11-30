@@ -2,7 +2,7 @@ import {
   Injectable
 } from '@angular/core';
 
-import * as XLSX from 'xlsx';
+import { Workbook, Worksheet } from 'exceljs';
 
 import {
   DetalleAnexo1
@@ -28,10 +28,10 @@ export class Anexo1CierreExporterService {
   // Solo se crean hojas que tengan registros.
   // =========================================================
 
-  exportar(
+  async exportar(
     detalle: DetalleAnexo1[],
     fechaCorte: string
-  ): void {
+  ): Promise<void> {
 
     if (!detalle?.length) {
       return;
@@ -45,7 +45,7 @@ export class Anexo1CierreExporterService {
       of agencias.entries()
     ) {
 
-      this.exportarAgencia(
+      await this.exportarAgencia(
         codigoAgencia,
         creditosAgencia,
         fechaCorte
@@ -58,14 +58,14 @@ export class Anexo1CierreExporterService {
   // ARCHIVO POR AGENCIA
   // =========================================================
 
-  private exportarAgencia(
+  private async exportarAgencia(
     codigoAgencia: string,
     detalle: DetalleAnexo1[],
     fechaCorte: string
-  ): void {
+  ): Promise<void> {
 
     const wb =
-      XLSX.utils.book_new();
+      new Workbook();
 
     this.agregarResumen(
       wb,
@@ -93,7 +93,7 @@ export class Anexo1CierreExporterService {
         codigoAgencia || 'SIN_AGENCIA'
       );
 
-    XLSX.writeFile(
+    await this.guardarLibro(
       wb,
       `ANEXO1_${codigo}_${this.periodo(fechaCorte)}.xlsx`
     );
@@ -105,7 +105,7 @@ export class Anexo1CierreExporterService {
   // =========================================================
 
   private agregarResumen(
-    wb: XLSX.WorkBook,
+    wb: Workbook,
     detalle: DetalleAnexo1[],
     fechaCorte: string
   ): void {
@@ -248,25 +248,11 @@ export class Anexo1CierreExporterService {
       ]
     );
 
-    const ws =
-      XLSX.utils.aoa_to_sheet(
-        filas
-      );
+    const ws = this.crearHoja(wb, filas);
 
-    ws['!cols'] = [
-      {
-        wch: 34
-      },
-      {
-        wch: 28
-      }
-    ];
+    this.configurarAnchos(ws, [34, 28]);
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      ws,
-      'RESUMEN'
-    );
+    ws.name = 'RESUMEN';
   }
 
 
@@ -279,7 +265,7 @@ export class Anexo1CierreExporterService {
   // =========================================================
 
   private agregarDetalle(
-    wb: XLSX.WorkBook,
+    wb: Workbook,
     claveGrupo: string,
     detalle: DetalleAnexo1[]
   ): void {
@@ -473,87 +459,19 @@ export class Anexo1CierreExporterService {
       }
     );
 
-    const ws =
-      XLSX.utils.aoa_to_sheet(
-        filas
-      );
+    const ws = this.crearHoja(wb, filas);
 
-    ws['!cols'] = [
-      { wch: 15 },
-      { wch: 28 },
-
-      { wch: 14 },
-      { wch: 30 },
-      { wch: 16 },
-
-      { wch: 16 },
-      { wch: 18 },
-      { wch: 38 },
-
-      { wch: 18 },
-      { wch: 26 },
-
-      { wch: 14 },
-
-      { wch: 16 },
-      { wch: 34 },
-      { wch: 18 },
-
-      { wch: 20 },
-      { wch: 18 },
-
-      { wch: 12 },
-      { wch: 14 },
-      { wch: 14 },
-      { wch: 14 },
-      { wch: 14 },
-
-      { wch: 22 },
-      { wch: 24 },
-
-      { wch: 22 },
-      { wch: 22 },
-
-      { wch: 22 },
-      { wch: 18 },
-      { wch: 22 },
-
-      { wch: 18 },
-      { wch: 22 },
-      { wch: 18 },
-      { wch: 22 },
-
-      { wch: 22 },
-      { wch: 22 },
-
-      { wch: 20 },
-      { wch: 22 },
-      { wch: 22 },
-
-      { wch: 22 },
-      { wch: 22 },
-
-      { wch: 22 },
-
-      { wch: 14 }
-    ];
+    this.configurarAnchos(ws, [15, 28, 14, 30, 16, 16, 18, 38, 18, 26, 14, 16, 34, 18, 20, 18, 12, 14, 14, 14, 14, 22, 24, 22, 22, 22, 18, 22, 18, 22, 18, 22, 22, 22, 20, 22, 22, 22, 22, 22, 14]);
 
     if (detalle.length > 0) {
 
-      ws['!autofilter'] = {
-        ref:
-          `A1:AO${detalle.length + 1}`
-      };
+      ws.autoFilter = `A1:AO${detalle.length + 1}`;
     }
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      ws,
-      this.nombreHoja(
+    ws.name = this.nombreHoja(
         claveGrupo,
-        wb.SheetNames
-      )
-    );
+        wb.worksheets.map(hoja => hoja.name)
+      );
   }
 
 
@@ -958,4 +876,37 @@ export class Anexo1CierreExporterService {
     return candidato;
   }
 
+
+  // Mantiene las filas y los tipos de valores de la exportación original.
+  private crearHoja(wb: Workbook, filas: any[][]): Worksheet {
+    const hoja = wb.addWorksheet(`TEMP_${wb.worksheets.length + 1}`);
+    for (const fila of filas) {
+      hoja.addRow(fila.length ? fila : []);
+    }
+    return hoja;
+  }
+
+  private configurarAnchos(hoja: Worksheet, anchos: number[]): void {
+    anchos.forEach((ancho, indice) => {
+      hoja.getColumn(indice + 1).width = ancho;
+    });
+  }
+
+  private async guardarLibro(wb: Workbook, nombreArchivo: string): Promise<void> {
+    const contenido = await wb.xlsx.writeBuffer();
+    const blob = new Blob([new Uint8Array(contenido)], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombreArchivo;
+    document.body.appendChild(enlace);
+    try {
+      enlace.click();
+    } finally {
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
 }

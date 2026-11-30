@@ -11,6 +11,9 @@ export interface EventoLiquidacionListDTO {
   idAgencia: number;
 
   nombreEmpleado: string;
+  nombresEmpleado: string;
+  primerApellidoEmpleado: string;
+  segundoApellidoEmpleado: string;
   documentoEmpleado: string;
 
   fechaDocumento: string;

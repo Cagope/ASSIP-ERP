@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -21,6 +21,7 @@ import {
     FormsModule
   ],
   templateUrl: './solicitud-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './solicitud-list.component.scss'
 })
 export class SolicitudListComponent implements OnInit {

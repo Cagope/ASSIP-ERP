@@ -1,6 +1,6 @@
 
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { TransferenciaCuentasApi } from './transferencia-cuentas.api';
@@ -39,11 +39,11 @@ import {
   selector: 'app-transferencia-cuentas',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     NumericFormatDirective
-  ],
+],
   templateUrl: './transferencia-cuentas.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./transferencia-cuentas.component.scss']
 })
 export class TransferenciaCuentasComponent {

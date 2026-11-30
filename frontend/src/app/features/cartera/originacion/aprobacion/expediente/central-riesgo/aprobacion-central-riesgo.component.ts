@@ -4,7 +4,8 @@ import {
 
 import {
   Component,
-  Input
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 
@@ -19,6 +20,7 @@ import {
   templateUrl:
     './aprobacion-central-riesgo.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './aprobacion-central-riesgo.component.scss'
 })

@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -82,6 +83,7 @@ export type CondicionProteccionInforme =
   templateUrl:
     './condiciones-proteccion-list.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './condiciones-proteccion-list.component.scss'
   ]

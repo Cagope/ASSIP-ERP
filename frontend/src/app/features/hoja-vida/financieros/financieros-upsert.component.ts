@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -10,6 +10,7 @@ import { Financiero } from '../../../shared/models/financiero.model'; // ✅ mod
 import { NumericFormatDirective } from '@shared/utils/numeric-format.directive';
 import { Output, EventEmitter, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { SessionService } from '../../../core/auth/session.service';
+import { DatosPersonales, DatosPersonalesApi } from '../datos-personales/datos-personales.api';
 
 /**
  * 💰 Componente Upsert (Crear / Editar) — Financieros
@@ -25,6 +26,7 @@ import { SessionService } from '../../../core/auth/session.service';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, NumericFormatDirective],
   templateUrl: './financieros-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./financieros-upsert.component.scss']
 })
 export class FinancierosUpsertComponent implements OnInit, OnChanges {
@@ -38,6 +40,37 @@ export class FinancierosUpsertComponent implements OnInit, OnChanges {
   private readonly router = inject(Router);
   private readonly api = inject(FinancierosApi);
   private readonly session = inject(SessionService);
+  private readonly personasApi = inject(DatosPersonalesApi);
+
+  titular: DatosPersonales | null = null;
+  errorTitular = '';
+  eliminando = false;
+
+  get nombreTitular(): string {
+    if (!this.titular) return '';
+    return [this.titular.nombres, this.titular.primerApellido, this.titular.segundoApellido]
+      .filter(Boolean).join(' ').trim();
+  }
+
+  private cargarTitular(id: number): void {
+    this.titular = null;
+    this.errorTitular = '';
+    if (!Number.isInteger(id) || id <= 0) {
+      this.errorTitular = 'No se identificó al asociado seleccionado.';
+      return;
+    }
+    this.personasApi.obtener(id).subscribe({
+      next: persona => {
+        if (Number(persona.idDatosPersonal) !== id) {
+          this.errorTitular = 'No fue posible verificar al asociado seleccionado.';
+          return;
+        }
+        this.titular = persona;
+      },
+      error: () => this.errorTitular = 'No fue posible consultar los datos del asociado.'
+    });
+  }
+
 
   // ================================================================
   // 📋 Propiedades
@@ -65,6 +98,7 @@ export class FinancierosUpsertComponent implements OnInit, OnChanges {
       this.api.obtener(+id).subscribe({
         next: (data) => {
           this.form.patchValue(data);
+          this.cargarTitular(Number(data.idDatosPersonal));
 
           // ✅ Emitir validez inicial solo después de cargar los datos
           queueMicrotask(() => {
@@ -81,6 +115,7 @@ export class FinancierosUpsertComponent implements OnInit, OnChanges {
 
       if (idDatosPersonal) {
         this.form.get('idDatosPersonal')?.setValue(idDatosPersonal);
+        this.cargarTitular(Number(idDatosPersonal));
         this.form.updateValueAndValidity({ emitEvent: true }); // 🔹 nueva línea
       }
 
@@ -102,7 +137,9 @@ export class FinancierosUpsertComponent implements OnInit, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['idDatosPersonal'] && this.idDatosPersonal) {
       console.log('🔗 Recibido idDatosPersonal desde wizard:', this.idDatosPersonal);
+      if (!this.form) return;
       this.form.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
+      this.cargarTitular(Number(this.idDatosPersonal));
       this.form.updateValueAndValidity();
       this.formularioValido.emit(this.form.valid);
     }
@@ -162,6 +199,11 @@ export class FinancierosUpsertComponent implements OnInit, OnChanges {
       return;
     }
 
+    if (!this.titular || Number(this.titular.idDatosPersonal) !== Number(this.form.get('idDatosPersonal')?.value)) {
+      alert('No fue posible verificar al asociado seleccionado.');
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       alert('⚠️ Complete los campos obligatorios o revise los valores.');
@@ -170,7 +212,9 @@ export class FinancierosUpsertComponent implements OnInit, OnChanges {
 
     // ✅ Si el formulario NO tiene idDatosPersonal y el wizard lo pasó, lo asignamos
     if (!this.form.get('idDatosPersonal')?.value && this.idDatosPersonal) {
+      if (!this.form) return;
       this.form.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
+      this.cargarTitular(Number(this.idDatosPersonal));
     }
 
     const raw = { ...this.form.getRawValue() } as Financiero;
@@ -206,6 +250,32 @@ export class FinancierosUpsertComponent implements OnInit, OnChanges {
   // ================================================================
   // 🔙 Volver al listado
   // ================================================================
+  // Elimina exclusivamente la información financiera del asociado seleccionado.
+  eliminar(): void {
+    if (!this.editando || !this.puedeEditar || this.eliminando) return;
+    const id = Number(this.form.get('idFinanciero')?.value);
+    if (!Number.isInteger(id) || id <= 0) return;
+    if (!this.titular || Number(this.titular.idDatosPersonal) !== Number(this.form.get('idDatosPersonal')?.value)) {
+      alert('No fue posible verificar al asociado seleccionado.');
+      return;
+    }
+    const mensaje = `¿Confirma que desea eliminar la información financiera del asociado ${this.nombreTitular} (${this.titular.documento})?\nEsta operación no se puede deshacer.`;
+    if (!window.confirm(mensaje)) return;
+    this.eliminando = true;
+    this.api.eliminar(id).subscribe({
+      next: () => {
+        this.eliminando = false;
+        alert('La información financiera fue eliminada correctamente.');
+        this.volver();
+      },
+      error: err => {
+        this.eliminando = false;
+        console.error('Error al eliminar información financiera:', err);
+        alert('No fue posible eliminar la información financiera. Verifique si existen registros relacionados.');
+      }
+    });
+  }
+
   volver(): void {
     this.router.navigate(['/hoja-vida/financieros']);
   }

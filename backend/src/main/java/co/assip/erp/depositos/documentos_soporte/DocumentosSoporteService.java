@@ -8,6 +8,8 @@ import co.assip.erp.depositos.documentos_soporte.dto.DocumentosSoporteHistoricoD
 import co.assip.erp.depositos.documentos_soporte.dto.DocumentosSoporteResponseDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 
 import java.util.List;
 
@@ -16,11 +18,32 @@ import java.util.List;
 public class DocumentosSoporteService {
 
     private final DocumentosSoporteRepository repository;
+    private final UsuarioSesionService usuarioSesionService;
+
+    public void validarCuentaAutorizada(Integer idCuentaAhorro) {
+        Integer agencia = repository.obtenerAgenciaCuenta(idCuentaAhorro);
+        if (agencia == null) {
+            throw new IllegalArgumentException("No se encontró la cuenta de ahorro.");
+        }
+        usuarioSesionService.validarAgencia(agencia);
+    }
+
+    public Integer agenciaCuenta(Integer idCuentaAhorro) {
+        return repository.obtenerAgenciaCuenta(idCuentaAhorro);
+    }
+
+    public DocumentosSoporteCuentaDTO datosCuenta(Integer idCuentaAhorro) {
+        return repository.obtenerDatosCuenta(idCuentaAhorro).orElse(null);
+    }
 
     public List<DocumentosSoporteCuentaDTO> buscarCuentas(
             DocumentosSoporteBusquedaDTO filtros
     ) {
 
+        if (filtros == null || filtros.getIdAgencia() == null) {
+            throw new IllegalArgumentException("Debe seleccionar una agencia.");
+        }
+        usuarioSesionService.validarAgencia(filtros.getIdAgencia());
         return repository.buscarCuentas(filtros);
 
     }
@@ -29,6 +52,7 @@ public class DocumentosSoporteService {
             Integer idCuentaAhorro
     ) {
 
+        validarCuentaAutorizada(idCuentaAhorro);
         return repository.obtenerDocumentoActivo(idCuentaAhorro)
                 .orElse(null);
 
@@ -38,13 +62,21 @@ public class DocumentosSoporteService {
             Integer idCuentaAhorro
     ) {
 
+        validarCuentaAutorizada(idCuentaAhorro);
         return repository.obtenerHistorico(idCuentaAhorro);
 
     }
 
+    @Transactional
     public DocumentosSoporteResponseDTO guardar(
             DocumentosSoporteGuardarDTO dto
     ) {
+
+        if (dto == null) {
+            return DocumentosSoporteResponseDTO.builder()
+                    .success(false).message("Solicitud inválida.").build();
+        }
+        validarCuentaAutorizada(dto.getIdCuentaAhorro());
 
         if (dto.getAccion() == null
                 || dto.getAccion().isBlank()) {
@@ -54,6 +86,13 @@ public class DocumentosSoporteService {
                     .message("Debe indicar la acción.")
                     .build();
 
+        }
+
+        String accion = dto.getAccion().trim().toUpperCase(java.util.Locale.ROOT);
+        if (!java.util.Set.of("INCLUIR", "CAMBIAR", "INACTIVAR", "PERDIDO", "ROBADO")
+                .contains(accion)) {
+            return DocumentosSoporteResponseDTO.builder()
+                    .success(false).message("Acción documental no válida.").build();
         }
 
         DocumentosSoporteCuentaDTO cuenta =
@@ -75,8 +114,6 @@ public class DocumentosSoporteService {
                         dto.getIdCuentaAhorro()
                 ).orElse(null);
 
-        String accion =
-                dto.getAccion().trim().toUpperCase();
 
         /*
          * =========================================
@@ -178,14 +215,28 @@ public class DocumentosSoporteService {
 
         }
 
+        if (numeroInicial.length() > 7) {
+            return DocumentosSoporteResponseDTO.builder()
+                    .success(false).message("El número inicial excede 7 dígitos.").build();
+        }
+        long inicial;
+        try {
+            inicial = Long.parseLong(numeroInicial);
+        } catch (NumberFormatException ex) {
+            return DocumentosSoporteResponseDTO.builder()
+                    .success(false).message("Número inicial fuera de rango.").build();
+        }
+        if (cuenta.getCantidadSoporte() == null || cuenta.getCantidadSoporte() <= 0
+                || inicial > 9999999L - cuenta.getCantidadSoporte() + 1L) {
+            return DocumentosSoporteResponseDTO.builder()
+                    .success(false).message("Rango documental no válido.").build();
+        }
         numeroInicial =
                 String.format(
-                        "%010d",
+                        "%07d",
                         Long.parseLong(numeroInicial)
                 );
 
-        long inicial =
-                Long.parseLong(numeroInicial);
 
         long finalNumero =
                 inicial
@@ -194,7 +245,7 @@ public class DocumentosSoporteService {
 
         String numeroFinal =
                 String.format(
-                        "%010d",
+                        "%07d",
                         finalNumero
                 );
 

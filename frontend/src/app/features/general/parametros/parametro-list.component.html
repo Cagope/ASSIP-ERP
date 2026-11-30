@@ -6,48 +6,88 @@
     (exportar)="exportarExcel()">
   </app-header-actions>
 
-  <table id="tabla-parametros" *ngIf="!cargando && parametros.length > 0" class="table table-striped">
-    <thead>
-    <tr>
-      <th>Agencia</th>
-      <th>Código</th>
-      <th>Nombre</th>
-      <th>Valor</th>
-      <th>Tipo de Valor</th>
-      <th>Acciones</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr *ngFor="let p of parametros">
-      <td>{{ p.idAgencia }}</td>
-      <td>{{ p.codigoParametro }}</td>
-      <td>{{ p.nombreParametro }}</td>
-      <td>{{ p.valorParametro | number:'1.2-2' }}</td>
-      <td>{{ p.tipoValor ? 'Porcentaje' : 'Valor' }}</td>
-      <td>
-        <div class="acciones">
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editarParametro(p.idParametro!)"
-            title="Editar">
-            ✏️
-          </button>
+  <section class="filtros-parametros" aria-label="Filtros de parámetros">
+    <div class="campo-filtro">
+      <label for="filtro-agencia">Agencia</label>
+      <select id="filtro-agencia" [(ngModel)]="filtroAgencia">
+        <option value="">Todas las agencias</option>
+        @for (agencia of agencias; track agencia.idAgencia) {
+          <option [value]="agencia.idAgencia">
+            {{ agencia.codigoAgencia }} - {{ agencia.nombreAgencia }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="campo-filtro">
+      <label for="filtro-codigo">Código</label>
+      <input id="filtro-codigo" type="text" [(ngModel)]="filtroCodigo"
+             (keyup.enter)="buscar()" placeholder="Código del parámetro" />
+    </div>
+    <div class="campo-filtro">
+      <label for="filtro-nombre">Nombre del parámetro</label>
+      <input id="filtro-nombre" type="text" [(ngModel)]="filtroNombre"
+             (keyup.enter)="buscar()" placeholder="Nombre del parámetro" />
+    </div>
+    <div class="acciones-filtros">
+      <button type="button" class="btn-buscar" (click)="buscar()">BUSCAR</button>
+      <button type="button" class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+    </div>
+  </section>
 
-          <button
-            class="btn-action-delete"
-            type="button"
-            (click)="eliminarParametro(p.idParametro!)"
-            title="Eliminar">
-            🗑️
-          </button>
-        </div>
-      </td>
-    </tr>
-    </tbody>
-  </table>
+  @if (!cargando && parametrosFiltrados.length > 0) {
+    <table id="tabla-parametros" class="table table-striped">
+      <thead>
+        <tr>
+          <th>Agencia</th>
+          <th>Código</th>
+          <th>Nombre</th>
+          <th>Valor</th>
+          <th>Tipo de Valor</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of parametrosFiltrados; track p.idParametro) {
+          <tr>
+            <td>{{ nombreAgencia(p.idAgencia) }}</td>
+            <td>{{ p.codigoParametro }}</td>
+            <td>{{ p.nombreParametro }}</td>
+            <td>{{ p.valorParametro | number:'1.2-2' }}</td>
+            <td>{{ p.tipoValor ? 'Porcentaje' : 'Valor' }}</td>
+            <td>
+              <div class="acciones">
+                <button
+                  class="btn-action-edit"
+                  type="button"
+                  (click)="editarParametro(p.idParametro!)"
+                  title="Editar">
+                  ✏️
+                </button>
+                <button
+                  class="btn-action-delete"
+                  type="button"
+                  (click)="eliminarParametro(p.idParametro!)"
+                  title="Eliminar">
+                  🗑️
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
 
-  <div *ngIf="cargando" class="loading">Cargando...</div>
-  <div *ngIf="!cargando && parametros.length === 0" class="empty">No hay parámetros registrados.</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
+  @if (cargando) {
+    <div class="loading">Cargando...</div>
+  }
+  @if (!cargando && parametros.length === 0) {
+    <div class="empty">No hay parámetros registrados.</div>
+  }
+  @if (!cargando && parametros.length > 0 && parametrosFiltrados.length === 0) {
+    <div class="empty">No se encontraron parámetros con los filtros seleccionados.</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
 </div>

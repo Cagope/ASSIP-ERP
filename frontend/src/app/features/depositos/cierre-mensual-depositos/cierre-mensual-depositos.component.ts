@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -24,6 +24,7 @@ import {
     FormsModule
   ],
   templateUrl: './cierre-mensual-depositos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cierre-mensual-depositos.component.scss']
 })
 export class CierreMensualDepositosComponent {
@@ -37,6 +38,48 @@ export class CierreMensualDepositosComponent {
   model = {
     fechaCierre: this.obtenerUltimoDiaMesActual()
   };
+
+  // Selección de período; el backend continúa recibiendo fechaCierre.
+  anioSeleccionado = new Date().getFullYear();
+  mesSeleccionado = new Date().getMonth() + 1;
+
+  readonly meses = [
+    { valor: 1, nombre: 'ENERO' },
+    { valor: 2, nombre: 'FEBRERO' },
+    { valor: 3, nombre: 'MARZO' },
+    { valor: 4, nombre: 'ABRIL' },
+    { valor: 5, nombre: 'MAYO' },
+    { valor: 6, nombre: 'JUNIO' },
+    { valor: 7, nombre: 'JULIO' },
+    { valor: 8, nombre: 'AGOSTO' },
+    { valor: 9, nombre: 'SEPTIEMBRE' },
+    { valor: 10, nombre: 'OCTUBRE' },
+    { valor: 11, nombre: 'NOVIEMBRE' },
+    { valor: 12, nombre: 'DICIEMBRE' }
+  ];
+
+  actualizarPeriodo(): void {
+    const anio = Number(this.anioSeleccionado);
+    const mes = Number(this.mesSeleccionado);
+
+    if (Number.isInteger(anio) && anio >= 1900 && anio <= 9999
+      && Number.isInteger(mes) && mes >= 1 && mes <= 12) {
+      const ultimoDia = new Date(anio, mes, 0).getDate();
+      this.model.fechaCierre =
+        `${anio}-${String(mes).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`;
+    } else {
+      this.model.fechaCierre = '';
+    }
+
+    this.limpiarResultados();
+  }
+
+  private sincronizarPeriodo(fechaCierre: string): void {
+    const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaCierre);
+    if (!partes) { return; }
+    this.anioSeleccionado = Number(partes[1]);
+    this.mesSeleccionado = Number(partes[2]);
+  }
 
 
   // =========================================================
@@ -444,6 +487,8 @@ export class CierreMensualDepositosComponent {
           ?? this.obtenerUltimoDiaMesActual()
       };
 
+      this.sincronizarPeriodo(this.model.fechaCierre);
+
       this.idCierreSeleccionado =
         cierre.idCierreMensual
         ?? idCierreMensual;
@@ -584,6 +629,7 @@ export class CierreMensualDepositosComponent {
         this.obtenerUltimoDiaMesActual()
     };
 
+    this.sincronizarPeriodo(this.model.fechaCierre);
     this.limpiarResultados();
   }
 

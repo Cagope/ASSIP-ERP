@@ -1,0 +1,89 @@
+<section class="informe-general">
+  <header class="encabezado">
+    <h2>CARTERA GENERAL</h2>
+  </header>
+
+  <form class="filtros" (ngSubmit)="consultar()">
+    <fieldset class="campos-filtro" [disabled]="cargandoFiltros || ocupado || exportando">
+      <label for="agencia">AGENCIA
+        <select id="agencia" name="agencia" [(ngModel)]="agencia" (ngModelChange)="invalidar()">
+          <option [ngValue]="null">{{ cargandoFiltros ? 'Cargando agencias...' : 'Seleccione' }}</option>
+          @for (a of agencias; track a.id_agencia) {
+            <option [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+          }
+        </select>
+      </label>
+      <label for="corte">CORTE
+        <select id="corte" name="corte" [(ngModel)]="corte" (ngModelChange)="invalidar()">
+          <option value="">{{ cargandoFiltros ? 'Cargando cortes...' : 'Seleccione' }}</option>
+          @for (c of cortes; track c.fecha_corte) {
+            <option [value]="c.fecha_corte">{{ c.fecha_corte }} - {{ c.estado }}</option>
+          }
+        </select>
+      </label>
+    </fieldset>
+    <div class="acciones">
+      <button type="submit" class="btn-consultar" [disabled]="cargandoFiltros || ocupado || exportando || agencia === null || !corte">{{ ocupado ? 'CONSULTANDO...' : 'CONSULTAR' }}</button>
+      <button type="button" class="btn-limpiar" (click)="limpiar()" [disabled]="cargandoFiltros || ocupado || exportando">LIMPIAR</button>
+      <button type="button" class="btn-exportar" (click)="excel()" [disabled]="cargandoFiltros || ocupado || exportando || !resultado?.detalle?.length">{{ exportando ? 'EXPORTANDO...' : 'EXPORTAR EXCEL' }}</button>
+      @if (!cargandoFiltros && (!agencias.length || !cortes.length)) {
+        <button type="button" class="btn-limpiar" (click)="cargarFiltros()">REINTENTAR</button>
+      }
+    </div>
+  </form>
+  @if (cargandoFiltros) {
+    <div class="vacio" role="status">Cargando agencias y cortes disponibles...</div>
+  }
+  @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+  @if (ocupado) {
+    <div class="vacio" role="status">Consultando cartera general...</div>
+  }
+  @if (resultado; as r) {
+    <div class="resumen">
+      <div><span>CRÉDITOS</span><strong>{{ r.detalle.length | number }}</strong></div>
+      <div><span>ASOCIADOS</span><strong>{{ r.asociados | number }}</strong></div>
+      <div><span>SALDO CAPITAL</span><strong>{{ saldo | number:'1.2-2':'es-CO' }}</strong></div>
+    </div>
+    @if (!r.detalle.length) {
+      <div class="vacio">No se encontraron créditos para los filtros seleccionados.</div>
+    } @else {
+      <article class="panel-resumen">
+        <h3>RESUMEN GENERAL</h3>
+        <div class="panel-cuerpo">
+          <div class="tabla-contenedor"><table><thead><tr><th>CONCEPTO</th><th class="numero">VALOR</th></tr></thead><tbody>
+            @for (t of totales; track t.nombre) { <tr><td>{{ t.nombre }}</td><td class="numero">{{ t.valor | number:'1.2-2':'es-CO' }}</td></tr> }
+          </tbody></table></div>
+          <div class="grafico"><h4>PRINCIPALES SALDOS</h4>
+            @for (t of totales; track t.nombre) {
+              @if (['SALDO ACTUAL','SALDO INTERESES CAUSADOS','SALDO INTERESES CONTINGENTES','DETERIORO TOTAL','PERDIDA ESPERADA'].includes(t.nombre)) {
+                <div class="barra-fila"><span>{{ t.nombre }}</span><div class="barra-pista"><div class="barra" [style.width.%]="saldo ? (t.valor / saldo * 100 > 100 ? 100 : t.valor / saldo * 100) : 0"></div></div><small>{{ t.valor | number:'1.2-2':'es-CO' }}</small></div>
+              }
+            }
+            <small>Escala: saldo capital (100 %).</small>
+          </div>
+        </div>
+      </article>
+      @for (resumen of resumenes; track resumen.titulo) {
+        <article class="panel-resumen">
+          <h3>{{ resumen.titulo }}</h3>
+          <div class="panel-cuerpo">
+            <div class="tabla-contenedor"><table>
+              <thead><tr><th>GRUPO</th>@for (col of encabezados; track $index) { <th class="numero">{{ col }}</th> }</tr></thead>
+              <tbody>@for (fila of resumen.filas; track fila.nombre) {
+                <tr><td>{{ fila.nombre }}</td>@for (v of fila.valores; track $index) { <td class="numero">@if ($index === 2) { {{ v | percent:'1.2-2':'es-CO' }} } @else { {{ v | number:($index < 2 ? '1.0-0' : '1.2-2'):'es-CO' }} }</td> }</tr>
+              }</tbody>
+              <tfoot><tr class="total"><td>TOTAL</td>@for (v of resumen.total; track $index) { <td class="numero">@if ($index === 2) { {{ v | percent:'1.2-2':'es-CO' }} } @else { {{ v | number:($index < 2 ? '1.0-0' : '1.2-2'):'es-CO' }} }</td> }</tr></tfoot>
+            </table></div>
+            <div class="grafico"><h4>{{ resumen.titulo === 'DETERIORO' ? 'DETERIORO TOTAL' : 'SALDO CAPITAL POR GRUPO' }}</h4>
+              @for (fila of resumen.filas; track fila.nombre) {
+                <div class="barra-fila"><span>{{ fila.nombre }}</span><div class="barra-pista"><div class="barra" [style.width.%]="anchoBarra(fila.grafico,resumen.filas)"></div></div><small>{{ fila.grafico | number:'1.2-2':'es-CO' }}</small></div>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    }
+  }
+</section>

@@ -7,44 +7,44 @@
     </div>
   </div>
 
-  <div *ngIf="error" class="alert alert--error">
-    {{ error }}
-  </div>
-
-  <div *ngIf="mensaje" class="alert alert--success">
-    {{ mensaje }}
-  </div>
-
-  <section
-    class="card provision-card"
-    *ngIf="provisionActiva">
-
-    <div class="provision-grid">
-
-      <div class="provision-item">
-        <span>Agencia</span>
-        <strong>
-          {{ provisionActiva.codigoAgencia }} - {{ provisionActiva.nombreAgencia }}
-        </strong>
-      </div>
-
-      <div class="provision-item">
-        <span>Caja</span>
-        <strong>
-          {{ provisionActiva.codigoCaja }} - {{ provisionActiva.descripcionCaja }}
-        </strong>
-      </div>
-
-      <div class="provision-item">
-        <span>Fecha contable</span>
-        <strong>
-          {{ provisionActiva.fechaContable }}
-        </strong>
-      </div>
-
+  @if (error) {
+    <div class="alert alert--error">
+      {{ error }}
     </div>
+  }
 
-  </section>
+  @if (mensaje) {
+    <div class="alert alert--success">
+      {{ mensaje }}
+    </div>
+  }
+
+  @if (provisionActiva) {
+    <section
+      class="card provision-card"
+      >
+      <div class="provision-grid">
+        <div class="provision-item">
+          <span>Agencia</span>
+          <strong>
+            {{ provisionActiva.codigoAgencia }} - {{ provisionActiva.nombreAgencia }}
+          </strong>
+        </div>
+        <div class="provision-item">
+          <span>Caja</span>
+          <strong>
+            {{ provisionActiva.codigoCaja }} - {{ provisionActiva.descripcionCaja }}
+          </strong>
+        </div>
+        <div class="provision-item">
+          <span>Fecha contable</span>
+          <strong>
+            {{ provisionActiva.fechaContable }}
+          </strong>
+        </div>
+      </div>
+    </section>
+  }
 
   <section class="card">
 
@@ -65,184 +65,184 @@
             Seleccione un convenio
           </option>
 
-          <option
-            *ngFor="let convenio of convenios"
-            [ngValue]="convenio.idConvenio">
-
-            {{ convenio.codigoConvenio }} - {{ convenio.nombreConvenio }}
-
-          </option>
+          @for (convenio of convenios; track convenio) {
+            <option
+              [ngValue]="convenio.idConvenio">
+              {{ convenio.codigoConvenio }} - {{ convenio.nombreConvenio }}
+            </option>
+          }
 
         </select>
 
       </div>
 
-      <div
-        class="convenio-box full"
-        *ngIf="convenioSeleccionado">
-
-        <div>
-          <span>Cuenta destino</span>
-          <strong>
-            {{ convenioSeleccionado.codigoCuenta }}
-          </strong>
+      @if (convenioSeleccionado) {
+        <div
+          class="convenio-box full"
+          >
+          <div>
+            <span>Cuenta destino</span>
+            <strong>
+              {{ convenioSeleccionado.codigoCuenta }}
+            </strong>
+          </div>
+          <div>
+            <span>Forma de ahorro</span>
+            <strong>
+              {{ convenioSeleccionado.codigoFormaAhorro }} -
+              {{ convenioSeleccionado.nombreFormaAhorro }}
+            </strong>
+          </div>
+          <div>
+            <span>Titular</span>
+            <strong>
+              {{ convenioSeleccionado.documentoTitular }}
+              -
+              {{ convenioSeleccionado.nombreTitular }}
+            </strong>
+          </div>
+          <div>
+            <span>Agencia</span>
+            <strong>
+              {{ convenioSeleccionado.codigoAgencia }}
+              -
+              {{ convenioSeleccionado.nombreAgencia }}
+            </strong>
+          </div>
         </div>
-
-        <div>
-          <span>Titular</span>
-          <strong>
-            {{ convenioSeleccionado.documentoTitular }}
-            -
-            {{ convenioSeleccionado.nombreTitular }}
-          </strong>
-        </div>
-
-        <div>
-          <span>Agencia</span>
-          <strong>
-            {{ convenioSeleccionado.codigoAgencia }}
-            -
-            {{ convenioSeleccionado.nombreAgencia }}
-          </strong>
-        </div>
-
-      </div>
+      }
 
       <div class="form-field">
 
-        <label>Documento soporte</label>
+        <label>NÚMERO DE FACTURA</label>
 
         <input
           type="text"
-          name="documentoSoporte"
+          name="numeroFactura"
           autocomplete="off"
-          [(ngModel)]="documentoSoporte">
+          [(ngModel)]="numeroFactura">
 
-      </div>
+        </div>
 
-      <div class="form-field">
+        <div class="form-field">
 
-        <label>Valor recaudo</label>
+          <label>Valor recaudo</label>
 
-        <input
-          type="text"
-          name="valorRecaudo"
-          autocomplete="off"
-          numericFormat
-          class="input-number"
-          [(ngModel)]="valorRecaudo">
+          <input
+            type="text"
+            name="valorRecaudo"
+            autocomplete="off"
+            numericFormat
+            class="input-number"
+            [(ngModel)]="valorRecaudo">
 
-      </div>
+          </div>
+
+        </div>
+
+        <div class="form-actions end">
+
+          <button
+            type="button"
+            class="btn btn--primary"
+            (click)="aplicar()"
+            [disabled]="guardando || cargando">
+
+            APLICAR RECAUDO
+
+          </button>
+
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="limpiarFormulario()"
+            [disabled]="guardando">
+
+            Limpiar
+
+          </button>
+
+        </div>
+
+      </section>
+
+      <section class="card">
+
+        <div class="section-title-row">
+
+          <div>
+            <h3>Recaudos registrados</h3>
+            <p>Recaudos capturados en la provisión activa.</p>
+          </div>
+
+          <div class="total-box">
+            <span>Total recaudos</span>
+            <strong>
+              {{ totalRecaudos() | number:'1.2-2' }}
+            </strong>
+          </div>
+
+        </div>
+
+        @if (cargando) {
+          <div
+            class="loading">
+            Cargando...
+          </div>
+        }
+
+        @if (!cargando && recaudos.length === 0) {
+          <div
+            class="empty">
+            No hay recaudos registrados para esta provisión.
+          </div>
+        }
+
+        @if (!cargando && recaudos.length > 0) {
+          <div
+            class="table-wrap"
+            >
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Convenio</th>
+                  <th>Cuenta</th>
+                  <th>Número de factura</th>
+                  <th>RC</th>
+                  <th class="right">Valor</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of recaudos; track item) {
+                  <tr>
+                    <td>
+                      {{ item.fechaRecaudo }}
+                    </td>
+                    <td>
+                      {{ item.codigoConvenio }} - {{ item.nombreConvenio }}
+                    </td>
+                    <td>
+                      {{ item.codigoCuenta }}
+                    </td>
+                    <td>
+                      {{ item.numeroFactura || item.documentoSoporte }}
+                    </td>
+                    <td>{{ item.numeroComprobante || '—' }}</td>
+                    <td class="right">
+                      {{ item.valorRecaudo | number:'1.2-2' }}
+                    </td>
+                    <td>
+                      {{ item.estadoRecaudo }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+      </section>
 
     </div>
-
-    <div class="form-actions end">
-
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="aplicar()"
-        [disabled]="guardando || cargando">
-
-        Guardar recaudo
-
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="limpiarFormulario()"
-        [disabled]="guardando">
-
-        Limpiar
-
-      </button>
-
-    </div>
-
-  </section>
-
-  <section class="card">
-
-    <div class="section-title-row">
-
-      <div>
-        <h3>Recaudos registrados</h3>
-        <p>Recaudos capturados en la provisión activa.</p>
-      </div>
-
-      <div class="total-box">
-        <span>Total recaudos</span>
-        <strong>
-          {{ totalRecaudos() | number:'1.2-2' }}
-        </strong>
-      </div>
-
-    </div>
-
-    <div
-      *ngIf="cargando"
-      class="loading">
-      Cargando...
-    </div>
-
-    <div
-      *ngIf="!cargando && recaudos.length === 0"
-      class="empty">
-      No hay recaudos registrados para esta provisión.
-    </div>
-
-    <div
-      class="table-wrap"
-      *ngIf="!cargando && recaudos.length > 0">
-
-      <table class="data-table">
-
-        <thead>
-        <tr>
-          <th>Fecha</th>
-          <th>Convenio</th>
-          <th>Cuenta</th>
-          <th>Documento soporte</th>
-          <th class="right">Valor</th>
-          <th>Estado</th>
-        </tr>
-        </thead>
-
-        <tbody>
-        <tr *ngFor="let item of recaudos">
-
-          <td>
-            {{ item.fechaRecaudo }}
-          </td>
-
-          <td>
-            {{ item.codigoConvenio }} - {{ item.nombreConvenio }}
-          </td>
-
-          <td>
-            {{ item.codigoCuenta }}
-          </td>
-
-          <td>
-            {{ item.documentoSoporte }}
-          </td>
-
-          <td class="right">
-            {{ item.valorRecaudo | number:'1.2-2' }}
-          </td>
-
-          <td>
-            {{ item.estadoRecaudo }}
-          </td>
-
-        </tr>
-        </tbody>
-
-      </table>
-
-    </div>
-
-  </section>
-
-</div>

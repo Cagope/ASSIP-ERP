@@ -1,6 +1,7 @@
 
 package co.assip.erp.contabilidad.informes.pyg.comparado;
 
+import co.assip.erp.shared.pdf.AssipPdf;
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualRespuestaDTO.FirmanteDTO;
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualRespuestaDTO.FirmasDTO;
 import com.lowagie.text.Document;
@@ -22,8 +23,6 @@ import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
@@ -324,28 +323,12 @@ public class PyGComparadoPdfService {
 
     /** Formatea importes monetarios con separadores colombianos. */
     private String numero(BigDecimal valor) {
-        DecimalFormatSymbols simbolos =
-                DecimalFormatSymbols.getInstance(COLOMBIA);
-        DecimalFormat formato = new DecimalFormat(
-                "#,##0.00;(#,##0.00)", simbolos
-        );
-        return formato.format(
-                valor == null ? BigDecimal.ZERO : valor
-        );
+        return AssipPdf.numeroCero(valor);
     }
 
     /** Formatea el porcentaje; evita representar como cero un valor indefinido. */
     private String porcentaje(BigDecimal valor) {
-        if (valor == null) {
-            return "N/D";
-        }
-
-        DecimalFormatSymbols simbolos =
-                DecimalFormatSymbols.getInstance(COLOMBIA);
-        DecimalFormat formato = new DecimalFormat(
-                "#,##0.00;(#,##0.00)", simbolos
-        );
-        return formato.format(valor) + " %";
+        return AssipPdf.porcentajeNoDisponible(valor);
     }
 
     /** Identifica el mes y año de cada columna comparativa. */

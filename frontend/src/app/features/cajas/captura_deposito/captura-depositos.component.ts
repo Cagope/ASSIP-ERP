@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { CapturaDepositosApi } from './captura-depositos.api';
@@ -44,6 +44,7 @@ import {
     LavadoActivosModalComponent
   ],
   templateUrl: './captura-depositos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './captura-depositos.component.scss'
 })
 export class CapturaDepositosComponent {
@@ -94,6 +95,7 @@ export class CapturaDepositosComponent {
 
   cuenta: CajaCapturaDepositosCuenta | null = null;
   previewData: CajaCapturaDepositosPreview | null = null;
+  private previewVersion = 0;
   respuesta: CajaCapturaDepositosResponse | null = null;
   firmaAmpliada: string | null = null;
 
@@ -265,6 +267,7 @@ export class CapturaDepositosComponent {
   }
 
   agregarCheque(): void {
+    this.invalidarPreview();
     this.cheques.push({
       codigoBanco: 0,
       numeroCheque: '',
@@ -274,6 +277,7 @@ export class CapturaDepositosComponent {
   }
 
   eliminarCheque(index: number): void {
+    this.invalidarPreview();
     this.cheques.splice(index, 1);
 
     if (this.cheques.length === 0) {
@@ -283,7 +287,7 @@ export class CapturaDepositosComponent {
 
   onTipoMovimientoChange(): void {
 
-    this.previewData = null;
+    this.invalidarPreview();
     this.respuesta = null;
     this.error = '';
     this.mensaje = '';
@@ -308,7 +312,7 @@ export class CapturaDepositosComponent {
 
   onTipoComprobanteChange(): void {
 
-    this.previewData = null;
+    this.invalidarPreview();
     this.respuesta = null;
     this.error = '';
     this.mensaje = '';
@@ -317,7 +321,17 @@ export class CapturaDepositosComponent {
     this.numeroComprobante = '';
   }
 
+  invalidarPreview(): void {
+    this.previewVersion++;
+    this.previewData = null;
+    this.respuesta = null;
+    this.error = '';
+  }
+
   generarPreview(): void {
+    this.previewVersion++;
+    const versionActual = this.previewVersion;
+    this.previewData = null;
     this.respuesta = null;
 
     if (
@@ -343,11 +357,13 @@ export class CapturaDepositosComponent {
 
     this.api.preview(request).subscribe({
       next: data => {
+        if (versionActual !== this.previewVersion) { return; }
         this.previewData = data;
         this.error = '';
         this.cargando = false;
       },
       error: err => {
+        if (versionActual !== this.previewVersion) { return; }
         this.previewData = null;
         this.error = err?.error?.message || 'No fue posible generar el preview.';
         this.cargando = false;
@@ -494,6 +510,11 @@ export class CapturaDepositosComponent {
       return null;
     }
 
+    if (this.numeroComprobante.trim().length > 7) {
+      this.error = 'El número del documento soporte debe tener máximo 7 dígitos.';
+      return null;
+    }
+
     const tipo = this.tiposMovimiento.find(
       item => item.codigoMovimiento === this.tipoMovimiento
     );
@@ -515,20 +536,8 @@ export class CapturaDepositosComponent {
       return null;
     }
 
-    const valorChequesDigitado =
-      retiro
-        ? 0
-        : Number(this.valorCheques || 0);
-
-    const totalDetalleCheques =
-      retiro
-        ? 0
-        : this.totalCheques();
-
-    if (valorChequesDigitado > 0 && totalDetalleCheques !== valorChequesDigitado) {
-      this.error = 'El total del detalle de cheques debe coincidir con el valor digitado en cheques.';
-      return null;
-    }
+    // El valor declarado de cheques siempre corresponde al detalle capturado.
+    const valorChequesDigitado = retiro ? 0 : this.totalCheques();
 
     if (this.totalMovimiento() <= 0) {
       this.error = 'El valor total del movimiento debe ser mayor a cero.';

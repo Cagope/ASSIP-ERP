@@ -1,22 +1,22 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 
+
+import { NgIcon } from '@ng-icons/core';
 import {
-  LucideAngularModule,
-  UserRound,
-  Landmark,
-  Calculator,
-  Building2,
-  Users,
-  ShieldCheck,
-  FileText,
-  Settings,
-  LockKeyhole,
-  PiggyBank,
-  Wallet,
-  HandCoins,
-  Search
-} from 'lucide-angular';
+  lucideUserRound,
+  lucideLandmark,
+  lucideCalculator,
+  lucideBuilding2,
+  lucideUsers,
+  lucideShieldCheck,
+  lucideFileText,
+  lucideSettings,
+  lucideLockKeyhole,
+  lucidePiggyBank,
+  lucideWallet,
+  lucideHandCoins,
+  lucideSearch
+} from '@ng-icons/lucide';
 
 import {
   Router,
@@ -63,12 +63,12 @@ interface RutaMenu {
   standalone: true,
   selector: 'app-main-menu',
   imports: [
-    CommonModule,
     RouterLink,
     RouterLinkActive,
-    LucideAngularModule
-  ],
+    NgIcon
+],
   templateUrl: './main-menu.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./main-menu.component.scss']
 })
 export class MainMenuComponent implements OnInit, OnDestroy {
@@ -76,20 +76,21 @@ export class MainMenuComponent implements OnInit, OnDestroy {
   menu: MenuSection[] = MENU_REGISTRY;
 
   icons: Record<string, any> = {
-    hojaVida: UserRound,
-    depositos: Landmark,
-    cartera: HandCoins,
-    contabilidad: Calculator,
-    activos: Building2,
-    nomina: Users,
-    sarlaf: ShieldCheck,
-    superintendencia: FileText,
-    general: Settings,
-    seguridad: LockKeyhole,
-    cdat: PiggyBank,
-    cajas: Wallet,
-    tesoreria: Landmark,
-    consultas: Search
+    hojaVida: lucideUserRound,
+    depositos: lucideLandmark,
+    cartera: lucideHandCoins,
+    contabilidad: lucideCalculator,
+    activos: lucideBuilding2,
+    nomina: lucideUsers,
+    sarlaf: lucideShieldCheck,
+    oficialCumplimiento: lucideShieldCheck,
+    superintendencia: lucideFileText,
+    general: lucideSettings,
+    seguridad: lucideLockKeyhole,
+    cdat: lucidePiggyBank,
+    cajas: lucideWallet,
+    tesoreria: lucideLandmark,
+    consultas: lucideSearch
   };
 
   /* Estado de expansión */

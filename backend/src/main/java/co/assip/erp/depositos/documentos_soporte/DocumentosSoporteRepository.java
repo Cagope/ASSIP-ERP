@@ -7,6 +7,7 @@ import co.assip.erp.depositos.documentos_soporte.dto.DocumentosSoporteHistoricoD
 import co.assip.erp.depositos.documentos_soporte.dto.DocumentosSoporteGuardarDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -17,6 +18,19 @@ import java.util.Optional;
 public class DocumentosSoporteRepository {
 
     private final JdbcTemplate jdbcTemplate;
+    private final UsuarioSesionService usuarioSesionService;
+
+    public Integer obtenerAgenciaCuenta(Integer idCuentaAhorro) {
+        if (idCuentaAhorro == null) {
+            return null;
+        }
+        List<Integer> agencias = jdbcTemplate.query(
+                "SELECT id_agencia FROM depositos.cuentas_ahorro WHERE id_cuenta_ahorro = ?",
+                (rs, rowNum) -> rs.getObject("id_agencia", Integer.class),
+                idCuentaAhorro
+        );
+        return agencias.isEmpty() ? null : agencias.get(0);
+    }
 
     public List<DocumentosSoporteCuentaDTO> buscarCuentas(
             DocumentosSoporteBusquedaDTO filtros
@@ -382,10 +396,10 @@ public class DocumentosSoporteRepository {
 
           AND (
                 CAST(? AS bigint)
-                    <= CAST(ds.numero_final AS bigint)
+                    <= CAST(REPLACE(TRIM(ds.numero_final), '.', '') AS bigint)
 
             AND CAST(? AS bigint)
-                    >= CAST(ds.numero_inicial AS bigint)
+                    >= CAST(REPLACE(TRIM(ds.numero_inicial), '.', '') AS bigint)
           )
     """;
 
@@ -470,8 +484,8 @@ public class DocumentosSoporteRepository {
                 "A",
                 dto.getFechaEntrega(),
 
-                1,
-                1
+                usuarioSesionService.idUsuario(),
+                usuarioSesionService.idUsuario()
         );
 
     }
@@ -493,7 +507,7 @@ public class DocumentosSoporteRepository {
         jdbcTemplate.update(
                 sql,
                 estado,
-                1,
+                usuarioSesionService.idUsuario(),
                 idDocumentoSoporte
         );
 

@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { ConcentracionCarteraService } from './concentracion-cartera.service';
 import { ConcentracionCredito, ConcentracionDeudor, ConcentracionFiltros, ConcentracionRanking, ConcentracionResumen, ConcentracionSegmento } from './concentracion-cartera.models';
 
-@Component({selector:'app-concentracion-cartera',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./concentracion-cartera.component.html',styleUrl:'./concentracion-cartera.component.scss'})
+@Component({selector:'app-concentracion-cartera',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./concentracion-cartera.component.html',changeDetection: ChangeDetectionStrategy.Eager,
+styleUrl:'./concentracion-cartera.component.scss'})
 export class ConcentracionCarteraComponent implements OnInit {
   cargando=false; error=''; cortes:string[]=[];
   filtros:ConcentracionFiltros={fechaCorte:'',idAgencia:null,idLineaCredito:null,codigoGarantia:'',codigoClasificacion:'',edadContable:'',codigoDestino:''};

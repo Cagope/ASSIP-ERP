@@ -1,4 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { MensajesUiService } from '../../../../shared/services/mensajes-ui.service';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -25,9 +26,12 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, HeaderActionsComponent],
   templateUrl: './interes-diario-sm-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./interes-diario-sm-list.component.scss']
 })
 export class InteresDiarioSmListComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(InteresDiarioSmApi);
   private readonly generalApi = inject(GeneralApi);
@@ -287,7 +291,7 @@ export class InteresDiarioSmListComponent implements OnInit {
         const dias = partes[1];
         const fechaUltima = partes[2];
 
-        const ok = confirm(
+        const ok = this.mensajesUi.confirmar(
           `⚠ Han pasado ${dias} días desde la última liquidación (${fechaUltima}).\n\n¿Desea continuar?`
         );
 
@@ -325,7 +329,7 @@ export class InteresDiarioSmListComponent implements OnInit {
       return;
     }
 
-    if (!confirm(
+    if (!this.mensajesUi.confirmar(
       '¿Desea aplicar los intereses diarios?\n\n' +
       'Este proceso actualizará saldos y generará extractos.'
     )) {
@@ -350,7 +354,7 @@ export class InteresDiarioSmListComponent implements OnInit {
 
       await this.api.aplicar(body);
 
-      alert('Proceso aplicado correctamente.');
+      this.mensajesUi.informar('Proceso aplicado correctamente.');
 
       this.limpiar();
 
@@ -494,7 +498,7 @@ export class InteresDiarioSmListComponent implements OnInit {
   exportar(): void {
 
     if (!this.resultados.length) {
-      alert('No hay datos para exportar.');
+      this.mensajesUi.informar('No hay datos para exportar.');
       return;
     }
 
@@ -520,31 +524,28 @@ export class InteresDiarioSmListComponent implements OnInit {
     const nombreForma =
       formaSel?.nombreForma ?? 'FORMA';
 
-    const fileName =
-      `INT_DIARIO_SM_` +
-      `AG${String(codigoAgencia).padStart(2, '0')}_` +
-      `${nombreForma
-        .replace(/\s+/g, '_')
-        .toUpperCase()}_` +
-      `${this.filtros.fechaLiquidacion}.xlsx`;
-
     this.exporter.exportarExcel(this.resultados, {
 
-      fileName,
+      fechaProceso: this.filtros.fechaProceso,
+      fechaLiquidacion: this.filtros.fechaLiquidacion,
 
-      fechaProceso:
-        this.filtros.fechaProceso,
-
-      fechaLiquidacion:
-        this.filtros.fechaLiquidacion,
-
-      codigoAgencia:
-        String(codigoAgencia).padStart(2, '0'),
-
+      codigoAgencia: String(codigoAgencia).padStart(2, '0'),
       nombreAgencia,
 
       codigoForma,
-      nombreForma
+      nombreForma,
+
+      tipoComprobante: this.filtros.tipoComprobante,
+      numeroComprobante: this.filtros.numeroComprobante,
+
+      codigoCuentaGasto: formaSel?.codigoCuentaGasto ?? '',
+      nombreCuentaGasto: formaSel?.nombreCuentaGasto ?? '',
+
+      codigoCuentaFormaCorto: formaSel?.codigoCuentaFormaCorto ?? '',
+      nombreCuentaFormaCorto: formaSel?.nombreCuentaFormaCorto ?? '',
+
+      codigoCuentaRetencionFuente: formaSel?.codigoCuentaRetencionFuente ?? '',
+      nombreCuentaRetencionFuente: formaSel?.nombreCuentaRetencionFuente ?? ''
     });
   }
 
@@ -554,7 +555,7 @@ export class InteresDiarioSmListComponent implements OnInit {
   imprimir(): void {
 
     if (!this.resultados.length) {
-      alert('No hay información para imprimir.');
+      this.mensajesUi.informar('No hay información para imprimir.');
       return;
     }
 

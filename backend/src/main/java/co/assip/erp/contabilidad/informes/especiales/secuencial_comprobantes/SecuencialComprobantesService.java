@@ -4,6 +4,7 @@ package co.assip.erp.contabilidad.informes.especiales.secuencial_comprobantes;
 import co.assip.erp.contabilidad.informes.especiales.secuencial_comprobantes.dto.SecuencialComprobantesFilaDTO;
 import co.assip.erp.contabilidad.informes.especiales.secuencial_comprobantes.dto.SecuencialComprobantesFiltroDTO;
 import co.assip.erp.contabilidad.informes.especiales.secuencial_comprobantes.dto.SecuencialComprobantesResponseDTO;
+import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -13,11 +14,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SecuencialComprobantesService {
     private final SecuencialComprobantesRepository repository;
+    private final BalanceDetalladoMensualRepository balanceRepository;
 
     public SecuencialComprobantesService(
-            SecuencialComprobantesRepository repository
+            SecuencialComprobantesRepository repository,
+            BalanceDetalladoMensualRepository balanceRepository
     ) {
         this.repository = repository;
+        this.balanceRepository = balanceRepository;
     }
 
     /**
@@ -30,8 +34,12 @@ public class SecuencialComprobantesService {
             SecuencialComprobantesFiltroDTO filtro
     ) {
         validarFiltros(filtro);
+        List<Integer> agencias = filtro.idAgencia() == 1
+                ? balanceRepository.listarAgenciasOperativas().stream().map(a -> a.idAgencia()).toList()
+                : List.of(filtro.idAgencia());
+        if (agencias.isEmpty()) throw new IllegalArgumentException("No existen agencias operativas.");
         List<SecuencialComprobantesFilaDTO> filas = repository.consultar(
-                filtro.idAgencia(),
+                agencias,
                 filtro.fechaInicial(),
                 filtro.fechaFinal()
         );

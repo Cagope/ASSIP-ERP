@@ -1,0 +1,66 @@
+<div class="pagina">
+  <h2>Causación mensual de intereses CDAT</h2>
+  <fieldset>
+    <legend>Filtros de consulta</legend>
+    <div class="filtros">
+      <label>Agencia
+        <select [(ngModel)]="agencia" (ngModelChange)="cargarPeriodos()" [disabled]="ocupado">
+          <option [ngValue]="null">TODAS AUTORIZADAS</option>
+          <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{a.codigo_agencia}} - {{a.nombre_agencia}}</option>
+        </select>
+      </label>
+      <label>Año
+        <select [(ngModel)]="anio" (ngModelChange)="cambiarAnio()" [disabled]="ocupado">
+          <option [ngValue]="null">Seleccione</option>
+          <option *ngFor="let a of anios" [ngValue]="a">{{a}}</option>
+        </select>
+      </label>
+      <label>Mes
+        <select [(ngModel)]="mes" (ngModelChange)="resultado=null" [disabled]="ocupado || anio===null">
+          <option [ngValue]="null">Seleccione</option>
+          <option *ngFor="let m of meses" [ngValue]="m">{{nombres[m-1]}}</option>
+        </select>
+      </label>
+    </div>
+    <div class="acciones">
+      <button class="btn-consultar" (click)="consultar()" [disabled]="ocupado || anio===null || mes===null">CONSULTAR</button>
+      <button (click)="limpiar()" [disabled]="ocupado">LIMPIAR</button>
+      <button (click)="excel()" [disabled]="ocupado || !resultado?.detalle?.length">EXPORTAR EXCEL</button>
+      <button (click)="pdf()" [disabled]="ocupado || !resultado?.detalle?.length">GENERAR PDF</button>
+    </div>
+  </fieldset>
+  <p *ngIf="error" role="alert" class="error">{{error}}</p>
+  <p *ngIf="ocupado">Procesando...</p>
+  <ng-container *ngIf="resultado as r">
+    <div class="indicadores">
+      <div>CDAT causados<strong>{{r.detalle.length | number}}</strong></div>
+      <div>Capital base<strong>{{totales[0] | number:'1.2-2'}}</strong></div>
+      <div>Intereses causados<strong>{{totales[1] | number:'1.2-2'}}</strong></div>
+      <div>Retención en la fuente<strong>{{totales[2] | number:'1.2-2'}}</strong></div>
+      <div>Intereses netos<strong>{{totales[3] | number:'1.2-2'}}</strong></div>
+    </div>
+    <section class="bloque">
+      <h3>Detalle de la causación</h3>
+      <div class="tabla">
+        <table>
+          <thead><tr><th>Agencia</th><th>CDAT</th><th>Documento</th><th>Titular</th><th>Capital base</th><th>TNA %</th><th>Días</th><th>Interés causado</th><th>Retención</th><th>Interés neto</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let x of r.detalle">
+              <td>{{x.codigo_agencia}}</td>
+              <td>{{x.codigo_cdat}}</td>
+              <td>{{x.documento}}</td>
+              <td>{{x.nombre_completo}}</td>
+              <td>{{x.saldo_base | number:'1.2-2'}}</td>
+              <td>{{x.tasa_nominal_anual | number:'1.2-6'}}</td>
+              <td>{{x.dias_causados}}</td>
+              <td>{{x.valor_interes | number:'1.2-2'}}</td>
+              <td>{{x.valor_retencion | number:'1.2-2'}}</td>
+              <td>{{x.valor_neto | number:'1.2-2'}}</td>
+            </tr>
+            <tr *ngIf="!r.detalle.length"><td colspan="10">Sin registros para el período.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+</div>

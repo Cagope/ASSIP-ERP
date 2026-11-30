@@ -36,6 +36,10 @@ export class AgenciasApi {
     return this.http.get<Agencia[]>(this.baseUrl);
   }
 
+  auditarListado(operacion: 'CONSULTA' | 'EXCEL' | 'IMPRESION', codigo: string, nombre: string, registros: number) {
+    return this.http.post<void>(`${this.baseUrl}/auditoria-listado`, { operacion, codigo, nombre, registros });
+  }
+
   obtener(id: number) {
     return this.http.get<Agencia>(`${this.baseUrl}/${id}`);
   }

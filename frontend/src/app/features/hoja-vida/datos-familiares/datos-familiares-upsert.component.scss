@@ -52,3 +52,19 @@ input[formControlName='documentoDatosFamiliar']::placeholder {
   }
 
 }
+
+/* Eliminación de registros familiares existentes */
+.form-actions .btn--danger {
+  color: #ffffff;
+  background-color: #b91c1c;
+  border: 1px solid #991b1b;
+}
+
+.form-actions .btn--danger:hover:not(:disabled) {
+  background-color: #991b1b;
+}
+
+.form-actions .btn--danger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

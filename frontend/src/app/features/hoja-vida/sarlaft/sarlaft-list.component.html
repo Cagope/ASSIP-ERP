@@ -27,302 +27,254 @@
           name="filtroDocumento"
           [(ngModel)]="filtros.documento"
           placeholder="Documento"
-          autocomplete="off">
-      </div>
-
-      <div class="f-row">
-        <label for="filtroNombres">
-          Nombres
-        </label>
-
-        <input
-          id="filtroNombres"
-          type="text"
-          name="filtroNombres"
-          [(ngModel)]="filtros.nombres"
-          placeholder="Nombres"
-          autocomplete="off">
-      </div>
-
-      <div class="f-row">
-        <label for="filtroPrimerApellido">
-          Primer apellido
-        </label>
-
-        <input
-          id="filtroPrimerApellido"
-          type="text"
-          name="filtroPrimerApellido"
-          [(ngModel)]="filtros.primerApellido"
-          placeholder="Primer apellido"
-          autocomplete="off">
-      </div>
-
-      <div class="f-row">
-        <label for="filtroSegundoApellido">
-          Segundo apellido
-        </label>
-
-        <input
-          id="filtroSegundoApellido"
-          type="text"
-          name="filtroSegundoApellido"
-          [(ngModel)]="filtros.segundoApellido"
-          placeholder="Segundo apellido"
-          autocomplete="off">
-      </div>
-
-      <div class="f-buttons">
-
-        <button
-          type="submit"
-          class="btn btn--primary">
-          Buscar
-        </button>
-
-        <button
-          type="button"
-          class="btn btn--cancel"
-          (click)="limpiar()">
-          Limpiar
-        </button>
-
-      </div>
-
-    </div>
-
-  </form>
-
-  <!-- ERROR -->
-  <div
-    *ngIf="error"
-    class="error">
-
-    <i class="bi bi-exclamation-triangle"></i>
-    {{ error }}
-
-  </div>
-
-  <!-- CARGANDO -->
-  <div
-    *ngIf="cargando"
-    class="loading">
-
-    <i class="bi bi-hourglass-split"></i>
-    Cargando datos SARLAFT...
-
-  </div>
-
-  <!-- TABLA -->
-  <div
-    *ngIf="!cargando && filtradas.length > 0"
-    class="tabla-card">
-
-    <div class="tabla-responsive">
-
-      <table
-        class="table table-striped table-hover align-middle">
-
-        <thead>
-        <tr>
-          <th>Documento</th>
-          <th>Nombre completo</th>
-          <th class="text-center">Exonerado UIAF</th>
-          <th class="text-center">Asociado PEPS</th>
-          <th class="text-center">Familiares PEPS</th>
-          <th class="text-center">Cuenta exterior</th>
-          <th class="text-center">Moneda extranjera</th>
-          <th>Fecha actualización</th>
-          <th class="col-acciones">Acción</th>
-        </tr>
-        </thead>
-
-        <tbody>
-
-        <tr *ngFor="let persona of paginadas">
-
-          <td>
-            {{ persona.tipoDocumento }}
-            {{ persona.documento }}
-          </td>
-
-          <td>
-            {{ persona.nombres }}
-            {{ persona.primerApellido }}
-            {{ persona.segundoApellido || '' }}
-          </td>
-
-          <td class="text-center">
-
-              <span
-                *ngIf="
-                  persona.sarlaft?.exoneracionUiaf;
-                  else noExoneracionUiaf
-                "
-                class="text-success">
-                Sí
-              </span>
-
-            <ng-template #noExoneracionUiaf>
-                <span class="text-danger">
-                  No
-                </span>
-            </ng-template>
-
-          </td>
-
-          <td class="text-center">
-
-              <span
-                *ngIf="
-                  persona.sarlaft?.asociadoPeps;
-                  else noAsociadoPeps
-                "
-                class="text-success">
-                Sí
-              </span>
-
-            <ng-template #noAsociadoPeps>
-                <span class="text-danger">
-                  No
-                </span>
-            </ng-template>
-
-          </td>
-
-          <td class="text-center">
-
-              <span
-                *ngIf="
-                  persona.sarlaft?.familiaPeps;
-                  else noFamiliaPeps
-                "
-                class="text-success">
-                Sí
-              </span>
-
-            <ng-template #noFamiliaPeps>
-                <span class="text-danger">
-                  No
-                </span>
-            </ng-template>
-
-          </td>
-
-          <td class="text-center">
-
-              <span
-                *ngIf="
-                  persona.sarlaft?.cuentaExtranjero;
-                  else noCuentaExtranjero
-                "
-                class="text-success">
-                Sí
-              </span>
-
-            <ng-template #noCuentaExtranjero>
-                <span class="text-danger">
-                  No
-                </span>
-            </ng-template>
-
-          </td>
-
-          <td class="text-center">
-
-              <span
-                *ngIf="
-                  persona.sarlaft?.monedaExtranjera;
-                  else noMonedaExtranjera
-                "
-                class="text-success">
-                Sí
-              </span>
-
-            <ng-template #noMonedaExtranjera>
-                <span class="text-danger">
-                  No
-                </span>
-            </ng-template>
-
-          </td>
-
-          <td>
-            {{
-            persona.fechaActualizacion
-            | date:'dd/MM/yyyy'
-            }}
-          </td>
-
-          <td class="col-acciones">
-
-            <!-- Registro existente: VIEW permite consultarlo -->
-            <button
-              *ngIf="persona.sarlaft"
-              type="button"
-              class="btn-action-edit btn-gestionar"
-              (click)="gestionar(persona, persona.sarlaft)"
-              title="Gestionar declaración SARLAFT">
-              Gestionar
-            </button>
-
-            <!-- Sin registro: solamente EDIT permite crearlo -->
-            <button
-              *ngIf="!persona.sarlaft && puedeEditar"
-              type="button"
-              class="btn-action-edit btn-gestionar"
-              (click)="gestionar(persona, null)"
-              title="Crear declaración SARLAFT">
-              Crear
-            </button>
-
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-    <!-- PAGINACIÓN -->
-    <div
-      class="pagination-controls no-print"
-      *ngIf="filtradas.length > tamanoPagina">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="cambiarPagina(pagina - 1)"
-        [disabled]="pagina === 1">
-        Anterior
-      </button>
-
-      <span class="pagination-info">
-        Página {{ pagina }} de {{ totalPaginas() }}
-      </span>
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="cambiarPagina(pagina + 1)"
-        [disabled]="pagina >= totalPaginas()">
-        Siguiente
-      </button>
-
-    </div>
-
-  </div>
-
-  <!-- SIN RESULTADOS -->
-  <div
-    *ngIf="!cargando && filtradas.length === 0 && !error"
-    class="empty">
-
-    <i class="bi bi-inbox"></i>
-    No se encontraron registros SARLAFT.
-
-  </div>
-
-</div>
+          autocomplete="on">
+        </div>
+
+        <div class="f-row">
+          <label for="filtroNombres">
+            Nombres
+          </label>
+
+          <input
+            id="filtroNombres"
+            type="text"
+            name="filtroNombres"
+            [(ngModel)]="filtros.nombres"
+            placeholder="Nombres"
+            autocomplete="off">
+          </div>
+
+          <div class="f-row">
+            <label for="filtroPrimerApellido">
+              Primer apellido
+            </label>
+
+            <input
+              id="filtroPrimerApellido"
+              type="text"
+              name="filtroPrimerApellido"
+              [(ngModel)]="filtros.primerApellido"
+              placeholder="Primer apellido"
+              autocomplete="off">
+            </div>
+
+            <div class="f-row">
+              <label for="filtroSegundoApellido">
+                Segundo apellido
+              </label>
+
+              <input
+                id="filtroSegundoApellido"
+                type="text"
+                name="filtroSegundoApellido"
+                [(ngModel)]="filtros.segundoApellido"
+                placeholder="Segundo apellido"
+                autocomplete="off">
+              </div>
+
+              <div class="f-buttons">
+
+                <button
+                  type="submit"
+                  class="btn btn--primary">
+                  Buscar
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn--cancel"
+                  (click)="limpiar()">
+                  Limpiar
+                </button>
+
+              </div>
+
+            </div>
+
+          </form>
+
+          <!-- ERROR -->
+          @if (error) {
+            <div
+              class="error">
+              <i class="bi bi-exclamation-triangle"></i>
+              {{ error }}
+            </div>
+          }
+
+          <!-- CARGANDO -->
+          @if (cargando) {
+            <div
+              class="loading">
+              <i class="bi bi-hourglass-split"></i>
+              Cargando datos SARLAFT...
+            </div>
+          }
+
+          <!-- TABLA -->
+          @if (!cargando && filtradas.length > 0) {
+            <div
+              class="tabla-card">
+              <div class="tabla-responsive">
+                <table
+                  class="table table-striped table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th>Documento</th>
+                      <th>Nombre completo</th>
+                      <th class="text-center">Exonerado UIAF</th>
+                      <th class="text-center">Asociado PEPS</th>
+                      <th class="text-center">Familiares PEPS</th>
+                      <th class="text-center">Cuenta exterior</th>
+                      <th class="text-center">Moneda extranjera</th>
+                      <th>Fecha actualización</th>
+                      <th class="col-acciones">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (persona of paginadas; track persona) {
+                      <tr>
+                        <td>
+                          {{ persona.tipoDocumento }}
+                          {{ persona.documento }}
+                        </td>
+                        <td>
+                          {{ persona.nombres }}
+                          {{ persona.primerApellido }}
+                          {{ persona.segundoApellido || '' }}
+                        </td>
+                        <td class="text-center">
+                          @if (
+                            persona.sarlaft?.exoneracionUiaf) {
+                            <span
+                              class="text-success">
+                              Sí
+                            </span>
+                          } @else {
+                            <span class="text-danger">
+                              No
+                            </span>
+                          }
+                        </td>
+                        <td class="text-center">
+                          @if (
+                            persona.sarlaft?.asociadoPeps) {
+                            <span
+                              class="text-success">
+                              Sí
+                            </span>
+                          } @else {
+                            <span class="text-danger">
+                              No
+                            </span>
+                          }
+                        </td>
+                        <td class="text-center">
+                          @if (
+                            persona.sarlaft?.familiaPeps) {
+                            <span
+                              class="text-success">
+                              Sí
+                            </span>
+                          } @else {
+                            <span class="text-danger">
+                              No
+                            </span>
+                          }
+                        </td>
+                        <td class="text-center">
+                          @if (
+                            persona.sarlaft?.cuentaExtranjero) {
+                            <span
+                              class="text-success">
+                              Sí
+                            </span>
+                          } @else {
+                            <span class="text-danger">
+                              No
+                            </span>
+                          }
+                        </td>
+                        <td class="text-center">
+                          @if (
+                            persona.sarlaft?.monedaExtranjera) {
+                            <span
+                              class="text-success">
+                              Sí
+                            </span>
+                          } @else {
+                            <span class="text-danger">
+                              No
+                            </span>
+                          }
+                        </td>
+                        <td>
+                          {{
+                          persona.fechaActualizacion
+                          | date:'dd/MM/yyyy'
+                          }}
+                        </td>
+                        <td class="col-acciones">
+                          <!-- Registro existente: VIEW permite consultarlo -->
+                          @if (persona.sarlaft) {
+                            <button
+                              type="button"
+                              class="btn-action-edit btn-gestionar"
+                              (click)="gestionar(persona, persona.sarlaft)"
+                              title="Gestionar declaración SARLAFT">
+                              Gestionar
+                            </button>
+                          }
+                          <!-- Sin registro: solamente EDIT permite crearlo -->
+                          @if (!persona.sarlaft && puedeEditar) {
+                            <button
+                              type="button"
+                              class="btn-action-edit btn-gestionar"
+                              (click)="gestionar(persona, null)"
+                              title="Crear declaración SARLAFT">
+                              Crear
+                            </button>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <!-- PAGINACIÓN -->
+              @if (filtradas.length > tamanoPagina) {
+                <div
+                  class="pagination-controls no-print"
+                  >
+                  <button
+                    type="button"
+                    class="btn btn--secondary"
+                    (click)="cambiarPagina(pagina - 1)"
+                    [disabled]="pagina === 1">
+                    Anterior
+                  </button>
+                  <span class="pagination-info">
+                    Página {{ pagina }} de {{ totalPaginas() }}
+                  </span>
+                  <button
+                    type="button"
+                    class="btn btn--secondary"
+                    (click)="cambiarPagina(pagina + 1)"
+                    [disabled]="pagina >= totalPaginas()">
+                    Siguiente
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- SIN RESULTADOS -->
+          @if (!cargando && filtradas.length === 0 && !error) {
+            <div
+              class="empty">
+              <i class="bi bi-inbox"></i>
+              No se encontraron registros SARLAFT.
+            </div>
+          }
+
+        </div>

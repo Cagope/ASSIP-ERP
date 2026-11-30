@@ -17,9 +17,11 @@
             -- Seleccione agencia --
           </option>
 
-          <option *ngFor="let a of agencias" [ngValue]="a.idAgencia">
-            {{ a.nombreAgencia }}
-          </option>
+          @for (a of agencias; track a) {
+            <option [ngValue]="a.idAgencia">
+              {{ a.nombreAgencia }}
+            </option>
+          }
 
         </select>
 
@@ -35,51 +37,51 @@
           class="form-control"
           [(ngModel)]="form.anio" />
 
+        </div>
+
+        <!-- Tipo de período -->
+        <div class="form-group">
+
+          <label>Tipo de período *</label>
+
+          <select
+            class="form-control"
+            [(ngModel)]="form.tipoPeriodo">
+
+            <option value="QUINCENAL">
+              Quincenal
+            </option>
+
+            <option value="MENSUAL">
+              Mensual
+            </option>
+
+          </select>
+
+        </div>
+
       </div>
 
-      <!-- Tipo de período -->
-      <div class="form-group">
+      <div class="form-actions">
 
-        <label>Tipo de período *</label>
+        <button
+          type="button"
+          class="btn btn--secondary"
+          (click)="volver()"
+          [disabled]="loading">
+          Volver
+        </button>
 
-        <select
-          class="form-control"
-          [(ngModel)]="form.tipoPeriodo">
-
-          <option value="QUINCENAL">
-            Quincenal
-          </option>
-
-          <option value="MENSUAL">
-            Mensual
-          </option>
-
-        </select>
+        <button
+          type="button"
+          class="btn btn--primary"
+          (click)="generar()"
+          [disabled]="loading || !puedeEditar">
+          {{ loading ? 'Generando...' : 'Generar períodos' }}
+        </button>
 
       </div>
-
-    </div>
-
-    <div class="form-actions">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="volver()"
-        [disabled]="loading">
-        Volver
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="generar()"
-        [disabled]="loading || !puedeEditar">
-        {{ loading ? 'Generando...' : 'Generar períodos' }}
-      </button>
 
     </div>
 
   </div>
-
-</div>

@@ -1,8 +1,8 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, firstValueFrom } from 'rxjs';
 import { SessionService } from '../../../../../core/auth/session.service';
 import { SecuencialComprobantesService } from './secuencial-comprobantes.service';
 import { SecuencialComprobantesExporterService } from './secuencial-comprobantes-exporter.service';
@@ -28,6 +28,7 @@ interface AgenciaOpcion {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './secuencial-comprobantes.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './secuencial-comprobantes.component.scss'
 })
 export class SecuencialComprobantesComponent implements OnInit {
@@ -57,12 +58,16 @@ export class SecuencialComprobantesComponent implements OnInit {
    */
   ngOnInit(): void {
     this.agencias = this.session.agenciasSig()
-      .filter(agencia => agencia.idAgencia !== null)
+      .filter(agencia => agencia.idAgencia !== null && agencia.idAgencia !== 1)
       .map(agencia => ({
         idAgencia: agencia.idAgencia!,
         codigoAgencia: agencia.codigoAgencia ?? '',
         nombreAgencia: agencia.nombreAgencia ?? ''
       }));
+
+    if (this.session.tienePermiso('CONTABILIDAD_BALANCE_DETALLADO_MENSUAL_CONSOLIDADO_VIEW')) {
+      this.agencias.unshift({ idAgencia: 1, codigoAgencia: '00', nombreAgencia: 'CONSOLIDADO INSTITUCIONAL' });
+    }
 
     const agenciaActiva = this.session.agenciaActivaSig()?.idAgencia;
 
@@ -149,10 +154,12 @@ export class SecuencialComprobantesComponent implements OnInit {
 
     for (const fila of filas) {
       const tipo = fila.tipoComprobante.trim();
-      let grupo = grupos.get(tipo);
+      const clave = `${fila.codigoAgencia}|${tipo}`;
+      let grupo = grupos.get(clave);
 
       if (!grupo) {
         grupo = {
+          codigoAgencia: fila.codigoAgencia,
           tipoComprobante: tipo,
           nombreTipoComprobante: fila.nombreTipoComprobante,
           comprobantes: [],
@@ -161,7 +168,7 @@ export class SecuencialComprobantesComponent implements OnInit {
           totalCreditos: 0,
           diferencia: 0
         };
-        grupos.set(tipo, grupo);
+        grupos.set(clave, grupo);
       }
 
       grupo.comprobantes.push(fila);
@@ -233,7 +240,7 @@ export class SecuencialComprobantesComponent implements OnInit {
    * Exporta el informe vigente mediante el servicio especializado.
    * Conserva los cortes y utiliza únicamente los resultados consultados.
    */
-  exportarExcel(): void {
+  async exportarExcel(): Promise<void> {
     if (this.cargando || !this.resultadoVigente || !this.informe || !this.tieneResultados) {
       this.mensajeError = 'Debe consultar un informe con resultados antes de exportar.';
       return;

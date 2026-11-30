@@ -13,6 +13,13 @@ import {
   CentralRiesgoResultadoDato
 } from './central-riesgo-resultado.models';
 
+export interface CentralRiesgoCatalogo {
+  idCentralRiesgo: number;
+  codigoCentral: string;
+  nombreCentral: string;
+  activo: boolean;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -22,6 +29,13 @@ export class CentralRiesgoResultadoApi {
 
   private readonly baseUrl =
     `${environment.apiUrl}/cartera/centrales-riesgo/resultados`;
+
+  // Catálogo de centrales de riesgo activas.
+  listarCentrales(): Observable<CentralRiesgoCatalogo[]> {
+    return this.http.get<CentralRiesgoCatalogo[]>(
+      `${environment.apiUrl}/cartera/catalogos/centrales-riesgo`
+    );
+  }
 
   importar(
     idCentralRiesgo: number,

@@ -1,3 +1,23 @@
+<section class="financieros-page">
+  <section class="titular-panel" aria-label="Asociado seleccionado">
+    <h4>ASOCIADO SELECCIONADO</h4>
+    @if (titular) {
+      <div class="titular-grid">
+        <div>
+          <span class="dato-label">NOMBRE COMPLETO</span>
+          <strong>{{ nombreTitular }}</strong>
+        </div>
+        <div>
+          <span class="dato-label">DOCUMENTO</span>
+          <strong>{{ titular.documento }}</strong>
+        </div>
+      </div>
+    } @else if (errorTitular) {
+      <p class="titular-error">{{ errorTitular }}</p>
+    } @else {
+      <p class="titular-ayuda">Consultando información del asociado...</p>
+    }
+  </section>
 <div class="form-container">
   <h3>{{ editando ? 'Editar Información Financiera' : 'Nueva Información Financiera' }}</h3>
 
@@ -38,10 +58,12 @@
           <input type="text" formControlName="otrosIngresos" numericFormat />
         </div>
 
-        <div class="form-group full" *ngIf="form.get('otrosIngresos')?.value > 0">
-          <label>Comentario (Otros Ingresos)</label>
-          <input type="text" maxlength="100" formControlName="comentarioOtrosIngresos" />
-        </div>
+        @if (form.get('otrosIngresos')?.value > 0) {
+          <div class="form-group full">
+            <label>Comentario (Otros Ingresos)</label>
+            <input type="text" maxlength="100" formControlName="comentarioOtrosIngresos" />
+          </div>
+        }
 
         <div class="form-group full">
           <label>Origen de Fondos</label>
@@ -53,12 +75,12 @@
         <label>Total Ingresos:</label>
         <span class="monto">
           {{
-            (form.get('valorSalario')?.value || 0)
-            + (form.get('valorPension')?.value || 0)
-            + (form.get('ingresosArriendo')?.value || 0)
-            + (form.get('ingresosComisiones')?.value || 0)
-            + (form.get('otrosIngresos')?.value || 0)
-            | number: '1.0-0'
+          (form.get('valorSalario')?.value || 0)
+          + (form.get('valorPension')?.value || 0)
+          + (form.get('ingresosArriendo')?.value || 0)
+          + (form.get('ingresosComisiones')?.value || 0)
+          + (form.get('otrosIngresos')?.value || 0)
+          | number: '1.0-0'
           }}
         </span>
       </div>
@@ -90,22 +112,24 @@
         </div>
       </div>
 
-      <div class="form-row" *ngIf="form.get('otrosEgresos')?.value > 0">
-        <div class="form-group full">
-          <label>Comentario (Otros Egresos)</label>
-          <input type="text" maxlength="100" formControlName="comentarioOtrosEgresos" />
+      @if (form.get('otrosEgresos')?.value > 0) {
+        <div class="form-row">
+          <div class="form-group full">
+            <label>Comentario (Otros Egresos)</label>
+            <input type="text" maxlength="100" formControlName="comentarioOtrosEgresos" />
+          </div>
         </div>
-      </div>
+      }
 
       <div class="form-row total">
         <label>Total Egresos:</label>
         <span class="monto">
           {{
-            (form.get('egresosFamiliares')?.value || 0)
-            + (form.get('egresosArriendo')?.value || 0)
-            + (form.get('egresosCredito')?.value || 0)
-            + (form.get('otrosEgresos')?.value || 0)
-            | number: '1.0-0'
+          (form.get('egresosFamiliares')?.value || 0)
+          + (form.get('egresosArriendo')?.value || 0)
+          + (form.get('egresosCredito')?.value || 0)
+          + (form.get('otrosEgresos')?.value || 0)
+          | number: '1.0-0'
           }}
         </span>
       </div>
@@ -131,19 +155,21 @@
           <input type="text" formControlName="deudaRelacionFinanciera" numericFormat />
         </div>
 
-        <div class="form-group full" *ngIf="form.get('deudaRelacionFinanciera')?.value > 0">
-          <label>Relación Financiera</label>
-          <input type="text" maxlength="100" formControlName="relacionFinanciera" />
-        </div>
+        @if (form.get('deudaRelacionFinanciera')?.value > 0) {
+          <div class="form-group full">
+            <label>Relación Financiera</label>
+            <input type="text" maxlength="100" formControlName="relacionFinanciera" />
+          </div>
+        }
       </div>
 
       <div class="form-row total">
         <label>Patrimonio Neto (Activos - Pasivos):</label>
         <span class="monto">
           {{
-            (form.get('totalActivos')?.value || 0)
-            - (form.get('totalPasivos')?.value || 0)
-            | number: '1.0-0'
+          (form.get('totalActivos')?.value || 0)
+          - (form.get('totalPasivos')?.value || 0)
+          | number: '1.0-0'
           }}
         </span>
       </div>
@@ -159,6 +185,12 @@
         Cancelar
       </button>
 
+      @if (editando && puedeEditar) {
+        <button type="button" class="btn btn--danger" [disabled]="eliminando" (click)="eliminar()">
+          ELIMINAR
+        </button>
+      }
+
       <button
         type="submit"
         class="btn btn--primary"
@@ -170,3 +202,5 @@
 
   </form>
 </div>
+
+</section>

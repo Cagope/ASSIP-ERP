@@ -30,11 +30,12 @@
         <select formControlName="idAgencia">
           <option [ngValue]="0">Todas</option>
 
-          <option
-            *ngFor="let a of agencias"
-            [ngValue]="a.idAgencia">
-            {{ a.nombreAgencia }}
-          </option>
+          @for (a of agencias; track a) {
+            <option
+              [ngValue]="a.idAgencia">
+              {{ a.nombreAgencia }}
+            </option>
+          }
         </select>
       </div>
 
@@ -46,11 +47,12 @@
             Todas las formas
           </option>
 
-          <option
-            *ngFor="let f of formas"
-            [ngValue]="f.codigoForma">
-            {{ f.codigoForma }} - {{ f.nombreForma | titlecase }}
-          </option>
+          @for (f of formas; track f) {
+            <option
+              [ngValue]="f.codigoForma">
+              {{ f.codigoForma }} - {{ f.nombreForma | titlecase }}
+            </option>
+          }
         </select>
       </div>
 
@@ -60,162 +62,151 @@
         <input
           type="date"
           formControlName="fechaCorte">
-      </div>
+        </div>
 
-      <div class="form-actions">
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="limpiar()">
-          Limpiar
-        </button>
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn btn--primary"
+            [disabled]="cargando">
+            Buscar
+          </button>
 
-        <button
-          type="submit"
-          class="btn btn--primary"
-          [disabled]="cargando">
-          Buscar
-        </button>
-      </div>
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="limpiar()">
+            Limpiar
+          </button>
+        </div>
 
-    </form>
-
-  </div>
-
-  <div
-    class="card"
-    [formGroup]="form">
-
-    <h3>Rangos</h3>
-
-    <div class="table-container">
-
-      <table
-        class="tabla-resumen tabla-rangos"
-        formArrayName="rangos">
-
-        <thead>
-        <tr>
-          <th>#</th>
-          <th class="right">Desde</th>
-          <th class="right">Hasta</th>
-        </tr>
-        </thead>
-
-        <tbody>
-        <tr
-          *ngFor="let r of rangos.controls; let i = index"
-          [formGroupName]="i">
-
-          <td>
-            {{ i + 1 }}
-          </td>
-
-          <td>
-            <input
-              type="text"
-              numericFormat
-              class="input-number"
-              formControlName="desde">
-          </td>
-
-          <td>
-            <input
-              type="text"
-              numericFormat
-              class="input-number"
-              formControlName="hasta">
-          </td>
-
-        </tr>
-        </tbody>
-
-      </table>
+      </form>
 
     </div>
 
-  </div>
+    <div
+      class="card"
+      [formGroup]="form">
 
-  <div
-    *ngIf="cargando"
-    class="loading">
-    Cargando informe...
-  </div>
+      <h3>Rangos</h3>
 
-  <div
-    *ngIf="error"
-    class="error">
-    {{ error }}
-  </div>
+      <div class="table-container">
 
-  <div
-    *ngIf="!cargando && resumen.length > 0"
-    class="card">
+        <table
+          class="tabla-resumen tabla-rangos"
+          formArrayName="rangos">
 
-    <section class="resumen">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th class="right">Desde</th>
+              <th class="right">Hasta</th>
+            </tr>
+          </thead>
 
-      <h3>Resumen del informe</h3>
+          <tbody>
+            @for (r of rangos.controls; track r; let i = $index) {
+              <tr
+                [formGroupName]="i">
+                <td>
+                  {{ i + 1 }}
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    numericFormat
+                    class="input-number"
+                    formControlName="desde">
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      numericFormat
+                      class="input-number"
+                      formControlName="hasta">
+                    </td>
+                  </tr>
+                }
+              </tbody>
 
-      <div class="cards">
+            </table>
 
-        <div
-          class="card blue"
-          *ngFor="let r of resumen; let i = index">
-
-          <div class="label">
-            Rango {{ i + 1 }}
-          </div>
-
-          <div class="value right">
-            {{ r.cuentas | number:'1.0-0' }}
-          </div>
-
-          <div class="label">
-            Saldo
-          </div>
-
-          <div class="value right">
-            {{ r.saldo | number:'1.2-2' }}
           </div>
 
         </div>
 
+        @if (cargando) {
+          <div
+            class="loading">
+            Cargando informe...
+          </div>
+        }
+
+        @if (error) {
+          <div
+            class="error">
+            {{ error }}
+          </div>
+        }
+
+        @if (!cargando && resumen.length > 0) {
+          <div
+            class="card">
+            <section class="resumen">
+              <h3>Resumen del informe</h3>
+              <div class="cards">
+                @for (r of resumen; track r; let i = $index) {
+                  <div
+                    class="card blue"
+                    >
+                    <div class="label">
+                      Rango {{ i + 1 }}
+                    </div>
+                    <div class="value right">
+                      {{ r.cuentas | number:'1.0-0' }}
+                    </div>
+                    <div class="label">
+                      Saldo
+                    </div>
+                    <div class="value right">
+                      {{ r.saldo | number:'1.2-2' }}
+                    </div>
+                  </div>
+                }
+              </div>
+            </section>
+            <div class="form-actions form-actions-result">
+              <button
+                type="button"
+                class="btn btn--secondary"
+                (click)="exportar()">
+                Exportar Excel
+              </button>
+            </div>
+          </div>
+        }
+
+        <div style="display: none">
+
+          <table id="tablaCompleta">
+
+            @for (item of resultados; track item) {
+              <tr>
+                <td>{{ item.codigoCuenta }}</td>
+                <td>{{ item.codigoAgencia }}</td>
+                <td>{{ item.nombreAgencia }}</td>
+                <td>{{ item.codigoForma }}</td>
+                <td>{{ item.nombreForma }}</td>
+                <td>{{ item.documento }}</td>
+                <td>{{ item.nombreCompleto }}</td>
+                <td>{{ item.saldo }}</td>
+                <td>{{ item.edadAnios }}</td>
+                <td>{{ item.antiguedadAnios }}</td>
+              </tr>
+            }
+
+          </table>
+
+        </div>
+
       </div>
-
-    </section>
-
-    <div class="form-actions form-actions-result">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="exportar()">
-        Exportar Excel
-      </button>
-
-    </div>
-
-  </div>
-
-  <div style="display: none">
-
-    <table id="tablaCompleta">
-
-      <tr *ngFor="let item of resultados">
-        <td>{{ item.codigoCuenta }}</td>
-        <td>{{ item.codigoAgencia }}</td>
-        <td>{{ item.nombreAgencia }}</td>
-        <td>{{ item.codigoForma }}</td>
-        <td>{{ item.nombreForma }}</td>
-        <td>{{ item.documento }}</td>
-        <td>{{ item.nombreCompleto }}</td>
-        <td>{{ item.saldo }}</td>
-        <td>{{ item.edadAnios }}</td>
-        <td>{{ item.antiguedadAnios }}</td>
-      </tr>
-
-    </table>
-
-  </div>
-
-</div>

@@ -27,10 +27,10 @@ export class ResumenDiarioDetalladoExporterService {
    * Exporta el resultado consultado sin ejecutar una nueva consulta.
    * Incluye el detalle diario y una hoja de control del período.
    */
-  exportar(
+  async exportar(
     informe: ResumenDiarioDetalladoResponse,
     agencia: ResumenDiarioDetalladoAgenciaExportacion
-  ): void {
+  ): Promise<void> {
     if (!informe.dias.length || informe.cantidadMovimientos === 0) {
       return;
     }
@@ -82,7 +82,7 @@ export class ResumenDiarioDetalladoExporterService {
       anchos: [42, 60]
     };
 
-    this.excel.exportar({
+    await this.excel.exportar({
       nombreArchivo:
         `Resumen_Diario_Detallado_` +
         `${this.segmentoArchivo(agencia.codigoAgencia)}_` +
@@ -108,6 +108,7 @@ export class ResumenDiarioDetalladoExporterService {
         filas.push([
           movimiento.fecha,
           [
+            ...(informe.idAgencia === 1 ? [movimiento.codigoAgencia] : []),
             movimiento.tipoComprobante,
             movimiento.numeroComprobante
           ].filter(Boolean).join(' '),

@@ -4,9 +4,11 @@ import co.assip.erp.cartera.cierremensual.anexo2.dto.DetalleAnexo2DTO;
 import co.assip.erp.cartera.cierremensual.anexo2.dto.MoraAnexo2DTO;
 import co.assip.erp.cartera.cierremensual.anexo2.dto.ResumenAnexo2DTO;
 import co.assip.erp.cartera.cierremensual.anexo2.dto.TrabajoAnexo2DTO;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,6 +37,7 @@ public class Anexo2Controller {
     private final Anexo2Service service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
 
     // =========================================================
@@ -43,16 +46,30 @@ public class Anexo2Controller {
 
     @PostMapping("/{idCierreCartera}/preparar")
     public ResponseEntity<Anexo2Service.ResultadoPreparacionAnexo2> preparar(
-            @PathVariable Integer idCierreCartera
+            @PathVariable Integer idCierreCartera,
+            HttpServletRequest request
     ) {
 
         validarEjecucion();
 
-        return ResponseEntity.ok(
-                service.preparar(
-                        idCierreCartera
-                )
-        );
+        Anexo2Service.ResultadoPreparacionAnexo2 resultado =
+                service.preparar(idCierreCartera);
+
+        String descripcion = "PROCESAR ANEXO PE DE CARTERA: "
+                + "id cierre solicitado=" + idCierreCartera
+                + "; id cierre=" + resultado.idCierreCartera()
+                + "; id proceso PE=" + resultado.idPeProceso()
+                + "; poblacion=" + resultado.poblacion()
+                + "; moras=" + resultado.moras()
+                + "; moras esperadas=" + resultado.morasEsperadas()
+                + "; periodos=" + resultado.periodos()
+                + "; modelos calculados=" + resultado.modelosCalculados()
+                + "; deterioros calculados=" + resultado.deteriorosCalculados()
+                + "; resultados persistidos=" + resultado.resultadosPersistidos();
+
+        auditar("PROCESAR ANEXO PE DE CARTERA", descripcion, request);
+
+        return ResponseEntity.ok(resultado);
     }
 
 
@@ -62,13 +79,19 @@ public class Anexo2Controller {
 
     @PostMapping("/{idCierreCartera}/cerrar")
     public ResponseEntity<Void> cerrar(
-            @PathVariable Integer idCierreCartera
+            @PathVariable Integer idCierreCartera,
+            HttpServletRequest request
     ) {
 
         validarEjecucion();
 
-        service.cerrar(
-                idCierreCartera
+        service.cerrar(idCierreCartera);
+
+        auditar(
+                "CERRAR ANEXO PE DE CARTERA",
+                "CERRAR ANEXO PE DE CARTERA: id cierre=" + idCierreCartera
+                        + "; operación=cierre en firme del Anexo PE",
+                request
         );
 
         return ResponseEntity.noContent().build();
@@ -174,6 +197,25 @@ public class Anexo2Controller {
                         idCierreCartera,
                         idModeloPe
                 )
+        );
+    }
+
+
+    // =========================================================
+    // AUDITORÍA FUNCIONAL
+    // =========================================================
+
+    private void auditar(
+            String accion,
+            String descripcion,
+            HttpServletRequest request
+    ) {
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                accion,
+                descripcion,
+                request
         );
     }
 

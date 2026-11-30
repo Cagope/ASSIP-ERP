@@ -1,5 +1,6 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CONTACTO_VALIDATORS } from '../../../shared/validators/contacto.validators';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -11,6 +12,7 @@ import { CatalogosApi, CodigoNombreDTO, Departamento, Ciudad } from '../../../sh
 import { GeneralApi, ZonaDTO, SubZonaDTO } from '../../../shared/general/general.api';
 import { Output, EventEmitter, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { SessionService } from '../../../core/auth/session.service';
+import { DatosPersonalesApi, DatosPersonales } from '../datos-personales/datos-personales.api';
 
 /**
  * 🏠 Componente Upsert (Crear / Editar) — Ubicaciones
@@ -23,8 +25,9 @@ import { SessionService } from '../../../core/auth/session.service';
 @Component({
   selector: 'app-ubicaciones-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './ubicaciones-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./ubicaciones-upsert.component.scss']
 })
 export class UbicacionesUpsertComponent implements OnInit, OnChanges {
@@ -38,10 +41,41 @@ export class UbicacionesUpsertComponent implements OnInit, OnChanges {
   private readonly catalogos = inject(CatalogosApi);
   private readonly general = inject(GeneralApi);
   private readonly session = inject(SessionService);
+  private readonly personasApi = inject(DatosPersonalesApi);
 
   // === 📋 Propiedades ===
   form!: FormGroup;
   editando = false;
+  titular: DatosPersonales | null = null;
+  errorTitular = '';
+
+  get nombreTitular(): string {
+    if (!this.titular) return '';
+    return [this.titular.nombres, this.titular.primerApellido, this.titular.segundoApellido]
+      .filter(Boolean).join(' ').trim();
+  }
+
+  private cargarTitular(id: number): void {
+    this.titular = null;
+    this.errorTitular = '';
+    if (!Number.isFinite(id) || id <= 0) {
+      this.errorTitular = 'No se identificó al asociado seleccionado.';
+      return;
+    }
+    this.personasApi.obtener(id).subscribe({
+      next: persona => {
+        if (Number(persona?.idDatosPersonal) !== id) {
+          this.errorTitular = 'No fue posible verificar al asociado seleccionado.';
+          return;
+        }
+        this.titular = persona;
+      },
+      error: () => {
+        this.errorTitular = 'No fue posible consultar los datos del asociado.';
+      }
+    });
+  }
+
   get puedeEditar(): boolean {
     return this.session.tienePermiso(
       'HOJAVIDA_PERSONA_EDIT'
@@ -74,6 +108,7 @@ export class UbicacionesUpsertComponent implements OnInit, OnChanges {
           this.api.obtener(+id).subscribe({
             next: (data) => {
               this.form.patchValue(data);
+              this.cargarTitular(Number(data.idDatosPersonal));
 
               // Si tiene zona, cargar las subzonas de esa zona
               if (data.idZona) {
@@ -102,6 +137,7 @@ export class UbicacionesUpsertComponent implements OnInit, OnChanges {
           if (idDatosPersonal) {
             console.log('🔗 ID recibido (wizard o parámetro):', idDatosPersonal);
             this.form.get('idDatosPersonal')?.setValue(idDatosPersonal);
+            this.cargarTitular(idDatosPersonal);
             this.form.get('idDatosPersonal')?.disable();
           }
 
@@ -153,9 +189,10 @@ export class UbicacionesUpsertComponent implements OnInit, OnChanges {
   // 🔗 Detectar cambios en el ID recibido desde el wizard
   // ================================================================
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['idDatosPersonal'] && this.idDatosPersonal) {
+    if (changes['idDatosPersonal'] && this.idDatosPersonal && this.form) {
       console.log('🔗 Recibido idDatosPersonal desde wizard:', this.idDatosPersonal);
       this.form.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
+      this.cargarTitular(this.idDatosPersonal);
       this.form.updateValueAndValidity();
       this.formularioValido.emit(this.form.valid);
     }
@@ -172,9 +209,9 @@ export class UbicacionesUpsertComponent implements OnInit, OnChanges {
       // --- Dirección y contacto ---
       direccion: ['', [Validators.required, Validators.maxLength(100)]],
       barrio: ['', Validators.maxLength(100)],
-      telefono: ['', Validators.pattern(/^[0-9]{7}$/)],
-      celularUno: ['', Validators.pattern(/^[0-9]{10}$/)],
-      celularDos: ['', Validators.pattern(/^[0-9]{10}$/)],
+      telefono: ['', CONTACTO_VALIDATORS.telefonoFijo],
+      celularUno: ['', CONTACTO_VALIDATORS.celular],
+      celularDos: ['', CONTACTO_VALIDATORS.celular],
       correo: ['', Validators.email],
 
       // --- Ubicación geográfica ---
@@ -225,6 +262,13 @@ export class UbicacionesUpsertComponent implements OnInit, OnChanges {
     // ✅ Si el formulario NO tiene idDatosPersonal y el wizard lo pasó, lo asignamos
     if (!this.form.get('idDatosPersonal')?.value && this.idDatosPersonal) {
       this.form.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
+      this.cargarTitular(this.idDatosPersonal);
+    }
+
+    if (!this.titular || Number(this.titular.idDatosPersonal) !==
+        Number(this.form.get('idDatosPersonal')?.value)) {
+      alert('No se ha podido verificar al asociado seleccionado.');
+      return;
     }
 
     const raw = { ...this.form.getRawValue() } as Ubicacion;
@@ -246,6 +290,25 @@ export class UbicacionesUpsertComponent implements OnInit, OnChanges {
   // ================================================================
   // 🔙 Volver
   // ================================================================
+  eliminar(): void {
+    const id = Number(this.form.get('idUbicacion')?.value);
+    if (!this.editando || !id || !this.puedeEditar) return;
+
+    const direccion = String(this.form.get('direccion')?.value ?? '').trim();
+    if (!window.confirm(`¿Confirma que desea eliminar esta ubicación${direccion ? ' (' + direccion + ')' : ''}?\nEsta operación no se puede deshacer.`)) return;
+
+    this.api.eliminar(id).subscribe({
+      next: () => {
+        alert('La ubicación fue eliminada correctamente.');
+        this.router.navigate(['/hoja-vida/ubicaciones']);
+      },
+      error: (err) => {
+        console.error('Error al eliminar ubicación:', err);
+        alert('No fue posible eliminar la ubicación. Verifique si tiene registros relacionados.');
+      }
+    });
+  }
+
   volver(): void {
     this.router.navigate(['/hoja-vida/ubicaciones']);
   }

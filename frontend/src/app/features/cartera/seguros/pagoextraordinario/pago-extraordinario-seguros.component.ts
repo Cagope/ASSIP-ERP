@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { ProrrogasNumericFormatDirective } from '../../prorrogas_v1/prorrogas-numeric-format.directive';
@@ -17,6 +17,7 @@ interface AhorroCaptura { idCuentaAhorro: number | null; valor: number; }
   standalone: true,
   imports: [CommonModule, FormsModule, ConsultaCreditosBuscadorComponent, ProrrogasNumericFormatDirective],
   templateUrl: './pago-extraordinario-seguros.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./pago-extraordinario-seguros.component.scss']
 })
 export class PagoExtraordinarioSegurosComponent implements OnDestroy {

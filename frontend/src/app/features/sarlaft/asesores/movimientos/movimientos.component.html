@@ -1,0 +1,104 @@
+<div class="page">
+  <app-header-actions
+    titulo="Movimientos — Informes asesores"
+    [mostrarNuevo]="false"
+    [mostrarImprimir]="false"
+    [mostrarExportar]="false">
+  </app-header-actions>
+
+  <section class="card">
+    <form class="filtros" (ngSubmit)="consultar()">
+      <div class="f-row">
+        <label for="fechaInicial">FECHA INICIAL</label>
+        <input id="fechaInicial" type="date" name="fechaInicial"
+          [(ngModel)]="fechaInicial" (ngModelChange)="cambiarFiltros()" required />
+      </div>
+      <div class="f-row">
+        <label for="fechaFinal">FECHA FINAL</label>
+        <input id="fechaFinal" type="date" name="fechaFinal"
+          [(ngModel)]="fechaFinal" (ngModelChange)="cambiarFiltros()" required />
+      </div>
+      <div class="f-row f-row-agencia">
+        <label for="agencia">AGENCIA</label>
+        <select id="agencia" name="agencia" [(ngModel)]="idAgencia"
+          (ngModelChange)="cambiarFiltros()" [disabled]="cargandoAgencias">
+          <option [ngValue]="null">TODAS LAS AUTORIZADAS</option>
+          @for (agencia of agencias; track agencia.idAgencia) {
+            <option [ngValue]="agencia.idAgencia">
+              {{ agencia.codigoAgencia }} — {{ agencia.nombreAgencia }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="f-row f-row-valor">
+        <label for="valorMinimo">VALOR MÍNIMO (DEPÓSITOS)</label>
+        <input id="valorMinimo" type="text" inputmode="decimal" name="valorMinimo"
+          class="importe" [(ngModel)]="valorMinimoTexto"
+          (ngModelChange)="cambiarFiltros()" />
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary"
+          [disabled]="!filtrosValidos || consultando || exportando">
+          {{ consultando ? 'CONSULTANDO...' : 'CONSULTAR' }}
+        </button>
+        <button type="button" class="btn btn--secondary" (click)="limpiar()">LIMPIAR</button>
+        <button type="button" class="btn btn--excel" (click)="exportar()"
+          [disabled]="!filtrosConsultados || !resumen || consultando || exportando">
+          {{ exportando ? 'GENERANDO EXCEL...' : 'EXPORTAR EXCEL' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  @if (error) {
+    <div class="error" role="alert">{{ error }}</div>
+  }
+
+  @if (true) {
+    <section class="resumen">
+      <div class="indicador"><span>MOVIMIENTOS</span><strong>{{ (resumen?.totalMovimientos ?? 0) | number:'1.0-0':'es-CO' }}</strong></div>
+      <div class="indicador"><span>ASOCIADOS</span><strong>{{ (resumen?.totalAsociados ?? 0) | number:'1.0-0':'es-CO' }}</strong></div>
+      <div class="indicador"><span>TOTAL DÉBITOS</span><strong>{{ numero(resumen?.totalDebitos) }}</strong></div>
+      <div class="indicador"><span>TOTAL CRÉDITOS</span><strong>{{ numero(resumen?.totalCreditos) }}</strong></div>
+    </section>
+
+    <section class="card resultados">
+      <div class="resultados-titulo">
+        <strong>DETALLE DE MOVIMIENTOS</strong>
+        <span>Consulta paginada de 25 registros. El Excel incluye todos los registros consultados.</span>
+      </div>
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>AGENCIA</th><th>TIPO</th><th>DOCUMENTO</th><th>PRODUCTO</th>
+              <th>CÓDIGO</th><th>FECHA</th><th>CANAL</th><th>TIPO MOVIMIENTO</th>
+              <th class="derecha">VALOR DÉBITOS</th><th class="derecha">NUM. DÉBITOS</th>
+              <th class="derecha">VALOR CRÉDITOS</th><th class="derecha">NUM. CRÉDITOS</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of movimientosVisibles; track $index) {
+              <tr>
+                <td>{{ m.agencia }}</td><td>{{ m.tipo }}</td><td>{{ m.documento }}</td>
+                <td>{{ m.producto }}</td><td>{{ m.codigo }}</td><td>{{ m.fecha }}</td>
+                <td>{{ m.canal }}</td><td>{{ m.tipoMovimiento }}</td>
+                <td class="derecha">{{ numero(m.valorDebitos) }}</td>
+                <td class="derecha">{{ m.numDebitos }}</td>
+                <td class="derecha">{{ numero(m.valorCreditos) }}</td>
+                <td class="derecha">{{ m.numCreditos }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="12" class="vacio">No se encontraron movimientos para los filtros seleccionados.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="paginacion">
+        <span>PÁGINA {{ pagina }} DE {{ totalPaginas }}</span>
+        <button type="button" class="btn btn--secondary" (click)="irPagina(pagina - 1)" [disabled]="pagina <= 1">ANTERIOR</button>
+        <button type="button" class="btn btn--secondary" (click)="irPagina(pagina + 1)" [disabled]="pagina >= totalPaginas">SIGUIENTE</button>
+      </div>
+    </section>
+  }
+</div>

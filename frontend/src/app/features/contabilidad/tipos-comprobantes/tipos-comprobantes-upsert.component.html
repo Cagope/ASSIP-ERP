@@ -13,16 +13,19 @@
       <label for="idAgencia">agencia *</label>
       <select id="idAgencia" formControlName="idAgencia">
         <option [ngValue]="null">Seleccione una agencia</option>
-        <option *ngFor="let a of agencias" [ngValue]="a.idAgencia">
-          {{ a.nombreAgencia }}
-        </option>
+        @for (a of agencias; track a) {
+          <option [ngValue]="a.idAgencia">
+            {{ a.nombreAgencia }}
+          </option>
+        }
       </select>
 
-      <div
-        *ngIf="form.get('idAgencia')?.invalid && form.get('idAgencia')?.touched"
-        class="error">
-        Seleccione una agencia válida.
-      </div>
+      @if (form.get('idAgencia')?.invalid && form.get('idAgencia')?.touched) {
+        <div
+          class="error">
+          Seleccione una agencia válida.
+        </div>
+      }
     </div>
 
     <!-- 🟦 Tipo comprobante -->
@@ -33,84 +36,88 @@
         type="text"
         maxlength="5"
         formControlName="tipoComprobante"
-      />
+        />
 
-      <div
-        *ngIf="form.get('tipoComprobante')?.hasError('required')
-               && form.get('tipoComprobante')?.touched"
-        class="error">
-        ⚠️ Este campo es obligatorio.
+        @if (form.get('tipoComprobante')?.hasError('required')
+          && form.get('tipoComprobante')?.touched) {
+          <div
+            class="error">
+            ⚠️ Este campo es obligatorio.
+          </div>
+        }
+
+        @if (form.get('tipoComprobante')?.hasError('maxlength')) {
+          <div
+            class="error">
+            ⚠️ Máximo 5 caracteres.
+          </div>
+        }
       </div>
 
-      <div
-        *ngIf="form.get('tipoComprobante')?.hasError('maxlength')"
-        class="error">
-        ⚠️ Máximo 5 caracteres.
+      <!-- 🟩 Nombre -->
+      <div class="form-group full">
+        <label for="nombreTipoComprobante">nombre *</label>
+        <input
+          id="nombreTipoComprobante"
+          type="text"
+          maxlength="100"
+          formControlName="nombreTipoComprobante"
+          />
+
+          @if (form.get('nombreTipoComprobante')?.hasError('required')
+            && form.get('nombreTipoComprobante')?.touched) {
+            <div
+              class="error">
+              Este campo es obligatorio.
+            </div>
+          }
+        </div>
+
+        <!-- 🟧 Consecutivo -->
+        <div class="form-group sm">
+          <label for="cscComprobante">consecutivo actual *</label>
+          <input
+            id="cscComprobante"
+            type="number"
+            formControlName="cscComprobante"
+            />
+
+            @if (form.get('cscComprobante')?.invalid
+              && form.get('cscComprobante')?.touched) {
+              <div
+                class="error">
+                El consecutivo debe ser mayor o igual a cero.
+              </div>
+            }
+          </div>
+
+          <!-- 🟪 Activo -->
+          <div class="form-group sm">
+            <label for="comprobanteActivo">activo *</label>
+            <select id="comprobanteActivo" formControlName="comprobanteActivo">
+              <option [ngValue]="true">Sí</option>
+              <option [ngValue]="false">No</option>
+            </select>
+          </div>
+
+          <!-- 🟫 Acciones -->
+          <div class="form-actions full">
+
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="router.navigate(['/contabilidad/tipos-comprobantes'])">
+              Cancelar
+            </button>
+
+            <button
+              type="submit"
+              class="btn btn--primary"
+              [disabled]="form.invalid">
+              {{ route.snapshot.paramMap.get('tipo') ? 'Actualizar' : 'Guardar' }}
+            </button>
+
+          </div>
+
+        </form>
       </div>
-    </div>
-
-    <!-- 🟩 Nombre -->
-    <div class="form-group full">
-      <label for="nombreTipoComprobante">nombre *</label>
-      <input
-        id="nombreTipoComprobante"
-        type="text"
-        maxlength="100"
-        formControlName="nombreTipoComprobante"
-      />
-
-      <div
-        *ngIf="form.get('nombreTipoComprobante')?.hasError('required')
-               && form.get('nombreTipoComprobante')?.touched"
-        class="error">
-        Este campo es obligatorio.
-      </div>
-    </div>
-
-    <!-- 🟧 Consecutivo -->
-    <div class="form-group sm">
-      <label for="cscComprobante">consecutivo actual *</label>
-      <input
-        id="cscComprobante"
-        type="number"
-        formControlName="cscComprobante"
-      />
-
-      <div
-        *ngIf="form.get('cscComprobante')?.invalid
-               && form.get('cscComprobante')?.touched"
-        class="error">
-        El consecutivo debe ser mayor o igual a cero.
-      </div>
-    </div>
-
-    <!-- 🟪 Activo -->
-    <div class="form-group sm">
-      <label for="comprobanteActivo">activo *</label>
-      <select id="comprobanteActivo" formControlName="comprobanteActivo">
-        <option [ngValue]="true">Sí</option>
-        <option [ngValue]="false">No</option>
-      </select>
-    </div>
-
-    <!-- 🟫 Acciones -->
-    <div class="form-actions full">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="router.navigate(['/contabilidad/tipos-comprobantes'])">
-        Cancelar
-      </button>
-
-      <button
-        type="submit"
-        class="btn btn--primary"
-        [disabled]="form.invalid">
-        {{ route.snapshot.paramMap.get('tipo') ? 'Actualizar' : 'Guardar' }}
-      </button>
-
-    </div>
-
-  </form>
-</div>

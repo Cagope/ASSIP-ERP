@@ -7,8 +7,12 @@
     </div>
   </div>
 
-  <div *ngIf="error" class="alert alert--error">{{ error }}</div>
-  <div *ngIf="mensaje" class="alert alert--success">{{ mensaje }}</div>
+  @if (error) {
+    <div class="alert alert--error">{{ error }}</div>
+  }
+  @if (mensaje) {
+    <div class="alert alert--success">{{ mensaje }}</div>
+  }
 
   <section class="card provision-card">
     <div class="provision-grid">
@@ -35,7 +39,7 @@
     <div class="filters">
       <div class="form-field">
         <label>Documento</label>
-        <input type="text" [(ngModel)]="filtros.documento" name="documento" (keyup.enter)="buscarCuentas()">
+        <input type="text" [(ngModel)]="filtros.documento" name="documento" autocomplete="on" (keyup.enter)="buscarCuentas()">
       </div>
 
       <div class="form-field">
@@ -60,237 +64,210 @@
     </div>
   </section>
 
-  <section class="card" *ngIf="!cuenta && cuentas.length > 0">
-    <h3>Cuentas encontradas</h3>
+  @if (!cuenta && cuentas.length > 0) {
+    <section class="card">
+      <h3>Cuentas encontradas</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Agencia</th>
+              <th>Cuenta</th>
+              <th>Forma</th>
+              <th>Documento</th>
+              <th>Asociado</th>
+              <th>Estado</th>
+              <th class="right">Saldo</th>
+              <th>Mensaje</th>
+              <th class="center">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of cuentas; track item) {
+              <tr [class.row-disabled]="!item.estadoOperativo">
+                <td>
+                  {{ item.codigoAgencia }} - {{ item.nombreAgencia }}
+                </td>
+                <td>{{ item.codigoCuenta }}</td>
+                <td>{{ item.codigoForma }} - {{ item.nombreForma }}</td>
+                <td>{{ item.documento }}</td>
+                <td>{{ item.nombreAsociado }}</td>
+                <td>{{ item.estadoCuenta }}</td>
+                <td class="right">{{ item.saldoActual | number:'1.2-2' }}</td>
+                <td>
+                  <span class="badge" [class.badge--ok]="item.estadoOperativo" [class.badge--warn]="!item.estadoOperativo">
+                    {{ item.mensajeOperativo }}
+                  </span>
+                </td>
+                <td class="center">
+                  <button type="button" class="btn btn--secondary btn-sm" (click)="seleccionarCuenta(item)" [disabled]="!item.estadoOperativo">
+                    {{ item.estadoOperativo ? 'Seleccionar' : 'No disponible' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
 
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-        <tr>
-          <th>Agencia</th>
-          <th>Cuenta</th>
-          <th>Forma</th>
-          <th>Documento</th>
-          <th>Asociado</th>
-          <th>Estado</th>
-          <th class="right">Saldo</th>
-          <th>Mensaje</th>
-          <th class="center">Acción</th>
-        </tr>
-        </thead>
-
-        <tbody>
-        <tr *ngFor="let item of cuentas" [class.row-disabled]="!item.estadoOperativo">
-          <td>
-            {{ item.codigoAgencia }} - {{ item.nombreAgencia }}
-          </td>
-
-          <td>{{ item.codigoCuenta }}</td>
-          <td>{{ item.codigoForma }} - {{ item.nombreForma }}</td>
-          <td>{{ item.documento }}</td>
-          <td>{{ item.nombreAsociado }}</td>
-          <td>{{ item.estadoCuenta }}</td>
-          <td class="right">{{ item.saldoActual | number:'1.2-2' }}</td>
-          <td>
-            <span class="badge" [class.badge--ok]="item.estadoOperativo" [class.badge--warn]="!item.estadoOperativo">
-              {{ item.mensajeOperativo }}
-            </span>
-          </td>
-          <td class="center">
-            <button type="button" class="btn btn--secondary btn-sm" (click)="seleccionarCuenta(item)" [disabled]="!item.estadoOperativo">
-              {{ item.estadoOperativo ? 'Seleccionar' : 'No disponible' }}
-            </button>
-          </td>
-        </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="card selected-card" *ngIf="cuenta">
-    <div class="selected-header">
-      <div>
-        <h3>Cuenta seleccionada</h3>
-        <p>Información operativa de la cuenta y validaciones previas del movimiento.</p>
+  @if (cuenta) {
+    <section class="card selected-card">
+      <div class="selected-header">
+        <div>
+          <h3>Cuenta seleccionada</h3>
+          <p>Información operativa de la cuenta y validaciones previas del movimiento.</p>
+        </div>
+      </div>
+      <div class="selected-grid">
+        <div><span>Asociado</span><strong>{{ cuenta.nombreAsociado }}</strong></div>
+        <div><span>Documento</span><strong>{{ cuenta.documento }}</strong></div>
+        <div><span>Cuenta</span><strong>{{ cuenta.codigoCuenta }}</strong></div>
+        <div>
+          <span>Agencia cuenta</span>
+          <strong>
+            {{ cuenta.codigoAgencia }} - {{ cuenta.nombreAgencia }}
+          </strong>
+        </div>
+        <div><span>Forma ahorro</span><strong>{{ cuenta.codigoForma }} - {{ cuenta.nombreForma }}</strong></div>
+        <div><span>Estado</span><strong>{{ cuenta.estadoCuenta }}</strong></div>
+        <div>
+          <span>Documento soporte</span>
+          <strong>
+            {{ documentoSoporteTexto() }}
+          </strong>
+        </div>
+        <div>
+          <span>Cuenta conjunta</span>
+          <strong>
+            {{ tieneCuentaConjunta() ? (cuenta.conjuntos || 'SI') : 'NO' }}
+          </strong>
+        </div>
+        <div>
+          <span>Apoderado</span>
+          <strong>
+            {{
+            tieneApoderado()
+            ? (
+            cuenta.documentoPoder
+            + ' - '
+            + cuenta.nombrePoder
+            )
+            : 'NO REGISTRA'
+            }}
+          </strong>
+        </div>
+      </div>
+      <div class="firmas-inline">
+        @if (cuenta.firma1) {
+          <button
+            type="button"
+            class="firma-link"
+            (click)="firmaAmpliada = urlFirma(cuenta.firma1)">
+            Firma 1: {{ cuenta.firma1 }}
+          </button>
+        }
+        @if (!cuenta.firma1) {
+          <span class="firma-sin">
+            Firma 1: Sin firma registrada
+          </span>
+        }
+        @if (cuenta.firma2) {
+          <button
+            type="button"
+            class="firma-link"
+            (click)="firmaAmpliada = urlFirma(cuenta.firma2)">
+            Firma 2: {{ cuenta.firma2 }}
+          </button>
+        }
+        @if (!cuenta.firma2) {
+          <span class="firma-sin">
+            Firma 2: Sin firma registrada
+          </span>
+        }
+        <div class="cuenta-actions">
+          <button
+            type="button"
+            class="btn btn--secondary btn-sm"
+            (click)="verMovimientos()">
+            {{ mostrarExtracto ? 'Ocultar movimientos' : 'Ver movimientos' }}
+          </button>
+        </div><div class="cuenta-actions">
       </div>
     </div>
-
-    <div class="selected-grid">
-      <div><span>Asociado</span><strong>{{ cuenta.nombreAsociado }}</strong></div>
-      <div><span>Documento</span><strong>{{ cuenta.documento }}</strong></div>
-      <div><span>Cuenta</span><strong>{{ cuenta.codigoCuenta }}</strong></div>
-
-      <div>
-        <span>Agencia cuenta</span>
-        <strong>
-          {{ cuenta.codigoAgencia }} - {{ cuenta.nombreAgencia }}
-        </strong>
-      </div>
-
-      <div><span>Forma ahorro</span><strong>{{ cuenta.codigoForma }} - {{ cuenta.nombreForma }}</strong></div>
-      <div><span>Estado</span><strong>{{ cuenta.estadoCuenta }}</strong></div>
-      <div>
-        <span>Documento soporte</span>
-
-        <strong>
-          {{ documentoSoporteTexto() }}
-        </strong>
-      </div>
-
-      <div>
-        <span>Cuenta conjunta</span>
-
-        <strong>
-          {{ tieneCuentaConjunta() ? (cuenta.conjuntos || 'SI') : 'NO' }}
-        </strong>
-      </div>
-
-      <div>
-        <span>Apoderado</span>
-
-        <strong>
-          {{
-          tieneApoderado()
-          ? (
-          cuenta.documentoPoder
-          + ' - '
-          + cuenta.nombrePoder
-          )
-          : 'NO REGISTRA'
-          }}
-        </strong>
-      </div>
-
-
-    </div>
-
-    <div class="firmas-inline">
-
-      <button
-        *ngIf="cuenta.firma1"
-        type="button"
-        class="firma-link"
-        (click)="firmaAmpliada = urlFirma(cuenta.firma1)">
-        Firma 1: {{ cuenta.firma1 }}
-      </button>
-
-      <span *ngIf="!cuenta.firma1" class="firma-sin">
-        Firma 1: Sin firma registrada
-      </span>
-
-      <button
-        *ngIf="cuenta.firma2"
-        type="button"
-        class="firma-link"
-        (click)="firmaAmpliada = urlFirma(cuenta.firma2)">
-        Firma 2: {{ cuenta.firma2 }}
-      </button>
-
-      <span *ngIf="!cuenta.firma2" class="firma-sin">
-        Firma 2: Sin firma registrada
-      </span>
-
-      <div class="cuenta-actions">
-
-        <button
-          type="button"
-          class="btn btn--secondary btn-sm"
-          (click)="verMovimientos()">
-
-          {{ mostrarExtracto ? 'Ocultar movimientos' : 'Ver movimientos' }}
-
-        </button>
-
-      </div><div class="cuenta-actions">
-
-      </div>
-
-    </div>
-
     <div class="saldo-resumen">
       <div class="saldo-item saldo-principal">
         <span>Saldo actual</span>
         <strong>{{ cuenta.saldoActual | number:'1.2-2' }}</strong>
       </div>
-
       <div class="saldo-item">
         <span>Valor en canje</span>
         <strong>{{ cuenta.valorCanje | number:'1.2-2' }}</strong>
       </div>
-
       <div class="saldo-item saldo-disponible">
         <span>Saldo disponible</span>
         <strong>{{ cuenta.saldoDisponible | number:'1.2-2' }}</strong>
       </div>
     </div>
   </section>
+}
 
-  <div class="firma-modal" *ngIf="firmaAmpliada" (click)="firmaAmpliada = null">
+@if (firmaAmpliada) {
+  <div class="firma-modal" (click)="firmaAmpliada = null">
     <img [src]="firmaAmpliada" class="firma-modal-img" alt="Firma ampliada">
   </div>
+}
 
-  <section class="card" *ngIf="cuenta">
+@if (cuenta) {
+  <section class="card">
     <div class="movement-header">
       <h3>Datos del movimiento</h3>
-
       <div class="movement-date">
         <span>Fecha contable</span>
         <strong>{{ fechaContable }}</strong>
       </div>
     </div>
-
     <div class="movement-grid">
-
       <div class="form-field">
         <label>Tipo de movimiento</label>
-
         <select
           [(ngModel)]="tipoMovimiento"
           name="tipoMovimiento"
           (change)="onTipoMovimientoChange(); generarPreview()">
-
           <option value="">Seleccione...</option>
-
-          <option
-            *ngFor="let tipo of tiposMovimiento"
-            [value]="tipo.codigoMovimiento">
-
-            {{ tipo.codigoMovimiento }} - {{ tipo.descripcion }}
-
-          </option>
-
+          @for (tipo of tiposMovimiento; track tipo) {
+            <option
+              [value]="tipo.codigoMovimiento">
+              {{ tipo.codigoMovimiento }} - {{ tipo.descripcion }}
+            </option>
+          }
         </select>
       </div>
-
       <!-- =========================================================
-           TIPO DE SOPORTE
-           FJ solo está disponible para consignaciones.
-           Los retiros continúan utilizando CJ.
-           ========================================================= -->
-
-      <div class="form-field" *ngIf="esIngreso()">
-        <label>Soporte de la consignación</label>
-
-        <select
-          [(ngModel)]="tipoComprobante"
-          name="tipoComprobante"
-          (change)="onTipoComprobanteChange()">
-
-          <option value="CJ">
-            Documento de la cuenta
-          </option>
-
-          <option value="FJ">
-            Formato físico de consignación
-          </option>
-
-        </select>
-      </div>
-
+      TIPO DE SOPORTE
+      FJ solo está disponible para consignaciones.
+      Los retiros continúan utilizando CJ.
+      ========================================================= -->
+      @if (esIngreso()) {
+        <div class="form-field">
+          <label>Soporte de la consignación</label>
+          <select
+            [(ngModel)]="tipoComprobante"
+            name="tipoComprobante"
+            (change)="onTipoComprobanteChange()">
+            <option value="CJ">
+              Documento de la cuenta
+            </option>
+            <option value="FJ">
+              Formato físico de consignación
+            </option>
+          </select>
+        </div>
+      }
       <!-- =========================================================
-           NÚMERO DEL SOPORTE
-           ========================================================= -->
-
+      NÚMERO DEL SOPORTE
+      ========================================================= -->
       <div class="form-field">
         <label>
           {{
@@ -299,371 +276,297 @@
           : 'Desprendible / libreta / orden'
           }}
         </label>
-
         <input
           type="text"
           autocomplete="off"
           [(ngModel)]="numeroComprobante"
           name="numeroComprobante"
-          (blur)="generarPreview()">
-      </div>
-
-    </div>
-
-    <!-- =========================================================
-         VALORES DEL MOVIMIENTO
-         ========================================================= -->
-
-    <div class="movement-values">
-
-      <div class="form-field movement-value-field">
-        <label>Efectivo</label>
-
-        <input
-          type="text"
-          name="valorEfectivo"
-          numericFormat
-          autocomplete="off"
-          class="input-number movement-value-input"
-          [(ngModel)]="valorEfectivo"
-          (blur)="generarPreview()">
-      </div>
-
-      <div
-        class="form-field movement-value-field"
-        *ngIf="!esRetiro()">
-
-        <label>Cheques</label>
-
-        <input
-          type="text"
-          name="valorCheques"
-          numericFormat
-          autocomplete="off"
-          class="input-number movement-value-input"
-          [(ngModel)]="valorCheques"
-          (blur)="generarPreview()">
-      </div>
-
-    </div>
-
-    <div class="cheques-box" *ngIf="valorCheques > 0">
-
-      <div class="cheques-header">
-        <div>
-          <h3>Cheques</h3>
-          <p>Capture uno o varios cheques recibidos en caja.</p>
+          maxlength="7"
+          inputmode="numeric"
+          (ngModelChange)="invalidarPreview()"
+                            (blur)="generarPreview()">
         </div>
-
-        <button
-          type="button"
-          class="btn btn--secondary btn-sm"
-          (click)="mostrarCheques = !mostrarCheques">
-
-          {{ mostrarCheques ? 'Ocultar' : 'Mostrar' }}
-
-        </button>
       </div>
-
-      <div class="cheques-content" *ngIf="mostrarCheques">
-
-        <div
-          class="cheque-row"
-          *ngFor="let cheque of cheques; let i = index">
-
-          <!-- BANCO -->
-          <div class="form-field">
-
-            <label>Banco</label>
-
-            <select
-              [(ngModel)]="cheque.codigoBanco"
-              name="codigoBanco{{ i }}"
-              (change)="generarPreview()">
-
-              <option [ngValue]="0">
-                Seleccione...
-              </option>
-
-              <option
-                *ngFor="let banco of bancos"
-                [ngValue]="banco.codigoBanco">
-
-                {{ banco.codigoBanco }} - {{ banco.nombreBanco }}
-
-              </option>
-
-            </select>
-
+      <!-- =========================================================
+      VALORES DEL MOVIMIENTO
+      ========================================================= -->
+      <div class="movement-values">
+        <div class="form-field movement-value-field">
+          <label>Efectivo</label>
+          <input
+            type="text"
+            name="valorEfectivo"
+            numericFormat
+            autocomplete="off"
+            class="input-number movement-value-input"
+            [(ngModel)]="valorEfectivo"
+            (ngModelChange)="invalidarPreview()"
+                            (blur)="generarPreview()">
           </div>
-
-          <!-- NÚMERO DEL CHEQUE -->
-          <div class="form-field">
-
-            <label>Número</label>
-
-            <input
-              type="text"
-              [(ngModel)]="cheque.numeroCheque"
-              name="numeroCheque{{ i }}"
-              autocomplete="off"
-              (blur)="generarPreview()">
-
+          @if (!esRetiro()) {
+            <div
+              class="form-field movement-value-field"
+              >
+              <label>Cheques</label>
+              <input
+                type="text"
+                name="valorCheques"
+                numericFormat
+                autocomplete="off"
+                class="input-number movement-value-input"
+                [ngModel]="totalCheques()"
+                readonly
+                aria-label="Total de cheques calculado automáticamente">
+              </div>
+            }
           </div>
-
-          <!-- VALOR -->
-          <div class="form-field">
-
-            <label>Valor</label>
-
-            <input
-              type="text"
-              numericFormat
-              class="input-number"
-              [(ngModel)]="cheque.valorCheque"
-              name="valorCheque{{ i }}"
-              autocomplete="off"
-              (blur)="generarPreview()">
-
-          </div>
-
-          <!-- ACCIONES -->
-          <div class="cheque-actions">
-
-            <button
-              type="button"
-              class="btn btn--ghost-danger btn-sm"
-              (click)="eliminarCheque(i)"
-              [disabled]="cheques.length === 1">
-
-              Eliminar
-
-            </button>
-
-          </div>
-
-        </div>
-
-        <div class="form-actions">
-
-          <button
-            type="button"
-            class="btn btn--secondary btn-sm"
-            (click)="agregarCheque()">
-
-            + Agregar cheque
-
-          </button>
-
-        </div>
-
-      </div>
-
-    </div>
-
-    <div class="saldo-resumen-preview">
-      <div class="saldo-item">
-        <span>Efectivo</span>
-        <strong>{{ valorEfectivo || 0 | number:'1.2-2' }}</strong>
-      </div>
-
-      <div class="saldo-item">
-        <span>Cheques</span>
-        <strong>{{ totalCheques() | number:'1.2-2' }}</strong>
-      </div>
-
-      <div class="saldo-item saldo-final">
-        <span>Total movimiento</span>
-        <strong>{{ totalMovimiento() | number:'1.2-2' }}</strong>
-      </div>
-    </div>
-
-  </section>
-
-  <section class="card preview-card" *ngIf="cuenta">
-
-    <div class="preview-header-inline">
-
-      <div class="preview-title">
-
-        <h3>Vista previa del movimiento</h3>
-
-        <span class="preview-subtitle">
-          Resultado estimado antes de aplicar el movimiento
-        </span>
-
-      </div>
-
-      <div
-        class="preview-badge"
-        [class.preview-badge--credito]="esIngreso()"
-        [class.preview-badge--debito]="esRetiro()">
-
-        {{ esRetiro() ? 'EGRESO' : 'INGRESO' }}
-
-      </div>
-
-    </div>
-
-    <div
-      *ngIf="error"
-      class="preview-validation-error">
-
-      {{ error }}
-
-    </div>
-
-    <div
-      *ngIf="previewData?.errores?.length"
-      class="preview-validation-error">
-
-      <strong>
-        Validaciones pendientes
-      </strong>
-
-      <ul class="preview-error-list">
-
-        <li
-          *ngFor="let item of previewData?.errores">
-
-          {{ item }}
-
-        </li>
-
-      </ul>
-
-    </div>
-
-    <div
-      *ngIf="previewData?.sarlaft?.alerta"
-      class="sarlaft-alert">
-
-      <div class="sarlaft-alert-header">
-        <strong>
-          SARLAFT — {{ previewData?.sarlaft?.alertas?.length || 0 }} alerta(s) detectada(s)
-        </strong>
-
-        <span>
-      {{ previewData?.sarlaft?.severidad || 'VALIDACIÓN' }}
-    </span>
-      </div>
-
-      <div class="sarlaft-list">
-
-        <div
-          class="sarlaft-item"
-          *ngFor="let alerta of previewData?.sarlaft?.alertas"
-          [class.sarlaft-item--critica]="alerta.nombreRegla === '001'">
-
-          <div class="sarlaft-item-title">
-            Regla {{ alerta.nombreRegla }}
-          </div>
-
-          <div class="sarlaft-item-desc">
-            {{ alerta.descripcion }}
-          </div>
-
-          <div
-            *ngIf="alerta.accionRecomendada"
-            class="sarlaft-item-action">
-
-            <strong>Acción recomendada:</strong>
-            {{ alerta.accionRecomendada }}
-
-          </div>
-
-        </div>
-
-      </div>
-
-    </div>
-
-    <div
-      *ngIf="previewData?.movimientoInteragencia"
-      class="interagencia-alert">
-
-      <strong>Movimiento interagencia</strong>
-
-      <p>
-        {{ previewData?.mensajeInteragencia }}
-      </p>
-
-    </div>
-
-    <div class="saldo-resumen-preview">
-
-      <div class="saldo-item saldo-principal">
-        <span>Saldo actual</span>
-        <strong>
-          {{ cuenta.saldoActual | number:'1.2-2' }}
-        </strong>
-      </div>
-
-      <div class="saldo-item">
-        <span>Valor movimiento</span>
-        <strong>
-          {{ totalMovimiento() | number:'1.2-2' }}
-        </strong>
-      </div>
-
-      <div class="saldo-item">
-        <span>Valor GMF</span>
-        <strong>
-          {{ 0 | number:'1.2-2' }}
-        </strong>
-      </div>
-
-      <div class="saldo-item saldo-disponible">
-        <span>Nuevo saldo</span>
-        <strong>
-          {{ saldoFinalEstimado() | number:'1.2-2' }}
-        </strong>
-      </div>
-
-    </div>
-
-    <div class="form-actions end">
-
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="aplicar()"
+          @if (!esRetiro()) {
+            <div class="cheques-box">
+              <div class="cheques-header">
+                <div>
+                  <h3>Cheques</h3>
+                  <p>Capture uno o varios cheques recibidos en caja.</p>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn--secondary btn-sm"
+                  (click)="mostrarCheques = !mostrarCheques">
+                  {{ mostrarCheques ? 'Ocultar' : 'Mostrar' }}
+                </button>
+              </div>
+              @if (mostrarCheques) {
+                <div class="cheques-content">
+                  @for (cheque of cheques; track cheque; let i = $index) {
+                    <div
+                      class="cheque-row"
+                      >
+                      <!-- BANCO -->
+                      <div class="form-field">
+                        <label>Banco</label>
+                        <select
+                          [(ngModel)]="cheque.codigoBanco"
+                          name="codigoBanco{{ i }}"
+                          (change)="invalidarPreview(); generarPreview()">
+                          <option [ngValue]="0">
+                            Seleccione...
+                          </option>
+                          @for (banco of bancos; track banco) {
+                            <option
+                              [ngValue]="banco.codigoBanco">
+                              {{ banco.codigoBanco }} - {{ banco.nombreBanco }}
+                            </option>
+                          }
+                        </select>
+                      </div>
+                      <!-- NÚMERO DEL CHEQUE -->
+                      <div class="form-field">
+                        <label>Número</label>
+                        <input
+                          type="text"
+                          [(ngModel)]="cheque.numeroCheque"
+                          name="numeroCheque{{ i }}"
+                          autocomplete="off"
+                          (ngModelChange)="invalidarPreview()"
+                            (blur)="generarPreview()">
+                        </div>
+                        <!-- VALOR -->
+                        <div class="form-field">
+                          <label>Valor</label>
+                          <input
+                            type="text"
+                            numericFormat
+                            class="input-number"
+                            [(ngModel)]="cheque.valorCheque"
+                            name="valorCheque{{ i }}"
+                            autocomplete="off"
+                            (ngModelChange)="invalidarPreview()"
+                            (blur)="generarPreview()">
+                          </div>
+                          <!-- ACCIONES -->
+                          <div class="cheque-actions">
+                            <button
+                              type="button"
+                              class="btn btn--ghost-danger btn-sm"
+                              (click)="eliminarCheque(i); generarPreview()"
+                              [disabled]="cheques.length === 1">
+                              Eliminar
+                            </button>
+                          </div>
+                        </div>
+                      }
+                      <div class="form-actions">
+                        <button
+                          type="button"
+                          class="btn btn--secondary btn-sm"
+                          (click)="agregarCheque(); generarPreview()">
+                          + Agregar cheque
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+              <div class="saldo-resumen-preview">
+                <div class="saldo-item">
+                  <span>Efectivo</span>
+                  <strong>{{ valorEfectivo || 0 | number:'1.2-2' }}</strong>
+                </div>
+                <div class="saldo-item">
+                  <span>Cheques</span>
+                  <strong>{{ totalCheques() | number:'1.2-2' }}</strong>
+                </div>
+                <div class="saldo-item saldo-final">
+                  <span>Total movimiento</span>
+                  <strong>{{ totalMovimiento() | number:'1.2-2' }}</strong>
+                </div>
+              </div>
+            </section>
+          }
+
+          @if (cuenta) {
+            <section class="card preview-card">
+              <div class="preview-header-inline">
+                <div class="preview-title">
+                  <h3>Vista previa del movimiento</h3>
+                  <span class="preview-subtitle">
+                    Resultado estimado antes de aplicar el movimiento
+                  </span>
+                </div>
+                <div
+                  class="preview-badge"
+                  [class.preview-badge--credito]="esIngreso()"
+                  [class.preview-badge--debito]="esRetiro()">
+                  {{ esRetiro() ? 'EGRESO' : 'INGRESO' }}
+                </div>
+              </div>
+              @if (error) {
+                <div
+                  class="preview-validation-error">
+                  {{ error }}
+                </div>
+              }
+              @if (previewData?.errores?.length) {
+                <div
+                  class="preview-validation-error">
+                  <strong>
+                    Validaciones pendientes
+                  </strong>
+                  <ul class="preview-error-list">
+                    @for (item of previewData?.errores; track item) {
+                      <li
+                        >
+                        {{ item }}
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+              @if (previewData?.sarlaft?.alerta) {
+                <div
+                  class="sarlaft-alert">
+                  <div class="sarlaft-alert-header">
+                    <strong>
+                      SARLAFT — {{ previewData?.sarlaft?.alertas?.length || 0 }} alerta(s) detectada(s)
+                    </strong>
+                    <span>
+                      {{ previewData?.sarlaft?.severidad || 'VALIDACIÓN' }}
+                    </span>
+                  </div>
+                  <div class="sarlaft-list">
+                    @for (alerta of previewData?.sarlaft?.alertas; track alerta) {
+                      <div
+                        class="sarlaft-item"
+                        [class.sarlaft-item--critica]="alerta.nombreRegla === '001'">
+                        <div class="sarlaft-item-title">
+                          Regla {{ alerta.nombreRegla }}
+                        </div>
+                        <div class="sarlaft-item-desc">
+                          {{ alerta.descripcion }}
+                        </div>
+                        @if (alerta.accionRecomendada) {
+                          <div
+                            class="sarlaft-item-action">
+                            <strong>Acción recomendada:</strong>
+                            {{ alerta.accionRecomendada }}
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+              @if (previewData?.movimientoInteragencia) {
+                <div
+                  class="interagencia-alert">
+                  <strong>Movimiento interagencia</strong>
+                  <p>
+                    {{ previewData?.mensajeInteragencia }}
+                  </p>
+                </div>
+              }
+              <div class="saldo-resumen-preview">
+                <div class="saldo-item saldo-principal">
+                  <span>Saldo actual</span>
+                  <strong>
+                    {{ cuenta.saldoActual | number:'1.2-2' }}
+                  </strong>
+                </div>
+                <div class="saldo-item">
+                  <span>Valor movimiento</span>
+                  <strong>
+                    {{ totalMovimiento() | number:'1.2-2' }}
+                  </strong>
+                </div>
+                <div class="saldo-item">
+                  <span>Valor GMF</span>
+                  <strong>
+                    {{ 0 | number:'1.2-2' }}
+                  </strong>
+                </div>
+                <div class="saldo-item saldo-disponible">
+                  <span>Nuevo saldo</span>
+                  <strong>
+                    {{ saldoFinalEstimado() | number:'1.2-2' }}
+                  </strong>
+                </div>
+              </div>
+              <div class="form-actions end">
+                <button
+                  type="button"
+                  class="btn btn--primary"
+                  (click)="aplicar()"
         [disabled]="
         aplicando
         || cargando
         || !previewData?.permiteAplicar
         || !!previewData?.sarlaft?.bloqueaOperacion">
+                  Aplicar movimiento
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--secondary"
+                  (click)="limpiar()"
+                  [disabled]="aplicando || cargando">
+                  Limpiar
+                </button>
+              </div>
+            </section>
+          }
 
-        Aplicar movimiento
+          @if (mostrarExtracto && cuenta) {
+            <app-extracto-cuenta-shared
+              [idCuentaAhorro]="cuenta.idCuentaAhorro"
+              (cerrar)="mostrarExtracto = false">
+            </app-extracto-cuenta-shared>
+          }
 
-      </button>
+          @if (mostrarLavadoActivos) {
+            <app-lavado-activos-modal
+              [visible]="mostrarLavadoActivos"
+              [datosBase]="lavadoActivosData"
+              (cerrar)="cerrarLavadoActivos()"
+              (guardado)="lavadoActivosGuardado($event)">
+            </app-lavado-activos-modal>
+          }
 
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="limpiar()"
-        [disabled]="aplicando || cargando">
-
-        Limpiar
-
-      </button>
-
-    </div>
-
-  </section>
-
-  <app-extracto-cuenta-shared
-    *ngIf="mostrarExtracto && cuenta"
-    [idCuentaAhorro]="cuenta.idCuentaAhorro"
-    (cerrar)="mostrarExtracto = false">
-  </app-extracto-cuenta-shared>
-
-  <app-lavado-activos-modal
-    *ngIf="mostrarLavadoActivos"
-    [visible]="mostrarLavadoActivos"
-    [datosBase]="lavadoActivosData"
-    (cerrar)="cerrarLavadoActivos()"
-    (guardado)="lavadoActivosGuardado($event)">
-  </app-lavado-activos-modal>
-
-</div>
+        </div>

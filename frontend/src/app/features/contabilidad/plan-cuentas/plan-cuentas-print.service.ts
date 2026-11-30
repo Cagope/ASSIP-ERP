@@ -4,21 +4,22 @@ import { PlanCuenta } from './plan-cuentas.api';
 @Injectable({ providedIn: 'root' })
 export class PlanCuentasPrintService {
 
-  imprimir(cuentas: PlanCuenta[]): void {
+  imprimir(cuentas: PlanCuenta[]): boolean {
 
     if (!cuentas || cuentas.length === 0) {
       alert('No hay información para imprimir.');
-      return;
+      return false;
     }
 
     const win = window.open('', '_blank', 'width=1200,height=800');
-    if (!win) return;
+    if (!win) return false;
 
     win.document.open();
     win.document.write(this.buildHTML(cuentas));
     win.document.close();
 
     win.onload = () => win.print();
+    return true;
   }
 
   // ============================================================

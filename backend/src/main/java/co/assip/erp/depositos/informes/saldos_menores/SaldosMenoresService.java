@@ -60,8 +60,10 @@ public class SaldosMenoresService {
             throw new RuntimeException("La fecha de corte es obligatoria.");
         }
 
-        if (request.getIdAgencia() == null || request.getIdAgencia() == 0) {
-            throw new RuntimeException("Debe seleccionar una agencia.");
+        // El valor 0 (o null) representa todas las agencias.
+        // El repositorio ya admite este filtro sin alterar los saldos.
+        if (request.getIdAgencia() != null && request.getIdAgencia() < 0) {
+            throw new RuntimeException("La agencia indicada no es válida.");
         }
 
         if (request.getValorMaximo() == null

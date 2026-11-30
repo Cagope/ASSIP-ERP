@@ -4,7 +4,8 @@ import {
 
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -49,6 +50,7 @@ import {
   templateUrl:
     './matriz-rodamiento.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './matriz-rodamiento.component.scss'
   ]

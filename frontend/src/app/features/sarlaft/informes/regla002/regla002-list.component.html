@@ -4,7 +4,7 @@
     titulo="Regla 002 — Documento vs Edad"
     [mostrarNuevo]="false"
     [mostrarImprimir]="false"
-    [mostrarExportar]="true"
+    [mostrarExportar]="false"
     (exportar)="exportar()">
   </app-header-actions>
 
@@ -22,55 +22,57 @@
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn btn--secondary" (click)="limpiar()">
-          Limpiar
+        <button type="submit" class="btn btn--primary">
+          BUSCAR
         </button>
 
-        <button type="submit" class="btn btn--primary">
-          Buscar
+        <button type="button" class="btn btn--secondary" (click)="limpiar()">
+          LIMPIAR
+        </button>
+
+        <button type="button" class="btn btn--secondary" (click)="exportar()">
+          EXPORTAR EXCEL
         </button>
       </div>
 
     </form>
   </div>
 
-  <div *ngIf="cargando" class="loading">Cargando datos…</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
+  @if (cargando) {
+    <div class="loading">Cargando datos…</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
 
-  <section *ngIf="registros.length > 0" class="card resumen">
-
-    <h3>Resumen general</h3>
-
-    <div class="cards">
-
-      <div class="card">
-        <div class="label">Total evaluados</div>
-        <div class="value big right">{{ resumen.total | number }}</div>
-      </div>
-
-      <div class="card red">
-        <div class="label">Menores Irregulares</div>
-        <div class="value right">
-          {{ resumen.menoresIrregulares | number }} ({{ resumen.pctMenores }}%)
+  @if (registros.length > 0) {
+    <section class="card resumen">
+      <h3>Resumen general</h3>
+      <div class="cards">
+        <div class="card">
+          <div class="label">Total evaluados</div>
+          <div class="value big right">{{ resumen.total | number }}</div>
+        </div>
+        <div class="card red">
+          <div class="label">Menores Irregulares</div>
+          <div class="value right">
+            {{ resumen.menoresIrregulares | number }} ({{ resumen.pctMenores }}%)
+          </div>
+        </div>
+        <div class="card red">
+          <div class="label">Adultos Irregulares</div>
+          <div class="value right">
+            {{ resumen.adultosIrregulares | number }} ({{ resumen.pctAdultos }}%)
+          </div>
+        </div>
+        <div class="card green">
+          <div class="label">Saldo Total Aportes</div>
+          <div class="value big right">
+            {{ resumen.totalAportes | number:'1.0-0' }}
+          </div>
         </div>
       </div>
-
-      <div class="card red">
-        <div class="label">Adultos Irregulares</div>
-        <div class="value right">
-          {{ resumen.adultosIrregulares | number }} ({{ resumen.pctAdultos }}%)
-        </div>
-      </div>
-
-      <div class="card green">
-        <div class="label">Saldo Total Aportes</div>
-        <div class="value big right">
-          {{ resumen.totalAportes | number:'1.0-0' }}
-        </div>
-      </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 </div>

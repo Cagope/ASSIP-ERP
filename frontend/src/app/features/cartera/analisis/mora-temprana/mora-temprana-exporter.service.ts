@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import * as XLSX from 'xlsx';
+import { Workbook, Worksheet } from 'exceljs';
 import {
   MoraTempranaCosecha,
   MoraTempranaDetalle,
@@ -10,15 +10,15 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class MoraTempranaExporterService {
-  exportar(params: {
+  async exportar(params: {
     resumen: MoraTempranaResumen;
     cosechas: MoraTempranaCosecha[];
     agencias: MoraTempranaSegmento[];
     lineas: MoraTempranaSegmento[];
     primeraMora: MoraTempranaPrimeraMora[];
     detalle: MoraTempranaDetalle[];
-  }): void {
-    const wb = XLSX.utils.book_new();
+  }): Promise<void> {
+    const wb = new Workbook();
 
     const resumen = [
       { Indicador: 'Cosecha desde', Valor: params.resumen.cosechaDesde },
@@ -34,16 +34,71 @@ export class MoraTempranaExporterService {
       { Indicador: '% 60+ hasta MOB6', Valor: params.resumen.porcentajeMora60Mob6 }
     ];
 
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumen), 'Resumen');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(params.cosechas), 'Cosechas');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(params.lineas), 'Lineas');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(params.agencias), 'Agencias');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(params.primeraMora), 'Primera mora');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(params.detalle), 'Detalle');
+    this.agregarHoja(wb, 'Resumen', resumen);
+    this.agregarHoja(wb, 'Cosechas', params.cosechas);
+    this.agregarHoja(wb, 'Lineas', params.lineas);
+    this.agregarHoja(wb, 'Agencias', params.agencias);
+    this.agregarHoja(wb, 'Primera mora', params.primeraMora);
+    this.agregarHoja(wb, 'Detalle', params.detalle);
 
-    XLSX.writeFile(
-      wb,
-      `mora-temprana-${params.resumen.cosechaDesde.substring(0, 7)}-${params.resumen.cosechaHasta.substring(0, 7)}.xlsx`
-    );
+    const archivo =
+      `mora-temprana-${params.resumen.cosechaDesde.substring(0, 7)}` +
+      `-${params.resumen.cosechaHasta.substring(0, 7)}.xlsx`;
+
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = archivo;
+    document.body.appendChild(enlace);
+    try {
+      enlace.click();
+    } finally {
+      enlace.remove();
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  private agregarHoja<T extends object>(
+    libro: Workbook,
+    nombre: string,
+    registros: T[]
+  ): void {
+    const hoja: Worksheet = libro.addWorksheet(nombre);
+    if (registros.length === 0) {
+      return;
+    }
+
+    // json_to_sheet utiliza las claves del primer registro como columnas
+    // y agrega nuevas claves si aparecen en registros posteriores.
+    const columnas: string[] = [];
+    for (const registro of registros) {
+      for (const clave of Object.keys(registro)) {
+        if (!columnas.includes(clave)) {
+          columnas.push(clave);
+        }
+      }
+    }
+
+    hoja.addRow(columnas);
+    for (const registro of registros) {
+      const valores = registro as Record<string, unknown>;
+      hoja.addRow(columnas.map(clave => this.valorCelda(valores[clave])));
+    }
+  }
+
+  private valorCelda(valor: unknown): string | number | boolean | Date | null {
+    if (valor == null) {
+      return null;
+    }
+    if (typeof valor === 'string' || typeof valor === 'number' ||
+        typeof valor === 'boolean' || valor instanceof Date) {
+      // Los textos se mantienen como texto: no se interpretan como fórmulas.
+      return valor;
+    }
+    return String(valor);
   }
 }

@@ -1,12 +1,11 @@
 import {
   Component,
   inject,
-  signal
+  signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   FormBuilder,
@@ -30,10 +29,10 @@ import {
   selector: 'app-cambiar-password',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule
-  ],
+],
   templateUrl: './cambiar-password.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cambiar-password.component.scss']
 })
 export class CambiarPasswordComponent {

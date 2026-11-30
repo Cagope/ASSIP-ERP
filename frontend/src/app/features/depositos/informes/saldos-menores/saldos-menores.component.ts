@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
@@ -26,6 +26,7 @@ import {
     NumericFormatDirective
   ],
   templateUrl: './saldos-menores.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./saldos-menores.component.scss']
 })
 export class SaldosMenoresComponent implements OnInit {
@@ -49,6 +50,15 @@ export class SaldosMenoresComponent implements OnInit {
 
   resumen: SaldosMenoresResumen | null = null;
   items: SaldosMenoresItem[] = [];
+  grupos: {
+    codigoForma: string;
+    nombreForma: string;
+    items: SaldosMenoresItem[];
+    totalSaldo: number;
+    pagina: number;
+  }[] = [];
+
+  readonly tamanoPagina = 100;
 
   async ngOnInit(): Promise<void> {
     await this.cargarCatalogos();
@@ -100,17 +110,15 @@ export class SaldosMenoresComponent implements OnInit {
       return;
     }
 
-    if (!this.filtros.idAgencia || Number(this.filtros.idAgencia) === 0) {
-      this.error = 'Debe seleccionar una agencia.';
-      return;
-    }
-
     if (!valorMaximo || valorMaximo <= 0) {
       this.error = 'Debe indicar un valor máximo.';
       return;
     }
 
     this.cargando = true;
+    this.resumen = null;
+    this.items = [];
+    this.grupos = [];
 
     try {
       const response =
@@ -123,6 +131,7 @@ export class SaldosMenoresComponent implements OnInit {
 
       this.resumen = response.resumen;
       this.items = response.items || [];
+      this.construirGrupos();
 
     } catch (e: any) {
       console.error(e);
@@ -146,43 +155,57 @@ export class SaldosMenoresComponent implements OnInit {
 
     this.resumen = null;
     this.items = [];
+    this.grupos = [];
     this.error = '';
   }
 
-  formasConDatos(): {
-    codigoForma: string;
-    nombreForma: string;
-    items: SaldosMenoresItem[];
-  }[] {
-
+  private construirGrupos(): void {
     const mapa = new Map<string, {
       codigoForma: string;
       nombreForma: string;
       items: SaldosMenoresItem[];
+      totalSaldo: number;
+      pagina: number;
     }>();
 
     for (const item of this.items) {
-      const key = item.codigoForma || 'SIN_FORMA';
+      const codigo = String(item.codigoForma || 'SIN_FORMA');
+      let grupo = mapa.get(codigo);
 
-      if (!mapa.has(key)) {
-        mapa.set(key, {
-          codigoForma: item.codigoForma,
-          nombreForma: item.nombreForma,
-          items: []
-        });
+      if (!grupo) {
+        grupo = {
+          codigoForma: codigo,
+          nombreForma: item.nombreForma || 'Sin descripción',
+          items: [],
+          totalSaldo: 0,
+          pagina: 1
+        };
+        mapa.set(codigo, grupo);
       }
 
-      mapa.get(key)?.items.push(item);
+      grupo.items.push(item);
+      grupo.totalSaldo += Number(item.saldoCorte || 0);
     }
 
-    return Array.from(mapa.values());
+    this.grupos = Array.from(mapa.values()).sort((a, b) =>
+      a.codigoForma.localeCompare(b.codigoForma)
+    );
   }
 
-  totalForma(items: SaldosMenoresItem[]): number {
-    return items.reduce(
-      (total, item) => total + Number(item.saldoCorte || 0),
-      0
-    );
+  totalPaginas(total: number): number {
+    return Math.ceil(total / this.tamanoPagina);
+  }
+
+  cambiarPagina(codigoForma: string, nuevaPagina: number): void {
+    const grupo = this.grupos.find(g => g.codigoForma === codigoForma);
+    if (!grupo) {
+      return;
+    }
+
+    const totalPaginas = Math.ceil(grupo.items.length / this.tamanoPagina);
+    if (nuevaPagina >= 1 && nuevaPagina <= totalPaginas) {
+      grupo.pagina = nuevaPagina;
+    }
   }
 
   exportar(): void {

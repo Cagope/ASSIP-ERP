@@ -6,7 +6,7 @@ import {
   SimpleChanges
 } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
+
 
 import {
   DashboardCarteraLinea
@@ -25,9 +25,7 @@ interface DashboardCarteraBarItem {
 @Component({
   selector: 'app-dashboard-cartera-bar-chart',
   standalone: true,
-  imports: [
-    CommonModule
-  ],
+  imports: [],
   templateUrl: './dashboard-cartera-bar-chart.component.html',
   styleUrls: ['./dashboard-cartera-bar-chart.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

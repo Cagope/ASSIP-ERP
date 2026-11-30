@@ -5,6 +5,9 @@ import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,6 +21,7 @@ public class EmpleadoController {
     private final EmpleadoService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     // ============================================================
     // LISTAR
@@ -51,8 +55,10 @@ public class EmpleadoController {
     // CREAR
     // ============================================================
     @PostMapping
+    @Transactional
     public ResponseEntity<Integer> crear(
-            @RequestBody EmpleadoDTO dto
+            @RequestBody EmpleadoDTO dto,
+            HttpServletRequest request
     ) {
 
         validarAcceso("NOMINA_EMPLEADOS_EDIT");
@@ -66,6 +72,8 @@ public class EmpleadoController {
                         idUsuario
                 );
 
+        registrar("CREAR EMPLEADO", service.obtener(id), request);
+
         return ResponseEntity.ok(id);
     }
 
@@ -73,9 +81,11 @@ public class EmpleadoController {
     // ACTUALIZAR
     // ============================================================
     @PutMapping("/{id}")
+    @Transactional
     public ResponseEntity<Void> actualizar(
             @PathVariable Integer id,
-            @RequestBody EmpleadoDTO dto
+            @RequestBody EmpleadoDTO dto,
+            HttpServletRequest request
     ) {
 
         validarAcceso("NOMINA_EMPLEADOS_EDIT");
@@ -89,6 +99,8 @@ public class EmpleadoController {
                 idUsuario
         );
 
+        registrar("MODIFICAR EMPLEADO", service.obtener(id), request);
+
         return ResponseEntity.ok().build();
     }
 
@@ -96,13 +108,17 @@ public class EmpleadoController {
     // ELIMINAR
     // ============================================================
     @DeleteMapping("/{id}")
+    @Transactional
     public ResponseEntity<Void> eliminar(
-            @PathVariable Integer id
+            @PathVariable Integer id,
+            HttpServletRequest request
     ) {
 
         validarAcceso("NOMINA_EMPLEADOS_EDIT");
 
+        EmpleadoDTO anterior = service.obtener(id);
         service.eliminar(id);
+        registrar("ELIMINAR EMPLEADO", anterior, request);
 
         return ResponseEntity.ok().build();
     }
@@ -110,6 +126,28 @@ public class EmpleadoController {
     // ============================================================
     // AUTORIZACIÓN
     // ============================================================
+    private void registrar(String accion, EmpleadoDTO dto, HttpServletRequest request) {
+        String nombre = String.join(" ",
+                valorNombre(dto.getNombres()),
+                valorNombre(dto.getPrimerApellido()),
+                valorNombre(dto.getSegundoApellido())).trim().replaceAll(" +", " ");
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "NOMINA",
+                accion,
+                "Documento=" + dto.getDocumento()
+                        + " | Empleado=" + nombre
+                        + " | Agencia=" + dto.getIdAgencia()
+                        + " | Estado=" + (Boolean.TRUE.equals(dto.getActivo()) ? "ACTIVO" : "INACTIVO"),
+                request
+        );
+    }
+
+    private String valorNombre(String valor) {
+        return valor == null ? "" : valor.trim();
+    }
+
     private void validarAcceso(
             String permiso
     ) {

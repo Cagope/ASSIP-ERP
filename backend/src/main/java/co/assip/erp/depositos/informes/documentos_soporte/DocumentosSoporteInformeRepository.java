@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Map;
 
 @Repository
 @RequiredArgsConstructor
@@ -16,8 +17,18 @@ public class DocumentosSoporteInformeRepository {
 
     private final NamedParameterJdbcTemplate jdbc;
 
+    public List<Map<String, Object>> tiposSoporte() {
+        return jdbc.queryForList("""
+                SELECT TRIM(codigo_soporte) AS codigo,
+                       descripcion_soporte AS descripcion
+                FROM depositos.tipos_documentos_soporte
+                ORDER BY codigo_soporte
+                """, new MapSqlParameterSource());
+    }
+
     public List<DocumentoSoporteInformeItemDTO> consultar(
             String agencia,
+            String tipoSoporte,
             String fechaDesde,
             String fechaHasta
     ) {
@@ -97,6 +108,7 @@ public class DocumentosSoporteInformeRepository {
             ON hv.id_datos_personal = c.id_datos_personal
 
         WHERE (:agencia = '0' OR c.id_agencia = CAST(:agencia AS integer))
+          AND (:tipoSoporte = '' OR TRIM(ds.tipo_documento_soporte) = :tipoSoporte)
           AND ds.fecha_entrega >= CAST(:fechaDesde AS date)
           AND ds.fecha_entrega <= CAST(:fechaHasta AS date)
 
@@ -111,6 +123,7 @@ public class DocumentosSoporteInformeRepository {
                 sql,
                 new MapSqlParameterSource()
                         .addValue("agencia", agencia)
+                        .addValue("tipoSoporte", tipoSoporte)
                         .addValue("fechaDesde", fechaDesde)
                         .addValue("fechaHasta", fechaHasta),
                 (rs, i) -> {
@@ -155,6 +168,7 @@ public class DocumentosSoporteInformeRepository {
 
     public DocumentoSoporteResumenDTO resumen(
             String agencia,
+            String tipoSoporte,
             String fechaDesde,
             String fechaHasta
     ) {
@@ -180,6 +194,7 @@ public class DocumentosSoporteInformeRepository {
             ON c.id_cuenta_ahorro = ds.id_cuenta_ahorro
 
         WHERE (:agencia = '0' OR c.id_agencia = CAST(:agencia AS integer))
+          AND (:tipoSoporte = '' OR TRIM(ds.tipo_documento_soporte) = :tipoSoporte)
           AND ds.fecha_entrega >= CAST(:fechaDesde AS date)
           AND ds.fecha_entrega <= CAST(:fechaHasta AS date)
         """;
@@ -188,6 +203,7 @@ public class DocumentosSoporteInformeRepository {
                 sql,
                 new MapSqlParameterSource()
                         .addValue("agencia", agencia)
+                        .addValue("tipoSoporte", tipoSoporte)
                         .addValue("fechaDesde", fechaDesde)
                         .addValue("fechaHasta", fechaHasta),
                 (rs, i) -> {
@@ -209,6 +225,7 @@ public class DocumentosSoporteInformeRepository {
 
     public List<DocumentoSoporteResumenAgenciaFormaDTO> resumenPorAgenciaForma(
             String agencia,
+            String tipoSoporte,
             String fechaDesde,
             String fechaHasta
     ) {
@@ -254,6 +271,7 @@ public class DocumentosSoporteInformeRepository {
             ON tds.codigo_soporte = ds.tipo_documento_soporte
 
         WHERE (:agencia = '0' OR c.id_agencia = CAST(:agencia AS integer))
+          AND (:tipoSoporte = '' OR TRIM(ds.tipo_documento_soporte) = :tipoSoporte)
           AND ds.fecha_entrega >= CAST(:fechaDesde AS date)
           AND ds.fecha_entrega <= CAST(:fechaHasta AS date)
 
@@ -277,6 +295,7 @@ public class DocumentosSoporteInformeRepository {
                 sql,
                 new MapSqlParameterSource()
                         .addValue("agencia", agencia)
+                        .addValue("tipoSoporte", tipoSoporte)
                         .addValue("fechaDesde", fechaDesde)
                         .addValue("fechaHasta", fechaHasta),
                 (rs, i) -> {

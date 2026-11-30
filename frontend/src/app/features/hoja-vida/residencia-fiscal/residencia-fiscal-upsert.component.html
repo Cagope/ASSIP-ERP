@@ -1,5 +1,15 @@
 <div class="form-container">
 
+  <section class="titular-card" aria-label="Asociado seleccionado">
+    <div class="titular-label">ASOCIADO SELECCIONADO</div>
+    @if (titularVerificado) {
+      <div class="titular-nombre">{{ titularNombre }}</div>
+      <div class="titular-documento">DOCUMENTO: {{ titularDocumento }}</div>
+    } @else {
+      <div class="titular-pendiente">Verificando información del asociado...</div>
+    }
+  </section>
+
   <h3>
     {{
     editando
@@ -39,281 +49,271 @@
                 type="radio"
                 formControlName="ciudadanoEstadosUnidos"
                 [value]="true">
-              Sí
-            </label>
+                Sí
+              </label>
 
-            <label>
-              <input
-                type="radio"
-                formControlName="ciudadanoEstadosUnidos"
-                [value]="false">
-              No
-            </label>
+              <label>
+                <input
+                  type="radio"
+                  formControlName="ciudadanoEstadosUnidos"
+                  [value]="false">
+                  No
+                </label>
 
-          </div>
+              </div>
 
-        </div>
-
-      </div>
-
-      <!-- Residente fiscal de Estados Unidos -->
-      <div class="form-row">
-
-        <div class="form-group">
-
-          <label>
-            ¿Es residente fiscal de Estados Unidos?
-          </label>
-
-          <div class="radio-group">
-
-            <label>
-              <input
-                type="radio"
-                formControlName="residenteFiscalEstadosUnidos"
-                [value]="true">
-              Sí
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                formControlName="residenteFiscalEstadosUnidos"
-                [value]="false">
-              No
-            </label>
+            </div>
 
           </div>
 
-        </div>
+          <!-- Residente fiscal de Estados Unidos -->
+          <div class="form-row">
 
-      </div>
+            <div class="form-group">
 
-      <!-- Identificación fiscal en Estados Unidos -->
-      <div
-        class="form-row"
-        *ngIf="form.get('residenteFiscalEstadosUnidos')?.value">
+              <label>
+                ¿Es residente fiscal de Estados Unidos?
+              </label>
 
-        <div class="form-group">
+              <div class="radio-group">
 
-          <label for="tipoIdentificacionFiscal">
-            Tipo de identificación fiscal
-            <span class="required">*</span>
-          </label>
+                <label>
+                  <input
+                    type="radio"
+                    formControlName="residenteFiscalEstadosUnidos"
+                    [value]="true">
+                    Sí
+                  </label>
 
-          <input
-            id="tipoIdentificacionFiscal"
-            type="text"
-            formControlName="tipoIdentificacionFiscal"
-            maxlength="50"
-            placeholder="Ej. SSN, ITIN o EIN">
+                  <label>
+                    <input
+                      type="radio"
+                      formControlName="residenteFiscalEstadosUnidos"
+                      [value]="false">
+                      No
+                    </label>
 
-          <small
-            class="error-text"
-            *ngIf="
-              form.get('tipoIdentificacionFiscal')?.touched
-              &&
-              form.get('tipoIdentificacionFiscal')?.hasError('required')
-            ">
-            El tipo de identificación fiscal es obligatorio.
-          </small>
+                  </div>
 
-        </div>
+                </div>
 
-        <div class="form-group">
+              </div>
 
-          <label for="numeroIdentificacionFiscal">
-            Número de identificación fiscal
-            <span class="required">*</span>
-          </label>
+              <!-- Identificación fiscal en Estados Unidos -->
+              @if (form.get('residenteFiscalEstadosUnidos')?.value) {
+                <div
+                  class="form-row"
+                  >
+                  <div class="form-group">
+                    <label for="tipoIdentificacionFiscal">
+                      Tipo de identificación fiscal
+                      <span class="required">*</span>
+                    </label>
+                    <input
+                      id="tipoIdentificacionFiscal"
+                      type="text"
+                      formControlName="tipoIdentificacionFiscal"
+                      maxlength="50"
+                      placeholder="Ej. SSN, ITIN o EIN">
+                      @if (
+                        form.get('tipoIdentificacionFiscal')?.touched
+                        &&
+                        form.get('tipoIdentificacionFiscal')?.hasError('required')
+                        ) {
+                        <small
+                          class="error-text"
+                          >
+                          El tipo de identificación fiscal es obligatorio.
+                        </small>
+                      }
+                    </div>
+                    <div class="form-group">
+                      <label for="numeroIdentificacionFiscal">
+                        Número de identificación fiscal
+                        <span class="required">*</span>
+                      </label>
+                      <input
+                        id="numeroIdentificacionFiscal"
+                        type="text"
+                        formControlName="numeroIdentificacionFiscal"
+                        maxlength="100"
+                        placeholder="Número de identificación fiscal">
+                        @if (
+                          form.get('numeroIdentificacionFiscal')?.touched
+                          &&
+                          form.get('numeroIdentificacionFiscal')?.hasError('required')
+                          ) {
+                          <small
+                            class="error-text"
+                            >
+                            El número de identificación fiscal es obligatorio.
+                          </small>
+                        }
+                      </div>
+                    </div>
+                  }
 
-          <input
-            id="numeroIdentificacionFiscal"
-            type="text"
-            formControlName="numeroIdentificacionFiscal"
-            maxlength="100"
-            placeholder="Número de identificación fiscal">
+                  <!-- Residente fiscal en otro país -->
+                  <div class="form-row">
 
-          <small
-            class="error-text"
-            *ngIf="
-              form.get('numeroIdentificacionFiscal')?.touched
-              &&
-              form.get('numeroIdentificacionFiscal')?.hasError('required')
-            ">
-            El número de identificación fiscal es obligatorio.
-          </small>
+                    <div class="form-group">
 
-        </div>
+                      <label>
+                        ¿Es residente fiscal en un país diferente de Colombia?
+                      </label>
 
-      </div>
+                      <div class="radio-group">
 
-      <!-- Residente fiscal en otro país -->
-      <div class="form-row">
+                        <label>
+                          <input
+                            type="radio"
+                            formControlName="residenteFiscalExterior"
+                            [value]="true">
+                            Sí
+                          </label>
 
-        <div class="form-group">
+                          <label>
+                            <input
+                              type="radio"
+                              formControlName="residenteFiscalExterior"
+                              [value]="false">
+                              No
+                            </label>
 
-          <label>
-            ¿Es residente fiscal en un país diferente de Colombia?
-          </label>
+                          </div>
 
-          <div class="radio-group">
+                        </div>
 
-            <label>
-              <input
-                type="radio"
-                formControlName="residenteFiscalExterior"
-                [value]="true">
-              Sí
-            </label>
+                      </div>
 
-            <label>
-              <input
-                type="radio"
-                formControlName="residenteFiscalExterior"
-                [value]="false">
-              No
-            </label>
+                    </fieldset>
 
-          </div>
+                    <!-- ===================================================== -->
+                    <!-- RESIDENCIA FISCAL EN EL EXTERIOR                      -->
+                    <!-- ===================================================== -->
 
-        </div>
+                    @if (form.get('residenteFiscalExterior')?.value) {
+                      <fieldset
+                        >
+                        <legend>
+                          Residencia Fiscal en el Exterior
+                        </legend>
+                        <div class="form-row">
+                          <div class="form-group">
+                            <label for="paisResidenciaFiscal">
+                              País de residencia fiscal
+                              <span class="required">*</span>
+                            </label>
+                            <input
+                              id="paisResidenciaFiscal"
+                              type="text"
+                              formControlName="paisResidenciaFiscal"
+                              maxlength="100"
+                              placeholder="País de residencia fiscal">
+                              @if (
+                                form.get('paisResidenciaFiscal')?.touched
+                                &&
+                                form.get('paisResidenciaFiscal')?.hasError('required')
+                                ) {
+                                <small
+                                  class="error-text"
+                                  >
+                                  El país de residencia fiscal es obligatorio.
+                                </small>
+                              }
+                            </div>
+                            <div class="form-group">
+                              <label for="ciudadResidenciaFiscal">
+                                Ciudad de residencia fiscal
+                              </label>
+                              <input
+                                id="ciudadResidenciaFiscal"
+                                type="text"
+                                formControlName="ciudadResidenciaFiscal"
+                                maxlength="100"
+                                placeholder="Ciudad de residencia fiscal">
+                              </div>
+                            </div>
+                            <div class="form-row">
+                              <div class="form-group full">
+                                <label for="direccionResidenciaFiscal">
+                                  Dirección de residencia fiscal
+                                </label>
+                                <input
+                                  id="direccionResidenciaFiscal"
+                                  type="text"
+                                  formControlName="direccionResidenciaFiscal"
+                                  maxlength="200"
+                                  placeholder="Dirección de residencia fiscal">
+                                </div>
+                              </div>
+                            </fieldset>
+                          }
 
-      </div>
+                          <!-- ===================================================== -->
+                          <!-- OBSERVACIONES                                         -->
+                          <!-- ===================================================== -->
 
-    </fieldset>
+                          <fieldset>
 
-    <!-- ===================================================== -->
-    <!-- RESIDENCIA FISCAL EN EL EXTERIOR                      -->
-    <!-- ===================================================== -->
+                            <legend>
+                              Observaciones
+                            </legend>
 
-    <fieldset
-      *ngIf="form.get('residenteFiscalExterior')?.value">
+                            <div class="form-row">
 
-      <legend>
-        Residencia Fiscal en el Exterior
-      </legend>
+                              <div class="form-group full">
 
-      <div class="form-row">
+                                <label for="observaciones">
+                                  Observaciones
+                                </label>
 
-        <div class="form-group">
+                                <textarea
+                                  id="observaciones"
+                                  formControlName="observaciones"
+                                  rows="4"
+                                  maxlength="500"
+                                  placeholder="Información adicional sobre la residencia fiscal">
+                                </textarea>
 
-          <label for="paisResidenciaFiscal">
-            País de residencia fiscal
-            <span class="required">*</span>
-          </label>
+                              </div>
 
-          <input
-            id="paisResidenciaFiscal"
-            type="text"
-            formControlName="paisResidenciaFiscal"
-            maxlength="100"
-            placeholder="País de residencia fiscal">
+                            </div>
 
-          <small
-            class="error-text"
-            *ngIf="
-              form.get('paisResidenciaFiscal')?.touched
-              &&
-              form.get('paisResidenciaFiscal')?.hasError('required')
-            ">
-            El país de residencia fiscal es obligatorio.
-          </small>
+                          </fieldset>
 
-        </div>
+                          <!-- ===================================================== -->
+                          <!-- ACCIONES                                              -->
+                          <!-- ===================================================== -->
 
-        <div class="form-group">
+                          <div class="form-actions full">
 
-          <label for="ciudadResidenciaFiscal">
-            Ciudad de residencia fiscal
-          </label>
+                            <button
+                              type="button"
+                              class="btn btn--secondary"
+                              (click)="volver()">
+                              Cancelar
+                            </button>
 
-          <input
-            id="ciudadResidenciaFiscal"
-            type="text"
-            formControlName="ciudadResidenciaFiscal"
-            maxlength="100"
-            placeholder="Ciudad de residencia fiscal">
+                            @if (editando && puedeEditar) {
+                              <button
+                                type="button"
+                                class="btn btn--danger"
+                                [disabled]="eliminando || !titularVerificado"
+                                (click)="eliminar()">
+                                ELIMINAR
+                              </button>
+                            }
 
-        </div>
+                            <button
+                              type="submit"
+                              class="btn btn--primary"
+                              [disabled]="form.invalid || !puedeEditar || !titularVerificado || eliminando">
+                              {{ editando ? 'Actualizar' : 'Guardar' }}
+                            </button>
 
-      </div>
+                          </div>
 
-      <div class="form-row">
+                        </form>
 
-        <div class="form-group full">
-
-          <label for="direccionResidenciaFiscal">
-            Dirección de residencia fiscal
-          </label>
-
-          <input
-            id="direccionResidenciaFiscal"
-            type="text"
-            formControlName="direccionResidenciaFiscal"
-            maxlength="200"
-            placeholder="Dirección de residencia fiscal">
-
-        </div>
-
-      </div>
-
-    </fieldset>
-
-    <!-- ===================================================== -->
-    <!-- OBSERVACIONES                                         -->
-    <!-- ===================================================== -->
-
-    <fieldset>
-
-      <legend>
-        Observaciones
-      </legend>
-
-      <div class="form-row">
-
-        <div class="form-group full">
-
-          <label for="observaciones">
-            Observaciones
-          </label>
-
-          <textarea
-            id="observaciones"
-            formControlName="observaciones"
-            rows="4"
-            maxlength="500"
-            placeholder="Información adicional sobre la residencia fiscal">
-          </textarea>
-
-        </div>
-
-      </div>
-
-    </fieldset>
-
-    <!-- ===================================================== -->
-    <!-- ACCIONES                                              -->
-    <!-- ===================================================== -->
-
-    <div class="form-actions full">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="volver()">
-        Cancelar
-      </button>
-
-      <button
-        type="submit"
-        class="btn btn--primary"
-        [disabled]="form.invalid || !puedeEditar">
-        {{ editando ? 'Actualizar' : 'Guardar' }}
-      </button>
-
-    </div>
-
-  </form>
-
-</div>
+                      </div>

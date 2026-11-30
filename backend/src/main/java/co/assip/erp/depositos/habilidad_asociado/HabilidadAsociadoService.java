@@ -8,7 +8,6 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -58,9 +57,5 @@ public class HabilidadAsociadoService {
                 nuevoEstado.toUpperCase(),
                 idUsuario
         );
-    }
-
-    private BigDecimal num(Object o) {
-        return o == null ? BigDecimal.ZERO : new BigDecimal(o.toString());
     }
 }

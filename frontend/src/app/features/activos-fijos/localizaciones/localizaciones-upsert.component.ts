@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import {
   ReactiveFormsModule,
   FormBuilder,
@@ -19,8 +19,9 @@ import { SessionService } from '../../../core/auth/session.service';
 @Component({
   selector: 'app-localizaciones-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './localizaciones-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./localizaciones-upsert.component.scss']
 })
 export class LocalizacionesUpsertComponent implements OnInit {

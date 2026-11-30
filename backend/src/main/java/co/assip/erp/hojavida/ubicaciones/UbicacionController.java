@@ -1,5 +1,9 @@
 package co.assip.erp.hojavida.ubicaciones;
 
+import co.assip.erp.hojavida.datos_personales.DatosPersonales;
+import co.assip.erp.hojavida.datos_personales.DatosPersonalesService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
@@ -32,15 +36,21 @@ public class UbicacionController {
     private final UbicacionService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final DatosPersonalesService datosPersonalesService;
+    private final LogEventoService logEventoService;
 
     public UbicacionController(
             UbicacionService service,
             UsuarioSesionService usuarioSesionService,
-            AccessValidator accessValidator
+            AccessValidator accessValidator,
+            DatosPersonalesService datosPersonalesService,
+            LogEventoService logEventoService
     ) {
         this.service = service;
         this.usuarioSesionService = usuarioSesionService;
         this.accessValidator = accessValidator;
+        this.datosPersonalesService = datosPersonalesService;
+        this.logEventoService = logEventoService;
     }
 
     // =========================================================
@@ -125,7 +135,8 @@ public class UbicacionController {
      */
     @PostMapping
     public ResponseEntity<Ubicacion> crear(
-            @RequestBody Ubicacion nueva
+            @RequestBody Ubicacion nueva,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
@@ -133,6 +144,7 @@ public class UbicacionController {
         Ubicacion guardada =
                 service.crear(nueva);
 
+        registrarAuditoria("CREAR UBICACION", guardada, request);
         return ResponseEntity.ok(guardada);
     }
 
@@ -142,13 +154,17 @@ public class UbicacionController {
     @PutMapping("/{id}")
     public ResponseEntity<Ubicacion> actualizar(
             @PathVariable Integer id,
-            @RequestBody Ubicacion actualizada
+            @RequestBody Ubicacion actualizada,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.actualizar(id, actualizada)
-                .map(ResponseEntity::ok)
+        Optional<Ubicacion> guardada = service.actualizar(id, actualizada);
+        guardada.ifPresent(ubicacion ->
+                registrarAuditoria("MODIFICAR UBICACION", ubicacion, request)
+        );
+        return guardada.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -157,16 +173,62 @@ public class UbicacionController {
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable Integer id
+            @PathVariable Integer id,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
+        Optional<Ubicacion> anterior = service.buscarPorId(id);
+        if (anterior.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
         if (service.eliminar(id)) {
+            registrarAuditoria("ELIMINAR UBICACION", anterior.get(), request);
             return ResponseEntity.noContent().build();
         }
 
         return ResponseEntity.notFound().build();
+    }
+
+    // =========================================================
+    // AUDITORÍA FUNCIONAL
+    // =========================================================
+
+    /** Identifica al titular sin registrar dirección, teléfonos ni correo. */
+    private void registrarAuditoria(
+            String accion,
+            Ubicacion ubicacion,
+            HttpServletRequest request
+    ) {
+        String titular = datosPersonalesService
+                .buscarPorId(ubicacion.getIdDatosPersonal())
+                .map(this::descripcionTitular)
+                .orElse("titular no disponible (id persona "
+                        + ubicacion.getIdDatosPersonal() + ")");
+
+        String descripcion = accion + " del titular " + titular + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "HOJA_VIDA",
+                accion,
+                descripcion,
+                request
+        );
+    }
+
+    private String descripcionTitular(DatosPersonales persona) {
+        String nombre = (valor(persona.getNombres()) + " "
+                + valor(persona.getPrimerApellido()) + " "
+                + valor(persona.getSegundoApellido()))
+                .trim().replaceAll("\\s+", " ");
+        return nombre + ", documento " + valor(persona.getDocumento());
+    }
+
+    private static String valor(String texto) {
+        return texto == null ? "" : texto.trim();
     }
 
     // =========================================================

@@ -5,92 +5,82 @@
     subtitle="Crear / Editar">
   </app-header-actions>
 
-  <div class="card" *ngIf="!loading; else cargandoTpl">
-
-    <div class="form-grid">
-
-      <!-- =========================
-           NOMBRE CESANTÍAS
-           ========================= -->
-      <div class="form-group full">
-        <label>Nombre Cesantías *</label>
-        <input
-          type="text"
-          class="form-control"
-          [(ngModel)]="form.nombreCesantias"
-          placeholder="Ej: Cesantías Fondo Nacional"
-        />
-      </div>
-
-      <!-- =========================
-           TERCERO (id_datos_personal)
-           ========================= -->
-      <div class="form-group full">
-        <label>Tercero asociado (opcional)</label>
-
-        <app-personas-selector
-          (seleccionar)="onPersonaSeleccionada($event)">
-        </app-personas-selector>
-
-        <small *ngIf="form.idDatosPersonal">
-          ID Datos Personal:
-          <b>{{ form.idDatosPersonal }}</b>
-
+  @if (!loading) {
+    <div class="card">
+      <div class="form-grid">
+        <!-- =========================
+        NOMBRE CESANTÍAS
+        ========================= -->
+        <div class="form-group full">
+          <label>Nombre Cesantías *</label>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="form.nombreCesantias"
+            placeholder="Ej: Cesantías Fondo Nacional"
+            />
+          </div>
+          <!-- =========================
+          TERCERO (id_datos_personal)
+          ========================= -->
+          <div class="form-group full">
+            <label>Tercero asociado (opcional)</label>
+            <app-personas-selector
+              (seleccionar)="onPersonaSeleccionada($event)">
+            </app-personas-selector>
+            @if (form.idDatosPersonal) {
+              <small>
+                ID Datos Personal:
+                <b>{{ form.idDatosPersonal }}</b>
+                <button
+                  type="button"
+                  class="btn btn--ghost-danger btn-quitar"
+                  (click)="limpiarPersona()"
+                  [disabled]="guardando">
+                  Quitar
+                </button>
+              </small>
+            }
+          </div>
+          <!-- =========================
+          ACTIVO
+          ========================= -->
+          <div class="form-group">
+            <label>Activo</label>
+            <select
+              class="form-control"
+              [(ngModel)]="form.activo">
+              <option [ngValue]="true">Sí</option>
+              <option [ngValue]="false">No</option>
+            </select>
+          </div>
+        </div>
+        <!-- =========================
+        ACCIONES
+        ========================= -->
+        <div class="form-actions">
           <button
             type="button"
-            class="btn btn--ghost-danger btn-quitar"
-            (click)="limpiarPersona()"
+            class="btn btn--secondary"
+            (click)="volver()"
             [disabled]="guardando">
-            Quitar
+            Cancelar
           </button>
-        </small>
+          <button
+            type="button"
+            class="btn btn--primary"
+            (click)="guardar()"
+            [disabled]="guardando || !puedeEditar">
+            {{ guardando ? 'Guardando...' : 'Guardar' }}
+          </button>
+        </div>
       </div>
-
-      <!-- =========================
-           ACTIVO
-           ========================= -->
-      <div class="form-group">
-        <label>Activo</label>
-        <select
-          class="form-control"
-          [(ngModel)]="form.activo">
-          <option [ngValue]="true">Sí</option>
-          <option [ngValue]="false">No</option>
-        </select>
-      </div>
-
-    </div>
+    } @else {
+      <div class="loading">Cargando...</div>
+    }
 
     <!-- =========================
-         ACCIONES
-         ========================= -->
-    <div class="form-actions">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="volver()"
-        [disabled]="guardando">
-        Cancelar
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="guardar()"
-        [disabled]="guardando || !puedeEditar">
-        {{ guardando ? 'Guardando...' : 'Guardar' }}
-      </button>
-
-    </div>
+    CARGANDO
+    ========================= -->
 
   </div>
-
-  <!-- =========================
-       CARGANDO
-       ========================= -->
-  <ng-template #cargandoTpl>
-    <div class="loading">Cargando...</div>
-  </ng-template>
-
-</div>

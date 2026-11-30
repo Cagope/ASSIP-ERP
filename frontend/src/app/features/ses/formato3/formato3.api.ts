@@ -49,12 +49,14 @@ export class Formato3Api {
    */
   descargar(
     ano: number,
-    mes: number
+    mes: number,
+    destino: 'TXT' | 'EXCEL' = 'TXT'
   ): Observable<HttpResponse<Blob>> {
 
     const params = new HttpParams()
       .set('ano', ano.toString())
-      .set('mes', mes.toString());
+      .set('mes', mes.toString())
+      .set('destino', destino);
 
     return this.http.get(this.baseUrl, {
       params,

@@ -1,0 +1,96 @@
+<section class="informe-general">
+  <header class="encabezado">
+    <div><h2>Obligaciones como Codeudor</h2><p>Consulta actual de obligaciones respaldadas y propias.</p></div>
+  </header>
+  <fieldset class="filtros" [disabled]="ocupado || cargando || exportando">
+    <div class="campos-filtro">
+      <label>Agencia<select [(ngModel)]="agencia" (ngModelChange)="invalidar()">
+        <option [ngValue]="null">SELECCIONE</option>
+        <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+      </select></label>
+      <label>Estado del crédito<select [(ngModel)]="filtros.estado" (ngModelChange)="invalidar()">
+        <option value="A">ACTIVO</option><option value="C">CANCELADO</option><option value="K">CASTIGADO</option><option value="T">TODOS</option>
+      </select></label>
+      <label>Obligaciones propias<select [(ngModel)]="filtros.propias" (ngModelChange)="invalidar()">
+        <option value="">TODOS</option><option value="SI">CON CRÉDITOS PROPIOS</option><option value="NO">SIN CRÉDITOS PROPIOS</option>
+      </select></label>
+      <label>Documento codeudor<input [(ngModel)]="filtros.documento" (ngModelChange)="invalidar()"></label>
+      <label>Clasificación<select [(ngModel)]="filtros.clasificacion" (ngModelChange)="invalidar()">
+        <option value="">TODOS</option>
+        <option *ngFor="let o of opciones['clasificaciones'] || []" [value]="o.codigo">{{ o.descripcion }}</option>
+      </select></label>
+      <label>Línea<select [(ngModel)]="filtros.linea" (ngModelChange)="invalidar()">
+        <option value="">TODOS</option>
+        <option *ngFor="let o of opciones['lineas'] || []" [value]="o.codigo">{{ o.descripcion }}</option>
+      </select></label>
+      <label>Zona del codeudor<select [(ngModel)]="filtros.zona" (ngModelChange)="cambiarZona()">
+        <option value="">TODOS</option>
+        <option *ngFor="let o of opciones['zonas'] || []" [value]="o.codigo">{{ o.descripcion }}</option>
+      </select></label>
+      <label>Subzona del codeudor<select [(ngModel)]="filtros.subzona" (ngModelChange)="invalidar()">
+        <option value="">TODOS</option>
+        <option *ngFor="let o of subzonasDisponibles" [value]="o.codigo">{{ o.descripcion }}</option>
+      </select></label>
+      <label>Municipio del codeudor<select [(ngModel)]="filtros.municipio" (ngModelChange)="invalidar()">
+        <option value="">TODOS</option>
+        <option *ngFor="let o of opciones['municipios'] || []" [value]="o.codigo">{{ o.descripcion }}</option>
+      </select></label>
+      <label>Garantía<select [(ngModel)]="filtros.garantia" (ngModelChange)="invalidar()">
+        <option value="">TODAS</option><option value="P">PERSONAL</option><option value="R">REAL</option>
+      </select></label>
+    </div>
+    <div class="acciones">
+      <button
+        type="button"
+        class="btn-consultar"
+        (click)="consultar()"
+        [disabled]="agencia === null">
+        CONSULTAR
+      </button>
+      <button
+        type="button"
+        class="btn-limpiar"
+        (click)="limpiar()">
+        LIMPIAR
+      </button>
+      <button
+        type="button"
+        class="btn-exportar"
+        (click)="excel()"
+        [disabled]="!resultado?.detalle?.length">
+        EXPORTAR EXCEL
+      </button>
+    </div>
+  </fieldset>
+  <p *ngIf="error" role="alert">{{ error }}</p>
+  <p *ngIf="ocupado || cargando">Cargando información...</p>
+  <ng-container *ngIf="resultado as r">
+    <div class="indicadores-codeudor">
+      <article><span>Codeudores</span><strong>{{ global.codeudores | number:"1.0-2" }}</strong></article>
+      <article><span>Créditos respaldados</span><strong>{{ global.creditos | number:"1.0-2" }}</strong></article>
+      <article><span>Relaciones</span><strong>{{ global.relaciones | number:"1.0-2" }}</strong></article>
+      <article><span>Saldo real respaldado</span><strong>{{ global.real | number:"1.0-2" }}</strong></article>
+      <article><span>Saldo acumulado respaldado</span><strong>{{ global.respaldado | number:"1.0-2" }}</strong></article>
+      <article><span>Saldo propio</span><strong>{{ global.propio | number:"1.0-2" }}</strong></article>
+    </div>
+    <p>El saldo acumulado repite el saldo del crédito por cada codeudor. La exposición nominal no determina responsabilidad jurídica. Las obligaciones propias se limitan al acceso autorizado.</p>
+    <h3>Detalle de obligaciones</h3>
+    <div class="tabla-codeudor"><table><thead><tr><th *ngFor="let c of columnas">{{ c[1] }}</th></tr></thead>
+      <tbody><tr *ngFor="let f of r.detalle"><td *ngFor="let c of columnas">{{ f[c[0]] }}</td></tr></tbody>
+    </table></div>
+    <h3>Consolidado por cédula</h3>
+    <div class="tabla-codeudor"><table><thead><tr><th>Documento</th><th>Codeudor</th><th>Créditos propios</th><th>Saldo propio</th><th>Créditos respaldados</th><th>Saldo respaldado</th><th>Exposición nominal</th></tr></thead>
+      <tbody><tr *ngFor="let p of consolidados"><td>{{ p.persona['documento'] }}</td><td>{{ p.persona['codeudor'] }}</td><td>{{ p.propios }}</td><td>{{ p.propio | number:'1.0-2' }}</td><td>{{ p.creditos }}</td><td>{{ p.respaldado | number:'1.0-2' }}</td><td>{{ p.exposicion | number:'1.0-2' }}</td></tr></tbody>
+    </table></div>
+    <section *ngFor="let b of bloques">
+      <h3>{{ b.titulo }}</h3>
+      <div class="tabla-codeudor"><table><thead><tr><th>Grupo</th><th>Codeudores</th><th>Créditos</th><th>Relaciones</th><th>Saldo real</th><th>Saldo respaldado</th></tr></thead>
+        <tbody><tr *ngFor="let f of b.filas"><td>{{ f.nombre }}</td><td>{{ f.codeudores }}</td><td>{{ f.creditos }}</td><td>{{ f.relaciones }}</td><td>{{ f.real | number:'1.0-2' }}</td><td>{{ f.respaldado | number:'1.0-2' }}</td></tr></tbody>
+      </table></div>
+    </section>
+    <h3>Recurrencia</h3>
+    <div class="tabla-codeudor"><table><thead><tr><th>Créditos respaldados</th><th>Codeudores</th></tr></thead><tbody><tr *ngFor="let f of frecuencia"><td>{{ f[0] }}</td><td>{{ f[1] }}</td></tr></tbody></table></div>
+    <h3>Concentración</h3>
+    <div class="tabla-codeudor"><table><thead><tr><th>Grupo</th><th>Saldo respaldado</th><th>Participación %</th></tr></thead><tbody><tr *ngFor="let f of top"><td>{{ f.nombre }}</td><td>{{ f.valor | number:'1.0-2' }}</td><td>{{ f.porcentaje | number:'1.2-2' }}</td></tr></tbody></table></div>
+  </ng-container>
+</section>

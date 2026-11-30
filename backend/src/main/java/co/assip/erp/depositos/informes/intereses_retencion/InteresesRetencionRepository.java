@@ -54,7 +54,7 @@ public class InteresesRetencionRepository {
 
                 COALESCE(SUM(
                     CASE
-                        WHEN e.tipo_movimiento IN ('INT', 'INTM', 'INTD')
+                        WHEN e.tipo_movimiento = '005'
                             THEN COALESCE(e.valor_credito, 0)
                         ELSE 0
                     END
@@ -62,7 +62,7 @@ public class InteresesRetencionRepository {
 
                 COALESCE(SUM(
                     CASE
-                        WHEN e.tipo_movimiento IN ('RTF', 'RET')
+                        WHEN e.tipo_movimiento = '556'
                             THEN COALESCE(e.valor_debito, 0)
                         ELSE 0
                     END

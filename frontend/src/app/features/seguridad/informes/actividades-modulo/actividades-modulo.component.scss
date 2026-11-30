@@ -1,0 +1,25 @@
+@use '../usuarios-roles-permisos/usuarios-roles-permisos.component.scss' as *;
+
+.campo.modulo { flex: 0 1 260px; }
+.campo.fecha { flex: 0 1 160px; }
+
+select,
+input[type='date'] {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+
+.sin-corte { white-space: nowrap; }
+.paginacion {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 12px;
+}

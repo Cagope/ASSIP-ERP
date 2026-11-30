@@ -378,7 +378,7 @@
         <strong>
 
           {{
-          detalleActual?.fechaEdicion
+          $safeNavigationMigration(detalleActual?.fechaEdicion)
           | date:'dd/MM/yyyy HH:mm'
           }}
 
@@ -1005,77 +1005,48 @@
   </div>
 
   <!-- ================================================= -->
-  <!-- ACCIONES DEL REGISTRO -->
+  <!-- GUARDAR INFORMACION DEL DEUDOR SELECCIONADO -->
   <!-- ================================================= -->
 
   <div class="actions">
-
     <div></div>
 
-
-    <div class="actions">
-
-      <button
-        type="button"
-        class="btn btn-secondary"
-        (click)="volver()"
-        [disabled]="guardando">
-
-        Volver a Financiero
-
-      </button>
-
-
-      <div class="actions-right">
-
-        <button
-          type="button"
-          class="btn btn-primary"
-          (click)="guardar()"
-          [disabled]="
-            !puedeEditar
-            || guardando
-            || cargandoDetalle
-            || cargandoCatalogos
-          ">
-
-          @if (guardando) {
-
-          Guardando...
-
-          } @else {
-
-          {{
-          tieneRegistro
-          ? 'Actualizar información'
-          : 'Guardar información'
-          }}
-
-          }
-
-        </button>
-
-
-        <button
-          type="button"
-          class="btn btn-success"
-          (click)="continuar()"
-          [disabled]="
-        guardando ||
-        !puedeContinuar
-      ">
-
-          Continuar a Análisis
-
-        </button>
-
-      </div>
-
-    </div>
-
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="guardar()"
+      [disabled]="!puedeEditar || guardando || cargandoDetalle || cargandoCatalogos">
+      @if (guardando) {
+        Guardando...
+      } @else {
+        {{ tieneRegistro ? 'Actualizar información' : 'Guardar información' }}
+      }
+    </button>
   </div>
 
   }
+
+  <!-- ================================================= -->
+  <!-- NAVEGACION SIEMPRE VISIBLE -->
+  <!-- ================================================= -->
+
+  <div class="actions">
+    <button
+      type="button"
+      class="btn btn-secondary"
+      (click)="volver()"
+      [disabled]="guardando">
+      Volver a Financiero
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-success"
+      (click)="continuar()"
+      [disabled]="guardando || !puedeContinuar">
+      Continuar a Análisis
+    </button>
+  </div>
 
   }
 

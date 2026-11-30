@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { ProrrogasNumericFormatDirective } from '../../prorrogas_v1/prorrogas-numeric-format.directive';
@@ -17,9 +17,11 @@ interface AhorroCaptura { idCuentaAhorro: number | null; valor: number; }
   standalone: true,
   imports: [CommonModule, FormsModule, ConsultaCreditosBuscadorComponent, ProrrogasNumericFormatDirective],
   templateUrl: './pago-extraordinario-costas-judiciales.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./pago-extraordinario-costas-judiciales.component.scss']
 })
 export class PagoExtraordinarioCostasJudicialesComponent implements OnDestroy {
+  @ViewChild(ConsultaCreditosBuscadorComponent) private buscador?: ConsultaCreditosBuscadorComponent;
   private readonly destruir$ = new Subject<void>();
   private version = 0;
   private solicitudPrevia: string | null = null;
@@ -115,6 +117,12 @@ export class PagoExtraordinarioCostasJudicialesComponent implements OnDestroy {
     this.cargando = false;
     this.error = null;
   }
+  /** Reinicia también los filtros visibles del buscador compartido. */
+  reiniciarBusqueda(): void {
+    if (this.cargando || this.procesando) return;
+    this.buscador?.limpiar();
+  }
+
   limpiarBusqueda(): void {
     if (this.procesando) return;
     ++this.version;
@@ -258,6 +266,13 @@ export class PagoExtraordinarioCostasJudicialesComponent implements OnDestroy {
       next: resultado => {
         this.resultado = resultado;
         this.saldoCostas = Number(resultado.saldoPosterior);
+        // El comprobante ya se registró: no conservar importes que puedan
+        // mostrarse como una nueva disminución sobre el saldo actualizado.
+        this.idCaja = null;
+        this.valorCaja = 0;
+        this.valorBancos = 0;
+        this.valorCorreccion = 0;
+        this.ahorros = [];
         this.vistaPrevia = null;
         this.solicitudPrevia = null;
         this.procesando = false;

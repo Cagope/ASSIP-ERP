@@ -18,16 +18,16 @@ export class SubZonasExporterService {
   ) {
   }
 
-  exportarSubZonas(
+  async exportarSubZonas(
     items: SubZona[]
-  ): void {
+  ): Promise<void> {
 
     if (!items || items.length === 0) {
       alert('No hay datos para exportar.');
       return;
     }
 
-    this.excelExport.exportar({
+    await this.excelExport.exportar({
 
       nombreArchivo:
         'subzonas.xlsx',

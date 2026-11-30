@@ -1,3 +1,4 @@
+import { formatoNumeroInforme } from '../../../../shared/utils/formato-numero';
 import { Injectable } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
@@ -145,12 +146,12 @@ export class InteresDiarioSmPrintService {
             <tr>
               <td>${r.documento}</td>
               <td>${r.nombreCompleto}</td>
-              <td class="right">${Number(r.saldoMinimoDia).toLocaleString('es-CO')}</td>
-              <td class="right">${Number(r.interesBruto).toLocaleString('es-CO')}</td>
-              <td class="right">${Number(r.retencion).toLocaleString('es-CO')}</td>
-              <td class="right">${Number(r.interesNeto).toLocaleString('es-CO')}</td>
-              <td class="right">${Number(r.tasaInteres).toLocaleString('es-CO')}</td>
-              <td class="right">${Number(r.minimoForma).toLocaleString('es-CO')}</td>
+              <td class="right">${formatoNumeroInforme(r.saldoMinimoDia)}</td>
+              <td class="right">${formatoNumeroInforme(r.interesBruto)}</td>
+              <td class="right">${formatoNumeroInforme(r.retencion)}</td>
+              <td class="right">${formatoNumeroInforme(r.interesNeto)}</td>
+              <td class="right">${formatoNumeroInforme(r.tasaInteres)}</td>
+              <td class="right">${formatoNumeroInforme(r.minimoForma)}</td>
               <td>${r.aplicaRetencion ? 'Sí' : 'No'}</td>
             </tr>
           `).join('')}

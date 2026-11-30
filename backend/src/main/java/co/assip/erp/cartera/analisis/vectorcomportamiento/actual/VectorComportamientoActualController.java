@@ -1,4 +1,7 @@
 package co.assip.erp.cartera.analisis.vectorcomportamiento.actual;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+
 
 import co.assip.erp.cartera.analisis.vectorcomportamiento.actual.dto.VectorComportamientoDetalleDTO;
 import co.assip.erp.cartera.analisis.vectorcomportamiento.actual.dto.VectorComportamientoResumenDTO;
@@ -55,6 +58,9 @@ public class VectorComportamientoActualController {
     // =========================================================
     // DEPENDENCIAS
     // =========================================================
+    private final LogEventoService logEventoService;
+    private final HttpServletRequest httpRequest;
+
 
     private final VectorComportamientoActualService service;
     private final UsuarioSesionService usuarioSesionService;
@@ -80,9 +86,9 @@ public class VectorComportamientoActualController {
 
         validarAcceso();
 
-        return ResponseEntity.ok(
+        return auditar("Consultó el resumen del Vector de Comportamiento.", ResponseEntity.ok(
                 service.listarResumenCarteraActiva()
-        );
+        ));
     }
 
 
@@ -108,9 +114,9 @@ public class VectorComportamientoActualController {
 
         validarAcceso();
 
-        return ResponseEntity.ok(
+        return auditar("Consultó el detalle del Vector de Comportamiento.", ResponseEntity.ok(
                 service.listarDetalleCarteraActiva()
-        );
+        ));
     }
 
 
@@ -133,11 +139,11 @@ public class VectorComportamientoActualController {
 
         validarAcceso();
 
-        return ResponseEntity.ok(
+        return auditar("Consultó el resumen del Vector de Comportamiento de un asociado.", ResponseEntity.ok(
                 service.listarResumenPorPersona(
                         idDatosPersonal
                 )
-        );
+        ));
     }
 
 
@@ -164,11 +170,11 @@ public class VectorComportamientoActualController {
 
         validarAcceso();
 
-        return ResponseEntity.ok(
+        return auditar("Consultó el detalle del Vector de Comportamiento de un asociado.", ResponseEntity.ok(
                 service.listarDetallePorPersona(
                         idDatosPersonal
                 )
-        );
+        ));
     }
 
 
@@ -193,7 +199,7 @@ public class VectorComportamientoActualController {
 
         validarAcceso();
 
-        return service
+        return auditar("Consultó el resumen del Vector de Comportamiento de un crédito.", service
                 .buscarResumenPorCredito(
                         idCarteraCredito
                 )
@@ -205,7 +211,7 @@ public class VectorComportamientoActualController {
                                 ResponseEntity
                                         .noContent()
                                         .build()
-                );
+                ));
     }
 
 
@@ -232,11 +238,11 @@ public class VectorComportamientoActualController {
 
         validarAcceso();
 
-        return ResponseEntity.ok(
+        return auditar("Consultó el detalle del Vector de Comportamiento de un crédito.", ResponseEntity.ok(
                 service.listarDetallePorCredito(
                         idCarteraCredito
                 )
-        );
+        ));
     }
 
 
@@ -283,5 +289,39 @@ public class VectorComportamientoActualController {
                 usuarioActual,
                 PERMISO_VIEW
         );
+    }
+
+    // Registra únicamente las consultas funcionales realizadas correctamente.
+    // La consulta al servicio se ejecuta antes de invocar este método.
+    private <T> T auditar(String descripcion, T resultado) {
+        StringBuilder detalle = new StringBuilder(descripcion);
+        String fechaCorte = httpRequest.getParameter("fechaCorte");
+        if (fechaCorte != null && !fechaCorte.isBlank()) {
+            detalle.append(" Fecha de corte: ").append(fechaCorte).append(".");
+        }
+
+        String ruta = httpRequest.getRequestURI();
+        java.util.regex.Matcher asociado = java.util.regex.Pattern
+                .compile("/persona/(\\d+)/")
+                .matcher(ruta);
+        java.util.regex.Matcher credito = java.util.regex.Pattern
+                .compile("/credito/(\\d+)/")
+                .matcher(ruta);
+        if (asociado.find()) {
+            detalle.append(" Identificador del asociado: ")
+                    .append(asociado.group(1)).append(".");
+        } else if (credito.find()) {
+            detalle.append(" Identificador del crédito: ")
+                    .append(credito.group(1)).append(".");
+        }
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "CONSULTAR VECTOR DE COMPORTAMIENTO",
+                detalle.toString(),
+                httpRequest
+        );
+        return resultado;
     }
 }

@@ -2,8 +2,8 @@
 <div class="pago-cuotas-page">
 
   <!-- =======================================================
-       ENCABEZADO
-       ======================================================= -->
+  ENCABEZADO
+  ======================================================= -->
 
   <header class="page-header">
 
@@ -22,219 +22,203 @@
 
 
   <!-- =======================================================
-       BÚSQUEDA DEL ASOCIADO
-       ======================================================= -->
+  BÚSQUEDA DEL ASOCIADO
+  ======================================================= -->
 
-  <app-consulta-creditos-buscador
-    *ngIf="idCarteraCreditoSeleccionado === null"
-    [bloqueado]="ocupado"
-    (asociadoSeleccionado)="seleccionarAsociado($event)"
-    (busquedaLimpiada)="limpiarBusqueda()">
-  </app-consulta-creditos-buscador>
+  @if (idCarteraCreditoSeleccionado === null) {
+    <app-consulta-creditos-buscador
+      [bloqueado]="ocupado"
+      (asociadoSeleccionado)="seleccionarAsociado($event)"
+      (busquedaLimpiada)="limpiarBusqueda()">
+    </app-consulta-creditos-buscador>
+  }
 
 
   <!-- =======================================================
-       MENSAJES
-       ======================================================= -->
+  MENSAJES
+  ======================================================= -->
 
-  <div
-    *ngIf="error"
-    class="alert alert--danger"
-    role="alert">
-    <strong>No fue posible completar la operación.</strong>
-    <span>{{ error }}</span>
-  </div>
+  @if (error) {
+    <div
+      class="alert alert--danger"
+      role="alert">
+      <strong>No fue posible completar la operación.</strong>
+      <span>{{ error }}</span>
+    </div>
+  }
 
-  <div
-    *ngIf="aviso"
-    class="alert alert--info"
-    role="status">
-    {{ aviso }}
-  </div>
+  @if (aviso) {
+    <div
+      class="alert alert--info"
+      role="status">
+      {{ aviso }}
+    </div>
+  }
 
 
-  <section *ngIf="confirmacionUltimoPago as confirmacion"
-           class="confirmacion-pago" role="status" aria-live="polite">
-    <strong>Pago aplicado correctamente</strong>
-    <div class="confirmacion-pago__datos">
-      <span>Pago N.º <strong>{{ confirmacion.idPago }}</strong></span>
-      <span>Comprobante definitivo:
-        <strong>{{ confirmacion.tipoComprobante && confirmacion.numeroComprobante
-          ? confirmacion.tipoComprobante + '-' + confirmacion.numeroComprobante
+  @if (confirmacionUltimoPago; as confirmacion) {
+    <section
+      class="confirmacion-pago" role="status" aria-live="polite">
+      <strong>Pago aplicado correctamente</strong>
+      <div class="confirmacion-pago__datos">
+        <span>Pago N.º <strong>{{ confirmacion.idPago }}</strong></span>
+        <span>Comprobante definitivo:
+          <strong>{{ confirmacion.tipoComprobante && confirmacion.numeroComprobante
+            ? confirmacion.tipoComprobante + '-' + confirmacion.numeroComprobante
           : 'No disponible' }}</strong>
-      </span>
-      <span>Valor aplicado: <strong>{{ confirmacion.valorPago | number:'1.0-2' }}</strong></span>
-      <span>Cartera: <strong>{{ confirmacion.estado }}</strong></span>
-      <span *ngIf="confirmacion.incluyeCaja">Caja: <strong>Pendiente de confirmación física</strong></span>
-      <span *ngIf="!confirmacion.incluyeCaja">Sin efectivo pendiente en Caja</span>
-    </div>
-  </section>
-
-  <!-- =======================================================
-       ASOCIADO SELECCIONADO
-       ======================================================= -->
-
-  <section
-    *ngIf="asociadoSeleccionado as asociado"
-    class="consulta-bloque asociado-seleccionado">
-
-    <div class="bloque-encabezado">
-
-      <div>
-        <span class="bloque-etiqueta">Asociado seleccionado</span>
-        <h2>{{ asociado.nombreCompleto }}</h2>
-        <span>Documento: {{ asociado.documento || '—' }}</span>
-      </div>
-
-      <div class="asociado-datos">
-        <span *ngIf="asociado.nombreTipoDocumento || asociado.tipoDocumento">
-          {{ asociado.nombreTipoDocumento || asociado.tipoDocumento }}
         </span>
-        <span>Créditos con saldo: {{ creditos.length }}</span>
+        <span>Valor aplicado: <strong>{{ confirmacion.valorPago | number:'1.0-2' }}</strong></span>
+        <span>Cartera: <strong>{{ confirmacion.estado }}</strong></span>
+        @if (confirmacion.incluyeCaja) {
+          <span>Caja: <strong>Pendiente de confirmación física</strong></span>
+        }
+        @if (!confirmacion.incluyeCaja) {
+          <span>Sin efectivo pendiente en Caja</span>
+        }
       </div>
+    </section>
+  }
 
-    </div>
+  <!-- =======================================================
+  ASOCIADO SELECCIONADO
+  ======================================================= -->
 
-  </section>
+  @if (asociadoSeleccionado; as asociado) {
+    <section
+      class="consulta-bloque asociado-seleccionado">
+      <div class="bloque-encabezado">
+        <div>
+          <span class="bloque-etiqueta">Asociado seleccionado</span>
+          <h2>{{ asociado.nombreCompleto }}</h2>
+          <span>Documento: {{ asociado.documento || '—' }}</span>
+        </div>
+        <div class="asociado-datos">
+          @if (asociado.nombreTipoDocumento || asociado.tipoDocumento) {
+            <span>
+              {{ asociado.nombreTipoDocumento || asociado.tipoDocumento }}
+            </span>
+          }
+          <span>Créditos con saldo: {{ creditos.length }}</span>
+        </div>
+      </div>
+    </section>
+  }
 
 
   <!-- =======================================================
-       CRÉDITOS DEL ASOCIADO
-       ======================================================= -->
+  CRÉDITOS DEL ASOCIADO
+  ======================================================= -->
 
-  <section
-    *ngIf="asociadoSeleccionado && idCarteraCreditoSeleccionado === null"
-    class="consulta-bloque">
-
-    <div class="bloque-encabezado">
-
-      <div>
-        <h2>Créditos del asociado</h2>
-        <span>Seleccione el pagaré para consultar su liquidación.</span>
+  @if (asociadoSeleccionado && idCarteraCreditoSeleccionado === null) {
+    <section
+      class="consulta-bloque">
+      <div class="bloque-encabezado">
+        <div>
+          <h2>Créditos del asociado</h2>
+          <span>Seleccione el pagaré para consultar su liquidación.</span>
+        </div>
+        <span class="contador-registros">
+          {{ creditos.length }} crédito(s)
+        </span>
       </div>
-
-      <span class="contador-registros">
-        {{ creditos.length }} crédito(s)
-      </span>
-
-    </div>
-
-    <div
-      *ngIf="cargandoCreditos"
-      class="estado-consulta">
-      Consultando créditos del asociado...
-    </div>
-
-    <p
-      *ngIf="!cargandoCreditos && creditos.length === 0"
-      class="estado-vacio">
-      El asociado no tiene créditos con saldo de capital pendiente.
-    </p>
-
-    <div
-      *ngIf="creditos.length > 0"
-      class="tabla-contenedor">
-
-      <table class="tabla-creditos">
-
-        <thead>
-        <tr>
-          <th>Pagaré</th>
-          <th>Tipo de cuota</th>
-          <th>Estado</th>
-          <th>Próximo capital</th>
-          <th class="columna-numero">Valor cuota</th>
-          <th class="columna-numero">Saldo capital</th>
-          <th class="columna-accion">Acción</th>
-        </tr>
-        </thead>
-
-        <tbody>
-
-        <tr
-          *ngFor="let credito of creditos; trackBy: trackByCredito"
+      @if (cargandoCreditos) {
+        <div
+          class="estado-consulta">
+          Consultando créditos del asociado...
+        </div>
+      }
+      @if (!cargandoCreditos && creditos.length === 0) {
+        <p
+          class="estado-vacio">
+          El asociado no tiene créditos con saldo de capital pendiente.
+        </p>
+      }
+      @if (creditos.length > 0) {
+        <div
+          class="tabla-contenedor">
+          <table class="tabla-creditos">
+            <thead>
+              <tr>
+                <th>Pagaré</th>
+                <th>Tipo de cuota</th>
+                <th>Estado</th>
+                <th>Próximo capital</th>
+                <th class="columna-numero">Valor cuota</th>
+                <th class="columna-numero">Saldo capital</th>
+                <th class="columna-accion">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (credito of creditos; track trackByCredito($index, credito)) {
+                <tr
           [class.fila-seleccionada]="
               credito.idCarteraCredito === idCarteraCreditoSeleccionado
             ">
-
-          <td>
-            <strong>{{ credito.pagareCartera }}</strong>
-          </td>
-
-          <td>
-            {{ credito.codigoTipoCuota === '1'
-            ? 'Fija'
-            : credito.codigoTipoCuota === '2' ? 'Variable' : '—' }}
-          </td>
-
-          <td>{{ credito.codigoEstadoCartera || '—' }}</td>
-
-          <td>
-            {{ credito.proximaFechaCapital
-            ? (credito.proximaFechaCapital | date:'dd/MM/yyyy')
-            : '—' }}
-          </td>
-
-          <td class="columna-numero">
-            {{ credito.valorCuota | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-          </td>
-
-          <td class="columna-numero">
-            {{ credito.saldoActual | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-          </td>
-
-          <td class="columna-accion">
-            <button
-              type="button"
-              class="btn btn-secondary"
-              [disabled]="ocupado"
-              (click)="seleccionarCredito(credito)">
-              {{ credito.idCarteraCredito === idCarteraCreditoSeleccionado
-              ? 'Seleccionado'
-              : 'Seleccionar' }}
-            </button>
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-  </section>
+                  <td>
+                    <strong>{{ credito.pagareCartera }}</strong>
+                  </td>
+                  <td>
+                    {{ credito.codigoTipoCuota === '1'
+                    ? 'Fija'
+                    : credito.codigoTipoCuota === '2' ? 'Variable' : '—' }}
+                  </td>
+                  <td>{{ credito.codigoEstadoCartera || '—' }}</td>
+                  <td>
+                    {{ credito.proximaFechaCapital
+                    ? (credito.proximaFechaCapital | date:'dd/MM/yyyy')
+                    : '—' }}
+                  </td>
+                  <td class="columna-numero">
+                    {{ credito.valorCuota | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                  </td>
+                  <td class="columna-numero">
+                    {{ credito.saldoActual | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                  </td>
+                  <td class="columna-accion">
+                    <button
+                      type="button"
+                      class="btn btn-secondary"
+                      [disabled]="ocupado"
+                      (click)="seleccionarCredito(credito)">
+                      {{ credito.idCarteraCredito === idCarteraCreditoSeleccionado
+                      ? 'Seleccionado'
+                      : 'Seleccionar' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
 
 
   <!-- =======================================================
-       CARGANDO DETALLE
-       ======================================================= -->
+  CARGANDO DETALLE
+  ======================================================= -->
 
-  <section
-    *ngIf="cargandoDetalle"
-    class="estado-consulta">
-    Consultando información del pagaré...
-  </section>
+  @if (cargandoDetalle) {
+    <section
+      class="estado-consulta">
+      Consultando información del pagaré...
+    </section>
+  }
 
 
-  <ng-container *ngIf="creditoSeleccionado as credito">
-
+  @if (creditoSeleccionado; as credito) {
     <!-- =====================================================
-         IDENTIFICACIÓN Y CONDICIONES DEL CRÉDITO
-         ===================================================== -->
-
+    IDENTIFICACIÓN Y CONDICIONES DEL CRÉDITO
+    ===================================================== -->
     <section class="consulta-bloque">
-
       <div class="bloque-encabezado encabezado-credito">
-
         <div>
           <span class="bloque-etiqueta">Crédito seleccionado</span>
           <h2>Pagaré {{ credito.pagareCartera }}</h2>
           <span>Condiciones contractuales y situación actual</span>
         </div>
-
         <div class="acciones-consulta">
-
           <button
             type="button"
             class="btn btn-secondary"
@@ -242,7 +226,6 @@
             (click)="cambiarCredito()">
             Cambiar crédito
           </button>
-
           <button
             type="button"
             class="btn btn-secondary"
@@ -250,7 +233,6 @@
             (click)="verPagosRealizados()">
             {{ mostrarPagosRealizados ? 'Ocultar pagos' : 'Pagos realizados' }}
           </button>
-
           <button
             type="button"
             class="btn btn-secondary"
@@ -258,141 +240,103 @@
             (click)="verTablaAmortizacion()">
             Tabla de amortización
           </button>
-
         </div>
-
       </div>
-
       <!-- Resumen financiero -->
-
       <div class="datos-credito-grid resumen-credito-grid">
-
         <div class="dato-financiero">
           <span>Valor inicial del crédito</span>
           <strong>{{ credito.valorInicialCredito == null ? '—' : (credito.valorInicialCredito | currency:'COP':'symbol-narrow':'1.0-0':'es-CO') }}</strong>
         </div>
-
         <div class="dato-financiero dato-financiero--principal">
           <span>Saldo actual de capital</span>
           <strong>{{ credito.saldoActual | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Primera cuota</span>
           <strong>{{ credito.valorPrimeraCuota == null ? '—' : (credito.valorPrimeraCuota | currency:'COP':'symbol-narrow':'1.0-0':'es-CO') }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Valor de las demás cuotas</span>
           <strong>{{ credito.valorCuota == null ? '—' : (credito.valorCuota | currency:'COP':'symbol-narrow':'1.0-0':'es-CO') }}</strong>
         </div>
-
       </div>
-
       <!-- Condiciones contractuales -->
-
       <h3 class="subtitulo-datos">Condiciones del crédito</h3>
-
       <div class="datos-credito-grid datos-credito-grid--detalle">
-
         <div class="dato-financiero">
           <span>Línea de crédito</span>
           <strong>{{ credito.codigoLineaCredito || '—' }}{{ credito.nombreLineaCredito ? ' · ' + credito.nombreLineaCredito : '' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Clasificación</span>
           <strong>{{ credito.descripcionClasificacionCredito || credito.codigoClasificacionCredito || '—' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Garantía</span>
           <strong>{{ credito.descripcionGarantiaCredito || credito.codigoGarantiaCredito || '—' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Tipo de cuota</span>
           <strong>{{ credito.codigoTipoCuota === '1' ? 'Fija' : credito.codigoTipoCuota === '2' ? 'Variable' : '—' }}</strong>
         </div>
-
         <!-- Descripción contractual de la modalidad de intereses. -->
         <div class="dato-financiero">
           <span>Modalidad de intereses</span>
           <strong>{{ credito.descripcionModalidadInteres || '—' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Amortización de capital</span>
           <strong>{{ credito.amortizacionCapital ?? '—' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Plazo</span>
           <strong>{{ credito.plazo ?? '—' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Altura de cuota</span>
           <strong>{{ credito.alturaCuota ?? '—' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Tasa nominal anual</span>
           <strong>{{ credito.tasaNominalAnual == null ? '—' : (credito.tasaNominalAnual | number:'1.0-4':'es-CO') + ' %' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Tasa efectiva anual</span>
           <strong>{{ credito.tasaEfectivaAnual == null ? '—' : (credito.tasaEfectivaAnual | number:'1.0-4':'es-CO') + ' %' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Estado de cartera</span>
           <strong>{{ credito.codigoEstadoCartera || '—' }}</strong>
         </div>
-
       </div>
-
       <!-- Condiciones especiales: indicadores independientes de la liquidación -->
-
       <h3 class="subtitulo-datos">Condiciones especiales</h3>
-
       <div class="datos-credito-grid datos-credito-grid--detalle">
-
         <div class="dato-financiero">
           <span>Crédito evaluado</span>
           <strong>{{ credito.creditoEvaluado == null ? '—' : credito.creditoEvaluado ? 'Sí' : 'No' }}</strong>
         </div>
-
-
         <div class="dato-financiero">
           <span>Reestructurado</span>
           <strong>{{ credito.creditoReestructurado == null ? '—' : credito.creditoReestructurado ? 'Sí' : 'No' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Novado</span>
           <strong>{{ credito.codigoModificacionCredito == null ? '—' : credito.codigoModificacionCredito === '3' ? 'Sí' : 'No' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Prorrogado</span>
           <strong>{{ credito.tieneProrrogas ? 'Sí' : 'No' }}</strong>
         </div>
-
         <div class="dato-financiero">
           <span>Tiene alivios</span>
           <strong>{{ credito.tieneAlivios ? 'Sí' : 'No' }}</strong>
         </div>
-
       </div>
-
       <!-- Fechas relevantes -->
-
       <h3 class="subtitulo-datos">Fechas y vencimientos</h3>
-
       <div class="datos-credito-grid datos-credito-grid--detalle">
-
         <div class="dato-financiero">
           <span>Desembolso</span>
           <strong>
@@ -400,7 +344,6 @@
             ? (credito.fechaDesembolso | date:'dd/MM/yyyy') : '—' }}
           </strong>
         </div>
-
         <div class="dato-financiero">
           <span>Vencimiento final</span>
           <strong>
@@ -408,7 +351,6 @@
             ? (credito.fechaFinal | date:'dd/MM/yyyy') : '—' }}
           </strong>
         </div>
-
         <div class="dato-financiero">
           <span>Último capital</span>
           <strong>
@@ -416,7 +358,6 @@
             ? (credito.ultimaFechaCapital | date:'dd/MM/yyyy') : '—' }}
           </strong>
         </div>
-
         <div class="dato-financiero">
           <span>Próximo capital</span>
           <strong>
@@ -424,7 +365,6 @@
             ? (credito.proximaFechaCapital | date:'dd/MM/yyyy') : '—' }}
           </strong>
         </div>
-
         <div class="dato-financiero">
           <span>Último interés</span>
           <strong>
@@ -432,7 +372,6 @@
             ? (credito.ultimaFechaInteres | date:'dd/MM/yyyy') : '—' }}
           </strong>
         </div>
-
         <div class="dato-financiero">
           <span>Próximo interés</span>
           <strong>
@@ -440,90 +379,85 @@
             ? (credito.proximaFechaInteres | date:'dd/MM/yyyy') : '—' }}
           </strong>
         </div>
-
       </div>
-
     </section>
-
-
     <!-- =====================================================
-         PAGOS REALIZADOS
-         ===================================================== -->
-
-    <section *ngIf="cargandoPagos || mostrarPagosRealizados" class="consulta-bloque">
-      <div class="bloque-encabezado">
-        <div>
-          <h2>Pagos realizados</h2>
-          <span>Comprobantes de pago consolidados del crédito.</span>
+    PAGOS REALIZADOS
+    ===================================================== -->
+    @if (cargandoPagos || mostrarPagosRealizados) {
+      <section class="consulta-bloque">
+        <div class="bloque-encabezado">
+          <div>
+            <h2>Pagos realizados</h2>
+            <span>Comprobantes de pago consolidados del crédito.</span>
+          </div>
+          <button type="button" class="btn btn-secondary"
+            [disabled]="cargandoPagos" (click)="cerrarConsultas()">
+            Cerrar consulta
+          </button>
         </div>
-        <button type="button" class="btn btn-secondary"
-                [disabled]="cargandoPagos" (click)="cerrarConsultas()">
-          Cerrar consulta
-        </button>
-      </div>
-
-      <div *ngIf="cargandoPagos" class="estado-consulta">
-        Consultando pagos realizados...
-      </div>
-
-      <p *ngIf="!cargandoPagos && pagosRealizados.length === 0" class="estado-vacio">
-        No hay pagos realizados para mostrar.
-      </p>
-
-      <div *ngIf="!cargandoPagos && pagosRealizados.length > 0" class="tabla-contenedor">
-        <table class="tabla-creditos">
-          <thead>
-          <tr>
-            <th>Fecha de pago</th>
-            <th>Comprobante</th>
-            <th class="columna-numero">Capital</th>
-            <th class="columna-numero">Interés causado</th>
-            <th class="columna-numero">Interés ingreso</th>
-            <th class="columna-numero">Interés de mora</th>
-            <th class="columna-numero">Seguros</th>
-            <th class="columna-numero">Valor alivios</th>
-            <th class="columna-numero">Otros conceptos</th>
-            <th class="columna-numero">Total pagado</th>
-          </tr>
-          </thead>
-          <tbody>
-          <tr *ngFor="let pago of pagosRealizados; trackBy: trackByPago">
-            <td>{{ pago.fechaPago ? (pago.fechaPago | date:'dd/MM/yyyy') : '—' }}</td>
-            <td>{{ pago.tipoComprobante && pago.numeroComprobante
-              ? pago.tipoComprobante + '-' + pago.numeroComprobante
-              : (pago.numeroComprobante || '—') }}</td>
-            <td class="columna-numero">{{ pago.capital | number:'1.0-0':'es-CO' }}</td>
-            <td class="columna-numero">{{ pago.interesCausado | number:'1.0-0':'es-CO' }}</td>
-            <td class="columna-numero">{{ pago.interesIngreso | number:'1.0-0':'es-CO' }}</td>
-            <td class="columna-numero">{{ pago.mora | number:'1.0-0':'es-CO' }}</td>
-            <td class="columna-numero">{{ pago.seguros | number:'1.0-0':'es-CO' }}</td>
-            <td class="columna-numero">{{ 0 | number:'1.0-0':'es-CO' }}</td>
-            <td class="columna-numero">{{ totalOtrosConceptos(pago) | number:'1.0-0':'es-CO' }}</td>
-            <td class="columna-numero">{{ pago.totalPagado | number:'1.0-0':'es-CO' }}</td>
-          </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-
+        @if (cargandoPagos) {
+          <div class="estado-consulta">
+            Consultando pagos realizados...
+          </div>
+        }
+        @if (!cargandoPagos && pagosRealizados.length === 0) {
+          <p class="estado-vacio">
+            No hay pagos realizados para mostrar.
+          </p>
+        }
+        @if (!cargandoPagos && pagosRealizados.length > 0) {
+          <div class="tabla-contenedor">
+            <table class="tabla-creditos">
+              <thead>
+                <tr>
+                  <th>Fecha de pago</th>
+                  <th>Comprobante</th>
+                  <th class="columna-numero">Capital</th>
+                  <th class="columna-numero">Interés causado</th>
+                  <th class="columna-numero">Interés ingreso</th>
+                  <th class="columna-numero">Interés de mora</th>
+                  <th class="columna-numero">Seguros</th>
+                  <th class="columna-numero">Valor alivios</th>
+                  <th class="columna-numero">Otros conceptos</th>
+                  <th class="columna-numero">Total pagado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (pago of pagosRealizados; track trackByPago($index, pago)) {
+                  <tr>
+                    <td>{{ pago.fechaPago ? (pago.fechaPago | date:'dd/MM/yyyy') : '—' }}</td>
+                    <td>{{ pago.tipoComprobante && pago.numeroComprobante
+                      ? pago.tipoComprobante + '-' + pago.numeroComprobante
+                    : (pago.numeroComprobante || '—') }}</td>
+                    <td class="columna-numero">{{ pago.capital | number:'1.0-0':'es-CO' }}</td>
+                    <td class="columna-numero">{{ pago.interesCausado | number:'1.0-0':'es-CO' }}</td>
+                    <td class="columna-numero">{{ pago.interesIngreso | number:'1.0-0':'es-CO' }}</td>
+                    <td class="columna-numero">{{ pago.mora | number:'1.0-0':'es-CO' }}</td>
+                    <td class="columna-numero">{{ pago.seguros | number:'1.0-0':'es-CO' }}</td>
+                    <td class="columna-numero">{{ 0 | number:'1.0-0':'es-CO' }}</td>
+                    <td class="columna-numero">{{ totalOtrosConceptos(pago) | number:'1.0-0':'es-CO' }}</td>
+                    <td class="columna-numero">{{ pago.totalPagado | number:'1.0-0':'es-CO' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
     <!-- =====================================================
-         PARÁMETROS DE LIQUIDACIÓN
-         ===================================================== -->
-
+    PARÁMETROS DE LIQUIDACIÓN
+    ===================================================== -->
     <section class="consulta-bloque">
-
       <div class="bloque-encabezado">
         <div>
           <h2>Liquidación de cuotas</h2>
           <span>El sistema liquida automáticamente al seleccionar el crédito o cambiar la fecha.</span>
         </div>
       </div>
-
       <div class="formulario-grid formulario-grid--liquidacion">
-
         <!-- Fecha de pago -->
-
         <label class="campo-formulario">
           <span>Fecha de pago</span>
           <input
@@ -533,9 +467,7 @@
             (ngModelChange)="cambiarFechaPago()"
             [disabled]="ocupado || idPagoPendiente != null">
         </label>
-
         <!-- Cuotas determinadas por el backend -->
-
         <label class="campo-formulario">
           <span>Cuotas a cancelar</span>
           <input
@@ -548,415 +480,393 @@
             placeholder="Automático"
             [disabled]="ocupado || pagoTotal || idPagoPendiente != null">
         </label>
-
         <div class="acciones-formulario acciones-formulario--liquidacion">
-          <button type="button" class="btn btn-primary"
-                  *ngIf="!pagoTotal" [disabled]="ocupado || !creditoSeleccionado || idPagoPendiente != null"
-                  (click)="activarPagoTotal()">Pago total</button>
-          <button type="button" class="btn btn-secondary"
-                  *ngIf="pagoTotal" [disabled]="ocupado || idPagoPendiente != null"
-                  (click)="volverACuotas()">Volver a cuotas</button>
+          @if (!pagoTotal) {
+            <button type="button" class="btn btn-primary"
+              [disabled]="ocupado || !creditoSeleccionado || idPagoPendiente != null"
+            (click)="activarPagoTotal()">Pago total</button>
+          }
+          @if (pagoTotal) {
+            <button type="button" class="btn btn-secondary"
+              [disabled]="ocupado || idPagoPendiente != null"
+            (click)="volverACuotas()">Volver a cuotas</button>
+          }
         </div>
-
       </div>
-
       <p class="nota-operativa">
         {{ pagoTotal
         ? 'Pago total: se liquidan capital, intereses, mora, alivios, seguros y costas pendientes. El pago se aplicará en Cartera y el recaudo se enviará a Caja para su confirmación física.'
         : 'La cantidad se calcula automáticamente. Puede modificarla y, al confirmar el cambio, se actualizará la liquidación.' }}
       </p>
-
     </section>
-
-
     <!-- =====================================================
-         RESULTADO DE LA LIQUIDACIÓN
-         ===================================================== -->
-
-    <section
-      *ngIf="liquidacion as liq"
-      class="consulta-bloque">
-
-      <div class="bloque-encabezado">
-        <div>
-          <h2>Resultado de la liquidación</h2>
-          <span>
-            {{ pagoTotal ? 'Cancelación total del crédito' : (liq.cuotasConsideradas + ' cuota(s) · ' + liq.tipoCuota) }}
-            <ng-container *ngIf="liq.vencimientoFinal">
-              · Vencimiento final
-            </ng-container>
-          </span>
+    RESULTADO DE LA LIQUIDACIÓN
+    ===================================================== -->
+    @if (liquidacion; as liq) {
+      <section
+        class="consulta-bloque">
+        <div class="bloque-encabezado">
+          <div>
+            <h2>Resultado de la liquidación</h2>
+            <span>
+              {{ pagoTotal ? 'Cancelación total del crédito' : (liq.cuotasConsideradas + ' cuota(s) · ' + liq.tipoCuota) }}
+              @if (liq.vencimientoFinal) {
+                · Vencimiento final
+              }
+            </span>
+          </div>
         </div>
-      </div>
-
-      <div class="resultado-financiero">
-
+        <div class="resultado-financiero">
+          <div class="tabla-contenedor">
+            <table class="tabla-conceptos">
+              <tbody>
+                <tr>
+                  <th>Capital exigible</th>
+                  <td>
+                    {{ liq.capitalExigible | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                  </td>
+                </tr>
+                <tr>
+                  <th>Intereses corrientes</th>
+                  <td>
+                    {{ liq.interesesCorrientes | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                  </td>
+                </tr>
+                <tr>
+                  <th>Intereses de mora ({{ liq.mora.diasMora }} días)</th>
+                  <td>
+                    {{ liq.mora.interesesMora | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                  </td>
+                </tr>
+                <tr>
+                  <th>Seguros pendientes</th>
+                  <td>
+                    {{ liq.segurosPendientes | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                  </td>
+                </tr>
+                @if ((liq.costasJudicialesPendientes || 0) > 0) {
+                  <tr>
+                    <th>Costas judiciales pendientes</th>
+                    <td>{{ liq.costasJudicialesPendientes | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</td>
+                  </tr>
+                }
+                <tr>
+                  <th>Cuota de alivios</th>
+                  <td>
+                    {{ liq.cuotaAlivios | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="total-destacado">
+            <span>Total liquidado</span>
+            <strong>
+              {{ liq.totalLiquidacion | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+            </strong>
+            <small>{{ pagoTotal ? 'Valor para cancelar el crédito' : 'Valor calculado para las cuotas seleccionadas' }}</small>
+          </div>
+        </div>
+      </section>
+    }
+    <!-- =====================================================
+    SIMULACIÓN DEL PAGO
+    ===================================================== -->
+    @if (liquidacion) {
+      <section
+        class="consulta-bloque">
+        <div class="bloque-encabezado">
+          <div>
+            <h2>Valor del pago</h2>
+            <span>El sistema calcula automáticamente la distribución. Si modifica el importe, se recalcula al salir del campo.</span>
+          </div>
+        </div>
+        <div class="simulacion-formulario">
+          <label class="campo-formulario campo-formulario--importe">
+            <span>Valor recibido (COP)</span>
+            <input
+              type="text"
+              name="valorPago"
+              inputmode="numeric"
+              autocomplete="off"
+              [ngModel]="valorPagoFormateado"
+              (ngModelChange)="cambiarValorPago($event)"
+              (blur)="simularPago()"
+              [disabled]="ocupado || pagoTotal || idPagoPendiente != null">
+          </label>
+        </div>
+        <p class="nota-operativa">
+          La liquidación se valida en el servidor. Al enviar el pago, Cartera registra el comprobante y aplica el pago; Caja confirma únicamente el recaudo físico.
+        </p>
+      </section>
+    }
+    <!-- =====================================================
+    DISTRIBUCIÓN SIMULADA
+    ===================================================== -->
+    @if (simulacion; as sim) {
+      <section
+        class="consulta-bloque">
+        <div class="bloque-encabezado">
+          <div>
+            <h2>Distribución del pago</h2>
+            <span>Conceptos calculados por el motor y saldo proyectado después de aplicar el pago.</span>
+          </div>
+        </div>
+        <div class="indicadores-pago">
+          <div class="indicador-pago">
+            <span>Valor recibido</span>
+            <strong>
+              {{ sim.valorPago | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+            </strong>
+          </div>
+          <div class="indicador-pago">
+            <span>Pago mínimo</span>
+            <strong>
+              {{ sim.pagoMinimo | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+            </strong>
+          </div>
+          <div class="indicador-pago indicador-pago--principal">
+            <span>Saldo capital proyectado</span>
+            <strong>
+              {{ sim.saldoCapitalProyectado | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+            </strong>
+          </div>
+        </div>
         <div class="tabla-contenedor">
           <table class="tabla-conceptos">
-
             <tbody>
-
-            <tr>
-              <th>Capital exigible</th>
-              <td>
-                {{ liq.capitalExigible | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-              </td>
-            </tr>
-
-            <tr>
-              <th>Intereses corrientes</th>
-              <td>
-                {{ liq.interesesCorrientes | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-              </td>
-            </tr>
-
-            <tr>
-              <th>Intereses de mora ({{ liq.mora.diasMora }} días)</th>
-              <td>
-                {{ liq.mora.interesesMora | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-              </td>
-            </tr>
-
-            <tr>
-              <th>Seguros pendientes</th>
-              <td>
-                {{ liq.segurosPendientes | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-              </td>
-            </tr>
-
-            <tr *ngIf="(liq.costasJudicialesPendientes || 0) > 0">
-              <th>Costas judiciales pendientes</th>
-              <td>{{ liq.costasJudicialesPendientes | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</td>
-            </tr>
-
-            <tr>
-              <th>Cuota de alivios</th>
-              <td>
-                {{ liq.cuotaAlivios | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-              </td>
-            </tr>
-
+              <tr>
+                <th>Capital aplicado</th>
+                <td>
+                  {{ sim.capitalAplicado | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                </td>
+              </tr>
+              <tr>
+                <th>Intereses corrientes</th>
+                <td>
+                  {{ sim.interesesCorrientesAplicados | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                </td>
+              </tr>
+              <tr>
+                <th>Intereses de mora</th>
+                <td>
+                  {{ sim.interesesMoraAplicados | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                </td>
+              </tr>
+              <tr>
+                <th>Seguros</th>
+                <td>
+                  {{ sim.segurosAplicados | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                </td>
+              </tr>
+              @if ((sim.costasJudicialesAplicadas || 0) > 0) {
+                <tr>
+                  <th>Costas judiciales</th>
+                  <td>{{ sim.costasJudicialesAplicadas | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</td>
+                </tr>
+              }
+              <tr>
+                <th>Alivios</th>
+                <td>
+                  {{ sim.aliviosAplicados | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                </td>
+              </tr>
+              <tr class="fila-subtotal">
+                <th>Capital liquidado no aplicado</th>
+                <td>
+                  {{ sim.diferenciaCapitalLiquidado | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+                </td>
+              </tr>
             </tbody>
-
           </table>
         </div>
-
-        <div class="total-destacado">
-          <span>Total liquidado</span>
-          <strong>
-            {{ liq.totalLiquidacion | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-          </strong>
-          <small>{{ pagoTotal ? 'Valor para cancelar el crédito' : 'Valor calculado para las cuotas seleccionadas' }}</small>
-        </div>
-
-      </div>
-
-    </section>
-
-
-    <!-- =====================================================
-         SIMULACIÓN DEL PAGO
-         ===================================================== -->
-
-    <section
-      *ngIf="liquidacion"
-      class="consulta-bloque">
-
-      <div class="bloque-encabezado">
-        <div>
-          <h2>Valor del pago</h2>
-          <span>El sistema calcula automáticamente la distribución. Si modifica el importe, se recalcula al salir del campo.</span>
-        </div>
-      </div>
-
-      <div class="simulacion-formulario">
-
-        <label class="campo-formulario campo-formulario--importe">
-          <span>Valor recibido (COP)</span>
-          <input
-            type="text"
-            name="valorPago"
-            inputmode="numeric"
-            autocomplete="off"
-            [ngModel]="valorPagoFormateado"
-            (ngModelChange)="cambiarValorPago($event)"
-            (blur)="simularPago()"
-            [disabled]="ocupado || pagoTotal || idPagoPendiente != null">
-        </label>
-
-      </div>
-
-      <p class="nota-operativa">
-        La liquidación se valida en el servidor. Al enviar el pago, Cartera registra el comprobante y aplica el pago; Caja confirma únicamente el recaudo físico.
-      </p>
-
-    </section>
-
-
-    <!-- =====================================================
-         DISTRIBUCIÓN SIMULADA
-         ===================================================== -->
-
-    <section
-      *ngIf="simulacion as sim"
-      class="consulta-bloque">
-
-      <div class="bloque-encabezado">
-        <div>
-          <h2>Distribución del pago</h2>
-          <span>Conceptos calculados por el motor y saldo proyectado después de aplicar el pago.</span>
-        </div>
-      </div>
-
-      <div class="indicadores-pago">
-
-        <div class="indicador-pago">
-          <span>Valor recibido</span>
-          <strong>
-            {{ sim.valorPago | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-          </strong>
-        </div>
-
-        <div class="indicador-pago">
-          <span>Pago mínimo</span>
-          <strong>
-            {{ sim.pagoMinimo | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-          </strong>
-        </div>
-
-        <div class="indicador-pago indicador-pago--principal">
-          <span>Saldo capital proyectado</span>
-          <strong>
-            {{ sim.saldoCapitalProyectado | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-          </strong>
-        </div>
-
-      </div>
-
-      <div class="tabla-contenedor">
-        <table class="tabla-conceptos">
-
-          <tbody>
-
-          <tr>
-            <th>Capital aplicado</th>
-            <td>
-              {{ sim.capitalAplicado | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-            </td>
-          </tr>
-
-          <tr>
-            <th>Intereses corrientes</th>
-            <td>
-              {{ sim.interesesCorrientesAplicados | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-            </td>
-          </tr>
-
-          <tr>
-            <th>Intereses de mora</th>
-            <td>
-              {{ sim.interesesMoraAplicados | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-            </td>
-          </tr>
-
-          <tr>
-            <th>Seguros</th>
-            <td>
-              {{ sim.segurosAplicados | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-            </td>
-          </tr>
-
-          <tr *ngIf="(sim.costasJudicialesAplicadas || 0) > 0">
-            <th>Costas judiciales</th>
-            <td>{{ sim.costasJudicialesAplicadas | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</td>
-          </tr>
-
-          <tr>
-            <th>Alivios</th>
-            <td>
-              {{ sim.aliviosAplicados | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-            </td>
-          </tr>
-
-          <tr class="fila-subtotal">
-            <th>Capital liquidado no aplicado</th>
-            <td>
-              {{ sim.diferenciaCapitalLiquidado | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-            </td>
-          </tr>
-
-          </tbody>
-
-        </table>
-      </div>
-
-      <p
-        *ngIf="sim.capitalInferiorAlLiquidado"
-        class="alert alert--info">
-        El capital aplicado es inferior al calculado para las cuotas seleccionadas.
-      </p>
-
-      <p
-        *ngIf="sim.abonoAdicionalCapital"
-        class="alert alert--info">
-        La simulación incluye un abono adicional a capital.
-      </p>
-
-    </section>
-
+        @if (sim.capitalInferiorAlLiquidado) {
+          <p
+            class="alert alert--info">
+            El capital aplicado es inferior al calculado para las cuotas seleccionadas.
+          </p>
+        }
+        @if (sim.abonoAdicionalCapital) {
+          <p
+            class="alert alert--info">
+            La simulación incluye un abono adicional a capital.
+          </p>
+        }
+      </section>
+    }
     <!-- Informe compartido de amortización -->
     <app-tabla-amortizacion
       #tablaAmortizacion
       titulo="Tabla de amortización - Crédito">
     </app-tabla-amortizacion>
-
-  </ng-container>
+  }
 
 </div>
 
-<section *ngIf="simulacion" class="consulta-bloque distribucion-recaudo">
-  <div class="bloque-encabezado recaudo-encabezado">
-    <div>
-      <h2>Distribución del recaudo</h2>
-      <span>Distribuya el recaudo entre Caja y AHORROS. El valor restante se registrará como CxC para recaudo en Tesorería.</span>
+@if (simulacion) {
+  <section class="consulta-bloque distribucion-recaudo">
+    <div class="bloque-encabezado recaudo-encabezado">
+      <div>
+        <h2>Distribución del recaudo</h2>
+        <span>Distribuya el recaudo entre Caja y AHORROS. El valor restante se registrará como CxC para recaudo en Tesorería.</span>
+      </div>
+      <div class="recaudo-total">
+        <small>Total liquidado</small>
+        <strong>{{ simulacion.valorPago | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</strong>
+      </div>
     </div>
-    <div class="recaudo-total">
-      <small>Total liquidado</small>
-      <strong>{{ simulacion.valorPago | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</strong>
-    </div>
-  </div>
-  <div class="recaudo-seccion">
-    <div class="recaudo-seccion-titulo">1. Efectivo en Caja</div>
-    <div class="simulacion-formulario captura-fila">
-      <label class="campo-formulario"><span>Caja receptora</span>
+    <div class="recaudo-seccion">
+      <div class="recaudo-seccion-titulo">1. Efectivo en Caja</div>
+      <div class="simulacion-formulario captura-fila">
+        <label class="campo-formulario"><span>Caja receptora</span>
         <select name="idCajaRecaudo" [(ngModel)]="idCajaRecaudo"
-                (ngModelChange)="cambiarCajaRecaudo()" [disabled]="ocupado || idPagoPendiente != null">
+          (ngModelChange)="cambiarCajaRecaudo()" [disabled]="ocupado || idPagoPendiente != null">
           <option [ngValue]="null">Sin Caja</option>
-          <option *ngFor="let caja of cajasRecaudo" [ngValue]="caja.idCaja">
-            {{ caja.codigoCaja }} - {{ caja.descripcion }}
-          </option>
+          @for (caja of cajasRecaudo; track caja) {
+            <option [ngValue]="caja.idCaja">
+              {{ caja.codigoCaja }} - {{ caja.descripcion }}
+            </option>
+          }
         </select>
       </label>
       <label class="campo-formulario"><span>Valor en efectivo</span>
-        <input type="text" numericFormat inputmode="decimal" name="valorEfectivo"
-               [(ngModel)]="valorEfectivo" (ngModelChange)="cambiarEfectivo()"
-               [disabled]="ocupado || idPagoPendiente != null">
-      </label>
-    </div>
-    <p *ngIf="valorEfectivo > 0 && idCajaRecaudo == null" class="nota-operativa captura-error">Seleccione la Caja que recibirá el efectivo.</p>
-    <p *ngIf="idCajaRecaudo != null && valorEfectivo <= 0" class="nota-operativa captura-error">Una Caja seleccionada requiere un valor mayor que cero.</p>
+      <input type="text" numericFormat inputmode="decimal" name="valorEfectivo"
+        [(ngModel)]="valorEfectivo" (ngModelChange)="cambiarEfectivo()"
+        [disabled]="ocupado || idPagoPendiente != null">
+    </label>
   </div>
-  <div class="recaudo-seccion">
-    <div class="recaudo-seccion-cabecera">
-      <div class="recaudo-seccion-titulo">2. Débitos a cuentas de ahorro</div>
-      <button type="button" class="btn" (click)="agregarCuentaAhorro()"
-              [disabled]="!puedeAgregarCuentaAhorro">Agregar cuenta</button>
-    </div>
-    <p *ngIf="cargandoAhorros" class="nota-operativa">Consultando cuentas de ahorro...</p>
-    <p *ngIf="!cargandoAhorros && cuentasAhorroDisponibles.length === 0" class="nota-operativa">No hay cuentas de ahorro disponibles para este crédito.</p>
-    <div class="simulacion-formulario captura-cuenta" *ngFor="let abono of abonosAhorros; let i = index">
+  @if (valorEfectivo > 0 && idCajaRecaudo == null) {
+    <p class="nota-operativa captura-error">Seleccione la Caja que recibirá el efectivo.</p>
+  }
+  @if (idCajaRecaudo != null && valorEfectivo <= 0) {
+    <p class="nota-operativa captura-error">Una Caja seleccionada requiere un valor mayor que cero.</p>
+  }
+</div>
+<div class="recaudo-seccion">
+  <div class="recaudo-seccion-cabecera">
+    <div class="recaudo-seccion-titulo">2. Débitos a cuentas de ahorro</div>
+    <button type="button" class="btn" (click)="agregarCuentaAhorro()"
+    [disabled]="!puedeAgregarCuentaAhorro">Agregar cuenta</button>
+  </div>
+  @if (cargandoAhorros) {
+    <p class="nota-operativa">Consultando cuentas de ahorro...</p>
+  }
+  @if (!cargandoAhorros && cuentasAhorroDisponibles.length === 0) {
+    <p class="nota-operativa">No hay cuentas de ahorro disponibles para este crédito.</p>
+  }
+  @for (abono of abonosAhorros; track abono; let i = $index) {
+    <div class="simulacion-formulario captura-cuenta">
       <label class="campo-formulario"><span>Cuenta de ahorro</span>
-        <select [name]="'cuentaAhorro'+i" [(ngModel)]="abono.idCuentaAhorro"
-                (ngModelChange)="cambiarCuentaAhorro(i)" [disabled]="ocupado || idPagoPendiente != null">
-          <option [ngValue]="null">Seleccione cuenta</option>
-          <option *ngFor="let cuenta of cuentasDisponiblesParaFila(i)" [ngValue]="cuenta.idCuentaAhorro">
+      <select [name]="'cuentaAhorro'+i" [(ngModel)]="abono.idCuentaAhorro"
+        (ngModelChange)="cambiarCuentaAhorro(i)" [disabled]="ocupado || idPagoPendiente != null">
+        <option [ngValue]="null">Seleccione cuenta</option>
+        @for (cuenta of cuentasDisponiblesParaFila(i); track cuenta) {
+          <option [ngValue]="cuenta.idCuentaAhorro">
             {{ cuenta.codigoCuenta }} - {{ cuenta.nombreForma }}
             (Disponible: {{ cuenta.saldoActual | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }})
           </option>
-        </select>
-      </label>
-      <label class="campo-formulario"><span>Valor a debitar</span>
-        <input type="text" numericFormat inputmode="decimal" [name]="'valorAhorro'+i"
-               [(ngModel)]="abono.valor" (ngModelChange)="cambiarValorAhorro()"
-               [disabled]="ocupado || idPagoPendiente != null">
-      </label>
-      <button type="button" class="btn" (click)="quitarCuentaAhorro(i)"
-              [disabled]="ocupado || idPagoPendiente != null">Quitar</button>
-    </div>
+        }
+      </select>
+    </label>
+    <label class="campo-formulario"><span>Valor a debitar</span>
+    <input type="text" numericFormat inputmode="decimal" [name]="'valorAhorro'+i"
+      [(ngModel)]="abono.valor" (ngModelChange)="cambiarValorAhorro()"
+      [disabled]="ocupado || idPagoPendiente != null">
+  </label>
+  <button type="button" class="btn" (click)="quitarCuentaAhorro(i)"
+  [disabled]="ocupado || idPagoPendiente != null">Quitar</button>
+</div>
+}
+</div>
+<div class="recaudo-seccion recaudo-cxc">
+  <div>
+    <div class="recaudo-seccion-titulo">3. Cuenta por cobrar (CxC)</div>
+    <span class="recaudo-ayuda">Faltante calculado automáticamente después de Caja y AHORROS.</span>
   </div>
-  <div class="recaudo-seccion recaudo-cxc">
-    <div>
-      <div class="recaudo-seccion-titulo">3. Cuenta por cobrar (CxC)</div>
-      <span class="recaudo-ayuda">Faltante calculado automáticamente después de Caja y AHORROS.</span>
-    </div>
-    <strong class="recaudo-importe">{{ valorCxp | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</strong>
-  </div>
-  <div class="captura-resumen" [class.captura-resumen--error]="excedeTotalRecaudo">
-    <span>Distribuido: {{ totalDistribuido | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }} ·
-      Diferencia: {{ saldoPorDistribuir | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</span>
-  </div>
-  <p *ngIf="excedeTotalRecaudo" class="nota-operativa captura-error">La distribución supera el valor total del pago.</p>
-  <p *ngIf="valorCxp > 0" class="nota-operativa">El valor CxC se aplicará en Cartera y se enviará a Tesorería como operación de entrada pendiente de recaudo bancario.</p>
-  <p *ngIf="!distribucionValida && valorCxp === 0 && !excedeTotalRecaudo" class="nota-operativa">Verifique la Caja, los importes y el saldo disponible de las cuentas.</p>
-  <div class="simulacion-formulario">
-    <button type="button" class="btn btn-primary"
-            [disabled]="!puedePrepararOperacion" (click)="prepararYEnviarCaja()">
-      {{ preparandoOperacion ? 'Consultando comprobante...' : 'Ver comprobante contable' }}
-    </button>
-  </div>
-  <section *ngIf="comprobantePrevio as comprobante" class="consulta-bloque">
+  <strong class="recaudo-importe">{{ valorCxp | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</strong>
+</div>
+<div class="captura-resumen" [class.captura-resumen--error]="excedeTotalRecaudo">
+  <span>Distribuido: {{ totalDistribuido | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }} ·
+  Diferencia: {{ saldoPorDistribuir | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</span>
+</div>
+@if (excedeTotalRecaudo) {
+  <p class="nota-operativa captura-error">La distribución supera el valor total del pago.</p>
+}
+@if (valorCxp > 0) {
+  <p class="nota-operativa">El valor CxC se aplicará en Cartera y se enviará a Tesorería como operación de entrada pendiente de recaudo bancario.</p>
+}
+@if (!distribucionValida && valorCxp === 0 && !excedeTotalRecaudo) {
+  <p class="nota-operativa">Verifique la Caja, los importes y el saldo disponible de las cuentas.</p>
+}
+<div class="simulacion-formulario">
+  <button type="button" class="btn btn-primary"
+    [disabled]="!puedePrepararOperacion" (click)="prepararYEnviarCaja()">
+    {{ preparandoOperacion ? 'Consultando comprobante...' : 'Ver comprobante contable' }}
+  </button>
+</div>
+@if (comprobantePrevio; as comprobante) {
+  <section class="consulta-bloque">
     <div class="bloque-encabezado">
       <div>
         <h2>Comprobante contable previo · {{ comprobante.tipoComprobante }}</h2>
         <span>
-        Fecha contable: {{ comprobante.fechaContable | date:'dd/MM/yyyy' }}
-        · Sin consecutivo definitivo
-      </span>
+          Fecha contable: {{ comprobante.fechaContable | date:'dd/MM/yyyy' }}
+          · Sin consecutivo definitivo
+        </span>
       </div>
     </div>
-
     <!-- Concepto general del comprobante contable -->
-    <div class="comprobante-concepto" *ngIf="comprobante.concepto">
-      <strong>Concepto del comprobante:</strong>
-      <span>{{ comprobante.concepto }}</span>
-    </div>
-
+    @if (comprobante.concepto) {
+      <div class="comprobante-concepto">
+        <strong>Concepto del comprobante:</strong>
+        <span>{{ comprobante.concepto }}</span>
+      </div>
+    }
     <p class="nota-operativa">
       Revise las cuentas e importes antes de confirmar.
       La vista previa no registra movimientos.
     </p>
-
     <div class="tabla-contenedor">
       <table class="tabla-creditos">
         <thead>
-        <tr>
-          <th>Cuenta contable</th>
-          <th>Detalle</th>
-          <th class="columna-numero">Débito</th>
-          <th class="columna-numero">Crédito</th>
-        </tr>
+          <tr>
+            <th>Cuenta contable</th>
+            <th>Detalle</th>
+            <th class="columna-numero">Débito</th>
+            <th class="columna-numero">Crédito</th>
+          </tr>
         </thead>
-
         <tbody>
-        <tr *ngFor="let linea of comprobante.movimientos">
-          <td>{{ linea.codigoCuenta }} - {{ linea.nombreCuenta }}</td>
-          <td>{{ linea.concepto }}</td>
-          <td class="columna-numero">
-            {{ linea.debito | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-          </td>
-          <td class="columna-numero">
-            {{ linea.credito | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-          </td>
-        </tr>
-
-        <tr class="fila-subtotal">
-          <th colspan="2">Totales</th>
-          <td class="columna-numero">
-            {{ comprobante.totalDebitos | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-          </td>
-          <td class="columna-numero">
-            {{ comprobante.totalCreditos | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
-          </td>
-        </tr>
+          @for (linea of comprobante.movimientos; track linea) {
+            <tr>
+              <td>{{ linea.codigoCuenta }} - {{ linea.nombreCuenta }}</td>
+              <td>{{ linea.concepto }}</td>
+              <td class="columna-numero">
+                {{ linea.debito | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+              </td>
+              <td class="columna-numero">
+                {{ linea.credito | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+              </td>
+            </tr>
+          }
+          <tr class="fila-subtotal">
+            <th colspan="2">Totales</th>
+            <td class="columna-numero">
+              {{ comprobante.totalDebitos | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+            </td>
+            <td class="columna-numero">
+              {{ comprobante.totalCreditos | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
-
-    <p *ngIf="!puedeEnviarPagoRevisado" class="nota-operativa">
-      El comprobante no está vigente, el asiento no cuadra o la distribución
-      no es válida. Verifique los importes y consulte nuevamente el comprobante.
-    </p>
-
+    @if (!puedeEnviarPagoRevisado) {
+      <p class="nota-operativa">
+        El comprobante no está vigente, el asiento no cuadra o la distribución
+        no es válida. Verifique los importes y consulte nuevamente el comprobante.
+      </p>
+    }
     <button
       type="button"
       class="btn btn-primary"
@@ -969,11 +879,16 @@
       : 'Aplicar pago en Cartera') }}
     </button>
   </section>
-  <p *ngIf="idPagoPendiente != null" class="nota-operativa">
+}
+@if (idPagoPendiente != null) {
+  <p class="nota-operativa">
     Pago N.º {{ idPagoPendiente }} aplicado en Cartera y enviado a la bandeja de Caja. Pendiente de confirmación física.
   </p>
-  <p *ngIf="cajasRecaudo.length === 0 && !cargandoCajas" class="nota-operativa">
+}
+@if (cajasRecaudo.length === 0 && !cargandoCajas) {
+  <p class="nota-operativa">
     No hay cajas disponibles para esta agencia.
   </p>
-
+}
 </section>
+}

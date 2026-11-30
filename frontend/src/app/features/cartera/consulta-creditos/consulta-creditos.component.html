@@ -27,244 +27,181 @@
   <!-- ASOCIADO SELECCIONADO                                   -->
   <!-- ======================================================= -->
 
-  <section
-    *ngIf="asociadoSeleccionado as asociado"
-    class="consulta-bloque asociado-seleccionado">
-
-    <div class="bloque-encabezado">
-
-      <div>
-
-        <span class="bloque-etiqueta">
-          Asociado seleccionado
-        </span>
-
-        <h2>
-          {{ asociado.nombreCompleto }}
-        </h2>
-
-        <span>
-          Documento: {{ asociado.documento }}
-        </span>
-
-      </div>
-
-      <div class="asociado-datos">
-
-        <span *ngIf="asociado.nombreTipoDocumento || asociado.tipoDocumento">
-          {{
-            asociado.nombreTipoDocumento
+  @if (asociadoSeleccionado; as asociado) {
+    <section
+      class="consulta-bloque asociado-seleccionado">
+      <div class="bloque-encabezado">
+        <div>
+          <span class="bloque-etiqueta">
+            Asociado seleccionado
+          </span>
+          <h2>
+            {{ asociado.nombreCompleto }}
+          </h2>
+          <span>
+            Documento: {{ asociado.documento }}
+          </span>
+        </div>
+        <div class="asociado-datos">
+          @if (asociado.nombreTipoDocumento || asociado.tipoDocumento) {
+            <span>
+              {{
+              asociado.nombreTipoDocumento
               || asociado.tipoDocumento
-          }}
-        </span>
-
-        <span>
-          Créditos registrados:
-          {{ asociado.cantidadCreditos }}
-        </span>
-
+              }}
+            </span>
+          }
+          <span>
+            Créditos registrados:
+            {{ asociado.cantidadCreditos }}
+          </span>
+        </div>
       </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 
   <!-- ======================================================= -->
   <!-- MENSAJE DE ERROR                                        -->
   <!-- ======================================================= -->
 
-  <div
-    *ngIf="error"
-    class="alert alert--danger">
-
-    <strong>
-      No fue posible completar la consulta
-    </strong>
-
-    <span>
-      {{ error }}
-    </span>
-
-  </div>
+  @if (error) {
+    <div
+      class="alert alert--danger">
+      <strong>
+        No fue posible completar la consulta
+      </strong>
+      <span>
+        {{ error }}
+      </span>
+    </div>
+  }
 
 
   <!-- ======================================================= -->
   <!-- CARGANDO CRÉDITOS                                       -->
   <!-- ======================================================= -->
 
-  <section
-    *ngIf="cargando"
-    class="estado-consulta">
-
-    <span class="spinner"></span>
-
-    <span>
-      Consultando los créditos del asociado...
-    </span>
-
-  </section>
+  @if (cargando) {
+    <section
+      class="estado-consulta">
+      <span class="spinner"></span>
+      <span>
+        Consultando los créditos del asociado...
+      </span>
+    </section>
+  }
 
 
   <!-- ======================================================= -->
   <!-- LISTA DE CRÉDITOS                                       -->
   <!-- ======================================================= -->
 
-  <section
-    *ngIf="
-      !cargando
-      && tieneAsociadoSeleccionado
-      && tieneCreditos
-    "
-    class="consulta-bloque">
-
-    <div class="bloque-encabezado">
-
-      <div>
-
-        <h2>
-          Créditos del asociado
-        </h2>
-
-        <span>
-          Seleccione una obligación vigente, saldada o cancelada.
-        </span>
-
-      </div>
-
-      <span class="contador-registros">
-        {{ cantidadCreditos }}
-        {{
-          cantidadCreditos === 1
-            ? 'crédito'
-            : 'créditos'
-        }}
-      </span>
-
-    </div>
-
-
-    <!-- ===================================================== -->
-    <!-- INDICADORES DE LA LISTA                               -->
-    <!-- ===================================================== -->
-
-    <div class="resumen-creditos-grid">
-
-      <article class="resumen-credito resumen-credito--total">
-
-        <span>
-          Total
-        </span>
-
-        <strong>
+  @if (
+    !cargando
+    && tieneAsociadoSeleccionado
+    && tieneCreditos
+    ) {
+    <section
+      class="consulta-bloque">
+      <div class="bloque-encabezado">
+        <div>
+          <h2>
+            Créditos del asociado
+          </h2>
+          <span>
+            Seleccione una obligación vigente, saldada o cancelada.
+          </span>
+        </div>
+        <span class="contador-registros">
           {{ cantidadCreditos }}
-        </strong>
-
-      </article>
-
-
-      <article class="resumen-credito resumen-credito--saldo">
-
-        <span>
-          Con saldo
+          {{
+          cantidadCreditos === 1
+          ? 'crédito'
+          : 'créditos'
+          }}
         </span>
-
-        <strong>
-          {{ cantidadCreditosConSaldo }}
-        </strong>
-
-      </article>
-
-
-      <article class="resumen-credito resumen-credito--saldados">
-
-        <span>
-          Saldados
-        </span>
-
-        <strong>
-          {{ cantidadCreditosSaldados }}
-        </strong>
-
-      </article>
-
-
-      <article
-        class="resumen-credito resumen-credito--mora"
-        [class.resumen-credito--alerta]="cantidadCreditosEnMora > 0">
-
-        <span>
-          En mora
-        </span>
-
-        <strong>
-          {{ cantidadCreditosEnMora }}
-        </strong>
-
-      </article>
-
-    </div>
-
-
-    <!-- ===================================================== -->
-    <!-- TABLA DE CRÉDITOS                                     -->
-    <!-- ===================================================== -->
-
-    <div class="tabla-contenedor">
-
-      <table class="tabla-creditos">
-
-        <thead>
-
-        <tr>
-
-          <th>
-            Crédito
-          </th>
-
-          <th>
-            Línea
-          </th>
-
-          <th>
-            Desembolso
-          </th>
-
-          <th>
-            Vencimiento
-          </th>
-
-          <th class="columna-numero">
-            Valor desembolsado
-          </th>
-
-          <th class="columna-numero">
-            Saldo actual
-          </th>
-
-          <th>
-            Estado
-          </th>
-
-          <th>
-            Riesgo
-          </th>
-
-          <th class="columna-accion">
-            Acción
-          </th>
-
-        </tr>
-
-        </thead>
-
-        <tbody>
-
-        <tr
-          *ngFor="
-              let credito of creditosPaginados;
-              trackBy: trackByCredito
-            "
+      </div>
+      <!-- ===================================================== -->
+      <!-- INDICADORES DE LA LISTA                               -->
+      <!-- ===================================================== -->
+      <div class="resumen-creditos-grid">
+        <article class="resumen-credito resumen-credito--total">
+          <span>
+            Total
+          </span>
+          <strong>
+            {{ cantidadCreditos }}
+          </strong>
+        </article>
+        <article class="resumen-credito resumen-credito--saldo">
+          <span>
+            Con saldo
+          </span>
+          <strong>
+            {{ cantidadCreditosConSaldo }}
+          </strong>
+        </article>
+        <article class="resumen-credito resumen-credito--saldados">
+          <span>
+            Saldados
+          </span>
+          <strong>
+            {{ cantidadCreditosSaldados }}
+          </strong>
+        </article>
+        <article
+          class="resumen-credito resumen-credito--mora"
+          [class.resumen-credito--alerta]="cantidadCreditosEnMora > 0">
+          <span>
+            En mora
+          </span>
+          <strong>
+            {{ cantidadCreditosEnMora }}
+          </strong>
+        </article>
+      </div>
+      <!-- ===================================================== -->
+      <!-- TABLA DE CRÉDITOS                                     -->
+      <!-- ===================================================== -->
+      <div class="tabla-contenedor">
+        <table class="tabla-creditos">
+          <thead>
+            <tr>
+              <th>
+                Crédito
+              </th>
+              <th>
+                Línea
+              </th>
+              <th>
+                Desembolso
+              </th>
+              <th>
+                Vencimiento
+              </th>
+              <th class="columna-numero">
+                Valor desembolsado
+              </th>
+              <th class="columna-numero">
+                Saldo actual
+              </th>
+              <th>
+                Estado
+              </th>
+              <th>
+                Riesgo
+              </th>
+              <th class="columna-accion">
+                Acción
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (
+              credito of creditosPaginados; track trackByCredito($index,
+              credito)) {
+              <tr
           [class.fila-seleccionada]="
               esCreditoSeleccionado(credito)
             "
@@ -272,79 +209,53 @@
               credito.creditoSaldado
               || (credito.saldoActual ?? 0) <= 0
             ">
-
-          <td>
-
-            <strong>
-              {{ credito.pagareCartera || 'Sin número' }}
-            </strong>
-
-          </td>
-
-
-          <td>
-
-            {{
-            credito.descripcionLineaCredito
-            || credito.codigoLineaCredito
-            || 'Sin línea'
-            }}
-
-          </td>
-
-
-          <td>
-
-            {{
-            credito.fechaDesembolso
-            ? (
-            credito.fechaDesembolso
-            | date:'dd/MM/yyyy'
-            )
-            : ''
-            }}
-
-          </td>
-
-
-          <td>
-
-            {{
-            credito.fechaFinal
-            ? (
-            credito.fechaFinal
-            | date:'dd/MM/yyyy'
-            )
-            : ''
-            }}
-
-          </td>
-
-
-          <td class="columna-numero">
-
-            {{
-            credito.valorDesembolsado
-            | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-            }}
-
-          </td>
-
-
-          <td class="columna-numero">
-
-            {{
-            credito.saldoActual
-            | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-            }}
-
-          </td>
-
-
-          <td>
-
-              <span
-                class="estado-badge"
+                <td>
+                  <strong>
+                    {{ credito.pagareCartera || 'Sin número' }}
+                  </strong>
+                </td>
+                <td>
+                  {{
+                  credito.descripcionLineaCredito
+                  || credito.codigoLineaCredito
+                  || 'Sin línea'
+                  }}
+                </td>
+                <td>
+                  {{
+                  credito.fechaDesembolso
+                  ? (
+                  credito.fechaDesembolso
+                  | date:'dd/MM/yyyy'
+                  )
+                  : ''
+                  }}
+                </td>
+                <td>
+                  {{
+                  credito.fechaFinal
+                  ? (
+                  credito.fechaFinal
+                  | date:'dd/MM/yyyy'
+                  )
+                  : ''
+                  }}
+                </td>
+                <td class="columna-numero">
+                  {{
+                  credito.valorDesembolsado
+                  | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
+                  }}
+                </td>
+                <td class="columna-numero">
+                  {{
+                  credito.saldoActual
+                  | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
+                  }}
+                </td>
+                <td>
+                  <span
+                    class="estado-badge"
                 [class.estado-badge--activo]="
                   !credito.creditoSaldado
                   && (credito.saldoActual ?? 0) > 0
@@ -357,172 +268,133 @@
                 [class.estado-badge--mora]="
                   credito.creditoEnMora
                 ">
-
-                {{
-                  credito.descripcionEstadoCartera
+                    {{
+                    credito.descripcionEstadoCartera
                     || (
-                      credito.creditoSaldado
-                      || (credito.saldoActual ?? 0) <= 0
-                        ? 'Saldado'
-                        : 'Sin estado'
+                    credito.creditoSaldado
+                    || (credito.saldoActual ?? 0) <= 0
+                    ? 'Saldado'
+                    : 'Sin estado'
                     )
-                }}
-
-              </span>
-
-          </td>
-
-
-          <td>
-
-              <span
-                class="riesgo-badge"
-                [class.riesgo-badge--alto]="credito.riesgoAlto">
-
-                {{
-                  credito.edadDeRiesgo
+                    }}
+                  </span>
+                </td>
+                <td>
+                  <span
+                    class="riesgo-badge"
+                    [class.riesgo-badge--alto]="credito.riesgoAlto">
+                    {{
+                    credito.edadDeRiesgo
                     || 'Sin clasificar'
-                }}
-
-              </span>
-
-          </td>
-
-
-          <td class="columna-accion">
-
-            <button
-              type="button"
-              class="btn btn--primary btn-sm"
+                    }}
+                  </span>
+                </td>
+                <td class="columna-accion">
+                  <button
+                    type="button"
+                    class="btn btn--primary btn-sm"
               [disabled]="
                   cargandoDetalle
                   || !credito.idCarteraCredito
                 "
-              (click)="seleccionarCredito(credito)">
-
-              {{
-              esCreditoSeleccionado(credito)
-              ? 'Seleccionado'
-              : 'Seleccionar'
-              }}
-
+                    (click)="seleccionarCredito(credito)">
+                    {{
+                    esCreditoSeleccionado(credito)
+                    ? 'Seleccionado'
+                    : 'Seleccionar'
+                    }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (totalPaginas > 1) {
+          <div
+            class="paginacion">
+            <button
+              type="button"
+              class="btn btn--cancel btn-sm"
+              [disabled]="pagina <= 1"
+              (click)="cambiarPagina(pagina - 1)">
+              Anterior
             </button>
-
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-      <div
-        *ngIf="totalPaginas > 1"
-        class="paginacion">
-
-        <button
-          type="button"
-          class="btn btn--cancel btn-sm"
-          [disabled]="pagina <= 1"
-          (click)="cambiarPagina(pagina - 1)">
-
-          Anterior
-
-        </button>
-
-        <span>
-          Página {{ pagina }} de {{ totalPaginas }}
-        </span>
-
-        <button
-          type="button"
-          class="btn btn--primary btn-sm"
-          [disabled]="pagina >= totalPaginas"
-          (click)="cambiarPagina(pagina + 1)">
-
-          Siguiente
-
-        </button>
-
+            <span>
+              Página {{ pagina }} de {{ totalPaginas }}
+            </span>
+            <button
+              type="button"
+              class="btn btn--primary btn-sm"
+              [disabled]="pagina >= totalPaginas"
+              (click)="cambiarPagina(pagina + 1)">
+              Siguiente
+            </button>
+          </div>
+        }
       </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 
   <!-- ======================================================= -->
   <!-- SIN CRÉDITOS                                            -->
   <!-- ======================================================= -->
 
-  <section
-    *ngIf="
-      !cargando
-      && tieneAsociadoSeleccionado
-      && !tieneCreditos
-      && !error
-    "
-    class="estado-vacio">
-
-    <strong>
-      El asociado no tiene créditos registrados
-    </strong>
-
-    <span>
-      No se encontraron obligaciones vigentes, saldadas ni canceladas.
-    </span>
-
-  </section>
+  @if (
+    !cargando
+    && tieneAsociadoSeleccionado
+    && !tieneCreditos
+    && !error
+    ) {
+    <section
+      class="estado-vacio">
+      <strong>
+        El asociado no tiene créditos registrados
+      </strong>
+      <span>
+        No se encontraron obligaciones vigentes, saldadas ni canceladas.
+      </span>
+    </section>
+  }
 
 
   <!-- ======================================================= -->
   <!-- CARGANDO DETALLE                                        -->
   <!-- ======================================================= -->
 
-  <section
-    *ngIf="cargandoDetalle"
-    class="estado-consulta">
-
-    <span class="spinner"></span>
-
-    <span>
-      Consultando la información integral del crédito...
-    </span>
-
-  </section>
+  @if (cargandoDetalle) {
+    <section
+      class="estado-consulta">
+      <span class="spinner"></span>
+      <span>
+        Consultando la información integral del crédito...
+      </span>
+    </section>
+  }
 
 
   <!-- ======================================================= -->
   <!-- CRÉDITO SELECCIONADO                                    -->
   <!-- ======================================================= -->
 
-  <ng-container
-    *ngIf="
-      !cargandoDetalle
-      && tieneDetalle
-      && creditoSeleccionado.credito as credito
-    ">
-
+  @if (
+    !cargandoDetalle
+    && tieneDetalle
+    && creditoSeleccionado.credito; as credito
+    ) {
     <section class="consulta-bloque detalle-principal">
-
       <!-- =================================================== -->
       <!-- ENCABEZADO DEL CRÉDITO                              -->
       <!-- =================================================== -->
-
       <div class="detalle-encabezado detalle-encabezado--credito">
-
         <div class="detalle-identificacion">
-
-        <span class="detalle-subtitulo">
-          Crédito seleccionado
-        </span>
-
+          <span class="detalle-subtitulo">
+            Crédito seleccionado
+          </span>
           <div class="detalle-titulo-fila">
-
             <h2>
               Pagaré : {{ credito.pagareCartera || 'Sin número' }}
             </h2>
-
             <h2 class="detalle-linea-badge">
               Línea :
               {{
@@ -535,180 +407,117 @@
               || 'No registrada'
               }}
             </h2>
-
           </div>
-
         </div>
-
-
         <button
           type="button"
           class="btn btn--cancel btn-sm detalle-cerrar"
           (click)="limpiarCreditoSeleccionado()">
-
           Cerrar detalle
-
         </button>
-
       </div>
-
-
       <!-- =================================================== -->
       <!-- RESUMEN FINANCIERO                                  -->
       <!-- =================================================== -->
-
       <div class="detalle-seccion">
-
         <div class="detalle-seccion__titulo">
           Resumen financiero
         </div>
-
         <div class="valores-principales valores-principales--cuatro">
-
           <article>
-
             <span>
               Valor desembolsado
             </span>
-
             <strong>
               {{
               credito.valorDesembolsado
               | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
               }}
             </strong>
-
           </article>
-
           <article class="valor-principal">
-
             <span>
               Saldo actual
             </span>
-
             <strong>
               {{
               credito.saldoActual
               | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
               }}
             </strong>
-
           </article>
-
           <article>
-
             <span>
               Valor cuota
             </span>
-
             <strong>
               {{
               credito.valorCuota
               | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
               }}
             </strong>
-
           </article>
-
           <article>
-
             <span>
               Cuotas canceladas
             </span>
-
             <strong>
-
               {{ credito.alturaCuota ?? 0 }}
-
               de
-
               {{ cuotasPactadas(credito) }}
-
             </strong>
-
             <small>
-
               Plazo:
               {{ credito.plazo ?? 0 }}
               meses
-
               ·
-
               Capital cada
               {{ credito.amortizacionCapital ?? 0 }}
               mes(es)
-
             </small>
-
           </article>
-
           <article class="avance-cuotas">
-
             <div class="avance-cuotas__encabezado">
-
-            <span>
-              Avance por capital
-            </span>
-
+              <span>
+                Avance por capital
+              </span>
               <strong>
-
                 {{
                 credito.porcentajeCapitalAmortizado ?? 0
                 | number:'1.0-2'
                 }} %
-
               </strong>
-
             </div>
-
             <div class="avance-cuotas__barra">
-
               <div
                 class="avance-cuotas__progreso"
                 [style.width.%]="
                 credito.porcentajeCapitalAmortizado ?? 0
                 ">
               </div>
-
             </div>
-
             <small>
-
               {{
               credito.capitalAmortizadoEstimado
               | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
               }}
-
               de
-
               {{
-
               credito.valorDesembolsado
               | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-
               }}
-
             </small>
-
           </article>
-
         </div>
-
       </div>
-
-
       <!-- =================================================== -->
       <!-- ESTADO DEL CRÉDITO                                  -->
       <!-- =================================================== -->
-
       <div class="detalle-seccion">
-
         <div class="detalle-seccion__titulo">
           Estado del crédito
         </div>
-
         <div class="datos-grid">
-
           <div>
             <span>Estado</span>
             <strong>
@@ -719,7 +528,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Edad de riesgo</span>
             <strong>
@@ -734,7 +542,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Edad de mora</span>
             <strong>
@@ -749,7 +556,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Estado jurídico</span>
             <strong>
@@ -760,7 +566,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Garantía</span>
             <strong>
@@ -771,45 +576,34 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Reestructurado</span>
             <strong>
               {{ credito.creditoReestructurado ? 'Sí' : 'No' }}
             </strong>
           </div>
-
           <div>
             <span>Novado</span>
             <strong>
               {{ credito.creditoNovado ? 'Sí' : 'No' }}
             </strong>
           </div>
-
           <div>
             <span>Número de novaciones</span>
             <strong>
               {{ credito.numeroNovaciones ?? 0 }}
             </strong>
           </div>
-
         </div>
-
       </div>
-
-
       <!-- =================================================== -->
       <!-- CONDICIONES DEL CRÉDITO                             -->
       <!-- =================================================== -->
-
       <div class="detalle-seccion">
-
         <div class="detalle-seccion__titulo">
           Condiciones del crédito
         </div>
-
         <div class="datos-grid">
-
           <div>
             <span>Línea de crédito</span>
             <strong>
@@ -820,7 +614,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Clasificación</span>
             <strong>
@@ -831,7 +624,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Destino económico</span>
             <strong>
@@ -842,7 +634,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Forma de pago</span>
             <strong>
@@ -853,7 +644,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Tipo de cuota</span>
             <strong>
@@ -864,7 +654,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Amortización de capital</span>
             <strong>
@@ -875,7 +664,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Amortización de intereses</span>
             <strong>
@@ -886,7 +674,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Periodo de intereses</span>
             <strong>
@@ -897,7 +684,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Plazo</span>
             <strong>
@@ -908,14 +694,12 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Meses de gracia a capital</span>
             <strong>
               {{ credito.mesesGraciaCapital ?? 0 }}
             </strong>
           </div>
-
           <div>
             <span>Tasa nominal anual</span>
             <strong>
@@ -929,7 +713,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Tasa efectiva anual</span>
             <strong>
@@ -943,14 +726,12 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Ente de aprobación</span>
             <strong>
               {{ credito.nombreEnteAprobacion || '' }}
             </strong>
           </div>
-
           <div>
             <span>Agencia</span>
             <strong>
@@ -961,7 +742,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Comprobante</span>
             <strong>
@@ -975,24 +755,16 @@
               }}
             </strong>
           </div>
-
         </div>
-
       </div>
-
-
       <!-- =================================================== -->
       <!-- FECHAS PRINCIPALES                                  -->
       <!-- =================================================== -->
-
       <div class="detalle-seccion">
-
         <div class="detalle-seccion__titulo">
           Fechas principales
         </div>
-
         <div class="datos-grid">
-
           <div>
             <span>Fecha de desembolso</span>
             <strong>
@@ -1003,7 +775,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Primera cuota de capital</span>
             <strong>
@@ -1014,7 +785,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Primera cuota de intereses</span>
             <strong>
@@ -1025,7 +795,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Fecha de vencimiento</span>
             <strong>
@@ -1036,24 +805,16 @@
               }}
             </strong>
           </div>
-
         </div>
-
       </div>
-
-
       <!-- =================================================== -->
       <!-- ÚLTIMOS PAGOS                                       -->
       <!-- =================================================== -->
-
       <div class="detalle-seccion">
-
         <div class="detalle-seccion__titulo">
           Últimos pagos
         </div>
-
         <div class="datos-grid datos-grid--fechas">
-
           <div>
             <span>Último pago a capital</span>
             <strong>
@@ -1064,7 +825,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Último pago de intereses</span>
             <strong>
@@ -1075,7 +835,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Último pago de mora</span>
             <strong>
@@ -1086,7 +845,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Último pago de seguro</span>
             <strong>
@@ -1097,24 +855,16 @@
               }}
             </strong>
           </div>
-
         </div>
-
       </div>
-
-
       <!-- =================================================== -->
       <!-- PRÓXIMOS PAGOS                                      -->
       <!-- =================================================== -->
-
       <div class="detalle-seccion">
-
         <div class="detalle-seccion__titulo">
           Próximos pagos
         </div>
-
         <div class="datos-grid datos-grid--fechas">
-
           <div>
             <span>Próximo pago de capital</span>
             <strong>
@@ -1125,7 +875,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Próximo pago de intereses</span>
             <strong>
@@ -1136,7 +885,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Próximo pago de seguro</span>
             <strong>
@@ -1147,7 +895,6 @@
               }}
             </strong>
           </div>
-
           <div>
             <span>Próximo pago de fondo</span>
             <strong>
@@ -1158,72 +905,49 @@
               }}
             </strong>
           </div>
-
         </div>
-
       </div>
-
     </section>
-
-
     <!-- ===================================================== -->
     <!-- INFORMACIÓN RELACIONADA                               -->
     <!-- ===================================================== -->
-
     <section class="consulta-bloque">
-
       <div class="bloque-encabezado">
-
         <div>
-
           <h2>
             Información relacionada
           </h2>
-
           <span>
             Registros disponibles para el crédito seleccionado.
           </span>
-
         </div>
-
       </div>
-
-
       <div class="modulos-grid">
-
         <!-- =================================================== -->
         <!-- EXTRACTO -->
         <!-- =================================================== -->
-
         <article
           class="modulo-card modulo-card--accion"
           [class.modulo-card--activo]="
             moduloRelacionadoAbierto('extracto')
           ">
-
           <strong>
             {{ creditoSeleccionado.extracto.length }}
           </strong>
-
           <span>
             Movimientos del extracto
           </span>
-
           <button
             type="button"
             class="btn btn--primary btn-sm modulo-card__accion"
             (click)="abrirModuloRelacionado('extracto')">
-
             {{
             moduloRelacionadoAbierto('extracto')
             ? 'Cerrar extracto'
             : 'Ver extracto'
             }}
-
           </button>
-
         </article>
-
         <!-- =================================================== -->
         <!-- TABLA DE AMORTIZACIÓN -->
         <article
@@ -1243,269 +967,211 @@
             ? 'Cerrar tabla' : 'Ver amortización' }}
           </button>
         </article>
-
-
         <!-- =================================================== -->
         <!-- SEGUROS -->
         <!-- =================================================== -->
-
         <article
           class="modulo-card modulo-card--accion"
           [class.modulo-card--activo]="
             moduloRelacionadoAbierto('seguros')
           ">
-
           <strong>
             {{ creditoSeleccionado.seguros.length }}
           </strong>
-
           <span>
             Configuraciones de seguro
           </span>
-
           <button
             type="button"
             class="btn btn--primary btn-sm modulo-card__accion"
             (click)="abrirModuloRelacionado('seguros')">
-
             {{
             moduloRelacionadoAbierto('seguros')
             ? 'Cerrar seguros'
             : 'Ver seguros'
             }}
-
           </button>
-
         </article>
-
         <!-- ALIVIOS -->
         <!-- =================================================== -->
-
         <article>
-
           <strong>
             {{ creditoSeleccionado.alivios.length }}
           </strong>
-
           <span>
             Registros de alivios
           </span>
-
         </article>
-
         <!-- =================================================== -->
         <!-- INTERESES CAUSADOS -->
         <!-- =================================================== -->
-
         <article
           class="modulo-card modulo-card--accion"
           [class.modulo-card--activo]="
             moduloRelacionadoAbierto('intereses')
           ">
-
           <strong>
             {{ creditoSeleccionado.interesesCausados.length }}
           </strong>
-
           <span>
             Causaciones de intereses
           </span>
-
           <button
             type="button"
             class="btn btn--primary btn-sm modulo-card__accion"
             (click)="abrirModuloRelacionado('intereses')">
-
             {{
             moduloRelacionadoAbierto('intereses')
             ? 'Cerrar intereses'
             : 'Ver intereses'
             }}
-
           </button>
-
         </article>
-
         <!-- =================================================== -->
         <!-- EVALUACIONES -->
         <!-- =================================================== -->
-
         <article
           class="modulo-card modulo-card--accion"
           [class.modulo-card--activo]="
             moduloRelacionadoAbierto('evaluaciones')
           ">
-
           <strong>
             {{ creditoSeleccionado.evaluaciones.length }}
           </strong>
-
           <span>
             Evaluaciones de cartera
           </span>
-
           <button
             type="button"
             class="btn btn--primary btn-sm modulo-card__accion"
             (click)="abrirModuloRelacionado('evaluaciones')">
-
             {{
             moduloRelacionadoAbierto('evaluaciones')
             ? 'Cerrar evaluaciones'
             : 'Ver evaluaciones'
             }}
-
           </button>
-
         </article>
-
         <!-- =================================================== -->
         <!-- PRÓRROGAS -->
         <!-- =================================================== -->
-
         <article
           class="modulo-card modulo-card--accion"
           [class.modulo-card--activo]="
             moduloRelacionadoAbierto('prorrogas')
           ">
-
           <strong>
             {{ creditoSeleccionado.prorrogas.length }}
           </strong>
-
           <span>
             Prórrogas del crédito
           </span>
-
           <button
             type="button"
             class="btn btn--primary btn-sm modulo-card__accion"
             (click)="abrirModuloRelacionado('prorrogas')">
-
             {{
             moduloRelacionadoAbierto('prorrogas')
             ? 'Cerrar prórrogas'
             : 'Ver prórrogas'
             }}
-
           </button>
-
         </article>
-
         <!-- =================================================== -->
         <!-- RESULTADOS MENSUALES -->
         <!-- =================================================== -->
-
         <article
           class="modulo-card modulo-card--accion"
           [class.modulo-card--activo]="
             moduloRelacionadoAbierto('resultadosMensuales')
           ">
-
           <strong>
             {{ creditoSeleccionado.resultadosMensuales.length }}
           </strong>
-
           <span>
             Resultados mensuales
           </span>
-
           <button
             type="button"
             class="btn btn--primary btn-sm modulo-card__accion"
             (click)="abrirModuloRelacionado('resultadosMensuales')">
-
             {{
             moduloRelacionadoAbierto('resultadosMensuales')
             ? 'Cerrar resultados'
             : 'Ver resultados'
             }}
-
           </button>
-
         </article>
-
       </div>
-
     </section>
-
-
     <!-- ===================================================== -->
-    <app-tabla-amortizacion
-      *ngIf="moduloRelacionadoAbierto('tablaAmortizacion')"
-      #tablaAmortizacion
-      titulo="Tabla de amortización - Crédito"
-      (cerrado)="cerrarModuloRelacionado()">
-    </app-tabla-amortizacion>
-
+    @if (moduloRelacionadoAbierto('tablaAmortizacion')) {
+      <app-tabla-amortizacion
+        #tablaAmortizacion
+        titulo="Tabla de amortización - Crédito"
+        (cerrado)="cerrarModuloRelacionado()">
+      </app-tabla-amortizacion>
+    }
     <!-- EXTRACTO DEL CRÉDITO                                  -->
     <!-- ===================================================== -->
-
-    <app-consulta-creditos-extracto
-      *ngIf="moduloRelacionadoAbierto('extracto')"
-      [credito]="credito"
-      [movimientos]="creditoSeleccionado.extracto"
-      [interesesCausados]="creditoSeleccionado.interesesCausados"
-      (cerrar)="cerrarModuloRelacionado()">
-    </app-consulta-creditos-extracto>
-
-
+    @if (moduloRelacionadoAbierto('extracto')) {
+      <app-consulta-creditos-extracto
+        [credito]="credito"
+        [movimientos]="creditoSeleccionado.extracto"
+        [interesesCausados]="creditoSeleccionado.interesesCausados"
+        (cerrar)="cerrarModuloRelacionado()">
+      </app-consulta-creditos-extracto>
+    }
     <!-- ===================================================== -->
     <!-- SEGUROS DEL CRÉDITO                                   -->
     <!-- ===================================================== -->
-
-    <app-consulta-creditos-seguros
-      *ngIf="moduloRelacionadoAbierto('seguros')"
-      [credito]="credito"
-      [seguros]="creditoSeleccionado.seguros"
-      (cerrar)="cerrarModuloRelacionado()">
-    </app-consulta-creditos-seguros>
-
+    @if (moduloRelacionadoAbierto('seguros')) {
+      <app-consulta-creditos-seguros
+        [credito]="credito"
+        [seguros]="creditoSeleccionado.seguros"
+        (cerrar)="cerrarModuloRelacionado()">
+      </app-consulta-creditos-seguros>
+    }
     <!-- ===================================================== -->
     <!-- INTERESES CAUSADOS DEL CRÉDITO                        -->
     <!-- ===================================================== -->
-
-    <app-consulta-creditos-intereses
-      *ngIf="moduloRelacionadoAbierto('intereses')"
-      [credito]="credito"
-      [intereses]="creditoSeleccionado.interesesCausados"
-      (cerrar)="cerrarModuloRelacionado()">
-    </app-consulta-creditos-intereses>
-
-
+    @if (moduloRelacionadoAbierto('intereses')) {
+      <app-consulta-creditos-intereses
+        [credito]="credito"
+        [intereses]="creditoSeleccionado.interesesCausados"
+        (cerrar)="cerrarModuloRelacionado()">
+      </app-consulta-creditos-intereses>
+    }
     <!-- ===================================================== -->
     <!-- EVALUACIONES DE CARTERA DEL CRÉDITO                   -->
     <!-- ===================================================== -->
-
-    <app-consulta-creditos-evaluaciones
-      *ngIf="moduloRelacionadoAbierto('evaluaciones')"
-      [credito]="credito"
-      [evaluaciones]="creditoSeleccionado.evaluaciones"
-      (cerrar)="cerrarModuloRelacionado()">
-    </app-consulta-creditos-evaluaciones>
-
+    @if (moduloRelacionadoAbierto('evaluaciones')) {
+      <app-consulta-creditos-evaluaciones
+        [credito]="credito"
+        [evaluaciones]="creditoSeleccionado.evaluaciones"
+        (cerrar)="cerrarModuloRelacionado()">
+      </app-consulta-creditos-evaluaciones>
+    }
     <!-- ===================================================== -->
     <!-- PRÓRROGAS DEL CRÉDITO                                 -->
     <!-- ===================================================== -->
-
-    <app-consulta-creditos-prorrogas
-      *ngIf="moduloRelacionadoAbierto('prorrogas')"
-      [credito]="credito"
-      [prorrogas]="creditoSeleccionado.prorrogas"
-      (cerrar)="cerrarModuloRelacionado()">
-    </app-consulta-creditos-prorrogas>
-
+    @if (moduloRelacionadoAbierto('prorrogas')) {
+      <app-consulta-creditos-prorrogas
+        [credito]="credito"
+        [prorrogas]="creditoSeleccionado.prorrogas"
+        (cerrar)="cerrarModuloRelacionado()">
+      </app-consulta-creditos-prorrogas>
+    }
     <!-- ===================================================== -->
     <!-- RESULTADOS MENSUALES DEL CRÉDITO                      -->
     <!-- ===================================================== -->
-
-    <app-consulta-creditos-resultados-mensuales
-      *ngIf="moduloRelacionadoAbierto('resultadosMensuales')"
-      [credito]="credito"
-      [resultadosMensuales]="creditoSeleccionado.resultadosMensuales"
-      (cerrar)="cerrarModuloRelacionado()">
-    </app-consulta-creditos-resultados-mensuales>
-
-  </ng-container>
+    @if (moduloRelacionadoAbierto('resultadosMensuales')) {
+      <app-consulta-creditos-resultados-mensuales
+        [credito]="credito"
+        [resultadosMensuales]="creditoSeleccionado.resultadosMensuales"
+        (cerrar)="cerrarModuloRelacionado()">
+      </app-consulta-creditos-resultados-mensuales>
+    }
+  }
 
 </div>

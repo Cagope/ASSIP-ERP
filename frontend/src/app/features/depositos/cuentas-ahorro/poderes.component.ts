@@ -1,3 +1,4 @@
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
 import {
   Component,
   Input,
@@ -5,9 +6,10 @@ import {
   EventEmitter,
   OnChanges,
   SimpleChanges,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 
 import { PoderDTO } from '../../../shared/models/poder.model';
@@ -17,11 +19,14 @@ import { SessionService } from '../../../core/auth/session.service';
 @Component({
   selector: 'app-poderes',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './poderes.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./poderes.component.scss']
 })
 export class PoderesComponent implements OnChanges {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(CuentasAhorroApi);
 
@@ -113,7 +118,7 @@ export class PoderesComponent implements OnChanges {
 
   agregar(): void {
     if (!this.idCuentaAhorro) {
-      alert('No hay cuenta seleccionada.');
+      this.mensajesUi.informar('No hay cuenta seleccionada.');
       return;
     }
 
@@ -132,10 +137,10 @@ export class PoderesComponent implements OnChanges {
             this.cancelarEdicion();
             this.cargar();
           } else {
-            alert(res?.mensaje ?? 'No se pudo actualizar el poder.');
+            this.mensajesUi.informar(res?.mensaje ?? 'No se pudo actualizar el poder.');
           }
         },
-        error: () => alert('Error actualizando poder.')
+        error: () => this.mensajesUi.informar('Error actualizando poder.')
       });
 
       return;
@@ -148,10 +153,10 @@ export class PoderesComponent implements OnChanges {
           this.errores = {};
           this.cargar();
         } else {
-          alert(res?.mensaje ?? 'No se pudo agregar el poder.');
+          this.mensajesUi.informar(res?.mensaje ?? 'No se pudo agregar el poder.');
         }
       },
-      error: () => alert('Error agregando poder.')
+      error: () => this.mensajesUi.informar('Error agregando poder.')
     });
   }
 
@@ -191,21 +196,21 @@ export class PoderesComponent implements OnChanges {
     const item = this.poderes[i];
 
     if (!item?.idPoder) {
-      alert('No se encontró el identificador del poder.');
+      this.mensajesUi.informar('No se encontró el identificador del poder.');
       return;
     }
 
-    if (!confirm('¿Eliminar este poder?')) return;
+    if (!this.mensajesUi.confirmar('¿Eliminar este poder?')) return;
 
     this.api.eliminarPoder(this.idCuentaAhorro, item.idPoder).subscribe({
       next: (res: any) => {
         if (res?.ok) {
           this.cargar();
         } else {
-          alert(res?.mensaje ?? 'No se pudo eliminar el poder.');
+          this.mensajesUi.informar(res?.mensaje ?? 'No se pudo eliminar el poder.');
         }
       },
-      error: () => alert('Error eliminando poder.')
+      error: () => this.mensajesUi.informar('Error eliminando poder.')
     });
   }
 

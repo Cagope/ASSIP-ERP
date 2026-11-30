@@ -9,63 +9,61 @@
     (exportar)="exportar()">
   </app-header-actions>
 
-  <table
-    class="table"
-    *ngIf="!cargando && localizaciones.length > 0; else vacio">
-
-    <thead>
-    <tr>
-      <th>Nombre</th>
-      <th>Teléfono</th>
-      <th>Agencia</th>
-      <th *ngIf="puedeEditar">Acciones</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    <tr *ngFor="let l of localizaciones">
-
-      <td>{{ l.nombre }}</td>
-
-      <td>{{ l.telefono || '-' }}</td>
-
-      <td>{{ nombreAgencia(l.idAgencia) }}</td>
-
-      <td *ngIf="puedeEditar">
-        <div class="acciones">
-
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editar(l.idLocalizacion)"
-            title="Editar">
-            ✏️
-          </button>
-
-          <button
-            class="btn-action-delete"
-            type="button"
-            (click)="eliminar(l)"
-            title="Eliminar">
-            🗑️
-          </button>
-
-        </div>
-      </td>
-
-    </tr>
-    </tbody>
-
-  </table>
-
-  <div *ngIf="cargando" class="loading">
-    Cargando...
-  </div>
-
-  <ng-template #vacio>
+  @if (!cargando && localizaciones.length > 0) {
+    <table
+      class="table"
+      >
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Teléfono</th>
+          <th>Agencia</th>
+          @if (puedeEditar) {
+            <th>Acciones</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (l of localizaciones; track l) {
+          <tr>
+            <td>{{ l.nombre }}</td>
+            <td>{{ l.telefono || '-' }}</td>
+            <td>{{ nombreAgencia(l.idAgencia) }}</td>
+            @if (puedeEditar) {
+              <td>
+                <div class="acciones">
+                  <button
+                    class="btn-action-edit"
+                    type="button"
+                    (click)="editar(l.idLocalizacion)"
+                    title="Editar">
+                    ✏️
+                  </button>
+                  <button
+                    class="btn-action-delete"
+                    type="button"
+                    (click)="eliminar(l)"
+                    title="Eliminar">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
     <p class="empty">
       No hay localizaciones registradas.
     </p>
-  </ng-template>
+  }
+
+  @if (cargando) {
+    <div class="loading">
+      Cargando...
+    </div>
+  }
+
 
 </div>

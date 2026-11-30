@@ -529,3 +529,35 @@
     justify-content: space-between;
   }
 }
+
+/* Estandarización visual exclusiva del botón de consulta. */
+.panel-filtros .acciones-filtros {
+  justify-content: flex-start;
+}
+.panel-filtros .acciones-filtros .btn.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #2563eb;
+  border-radius: 5px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.panel-filtros .acciones-filtros .btn.btn-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+.panel-filtros .acciones-filtros .btn.btn-primary:disabled {
+  background: #e5e7eb;
+  border-color: #e5e7eb;
+  color: #9ca3af;
+  cursor: not-allowed;
+}

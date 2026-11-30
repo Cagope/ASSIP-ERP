@@ -17,6 +17,7 @@ public class CierreMensualDepositosService {
 
     private final CierreMensualDepositosRepository repository;
     private final UsuarioSesionService usuarioSesionService;
+    private final CierreHojaVidaDepositosService cierreHojaVidaService;
 
 
     // =========================================================
@@ -163,7 +164,7 @@ public class CierreMensualDepositosService {
 
 
         // =====================================================
-        // 7. RESULTADO
+        // 9. RESULTADO
         // =====================================================
 
         return CierreMensualDepositosApplyResponseDTO
@@ -492,7 +493,22 @@ public class CierreMensualDepositosService {
 
 
         // =====================================================
-        // 6. CERRAR EN FIRME
+        // 6. VALIDAR HOJA DE VIDA DEL MISMO CORTE
+        // =====================================================
+
+        cierreHojaVidaService.validarFotografia(cierre.getFechaCierre());
+
+        // =====================================================
+        // 7. FINALIZAR HOJA DE VIDA EN LA MISMA TRANSACCIÓN
+        // =====================================================
+
+        cierreHojaVidaService.cerrarDefinitivo(
+                cierre.getFechaCierre(),
+                idUsuario
+        );
+
+        // =====================================================
+        // 8. CERRAR DEPÓSITOS EN FIRME
         // =====================================================
 
         int actualizados =

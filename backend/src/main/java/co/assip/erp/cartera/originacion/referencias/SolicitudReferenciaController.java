@@ -4,6 +4,8 @@ import co.assip.erp.cartera.referencias.dto.SolicitudReferenciaListadoDTO;
 import co.assip.erp.cartera.referencias.dto.SolicitudReferenciaParticipanteDTO;
 import co.assip.erp.cartera.referencias.dto.SolicitudReferenciaPersonalDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -13,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 
 @RestController
 @RequiredArgsConstructor
@@ -30,6 +33,7 @@ public class SolicitudReferenciaController {
     // =========================================================
 
     private final SolicitudReferenciaService service;
+    private final LogEventoService logEventoService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
 
@@ -224,7 +228,9 @@ public class SolicitudReferenciaController {
             Integer idSolicitudDeudor,
 
             @RequestBody
-            SolicitudReferenciaPersonalDTO dto
+            SolicitudReferenciaPersonalDTO dto,
+
+            HttpServletRequest httpRequest
     ) {
 
         validarEdicion();
@@ -237,77 +243,112 @@ public class SolicitudReferenciaController {
                 idSolicitudDeudor
         );
 
-        return service.crearReferencia(
-                dto
+        SolicitudReferenciaPersonalDTO creada = service.crearReferencia(dto);
+
+        SolicitudReferenciaListadoDTO solicitud = service.buscarPorSolicitud(idSolicitudCredito);
+        SolicitudReferenciaParticipanteDTO participante =
+                service.buscarParticipante(idSolicitudCredito, idSolicitudDeudor);
+
+        String descripcion = "REGISTRAR REFERENCIA PERSONAL DE SOLICITUD DE CREDITO"
+                + ": solicitud=" + valor(solicitud.getNumeroSolicitud())
+                + "; cédula titular=" + valor(solicitud.getDocumento())
+                + "; nombre titular=" + valor(solicitud.getNombreSolicitante())
+                + "; tipo participante=" + valor(participante.getTipoDeudor())
+                + "; cédula participante=" + valor(participante.getDocumento())
+                + "; nombre participante=" + valor(participante.getNombreCompleto())
+                + "; referencia=" + valor(creada.getNombreCompleto())
+                + "; celular=" + valor(creada.getTelefonoCelular())
+                + "; fijo=" + valor(creada.getTelefonoFijo()) + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "REGISTRAR REFERENCIA PERSONAL DE SOLICITUD DE CREDITO",
+                descripcion,
+                httpRequest
         );
+
+        return creada;
     }
 
     // =========================================================
     // 10. ACTUALIZAR DATOS DE CONTACTO
     // =========================================================
 
-    @PutMapping(
-            "/referencias/{idSolicitudReferenciaPersonal}"
-    )
+    @PutMapping("/referencias/{idSolicitudReferenciaPersonal}")
     public SolicitudReferenciaPersonalDTO actualizarReferencia(
-            @PathVariable
-            Long idSolicitudReferenciaPersonal,
-
-            @RequestBody
-            SolicitudReferenciaPersonalDTO dto
+            @PathVariable Long idSolicitudReferenciaPersonal,
+            @RequestBody SolicitudReferenciaPersonalDTO dto,
+            HttpServletRequest httpRequest
     ) {
-
         validarEdicion();
+        SolicitudReferenciaPersonalDTO anterior = service.buscarReferenciaPorId(idSolicitudReferenciaPersonal);
+        SolicitudReferenciaPersonalDTO actualizada = service.actualizarReferencia(idSolicitudReferenciaPersonal, dto);
 
-        return service.actualizarReferencia(
-                idSolicitudReferenciaPersonal,
-                dto
+        String cambios = unirCambios(
+                cambio("nombre", anterior.getNombreCompleto(), actualizada.getNombreCompleto()),
+                cambio("celular", anterior.getTelefonoCelular(), actualizada.getTelefonoCelular()),
+                cambio("fijo", anterior.getTelefonoFijo(), actualizada.getTelefonoFijo())
         );
+        if (!cambios.isBlank()) {
+            auditarReferencia("MODIFICAR REFERENCIA PERSONAL DE SOLICITUD DE CREDITO",
+                    actualizada, "; cambios=" + cambios, httpRequest);
+        }
+        return actualizada;
     }
 
     // =========================================================
-    // 11. REGISTRAR ENTREVISTA
+    // 11. REGISTRAR O MODIFICAR ENTREVISTA
     // =========================================================
 
-    @PutMapping(
-            "/referencias/{idSolicitudReferenciaPersonal}/entrevista"
-    )
+    @PutMapping("/referencias/{idSolicitudReferenciaPersonal}/entrevista")
     public SolicitudReferenciaPersonalDTO registrarEntrevista(
-            @PathVariable
-            Long idSolicitudReferenciaPersonal,
-
-            @RequestBody
-            EntrevistaReferenciaRequest request
+            @PathVariable Long idSolicitudReferenciaPersonal,
+            @RequestBody EntrevistaReferenciaRequest request,
+            HttpServletRequest httpRequest
     ) {
-
         validarEdicion();
-
-        return service.registrarEntrevista(
+        SolicitudReferenciaPersonalDTO anterior = service.buscarReferenciaPorId(idSolicitudReferenciaPersonal);
+        SolicitudReferenciaPersonalDTO actualizada = service.registrarEntrevista(
                 idSolicitudReferenciaPersonal,
                 request.medioEntrevista(),
                 request.contactoEstablecido(),
                 request.conceptoReferencia()
         );
+        String cambios = unirCambios(
+                cambio("medio", anterior.getMedioEntrevista(), actualizada.getMedioEntrevista()),
+                cambio("contacto establecido", anterior.getContactoEstablecido(), actualizada.getContactoEstablecido()),
+                cambio("concepto", anterior.getConceptoReferencia(), actualizada.getConceptoReferencia())
+        );
+        boolean inicial = anterior.getFechaHoraLlamada() == null;
+        if (inicial || !cambios.isBlank()) {
+            String accion = inicial
+                    ? "REGISTRAR ENTREVISTA DE REFERENCIA DE SOLICITUD DE CREDITO"
+                    : "MODIFICAR ENTREVISTA DE REFERENCIA DE SOLICITUD DE CREDITO";
+            auditarReferencia(accion, actualizada,
+                    "; medio=" + valor(actualizada.getMedioEntrevista())
+                            + "; contacto establecido=" + valorObjeto(actualizada.getContactoEstablecido())
+                            + (inicial ? "; concepto=" + valor(actualizada.getConceptoReferencia())
+                            : "; cambios=" + cambios), httpRequest);
+        }
+        return actualizada;
     }
 
     // =========================================================
     // 12. DESACTIVAR REFERENCIA PERSONAL
     // =========================================================
 
-    @DeleteMapping(
-            "/referencias/{idSolicitudReferenciaPersonal}"
-    )
+    @DeleteMapping("/referencias/{idSolicitudReferenciaPersonal}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void desactivarReferencia(
-            @PathVariable
-            Long idSolicitudReferenciaPersonal
+            @PathVariable Long idSolicitudReferenciaPersonal,
+            HttpServletRequest httpRequest
     ) {
-
         validarEdicion();
-
-        service.desactivarReferencia(
-                idSolicitudReferenciaPersonal
-        );
+        SolicitudReferenciaPersonalDTO anterior = service.buscarReferenciaPorId(idSolicitudReferenciaPersonal);
+        service.desactivarReferencia(idSolicitudReferenciaPersonal);
+        auditarReferencia("DESACTIVAR REFERENCIA PERSONAL DE SOLICITUD DE CREDITO",
+                anterior, "", httpRequest);
     }
 
     // =========================================================
@@ -316,20 +357,66 @@ public class SolicitudReferenciaController {
 
     @PostMapping("/{idSolicitudCredito}/cerrar")
     public SolicitudReferenciaListadoDTO cerrarGestion(
-            @PathVariable
-            Integer idSolicitudCredito,
-
-            @RequestBody
-            CierreReferenciaRequest request
+            @PathVariable Integer idSolicitudCredito,
+            @RequestBody CierreReferenciaRequest request,
+            HttpServletRequest httpRequest
     ) {
-
         validarEdicion();
+        SolicitudReferenciaListadoDTO cerrada = service.cerrarGestion(
+                idSolicitudCredito, request.tipoCierre(), request.observacionCierre());
+        String accion = "CERRAR GESTION DE REFERENCIAS DE SOLICITUD DE CREDITO";
+        String descripcion = accion
+                + ": solicitud=" + valor(cerrada.getNumeroSolicitud())
+                + "; cédula titular=" + valor(cerrada.getDocumento())
+                + "; nombre titular=" + valor(cerrada.getNombreSolicitante())
+                + "; tipo cierre=" + valor(cerrada.getTipoCierre())
+                + "; observación=" + valor(cerrada.getObservacionCierre()) + ".";
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(),
+                "CARTERA", accion, descripcion, httpRequest);
+        return cerrada;
+    }
 
-        return service.cerrarGestion(
-                idSolicitudCredito,
-                request.tipoCierre(),
-                request.observacionCierre()
-        );
+    // =========================================================
+    // AUDITORÍA FUNCIONAL
+    // =========================================================
+
+    private void auditarReferencia(String accion, SolicitudReferenciaPersonalDTO referencia,
+                                   String detalle, HttpServletRequest httpRequest) {
+        SolicitudReferenciaListadoDTO solicitud = service.buscarPorSolicitud(referencia.getIdSolicitudCredito());
+        SolicitudReferenciaParticipanteDTO participante = service.buscarParticipante(
+                referencia.getIdSolicitudCredito(), referencia.getIdSolicitudDeudor());
+        String descripcion = accion
+                + ": solicitud=" + valor(solicitud.getNumeroSolicitud())
+                + "; cédula titular=" + valor(solicitud.getDocumento())
+                + "; nombre titular=" + valor(solicitud.getNombreSolicitante())
+                + "; tipo participante=" + valor(participante.getTipoDeudor())
+                + "; cédula participante=" + valor(participante.getDocumento())
+                + "; nombre participante=" + valor(participante.getNombreCompleto())
+                + "; referencia=" + valor(referencia.getNombreCompleto())
+                + "; celular=" + valor(referencia.getTelefonoCelular())
+                + "; fijo=" + valor(referencia.getTelefonoFijo())
+                + detalle + ".";
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(),
+                "CARTERA", accion, descripcion, httpRequest);
+    }
+
+    private static String cambio(String campo, Object anterior, Object nuevo) {
+        String a = valorObjeto(anterior);
+        String n = valorObjeto(nuevo);
+        return Objects.equals(a, n) ? "" : campo + " [" + a + " -> " + n + "]";
+    }
+
+    private static String valorObjeto(Object dato) {
+        return dato == null || dato.toString().isBlank() ? "(sin registrar)" : dato.toString().trim();
+    }
+
+    private static String unirCambios(String... cambios) {
+        return java.util.Arrays.stream(cambios).filter(c -> !c.isBlank())
+                .collect(java.util.stream.Collectors.joining("; "));
+    }
+
+    private static String valor(String dato) {
+        return dato == null || dato.isBlank() ? "(no registrado)" : dato.trim();
     }
 
     // =========================================================

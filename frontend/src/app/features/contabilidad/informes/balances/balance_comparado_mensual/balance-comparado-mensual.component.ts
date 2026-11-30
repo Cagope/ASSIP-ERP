@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { SessionService } from '../../../../../core/auth/session.service';
@@ -12,8 +12,9 @@ interface AgenciaOpcion { idAgencia: number; codigoAgencia: string; nombreAgenci
 @Component({
   selector: 'app-balance-comparado-mensual',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './balance-comparado-mensual.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './balance-comparado-mensual.component.scss'
 })
 export class BalanceComparadoMensualComponent implements OnInit {

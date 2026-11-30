@@ -2,6 +2,8 @@ package co.assip.erp.seguridad.config;
 
 import co.assip.erp.seguridad.autenticacion.JwtAuthenticationEntryPoint;
 import co.assip.erp.seguridad.autenticacion.JwtAuthenticationFilter;
+import co.assip.erp.seguridad.auditoria.AuditoriaHttpFilter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -38,7 +40,17 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final AuditoriaHttpFilter auditoriaHttpFilter;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+
+    /** Ejecutar auditoría solo dentro de la cadena de Spring Security. */
+    @Bean
+    public FilterRegistrationBean<AuditoriaHttpFilter> auditoriaHttpFilterRegistration() {
+        FilterRegistrationBean<AuditoriaHttpFilter> registration =
+                new FilterRegistrationBean<>(auditoriaHttpFilter);
+        registration.setEnabled(false);
+        return registration;
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -60,7 +72,8 @@ public class SecurityConfig {
                         ).permitAll()
                         .anyRequest().authenticated() // 🔐 todo lo demás requiere token
                 )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(auditoriaHttpFilter, JwtAuthenticationFilter.class);
 
         return http.build();
     }

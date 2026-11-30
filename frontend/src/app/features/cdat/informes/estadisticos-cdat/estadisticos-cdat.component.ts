@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -27,6 +27,7 @@ import { EstadisticosCdatExporterService } from './estadisticos-cdat-exporter.se
     FormsModule
   ],
   templateUrl: './estadisticos-cdat.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./estadisticos-cdat.component.scss']
 })
 export class EstadisticosCdatComponent {

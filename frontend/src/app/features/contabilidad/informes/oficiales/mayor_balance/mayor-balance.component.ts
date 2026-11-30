@@ -1,6 +1,6 @@
-import { CommonModule } from '@angular/common';
+
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { SessionService } from '../../../../../core/auth/session.service';
@@ -9,8 +9,9 @@ import { MayorBalanceFiltro, MayorBalanceFormato, MayorBalanceResultado } from '
 
 /** Libro Mayor y Balance nivel 3; consulta mensual o anual y exporta PDF/Excel. */
 @Component({
-  selector: 'app-mayor-balance', standalone: true, imports: [CommonModule, FormsModule],
-  templateUrl: './mayor-balance.component.html', styleUrls: ['./mayor-balance.component.scss']
+  selector: 'app-mayor-balance', standalone: true, imports: [FormsModule],
+  templateUrl: './mayor-balance.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrls: ['./mayor-balance.component.scss']
 })
 export class MayorBalanceComponent implements OnInit {
   private readonly session = inject(SessionService);
@@ -32,6 +33,9 @@ export class MayorBalanceComponent implements OnInit {
   ngOnInit(): void {
     this.agencias = this.session.agenciasSig().filter(a => a.idAgencia !== null && a.idAgencia !== 1)
       .map(a => ({ idAgencia: a.idAgencia!, codigoAgencia: a.codigoAgencia ?? '', nombreAgencia: a.nombreAgencia ?? '' }));
+    if (this.session.tienePermiso('CONTABILIDAD_BALANCE_DETALLADO_MENSUAL_CONSOLIDADO_VIEW')) {
+      this.agencias.unshift({ idAgencia: 1, codigoAgencia: '00', nombreAgencia: 'CONSOLIDADO INSTITUCIONAL' });
+    }
     const activa = this.session.agenciaActivaSig()?.idAgencia;
     this.idAgencia = this.agencias.find(a => a.idAgencia === activa)?.idAgencia
       ?? (this.agencias.length === 1 ? this.agencias[0].idAgencia : null);
@@ -66,7 +70,7 @@ export class MayorBalanceComponent implements OnInit {
     req.pipe(finalize(() => this.exportando = null)).subscribe({
       next: blob => {
         const url = URL.createObjectURL(blob); const a = document.createElement('a');
-        a.href = url; a.download = `mayor_balance_${this.ano}_${this.acumuladoAnual ? 'anual' : String(this.mes).padStart(2,'0')}.${tipo === 'pdf' ? 'pdf' : 'xlsx'}`;
+        a.href = url; a.download = `mayor_balance_${this.resultado?.codigoAgencia ?? ""}_${this.ano}_${this.acumuladoAnual ? 'anual' : String(this.mes).padStart(2,'0')}.${tipo === 'pdf' ? 'pdf' : 'xlsx'}`;
         a.click(); URL.revokeObjectURL(url);
       }, error: e => this.error = this.mensaje(e)
     });

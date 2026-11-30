@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 
 import {
@@ -16,6 +16,7 @@ import { SessionService } from '../../../core/auth/session.service';
 import { NumericFormatDirective } from '../../../shared/utils/numeric-format.directive';
 import { CuentasApi } from '../../../shared/cuentas/cuentas.api';
 import { CatalogosApi, CodigoNombreDTO } from '../../../shared/catalogos/catalogos.api';
+import { PersonasBusquedaApi } from '../../../shared/personas/personas-busqueda.api';
 
 import {
   TiposComprobantesApi,
@@ -27,6 +28,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, NumericFormatDirective, ReactiveFormsModule],
   templateUrl: './cdats-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cdats-upsert.component.scss'],
 })
 export class CdatsUpsertComponent extends CdatsUpsertValores implements OnInit {
@@ -59,6 +61,8 @@ export class CdatsUpsertComponent extends CdatsUpsertValores implements OnInit {
 
   documentoCotitular = '';
   cotitularSeleccionado: any = null;
+  resultadosCotitular: any[] = [];
+  private busquedaCotitular$ = new Subject<string>();
 
   tiposComprobantes: TipoComprobante[] = [];
   cajasAbiertas: any[] = [];
@@ -83,12 +87,23 @@ export class CdatsUpsertComponent extends CdatsUpsertValores implements OnInit {
     private session: SessionService,
     private tiposComprobantesApi: TiposComprobantesApi,
     private cuentasApi: CuentasApi,
-    private catalogosApi: CatalogosApi
+    private catalogosApi: CatalogosApi,
+    private personasBusquedaApi: PersonasBusquedaApi
   ) {
     super();
   }
 
   ngOnInit(): void {
+    // Valores sugeridos únicamente para una nueva inclusión.
+    const fechaActual = new Date();
+    const anio = fechaActual.getFullYear();
+    const mes = String(fechaActual.getMonth() + 1).padStart(2, '0');
+    const dia = String(fechaActual.getDate()).padStart(2, '0');
+    if (!this.route.snapshot.paramMap.get('id')) {
+      this.model.fechaAperturaCdat = `${anio}-${mes}-${dia}`;
+      this.model.observacion = 'CONSTITUCIÓN DE CDAT';
+      this.onChangeFechaApertura();
+    }
     this.agenciaActiva = this.session.getAgenciaActiva();
 
     this.catalogosApi.listarParentescos().subscribe({
@@ -104,6 +119,24 @@ export class CdatsUpsertComponent extends CdatsUpsertValores implements OnInit {
         if (!this.model.amortizacionDeposito && this.amortizaciones.length) {
           this.model.amortizacionDeposito = this.amortizaciones[0].codigoAmortizacion;
         }
+      }
+    });
+
+    this.busquedaCotitular$.pipe(
+      debounceTime(250),
+      distinctUntilChanged(),
+      switchMap(texto => texto.trim().length >= 2
+        ? this.personasBusquedaApi.buscar(texto.trim())
+        : of([]))
+    ).subscribe({
+      next: personas => {
+        this.resultadosCotitular = personas.filter(
+          p => String(p.documento).trim() !== String(this.persona?.documento ?? '').trim()
+        );
+      },
+      error: () => {
+        this.resultadosCotitular = [];
+        this.error = 'No se pudieron buscar los cotitulares.';
       }
     });
 
@@ -518,33 +551,28 @@ export class CdatsUpsertComponent extends CdatsUpsertValores implements OnInit {
       this.model.idDatosPersonalCotitular = null;
       this.documentoCotitular = '';
       this.cotitularSeleccionado = null;
+      this.resultadosCotitular = [];
     }
   }
 
-  buscarCotitular(): void {
-    this.error = '';
+  buscarCoincidenciasCotitular(texto: string): void {
+    this.documentoCotitular = texto;
     this.cotitularSeleccionado = null;
     this.model.idDatosPersonalCotitular = null;
+    this.resultadosCotitular = [];
+    this.busquedaCotitular$.next(texto);
+  }
 
-    if (!this.documentoCotitular || !this.documentoCotitular.trim()) {
-      this.error = 'Debe ingresar el documento del cotitular.';
-      return;
-    }
-
-    if (this.documentoCotitular.trim() === String(this.persona?.documento ?? '').trim()) {
+  seleccionarCotitular(persona: any): void {
+    if (String(persona.documento).trim() === String(this.persona?.documento ?? '').trim()) {
       this.error = 'El cotitular no puede ser el mismo titular.';
       return;
     }
-
-    this.api.buscarCotitular(this.documentoCotitular.trim()).subscribe({
-      next: data => {
-        this.cotitularSeleccionado = data;
-        this.model.idDatosPersonalCotitular = data.idDatosPersonal;
-      },
-      error: err => {
-        this.error = err.error?.message || 'No se encontró el cotitular.';
-      }
-    });
+    this.cotitularSeleccionado = persona;
+    this.model.idDatosPersonalCotitular = persona.idDatosPersonal;
+    this.documentoCotitular = `${persona.documento} - ${persona.nombreCompleto}`;
+    this.resultadosCotitular = [];
+    this.error = '';
   }
 
   onSelectCuentaDeposito(): void {

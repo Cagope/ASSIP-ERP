@@ -5,7 +5,8 @@ import {
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -64,6 +65,7 @@ interface RespuestasConcepto {
   templateUrl:
     './originacion-referencias.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './originacion-referencias.component.scss'
 })

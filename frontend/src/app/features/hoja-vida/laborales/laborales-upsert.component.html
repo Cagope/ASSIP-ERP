@@ -1,9 +1,29 @@
+<section class="laborales-page">
+  <section class="titular-panel" aria-label="Asociado seleccionado">
+    <h4>ASOCIADO SELECCIONADO</h4>
+    @if (titular) {
+      <div class="titular-grid">
+        <div>
+          <span class="dato-label">NOMBRE COMPLETO</span>
+          <strong>{{ nombreTitular }}</strong>
+        </div>
+        <div>
+          <span class="dato-label">DOCUMENTO</span>
+          <strong>{{ titular.documento }}</strong>
+        </div>
+      </div>
+    } @else if (errorTitular) {
+      <p class="titular-error">{{ errorTitular }}</p>
+    } @else {
+      <p class="titular-ayuda">Consultando información del asociado...</p>
+    }
+  </section>
 <div class="form-container">
   <h3>{{ editando ? 'Editar Información Laboral' : 'Nueva Información Laboral' }}</h3>
 
   <!-- ==========================================================
-       FORMULARIO PRINCIPAL — LABORALES
-       ========================================================== -->
+  FORMULARIO PRINCIPAL — LABORALES
+  ========================================================== -->
   <form [formGroup]="form" (ngSubmit)="guardar()" autocomplete="off">
 
     <!-- 🏢 SECCIÓN: DATOS DE LA EMPRESA -->
@@ -14,10 +34,12 @@
         <div class="form-group full">
           <label>Nombre Empresa / Actividad *</label>
           <input type="text" maxlength="100" formControlName="nombreEmpresa" required />
-          <small class="error-text"
-                 *ngIf="form.get('nombreEmpresa')?.invalid && form.get('nombreEmpresa')?.touched">
-            Campo requerido (máx. 100 caracteres)
-          </small>
+          @if (form.get('nombreEmpresa')?.invalid && form.get('nombreEmpresa')?.touched) {
+            <small class="error-text"
+              >
+              Campo requerido (máx. 100 caracteres)
+            </small>
+          }
         </div>
       </div>
 
@@ -25,10 +47,12 @@
         <div class="form-group full">
           <label>Dirección *</label>
           <input type="text" maxlength="100" formControlName="direccion" required />
-          <small class="error-text"
-                 *ngIf="form.get('direccion')?.invalid && form.get('direccion')?.touched">
-            Campo requerido (máx. 100 caracteres)
-          </small>
+          @if (form.get('direccion')?.invalid && form.get('direccion')?.touched) {
+            <small class="error-text"
+              >
+              Campo requerido (máx. 100 caracteres)
+            </small>
+          }
         </div>
       </div>
 
@@ -37,7 +61,9 @@
           <label>País *</label>
           <select formControlName="idPais" required>
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let p of paises" [value]="p.codigo">{{ p.nombre }}</option>
+            @for (p of paises; track p) {
+              <option [value]="p.codigo">{{ p.nombre }}</option>
+            }
           </select>
         </div>
 
@@ -45,7 +71,9 @@
           <label>Departamento *</label>
           <select formControlName="idDepartamento" required>
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let d of departamentos" [value]="d.idDepartamento">{{ d.nombreDepartamento }}</option>
+            @for (d of departamentos; track d) {
+              <option [value]="d.idDepartamento">{{ d.nombreDepartamento }}</option>
+            }
           </select>
         </div>
 
@@ -53,7 +81,9 @@
           <label>Ciudad *</label>
           <select formControlName="idCiudad" required>
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let c of ciudades" [value]="c.idCiudad">{{ c.nombreCiudad }}</option>
+            @for (c of ciudades; track c) {
+              <option [value]="c.idCiudad">{{ c.nombreCiudad }}</option>
+            }
           </select>
         </div>
       </div>
@@ -90,7 +120,9 @@
           <label>Tipo de Empresa</label>
           <select formControlName="codigoTipoEmpresa">
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let t of tiposEmpresas" [value]="t.codigo">{{ t.nombre }}</option>
+            @for (t of tiposEmpresas; track t) {
+              <option [value]="t.codigo">{{ t.nombre }}</option>
+            }
           </select>
         </div>
 
@@ -98,7 +130,9 @@
           <label>Tipo de Contrato</label>
           <select formControlName="codigoTipoContrato">
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let t of tiposContratos" [value]="t.codigo">{{ t.nombre }}</option>
+            @for (t of tiposContratos; track t) {
+              <option [value]="t.codigo">{{ t.nombre }}</option>
+            }
           </select>
         </div>
 
@@ -106,7 +140,9 @@
           <label>Jornada Laboral</label>
           <select formControlName="codigoJornada">
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let j of jornadasLaborales" [value]="j.codigo">{{ j.nombre }}</option>
+            @for (j of jornadasLaborales; track j) {
+              <option [value]="j.codigo">{{ j.nombre }}</option>
+            }
           </select>
         </div>
 
@@ -121,10 +157,12 @@
               <input type="radio" formControlName="empleadoEntidad" [value]="false" /> No
             </label>
           </div>
-          <small class="error-text"
-                 *ngIf="form.get('empleadoEntidad')?.invalid && form.get('empleadoEntidad')?.touched">
-            Seleccione una opción
-          </small>
+          @if (form.get('empleadoEntidad')?.invalid && form.get('empleadoEntidad')?.touched) {
+            <small class="error-text"
+              >
+              Seleccione una opción
+            </small>
+          }
         </div>
 
         <!-- ✅ Campo fecha dentro del mismo grupo -->
@@ -162,6 +200,12 @@
         Cancelar
       </button>
 
+      @if (editando && puedeEditar) {
+        <button type="button" class="btn btn--danger" [disabled]="eliminando" (click)="eliminar()">
+          ELIMINAR
+        </button>
+      }
+
       <button
         type="submit"
         class="btn btn--primary"
@@ -173,3 +217,5 @@
 
   </form>
 </div>
+
+</section>

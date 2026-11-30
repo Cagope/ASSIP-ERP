@@ -41,7 +41,7 @@ public class CajasOperacionesPendientesController {
             HttpServletRequest request) {
         validarAcceso(request, "CAJAS_OPERACIONES_PENDIENTES_EXECUTE");
         service.confirmar(idMovimientoCaja, idCaja,
-                solicitud == null ? null : solicitud.huella());
+                solicitud == null ? null : solicitud.huella(), request);
         return ResponseEntity.noContent().build();
     }
 

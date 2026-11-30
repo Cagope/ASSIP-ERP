@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
@@ -27,6 +27,7 @@ import { NumericFormatDirective } from '../../../../shared/utils/numeric-format.
     NumericFormatDirective
   ],
   templateUrl: './extracto-por-valor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./extracto-por-valor.component.scss']
 })
 export class ExtractoPorValorComponent implements OnInit {

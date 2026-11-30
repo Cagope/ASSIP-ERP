@@ -6,6 +6,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
 
 @Repository
 @RequiredArgsConstructor
@@ -14,8 +16,11 @@ public class PromediosRepository {
     private final JdbcTemplate jdbc;
 
     public List<PromediosItemDTO> consultarSaldos(
-            PromediosRequestDTO request
+            PromediosRequestDTO request, List<Integer> agencias
     ) {
+        if (agencias.isEmpty()) {
+            throw new SecurityException("Agencia no autorizada.");
+        }
 
         String sql = """
             WITH hv_unica AS (
@@ -38,12 +43,14 @@ public class PromediosRepository {
                     ON e.id_cuenta_ahorro = c.id_cuenta_ahorro
                    AND e.fecha_movimiento <= ?
 
-                WHERE c.id_agencia = ?
+                WHERE c.id_agencia IN (%s)
 
                 GROUP BY c.id_cuenta_ahorro
             )
 
             SELECT
+                LPAD(TRIM(CAST(a.codigo_agencia AS TEXT)), 2, '0') AS codigo_agencia,
+                a.nombre_agencia,
                 f.codigo_forma,
                 f.nombre_forma,
 
@@ -75,10 +82,13 @@ public class PromediosRepository {
             INNER JOIN depositos.formas_ahorro f
                 ON f.id_forma_ahorro = c.id_forma_ahorro
 
+            INNER JOIN general.datos_agencias a
+                ON a.id_agencia = c.id_agencia
+
             LEFT JOIN hv_unica dp
                 ON dp.id_datos_personal = c.id_datos_personal
 
-            WHERE c.id_agencia = ?
+            WHERE s.saldo_corte > 0
 
               AND (
                     ? = '0'
@@ -88,7 +98,7 @@ public class PromediosRepository {
             ORDER BY
                 s.saldo_corte DESC,
                 nombre_completo
-            """;
+            """.formatted(String.join(", ", Collections.nCopies(agencias.size(), "?")));
 
         String codigoForma =
                 request.getCodigoForma() == null
@@ -96,10 +106,18 @@ public class PromediosRepository {
                         ? "0"
                         : request.getCodigoForma();
 
+        List<Object> parametros = new ArrayList<>();
+        parametros.add(request.getFechaCorte());
+        parametros.addAll(agencias);
+        parametros.add(codigoForma);
+        parametros.add(codigoForma);
+
         return jdbc.query(
                 sql,
                 (rs, rowNum) ->
                         PromediosItemDTO.builder()
+                                .codigoAgencia(rs.getString("codigo_agencia"))
+                                .nombreAgencia(rs.getString("nombre_agencia"))
                                 .codigoForma(rs.getString("codigo_forma"))
                                 .nombreForma(rs.getString("nombre_forma"))
                                 .codigoCuenta(rs.getString("codigo_cuenta"))
@@ -107,17 +125,16 @@ public class PromediosRepository {
                                 .nombreCompleto(rs.getString("nombre_completo"))
                                 .saldoCorte(rs.getBigDecimal("saldo_corte"))
                                 .build(),
-                request.getFechaCorte(),
-                request.getIdAgencia(),
-                request.getIdAgencia(),
-                codigoForma,
-                codigoForma
+                parametros.toArray()
         );
     }
 
     public List<PromediosFormaDTO> resumenPorForma(
-            PromediosRequestDTO request
+            PromediosRequestDTO request, List<Integer> agencias
     ) {
+        if (agencias.isEmpty()) {
+            throw new SecurityException("Agencia no autorizada.");
+        }
 
         String sql = """
             WITH saldos AS (
@@ -134,7 +151,7 @@ public class PromediosRepository {
                     ON e.id_cuenta_ahorro = c.id_cuenta_ahorro
                    AND e.fecha_movimiento <= ?
 
-                WHERE c.id_agencia = ?
+                WHERE c.id_agencia IN (%s)
 
                 GROUP BY
                     c.id_cuenta_ahorro,
@@ -160,7 +177,8 @@ public class PromediosRepository {
             INNER JOIN depositos.formas_ahorro f
                 ON f.id_forma_ahorro = s.id_forma_ahorro
 
-            WHERE (
+            WHERE s.saldo_corte > 0
+              AND (
                     ? = '0'
                     OR f.codigo_forma = ?
                   )
@@ -170,14 +188,20 @@ public class PromediosRepository {
                 f.nombre_forma
 
             ORDER BY
-                total_saldos DESC
-            """;
+                f.codigo_forma ASC
+            """.formatted(String.join(", ", Collections.nCopies(agencias.size(), "?")));
 
         String codigoForma =
                 request.getCodigoForma() == null
                         || request.getCodigoForma().isBlank()
                         ? "0"
                         : request.getCodigoForma();
+
+        List<Object> parametros = new ArrayList<>();
+        parametros.add(request.getFechaCorte());
+        parametros.addAll(agencias);
+        parametros.add(codigoForma);
+        parametros.add(codigoForma);
 
         return jdbc.query(
                 sql,
@@ -191,10 +215,7 @@ public class PromediosRepository {
                                 .saldoMayor(rs.getBigDecimal("saldo_mayor"))
                                 .saldoMenor(rs.getBigDecimal("saldo_menor"))
                                 .build(),
-                request.getFechaCorte(),
-                request.getIdAgencia(),
-                codigoForma,
-                codigoForma
+                parametros.toArray()
         );
     }
 

@@ -148,22 +148,6 @@
 
 
 // =========================================================
-// BÚSQUEDA
-// =========================================================
-
-.search-row {
-  display: flex;
-  align-items: flex-end;
-
-  gap: 0.75rem;
-}
-
-.search-field {
-  flex: 1;
-}
-
-
-// =========================================================
 // FORMULARIOS
 // =========================================================
 
@@ -354,10 +338,6 @@ tbody tr:last-child td {
 
 tbody tr:hover {
   background: #f9fafb;
-}
-
-.row-selected {
-  background: #eef2ff !important;
 }
 
 .center {
@@ -639,11 +619,6 @@ tbody tr:hover {
 
 @media (max-width: 720px) {
 
-  .search-row {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
   .form-grid,
   .info-grid,
   .metrics-grid,
@@ -895,88 +870,9 @@ tbody tr:hover {
   }
 
 }
-// =========================================================
-// SOLICITANTE COMPACTO
-// =========================================================
-
-.solicitante-compacto {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  gap: 1rem;
-
-  margin-bottom: 1rem;
-  padding: 0.75rem 1rem;
-
-  background: #fff;
-
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-}
-
-.solicitante-compacto__datos {
-  display: grid;
-
-  grid-template-columns:
-    auto minmax(280px, 1fr) auto;
-
-  align-items: center;
-
-  gap: 1.5rem;
-}
-
-.solicitante-compacto__datos > div {
-  display: flex;
-  flex-direction: column;
-
-  gap: 0.15rem;
-}
-
-.solicitante-compacto__datos span {
-  color: #6b7280;
-
-  font-size: 0.68rem;
-  font-weight: 600;
-
-  text-transform: uppercase;
-}
-
-.solicitante-compacto__datos strong {
-  color: #1f2937;
-
-  font-size: 0.82rem;
-}
-
-.solicitante-compacto__nombre {
-  min-width: 280px;
-}
 
 .solicitante-compacto__alerta {
   color: #b91c1c !important;
-}
-
-
-// =========================================================
-// RESPONSIVE
-// =========================================================
-
-@media (max-width: 900px) {
-
-  .solicitante-compacto {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .solicitante-compacto__datos {
-    grid-template-columns: 1fr;
-    gap: 0.6rem;
-  }
-
-  .solicitante-compacto__nombre {
-    min-width: 0;
-  }
-
 }
 
 .actions-row--navigation {
@@ -1339,10 +1235,6 @@ tbody tr:hover {
 
   .finalizacion-solicitud__form {
     grid-template-columns: 1fr;
-  }
-
-  .finalizacion-solicitud__form .f-row--full {
-    grid-column: auto;
   }
 
 }

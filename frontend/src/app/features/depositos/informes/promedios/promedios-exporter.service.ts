@@ -25,7 +25,9 @@ export class PromediosExporterService {
     resumen: PromediosResumen | null,
     formas: PromediosForma[],
     items: PromediosItem[],
-    fechaCorte: string
+    fechaCorte: string,
+    agencia: string,
+    forma: string
   ): void {
 
     if (!items || items.length === 0) {
@@ -36,7 +38,9 @@ export class PromediosExporterService {
     const hojas: ExcelSheetOptions[] = [
       this.crearHojaResumen(
         resumen,
-        fechaCorte
+        fechaCorte,
+        agencia,
+        forma
       ),
       this.crearHojaFormas(
         formas || []
@@ -55,14 +59,18 @@ export class PromediosExporterService {
 
   private crearHojaResumen(
     resumen: PromediosResumen | null,
-    fechaCorte: string
+    fechaCorte: string,
+    agencia: string,
+    forma: string
   ): ExcelSheetOptions {
 
     return {
       nombreHoja: 'Resumen',
       titulo: 'Informe de promedios',
       filtros: [
-        ['Fecha corte', fechaCorte]
+        ['Fecha corte', fechaCorte],
+        ['Agencia', agencia],
+        ['Forma de ahorro', forma]
       ],
       columnas: [
         'Indicador',
@@ -124,6 +132,7 @@ export class PromediosExporterService {
       nombreHoja: 'Detalle',
       titulo: 'Detalle completo',
       columnas: [
+        'Agencia',
         'Forma',
         'Cuenta',
         'Documento',
@@ -131,6 +140,7 @@ export class PromediosExporterService {
         'Saldo corte'
       ],
       filas: items.map(item => [
+        `${item.codigoAgencia} - ${item.nombreAgencia}`, 
         `${item.codigoForma || ''} - ${item.nombreForma || ''}`,
         item.codigoCuenta || '',
         item.documento || '',
@@ -138,6 +148,7 @@ export class PromediosExporterService {
         Number(item.saldoCorte || 0)
       ]),
       anchos: [
+        30,
         30,
         18,
         18,

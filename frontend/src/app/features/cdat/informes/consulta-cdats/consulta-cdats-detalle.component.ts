@@ -1,11 +1,9 @@
-import { Component, Input, OnInit, inject } from '@angular/core';
+import { Component, Input, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { ConsultaCdatsService } from './consulta-cdats.service';
 
-import { ConsultaCdatsExtractoPrintService }
-from './consulta-cdats-extracto-print.service';
 
 import { ConsultaCdatsExtractoExporterService }
 from './consulta-cdats-extracto-exporter.service';
@@ -18,12 +16,12 @@ from './consulta-cdats-extracto-exporter.service';
     FormsModule
   ],
   templateUrl: './consulta-cdats-detalle.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./consulta-cdats-detalle.component.scss']
 })
 export class ConsultaCdatsDetalleComponent implements OnInit {
 
   private readonly consultaCdatsService = inject(ConsultaCdatsService);
-  private readonly printService = inject(ConsultaCdatsExtractoPrintService);
   private readonly exporterService = inject(ConsultaCdatsExtractoExporterService);
 
   @Input() cdat: any;
@@ -166,19 +164,26 @@ export class ConsultaCdatsDetalleComponent implements OnInit {
     return `${yyyy}-${mm}-${dd}`;
   }
 
-  imprimirExtracto(): void {
+  generandoPdf = false;
 
-    if (this.movimientos.length === 0) {
-      return;
+  async imprimirExtracto(): Promise<void> {
+    if (this.generandoPdf || !this.cdat?.id_cuenta_cdat || !this.fechaInicial || !this.fechaFinal || this.fechaInicial > this.fechaFinal) return;
+    this.generandoPdf = true;
+    this.errorExtracto = '';
+    try {
+      const pdf = await this.consultaCdatsService.generarPdf(String(this.cdat.id_cuenta_cdat), this.fechaInicial, this.fechaFinal);
+      const url = URL.createObjectURL(pdf);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = `extracto-cdat-${this.cdat.codigo_cdat}.pdf`;
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) {
+      console.error('Error PDF CDAT', e);
+      this.errorExtracto = 'No fue posible generar el PDF del CDAT.';
+    } finally {
+      this.generandoPdf = false;
     }
-
-    this.printService.imprimir(
-      this.cdat,
-      this.fechaInicial,
-      this.fechaFinal,
-      this.movimientos,
-      this.resumenPorMovimiento
-    );
   }
 
   calcularResumenPorMovimiento(): void {
@@ -211,7 +216,7 @@ export class ConsultaCdatsDetalleComponent implements OnInit {
         Number(m.valor_debito) || 0;
 
       const credito =
-        Number(m.valor_creditito) || 0;
+        Number(m.valor_credito) || 0;
 
       item.valor +=
         credito > 0

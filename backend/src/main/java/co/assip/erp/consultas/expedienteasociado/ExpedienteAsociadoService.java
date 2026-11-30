@@ -1565,17 +1565,7 @@ public class ExpedienteAsociadoService {
                 : "sin referencia";
     }
 
-    private String mensajeSeguro(
-            RuntimeException ex
-    ) {
-        if (ex.getMessage() == null
-                || ex.getMessage().isBlank()) {
 
-            return ex.getClass().getSimpleName();
-        }
-
-        return ex.getMessage();
-    }
 
     private void validarIdDatosPersonal(
             Long idDatosPersonal

@@ -47,6 +47,12 @@ export class PlanCuentasApi {
     return this.http.delete<void>(`${this.base}/${id}?idAgencia=${idAgencia}`);
   }
 
+  auditarListado(idAgencia: number, operacion: string, registros: number): Observable<void> {
+    return this.http.post<void>(`${this.base}/auditoria-listado`, null, {
+      params: { idAgencia, operacion, registros }
+    });
+  }
+
   // 🔥 NUEVO
   buscar(idAgencia: number, texto: string): Observable<PlanCuenta[]> {
     return this.http.get<PlanCuenta[]>(`${this.base}/buscar`, {

@@ -1,6 +1,7 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
 import { ActivosFijosInformesApi } from '../activos-fijos-informes.api';
@@ -18,6 +19,7 @@ import { DepreciacionInformeExporterService } from './depreciacion-informe-expor
   selector: 'app-depreciacion-informe-list',
   templateUrl: './depreciacion-informe-list.component.html',
   styleUrls: ['./depreciacion-informe-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, HeaderActionsComponent]
 })
 export class DepreciacionInformeListComponent implements OnInit {
@@ -84,7 +86,7 @@ export class DepreciacionInformeListComponent implements OnInit {
       next: (data: any[]) => {
         this.agencias = data || [];
       },
-      error: (err) => {
+      error: (err: HttpErrorResponse) => {
         console.error(err);
         this.agencias = [];
       }
@@ -117,7 +119,7 @@ export class DepreciacionInformeListComponent implements OnInit {
           .filter(a => a.idActivoFijo != null);
 
       },
-      error: (err) => {
+      error: (err: HttpErrorResponse) => {
         console.error(err);
         this.activos = [];
       }
@@ -151,18 +153,17 @@ export class DepreciacionInformeListComponent implements OnInit {
     this.errorMsg = '';
     this.rows = [];
 
-    this.api.movimientosActivos({
+    this.api.depreciacionEntreFechas({
       idAgencia: this.idAgencia,
       idActivoFijo: this.idActivoFijo, // ✅ opcional
       fechaIni: this.fechaIni,
-      fechaFin: this.fechaFin,
-      codigoMovimiento: this.CODIGO_DEPRECIACION
+      fechaFin: this.fechaFin
     }).subscribe({
       next: (data: any[]) => {
         this.rows = data || [];
         this.loading = false;
       },
-      error: (err) => {
+      error: (err: HttpErrorResponse) => {
         console.error(err);
         this.errorMsg = 'No fue posible cargar el informe de depreciación.';
         this.loading = false;

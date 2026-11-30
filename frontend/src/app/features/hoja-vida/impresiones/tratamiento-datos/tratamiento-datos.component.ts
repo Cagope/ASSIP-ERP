@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ImpresionFormatosApi } from '../impresion-formatos.api';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DatosPersonalesApi } from '../../datos-personales/datos-personales.api';
@@ -9,6 +10,7 @@ import { PermisosEspecialesApi } from '../../permisos-especiales/permisos-especi
   standalone: true,
   imports: [CommonModule],
   templateUrl: './tratamiento-datos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./tratamiento-datos.component.scss']
 })
 export class TratamientoDatosComponent implements OnInit {
@@ -17,6 +19,7 @@ export class TratamientoDatosComponent implements OnInit {
   // 🔧 Dependencias
   // ===========================================================
   private readonly route = inject(ActivatedRoute);
+  private readonly auditoriaImpresion = inject(ImpresionFormatosApi);
   private readonly router = inject(Router);
   private readonly datosApi = inject(DatosPersonalesApi);
   private readonly permisosApi = inject(PermisosEspecialesApi);
@@ -86,6 +89,18 @@ export class TratamientoDatosComponent implements OnInit {
   }
 
   onPrint(): void {
+    const idDatosPersonal = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isInteger(idDatosPersonal) || idDatosPersonal <= 0) {
+      console.error('No se pudo identificar el asociado para auditar la impresión.');
+      return;
+    }
+    this.auditoriaImpresion.registrar(idDatosPersonal, 'TRATAMIENTO_DATOS').subscribe({
+      next: () => this.ejecutarImpresionAuditada(),
+      error: error => console.error('No se pudo registrar la solicitud de impresión:', error)
+    });
+  }
+
+  private ejecutarImpresionAuditada(): void {
     window.print();
   }
 

@@ -42,6 +42,7 @@ public class VerificarPartidaDobleRepository {
      */
     public List<VerificarPartidaDobleFilaDTO> consultar(
             Integer idAgencia,
+            String codigoAgencia,
             LocalDate fechaInicial,
             LocalDate fechaFinal
     ) {
@@ -85,6 +86,7 @@ public class VerificarPartidaDobleRepository {
                     var diferencia = debitos.subtract(creditos);
 
                     return new VerificarPartidaDobleFilaDTO(
+                            codigoAgencia,
                             rs.getString("tipo_comprobante"),
                             rs.getString("nombre_tipo_comprobante"),
                             rs.getString("numero_comprobante"),

@@ -1,14 +1,17 @@
+
 package co.assip.erp.cajas.cierre;
 
 import co.assip.erp.cajas.cierre.dto.CajaCierreConfirmarDTO;
 import co.assip.erp.cajas.cierre.dto.CajaCierreResumenDTO;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
 import co.assip.erp.cajas.provisiones.dto.CajasProvisionListDTO;
-import java.util.List;
 
-import java.time.LocalDate;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.web.bind.annotation.*;
+
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -56,9 +59,13 @@ public class CajasCierreController {
 
     @PostMapping("/confirmar")
     public CajaCierreResumenDTO confirmar(
-            @RequestBody CajaCierreConfirmarDTO dto
+            @RequestBody CajaCierreConfirmarDTO dto,
+            HttpServletRequest request
     ) {
 
-        return service.confirmar(dto);
+        return service.confirmar(
+                dto,
+                request
+        );
     }
 }

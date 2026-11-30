@@ -1,5 +1,5 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -9,6 +9,7 @@ import { SarlaftApi, Sarlaft } from './sarlaft.api';
 import { CatalogosApi, CodigoNombreDTO } from '../../../shared/catalogos/catalogos.api';
 import { Output, EventEmitter, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { SessionService } from '../../../core/auth/session.service';
+import { DatosPersonalesApi } from '../datos-personales/datos-personales.api';
 
 /**
  * 🧾 Componente Upsert (Crear / Editar) — SARLAFT
@@ -23,8 +24,9 @@ import { SessionService } from '../../../core/auth/session.service';
 @Component({
   selector: 'app-sarlaft-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './sarlaft-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./sarlaft-upsert.component.scss']
 })
 export class SarlaftUpsertComponent implements OnInit, OnChanges {
@@ -36,6 +38,12 @@ export class SarlaftUpsertComponent implements OnInit, OnChanges {
   private readonly api = inject(SarlaftApi);
   private readonly catalogos = inject(CatalogosApi);
   private readonly session = inject(SessionService);
+  private readonly datosPersonalesApi = inject(DatosPersonalesApi);
+
+  titularNombre = '';
+  titularDocumento = '';
+  titularVerificado = false;
+  eliminando = false;
 
   form!: FormGroup;
   editando = false;
@@ -67,6 +75,7 @@ export class SarlaftUpsertComponent implements OnInit, OnChanges {
           this.api.obtener(+id).subscribe({
             next: (data) => {
               this.form.patchValue(data);
+              this.cargarTitular(data.idDatosPersonal);
               // ✅ Emitir validez inicial
               queueMicrotask(() => {
                 this.formularioValido.emit(this.form.valid);
@@ -82,6 +91,7 @@ export class SarlaftUpsertComponent implements OnInit, OnChanges {
 
           if (idDatosPersonal) {
             this.form.get('idDatosPersonal')?.setValue(idDatosPersonal);
+            this.cargarTitular(idDatosPersonal);
             this.form.updateValueAndValidity({ emitEvent: true }); // 🔹 nueva línea
           }
 
@@ -109,7 +119,8 @@ export class SarlaftUpsertComponent implements OnInit, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['idDatosPersonal'] && this.idDatosPersonal) {
       console.log('🔗 Recibido idDatosPersonal desde wizard:', this.idDatosPersonal);
-      this.form.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
+      this.form?.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
+      this.cargarTitular(this.idDatosPersonal);
       this.form.updateValueAndValidity();
       this.formularioValido.emit(this.form.valid);
     }
@@ -276,6 +287,11 @@ export class SarlaftUpsertComponent implements OnInit, OnChanges {
       return;
     }
 
+    if (!this.titularVerificado) {
+      alert('No se ha podido verificar el titular del registro SARLAFT.');
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       alert('⚠️ Complete los campos obligatorios o revise los formatos.');
@@ -284,7 +300,8 @@ export class SarlaftUpsertComponent implements OnInit, OnChanges {
 
     // ✅ Si el formulario NO tiene idDatosPersonal y el wizard lo pasó, lo asignamos
     if (!this.form.get('idDatosPersonal')?.value && this.idDatosPersonal) {
-      this.form.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
+      this.form?.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
+      this.cargarTitular(this.idDatosPersonal);
     }
 
     const raw = { ...this.form.getRawValue() } as Sarlaft;
@@ -316,6 +333,57 @@ export class SarlaftUpsertComponent implements OnInit, OnChanges {
     });
   }
 
+
+  private cargarTitular(idDatosPersonal: number | null | undefined): void {
+    this.titularVerificado = false;
+    this.titularNombre = '';
+    this.titularDocumento = '';
+    if (!idDatosPersonal) return;
+
+    this.datosPersonalesApi.obtener(Number(idDatosPersonal)).subscribe({
+      next: (persona) => {
+        if (Number(persona.idDatosPersonal) !== Number(idDatosPersonal)) return;
+        this.titularNombre = [persona.nombres, persona.primerApellido, persona.segundoApellido]
+          .filter(Boolean).join(' ').trim();
+        this.titularDocumento = persona.documento || '';
+        this.titularVerificado = Boolean(this.titularNombre && this.titularDocumento);
+      },
+      error: () => {
+        this.titularVerificado = false;
+        alert('No fue posible consultar los datos del titular.');
+      }
+    });
+  }
+
+  eliminar(): void {
+    if (!this.editando || !this.puedeEditar || this.eliminando || !this.titularVerificado) return;
+    const id = Number(this.form.get('idSarlaft')?.value);
+    if (!id) return;
+
+    const confirmado = window.confirm(
+      `¿Confirma la eliminación del registro SARLAFT de ${this.titularNombre}, ` +
+      `documento ${this.titularDocumento}?\n\n` +
+      'La operación no eliminará los Datos Personales del asociado.'
+    );
+    if (!confirmado) return;
+
+    this.eliminando = true;
+    this.api.eliminar(id).subscribe({
+      next: () => {
+        this.eliminando = false;
+        alert('Registro SARLAFT eliminado correctamente.');
+        this.router.navigate(['/hoja-vida/sarlaft']);
+      },
+      error: (err) => {
+        this.eliminando = false;
+        if (err.status === 409 || err.status === 400) {
+          alert('No se pudo eliminar el registro SARLAFT. Verifique sus dependencias.');
+        } else {
+          alert('No se pudo eliminar el registro SARLAFT.');
+        }
+      }
+    });
+  }
 
   volver(): void {
     this.router.navigate(['/hoja-vida/sarlaft']);

@@ -18,16 +18,16 @@ export class ZonasExporterService {
   ) {
   }
 
-  exportar(
+  async exportar(
     data: Zona[]
-  ): void {
+  ): Promise<void> {
 
     if (!data || data.length === 0) {
       alert('No hay datos para exportar.');
       return;
     }
 
-    this.excelExport.exportar({
+    await this.excelExport.exportar({
 
       nombreArchivo:
         'zonas.xlsx',

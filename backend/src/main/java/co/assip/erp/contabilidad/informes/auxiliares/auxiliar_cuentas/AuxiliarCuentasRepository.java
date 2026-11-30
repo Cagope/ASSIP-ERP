@@ -27,6 +27,28 @@ public class AuxiliarCuentasRepository {
             String naturalezaCuenta
     ) {}
 
+    /** Busca códigos operables de todas las agencias operativas. */
+    public List<CuentaAuxiliar> buscarConsolidado(String texto) {
+        String sql = """
+            SELECT DISTINCT ON (c.codigo_cuenta)
+                c.id_catalogo_cuenta, c.codigo_cuenta,
+                c.nombre_cuenta, c.naturaleza_cuenta
+            FROM contabilidad.catalogo_cuentas c
+            JOIN general.datos_agencias g USING (id_agencia)
+            WHERE TRIM(g.codigo_agencia) <> '00'
+              AND c.cuenta_operable = TRUE
+              AND (c.codigo_cuenta LIKE :codigo
+                   OR LOWER(c.nombre_cuenta) LIKE LOWER(:nombre))
+            ORDER BY c.codigo_cuenta, g.codigo_agencia, c.id_catalogo_cuenta
+            """;
+        var params = new MapSqlParameterSource()
+                .addValue("codigo", texto + "%")
+                .addValue("nombre", "%" + texto + "%");
+        return jdbc.query(sql, params, (rs, rowNum) -> new CuentaAuxiliar(
+                rs.getInt("id_catalogo_cuenta"), rs.getString("codigo_cuenta"),
+                rs.getString("nombre_cuenta"), rs.getString("naturaleza_cuenta")));
+    }
+
     /** Totales históricos anteriores al período consultado. */
     public record SaldoAnterior(
             BigDecimal debitos,
@@ -57,7 +79,8 @@ public class AuxiliarCuentasRepository {
             LocalDateTime fechaEdicion,
             String origenModulo,
             String documentoOrigen,
-            String documentoSoporte
+            String documentoSoporte,
+            String codigoAgencia
     ) {}
 
     /**
@@ -66,27 +89,31 @@ public class AuxiliarCuentasRepository {
      */
     public List<CuentaAuxiliar> listarCuentas(
             Integer idAgencia,
+            boolean consolidado,
             String cuentaInicial,
             String cuentaFinal
     ) {
         String sql = """
-            SELECT
+            SELECT DISTINCT ON (codigo_cuenta)
                 id_catalogo_cuenta,
                 codigo_cuenta,
                 nombre_cuenta,
                 naturaleza_cuenta
-            FROM contabilidad.catalogo_cuentas
-            WHERE id_agencia = :agencia
+            FROM contabilidad.catalogo_cuentas c
+            JOIN general.datos_agencias g USING (id_agencia)
+            WHERE ((:consolidado AND TRIM(g.codigo_agencia) <> '00')
+                   OR (NOT :consolidado AND c.id_agencia = :agencia))
               AND cuenta_operable = TRUE
               AND codigo_cuenta >= :inicial
               AND (
                     codigo_cuenta <= :final
                     OR codigo_cuenta LIKE :prefijoFinal
                   )
-            ORDER BY codigo_cuenta
+            ORDER BY codigo_cuenta, g.codigo_agencia, id_catalogo_cuenta
             """;
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("agencia", idAgencia)
+                .addValue("consolidado", consolidado)
                 .addValue("inicial", cuentaInicial)
                 .addValue("final", cuentaFinal)
                 .addValue("prefijoFinal", cuentaFinal + "%");
@@ -107,21 +134,28 @@ public class AuxiliarCuentasRepository {
     public SaldoAnterior consultarSaldoAnterior(
             Integer idAgencia,
             Integer idCatalogoCuenta,
+            boolean consolidado,
+            String codigoCuenta,
             LocalDate fechaInicial
     ) {
         String sql = """
             SELECT
                 COALESCE(SUM(valor_debito), 0) AS debitos,
                 COALESCE(SUM(valor_credito), 0) AS creditos
-            FROM contabilidad.auxiliares_contables
-            WHERE id_agencia = :agencia
-              AND id_catalogo_cuenta = :cuenta
+            FROM contabilidad.auxiliares_contables ac
+            JOIN contabilidad.catalogo_cuentas c ON c.id_catalogo_cuenta = ac.id_catalogo_cuenta
+                AND c.id_agencia = ac.id_agencia
+            JOIN general.datos_agencias g ON g.id_agencia = ac.id_agencia
+            WHERE ((:consolidado AND TRIM(g.codigo_agencia) <> '00' AND c.codigo_cuenta = :codigo)
+                OR (NOT :consolidado AND ac.id_agencia = :agencia AND ac.id_catalogo_cuenta = :cuenta))
               AND estado_movimiento = 'A'
               AND fecha_auxiliar < :fechaInicial
             """;
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("agencia", idAgencia)
                 .addValue("cuenta", idCatalogoCuenta)
+                .addValue("consolidado", consolidado)
+                .addValue("codigo", codigoCuenta)
                 .addValue("fechaInicial", fechaInicial);
         return jdbc.queryForObject(sql, params, (rs, rowNum) ->
                 new SaldoAnterior(
@@ -138,6 +172,8 @@ public class AuxiliarCuentasRepository {
     public List<MovimientoAuxiliar> consultarMovimientos(
             Integer idAgencia,
             Integer idCatalogoCuenta,
+            boolean consolidado,
+            String codigoCuenta,
             LocalDate fechaInicial,
             LocalDate fechaFinal
     ) {
@@ -180,16 +216,20 @@ public class AuxiliarCuentasRepository {
                 ac.fecha_edicion,
                 ac.origen_modulo,
                 ac.documento_origen,
-                ac.documento_soporte
+                ac.documento_soporte,
+                TRIM(g.codigo_agencia) AS codigo_agencia
             FROM contabilidad.auxiliares_contables ac
+            JOIN contabilidad.catalogo_cuentas c ON c.id_catalogo_cuenta = ac.id_catalogo_cuenta
+                AND c.id_agencia = ac.id_agencia
+            JOIN general.datos_agencias g ON g.id_agencia = ac.id_agencia
             LEFT JOIN hoja_vida.datos_personales dp
                 ON dp.id_datos_personal = ac.id_datos_personal
             LEFT JOIN seguridad.usuarios uc
                 ON uc.id_usuario = ac.fk_seguridad_creacion
             LEFT JOIN seguridad.usuarios ue
                 ON ue.id_usuario = ac.fk_seguridad_edicion
-            WHERE ac.id_agencia = :agencia
-              AND ac.id_catalogo_cuenta = :cuenta
+            WHERE ((:consolidado AND TRIM(g.codigo_agencia) <> '00' AND c.codigo_cuenta = :codigo)
+                OR (NOT :consolidado AND ac.id_agencia = :agencia AND ac.id_catalogo_cuenta = :cuenta))
               AND ac.estado_movimiento = 'A'
               AND ac.fecha_auxiliar BETWEEN :fechaInicial AND :fechaFinal
             ORDER BY
@@ -199,6 +239,8 @@ public class AuxiliarCuentasRepository {
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("agencia", idAgencia)
                 .addValue("cuenta", idCatalogoCuenta)
+                .addValue("consolidado", consolidado)
+                .addValue("codigo", codigoCuenta)
                 .addValue("fechaInicial", fechaInicial)
                 .addValue("fechaFinal", fechaFinal);
         return jdbc.query(sql, params, (rs, rowNum) ->
@@ -225,7 +267,8 @@ public class AuxiliarCuentasRepository {
                         rs.getObject("fecha_edicion", LocalDateTime.class),
                         rs.getString("origen_modulo"),
                         rs.getString("documento_origen"),
-                        rs.getString("documento_soporte")
+                        rs.getString("documento_soporte"),
+                        rs.getString("codigo_agencia")
                 )
         );
     }

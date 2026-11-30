@@ -19,18 +19,19 @@
           [(ngModel)]="idPeriodoNomina"
           (ngModelChange)="cargarFechaPeriodo()"
           class="form-control"
-        >
+          >
 
           <option [ngValue]="null">
             Seleccione período
           </option>
 
-          <option
-            *ngFor="let p of periodos"
-            [ngValue]="p.idPeriodo"
-          >
-            {{ p.nombreAgencia }} | {{ p.descripcion }} | {{ p.tipoPeriodo }}
-          </option>
+          @for (p of periodos; track p) {
+            <option
+              [ngValue]="p.idPeriodo"
+              >
+              {{ p.nombreAgencia }} | {{ p.descripcion }} | {{ p.tipoPeriodo }}
+            </option>
+          }
 
         </select>
       </div>
@@ -43,282 +44,299 @@
           type="date"
           class="form-control"
           [(ngModel)]="fechaContabilizacion"
-        />
-      </div>
+          />
+        </div>
 
-      <!-- TIPO COMPROBANTE -->
-      <div class="field">
-        <label>Tipo comprobante</label>
+        <!-- TIPO COMPROBANTE -->
+        <div class="field">
+          <label>Tipo comprobante</label>
 
-        <select
-          [(ngModel)]="tipoComprobante"
-          (ngModelChange)="actualizarConsecutivo()"
-          class="form-control"
-        >
+          <select
+            [(ngModel)]="tipoComprobante"
+            (ngModelChange)="actualizarConsecutivo()"
+            class="form-control"
+            >
 
-          <option [ngValue]="null">
-            Seleccione
-          </option>
+            <option [ngValue]="null">
+              Seleccione
+            </option>
 
-          <option
-            *ngFor="let t of tiposComprobantes"
-            [ngValue]="t.tipoComprobante"
-          >
-            {{ t.tipoComprobante }} | {{ t.nombreTipoComprobante }}
-          </option>
+            @for (t of tiposComprobantes; track t) {
+              <option
+                [ngValue]="t.tipoComprobante"
+                >
+                {{ t.tipoComprobante }} | {{ t.nombreTipoComprobante }}
+              </option>
+            }
 
-        </select>
-      </div>
+          </select>
+        </div>
 
-      <!-- NUMERO COMPROBANTE -->
-      <div class="field">
-        <label>Número comprobante</label>
+        <!-- NUMERO COMPROBANTE -->
+        <div class="field">
+          <label>Número comprobante</label>
 
-        <input
-          type="text"
-          class="form-control"
-          [value]="numeroComprobantePreview"
-          readonly
-        />
+          <input
+            type="text"
+            class="form-control"
+            [value]="numeroComprobantePreview"
+            readonly
+            />
 
-      </div>
+          </div>
 
-      <div class="actions-process">
+          <div class="actions-process">
 
-        <div class="actions-process-left">
+            <div class="actions-process-left">
 
-          <button
-            type="button"
-            class="btn btn--secondary"
-            (click)="preview()"
-            [disabled]="!puedeContabilizar || !esPeriodoCerrado || cargando || ejecutando">
-            {{ cargando ? 'Consultando...' : 'Preview' }}
-          </button>
+              <button
+                type="button"
+                class="btn btn--secondary"
+                (click)="preview()"
+                [disabled]="!puedeContabilizar || !esPeriodoCerrado || cargando || ejecutando">
+                {{ cargando ? 'Consultando...' : 'Preview' }}
+              </button>
 
-          <button
-            type="button"
-            class="btn btn--excel"
-            (click)="exportarExcel()"
-            [disabled]="movimientos.length === 0">
-            Exportar Excel
-          </button>
+              <button
+                type="button"
+                class="btn btn--excel"
+                (click)="exportarExcel()"
+                [disabled]="movimientos.length === 0">
+                Exportar Excel
+              </button>
+
+            </div>
+
+            <div class="actions-process-right">
+
+              <button
+                type="button"
+                class="btn btn--primary"
+                (click)="ejecutar()"
+                [disabled]="!puedeContabilizar || !esPeriodoCerrado || movimientos.length === 0 || cargando || ejecutando">
+                {{ ejecutando ? 'Contabilizando...' : 'Contabilizar' }}
+              </button>
+
+              <button
+                type="button"
+                class="btn btn--ghost-danger"
+                (click)="reversar()"
+                [disabled]="!puedeContabilizar || !esPeriodoContabilizado || reversando || cargando">
+                {{ reversando ? 'Reversando...' : 'Reversar contabilización' }}
+              </button>
+
+            </div>
+
+          </div>
 
         </div>
 
-        <div class="actions-process-right">
+        @if (error && !esPeriodoContabilizado) {
+          <div class="alert alert-danger">
+            {{ error }}
+          </div>
+        }
 
-          <button
-            type="button"
-            class="btn btn--primary"
-            (click)="ejecutar()"
-            [disabled]="!puedeContabilizar || !esPeriodoCerrado || movimientos.length === 0 || cargando || ejecutando">
-            {{ ejecutando ? 'Contabilizando...' : 'Contabilizar' }}
-          </button>
-
-          <button
-            type="button"
-            class="btn btn--ghost-danger"
-            (click)="reversar()"
-            [disabled]="!puedeContabilizar || !esPeriodoContabilizado || reversando || cargando">
-            {{ reversando ? 'Reversando...' : 'Reversar contabilización' }}
-          </button>
-
-        </div>
-
-      </div>
-
-    </div>
-
-    <div *ngIf="error && !esPeriodoContabilizado" class="alert alert-danger">
-      {{ error }}
-    </div>
-
-    <div *ngIf="periodoSeleccionado"
-         class="alert"
+        @if (periodoSeleccionado) {
+          <div
+            class="alert"
          [ngClass]="{
        'alert-info': esPeriodoCerrado,
        'alert-success': esPeriodoContabilizado,
        'alert-secondary': !esPeriodoCerrado && !esPeriodoContabilizado
      }">
+            <strong>Estado período:</strong> {{ periodoSeleccionado.estado }}
+            @if (esPeriodoContabilizado) {
+              <span>
+                — Ya fue contabilizado
+              </span>
+            }
+          </div>
+        }
 
-      <strong>Estado período:</strong> {{ periodoSeleccionado.estado }}
-
-      <span *ngIf="esPeriodoContabilizado">
-    — Ya fue contabilizado
-  </span>
-
-    </div>
-
-  </div>
-
-  <div class="card documento-preview" *ngIf="movimientos.length > 0">
-
-    <div class="doc-grid">
-
-      <div *ngIf="fechaContabilizacion">
-        <label>Fecha comprobante</label>
-        <strong>{{ fechaContabilizacion }}</strong>
       </div>
 
-      <div>
-        <label>Documento contable</label>
-        <strong>{{ tipoComprobante }} - {{ numeroComprobantePreview }}</strong>
+      @if (movimientos.length > 0) {
+        <div class="card documento-preview">
+          <div class="doc-grid">
+            @if (fechaContabilizacion) {
+              <div>
+                <label>Fecha comprobante</label>
+                <strong>{{ fechaContabilizacion }}</strong>
+              </div>
+            }
+            <div>
+              <label>Documento contable</label>
+              <strong>{{ tipoComprobante }} - {{ numeroComprobantePreview }}</strong>
+            </div>
+            @if (comprobanteExistente) {
+              <div>
+                <label>Comprobante existente</label>
+                <strong>{{ tipoComprobante }} - {{ comprobanteExistente }}</strong>
+              </div>
+            }
+            <div>
+              <label>Período nómina</label>
+              <strong>
+                {{ periodoSeleccionado?.nombreAgencia }} |
+                {{ periodoSeleccionado?.descripcion }} |
+                {{ periodoSeleccionado?.tipoPeriodo }}
+              </strong>
+            </div>
+            <div>
+              <label>Movimientos</label>
+              <strong>{{ movimientos.length }}</strong>
+            </div>
+          </div>
+        </div>
+      }
+
+
+      <div class="grid-resumen">
+        <div class="card total-card">
+          <span class="label">Total Débito</span>
+          <strong>{{ totalDebito() | number:'1.2-2' }}</strong>
+        </div>
+
+        <div class="card total-card">
+          <span class="label">Total Crédito</span>
+          <strong>{{ totalCredito() | number:'1.2-2' }}</strong>
+        </div>
+
+        <div
+          class="card total-card estado"
+          [class.ok]="cuadre() === 0 && movimientos.length > 0"
+          [class.error]="cuadre() !== 0 && movimientos.length > 0"
+          >
+          <span class="label">Cuadre</span>
+
+          @if (movimientos.length === 0) {
+            <strong>
+              Sin datos
+            </strong>
+          }
+
+          @if (movimientos.length > 0) {
+            <strong>
+              {{ cuadre() | number:'1.2-2' }}
+            </strong>
+          }
+
+        </div>
       </div>
 
-      <div *ngIf="comprobanteExistente">
-        <label>Comprobante existente</label>
-        <strong>{{ tipoComprobante }} - {{ comprobanteExistente }}</strong>
+      @if (resultado) {
+        <div class="card resultado-card">
+          <div class="alert alert-success mb-2">
+            Contabilización realizada correctamente.
+          </div>
+          <h3>Comprobantes generados</h3>
+          <table class="table table-sm table-bordered">
+            <thead>
+              <tr>
+                <th>Agencia</th>
+                <th>Tipo</th>
+                <th>Número</th>
+                <th>Concepto</th>
+                <th>Fecha</th>
+                <th>Movimientos</th>
+                <th>Débito</th>
+                <th>Crédito</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of resultado.comprobantes; track c) {
+                <tr>
+                  <td>{{ c.idAgencia }}</td>
+                  <td>{{ c.tipoComprobante }}</td>
+                  <td>{{ c.numeroComprobante }}</td>
+                  <td>{{ c.conceptoComprobante }}</td>
+                  <td>{{ c.fechaComprobante }}</td>
+                  <td class="text-end">{{ c.cantidadMovimientos }}</td>
+                  <td class="text-end">{{ c.totalDebito | number:'1.2-2' }}</td>
+                  <td class="text-end">{{ c.totalCredito | number:'1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <div class="card">
+        <h3>Resumen por cuenta contable</h3>
+
+        <table class="table table-sm table-bordered table-hover">
+          <thead>
+            <tr>
+              <th>Agencia</th>
+              <th>Código cuenta</th>
+              <th>Nombre cuenta</th>
+              <th class="text-end">Débito</th>
+              <th class="text-end">Crédito</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of resumenCuentas; track r) {
+              <tr>
+                <td>{{ r.idAgencia }}</td>
+                <td>{{ r.codigoCuenta }}</td>
+                <td>{{ r.nombreCuenta }}</td>
+                <td class="text-end">{{ r.totalDebito | number:'1.2-2' }}</td>
+                <td class="text-end">{{ r.totalCredito | number:'1.2-2' }}</td>
+              </tr>
+            }
+            @if (resumenCuentas.length === 0) {
+              <tr>
+                <td colspan="5" class="empty">Sin información para mostrar</td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
 
-      <div>
-        <label>Período nómina</label>
-        <strong>
-          {{ periodoSeleccionado?.nombreAgencia }} |
-          {{ periodoSeleccionado?.descripcion }} |
-          {{ periodoSeleccionado?.tipoPeriodo }}
-        </strong>
+      <div class="card">
+        <h3>Detalle de movimientos</h3>
+
+        <table class="table table-sm table-bordered table-hover">
+          <thead>
+            <tr>
+              <th>Agencia</th>
+              <th>Código cuenta</th>
+              <th>Nombre cuenta</th>
+              <th>Tercero</th>
+              <th>Empleado referencia</th>
+              <th class="text-end">Débito</th>
+              <th class="text-end">Crédito</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of movimientos; track m) {
+              <tr>
+                <td>{{ m.idAgencia }}</td>
+                <td>{{ m.codigoCuenta }}</td>
+                <td>{{ m.nombreCuenta }}</td>
+                <td>{{ m.nombreTercero }}</td>
+                <td>{{ m.nombreEmpleadoReferencia }}</td>
+                <td class="text-end">{{ m.debito | number:'1.2-2' }}</td>
+                <td class="text-end">{{ m.credito | number:'1.2-2' }}</td>
+              </tr>
+            }
+            @if (movimientos.length === 0) {
+              <tr>
+                <td colspan="7" class="empty">Sin movimientos para mostrar</td>
+              </tr>
+            }
+          </tbody>
+          @if (movimientos.length > 0) {
+            <tfoot>
+              <tr>
+                <th colspan="5">TOTAL</th>
+                <th class="text-end">{{ totalDebito() | number:'1.2-2' }}</th>
+                <th class="text-end">{{ totalCredito() | number:'1.2-2' }}</th>
+              </tr>
+            </tfoot>
+          }
+        </table>
       </div>
 
-      <div>
-        <label>Movimientos</label>
-        <strong>{{ movimientos.length }}</strong>
-      </div>
-
     </div>
-
-  </div>
-
-
-  <div class="grid-resumen">
-    <div class="card total-card">
-      <span class="label">Total Débito</span>
-      <strong>{{ totalDebito() | number:'1.2-2' }}</strong>
-    </div>
-
-    <div class="card total-card">
-      <span class="label">Total Crédito</span>
-      <strong>{{ totalCredito() | number:'1.2-2' }}</strong>
-    </div>
-
-    <div
-      class="card total-card estado"
-      [class.ok]="cuadre() === 0 && movimientos.length > 0"
-      [class.error]="cuadre() !== 0 && movimientos.length > 0"
-    >
-      <span class="label">Cuadre</span>
-
-      <strong *ngIf="movimientos.length === 0">
-        Sin datos
-      </strong>
-
-      <strong *ngIf="movimientos.length > 0">
-        {{ cuadre() | number:'1.2-2' }}
-      </strong>
-
-    </div>
-  </div>
-
-  <div *ngIf="resultado" class="card resultado-card">
-
-    <div class="alert alert-success mb-2">
-      Contabilización realizada correctamente.
-    </div>
-
-    <h3>Comprobantes generados</h3>
-
-    <table class="table table-sm table-bordered">
-      <thead>
-      <tr>
-        <th>Agencia</th>
-        <th>Tipo</th>
-        <th>Número</th>
-        <th>Concepto</th>
-        <th>Fecha</th>
-        <th>Movimientos</th>
-        <th>Débito</th>
-        <th>Crédito</th>
-      </tr>
-      </thead>
-      <tbody>
-      <tr *ngFor="let c of resultado.comprobantes">
-        <td>{{ c.idAgencia }}</td>
-        <td>{{ c.tipoComprobante }}</td>
-        <td>{{ c.numeroComprobante }}</td>
-        <td>{{ c.conceptoComprobante }}</td>
-        <td>{{ c.fechaComprobante }}</td>
-        <td class="text-end">{{ c.cantidadMovimientos }}</td>
-        <td class="text-end">{{ c.totalDebito | number:'1.2-2' }}</td>
-        <td class="text-end">{{ c.totalCredito | number:'1.2-2' }}</td>
-      </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="card">
-    <h3>Resumen por cuenta contable</h3>
-
-    <table class="table table-sm table-bordered table-hover">
-      <thead>
-      <tr>
-        <th>Agencia</th>
-        <th>Código cuenta</th>
-        <th>Nombre cuenta</th>
-        <th class="text-end">Débito</th>
-        <th class="text-end">Crédito</th>
-      </tr>
-      </thead>
-      <tbody>
-      <tr *ngFor="let r of resumenCuentas">
-        <td>{{ r.idAgencia }}</td>
-        <td>{{ r.codigoCuenta }}</td>
-        <td>{{ r.nombreCuenta }}</td>
-        <td class="text-end">{{ r.totalDebito | number:'1.2-2' }}</td>
-        <td class="text-end">{{ r.totalCredito | number:'1.2-2' }}</td>
-      </tr>
-      <tr *ngIf="resumenCuentas.length === 0">
-        <td colspan="5" class="empty">Sin información para mostrar</td>
-      </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="card">
-    <h3>Detalle de movimientos</h3>
-
-    <table class="table table-sm table-bordered table-hover">
-      <thead>
-      <tr>
-        <th>Agencia</th>
-        <th>Código cuenta</th>
-        <th>Nombre cuenta</th>
-        <th>Tercero</th>
-        <th>Empleado referencia</th>
-        <th class="text-end">Débito</th>
-        <th class="text-end">Crédito</th>
-      </tr>
-      </thead>
-      <tbody>
-      <tr *ngFor="let m of movimientos">
-        <td>{{ m.idAgencia }}</td>
-        <td>{{ m.codigoCuenta }}</td>
-        <td>{{ m.nombreCuenta }}</td>
-        <td>{{ m.nombreTercero }}</td>
-        <td>{{ m.nombreEmpleadoReferencia }}</td>
-        <td class="text-end">{{ m.debito | number:'1.2-2' }}</td>
-        <td class="text-end">{{ m.credito | number:'1.2-2' }}</td>
-      </tr>
-      <tr *ngIf="movimientos.length === 0">
-        <td colspan="7" class="empty">Sin movimientos para mostrar</td>
-      </tr>
-      </tbody>
-      <tfoot *ngIf="movimientos.length > 0">
-      <tr>
-        <th colspan="5">TOTAL</th>
-        <th class="text-end">{{ totalDebito() | number:'1.2-2' }}</th>
-        <th class="text-end">{{ totalCredito() | number:'1.2-2' }}</th>
-      </tr>
-      </tfoot>
-    </table>
-  </div>
-
-</div>

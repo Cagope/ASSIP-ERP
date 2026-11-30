@@ -1,4 +1,3 @@
-
 import { Routes } from '@angular/router';
 import { permisoGuard } from '../../core/auth/permiso.guard';
 import { PLAN_CUENTAS_ROUTES } from './plan-cuentas/plan-cuentas.routes';
@@ -10,6 +9,25 @@ import { INFORMES_ESPECIALES_ROUTES } from './informes/especiales/informes-espec
  * Protege cada funcionalidad según el permiso efectivo del usuario.
  */
 export const CONTABILIDAD_ROUTES: Routes = [
+  {
+    path: 'dian/exogena/formato-1020-v7',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_VIEW' },
+    loadChildren: () => import('./dian/exogena/formato-1020-v7/formato-1020-v7.routes')
+      .then(m => m.FORMATO_1020_V7_ROUTES)
+  },
+  // =========================================================
+  // ANÁLISIS - DASHBOARDS CONTABLES
+  // =========================================================
+  {
+    path: 'dashboard',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_VIEW' },
+    loadComponent: () =>
+      import('./analisis/dashboard_contable/dashboard-contable.component')
+        .then(m => m.DashboardContableComponent)
+  },
+
   // =========================================================
   // OPERACIÓN - COMPROBANTES
   // =========================================================
@@ -242,6 +260,14 @@ export const CONTABILIDAD_ROUTES: Routes = [
   // =========================================================
   // INFORMES - INFORMES ESPECIALES
   // =========================================================
+  {
+    path: 'informes/libro-registro-social',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_LIBRO_REGISTRO_SOCIAL' },
+    loadComponent: () => import('./informes/oficiales/libro-registro-social/libro-registro-social.component')
+      .then(m => m.LibroRegistroSocialComponent)
+  },
+
   {
     path: 'informes/especiales',
     canActivate: [permisoGuard],

@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -12,7 +12,8 @@ import { SessionService } from '../../../core/auth/session.service';
   selector: 'app-secciones-upsert',
   templateUrl: './secciones-upsert.component.html',
   styleUrls: ['./secciones-upsert.component.scss'],
-  imports: [CommonModule, RouterModule, ReactiveFormsModule, HeaderActionsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [RouterModule, ReactiveFormsModule, HeaderActionsComponent],
 })
 export class SeccionesUpsertComponent implements OnInit {
 

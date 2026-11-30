@@ -1,9 +1,10 @@
-import { Component, OnInit, inject, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, computed, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { PermisosEspecialesApi, PermisoEspecial } from './permisos-especiales.api';
+import { DatosPersonalesApi, DatosPersonales } from '../datos-personales/datos-personales.api';
 import { Output, EventEmitter, Input, OnChanges, SimpleChanges } from '@angular/core';
 import {
   SessionService
@@ -22,8 +23,9 @@ import {
 @Component({
   selector: 'app-permisos-especiales-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './permisos-especiales-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./permisos-especiales-upsert.component.scss']
 })
 export class PermisosEspecialesUpsertComponent implements OnInit, OnChanges {
@@ -33,12 +35,43 @@ export class PermisosEspecialesUpsertComponent implements OnInit, OnChanges {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(PermisosEspecialesApi);
+  private readonly personasApi = inject(DatosPersonalesApi);
 
   private readonly session =
     inject(SessionService);
 
   form!: FormGroup;
   editando = false;
+  cargando = false;
+  guardando = false;
+  eliminando = false;
+  titular: DatosPersonales | null = null;
+  errorTitular = '';
+
+  get nombreTitular(): string {
+    if (!this.titular) return '';
+    return [this.titular.nombres, this.titular.primerApellido, this.titular.segundoApellido]
+      .filter(Boolean).join(' ').trim();
+  }
+
+  private cargarTitular(id: number): void {
+    this.titular = null;
+    this.errorTitular = '';
+    if (!Number.isFinite(id) || id <= 0) {
+      this.errorTitular = 'No se identificó al asociado seleccionado.';
+      return;
+    }
+    this.personasApi.obtener(id).subscribe({
+      next: persona => {
+        if (persona?.idDatosPersonal !== id) {
+          this.errorTitular = 'No fue posible verificar al asociado seleccionado.';
+          return;
+        }
+        this.titular = persona;
+      },
+      error: () => { this.errorTitular = 'No fue posible consultar los datos del asociado.'; }
+    });
+  }
 
   get puedeEditar(): boolean {
     return this.session.tienePermiso(
@@ -47,7 +80,9 @@ export class PermisosEspecialesUpsertComponent implements OnInit, OnChanges {
   }
 
   // ✅ Habilita el botón guardar solo si el formulario es válido
-  puedeGuardar = computed(() => this.form?.valid ?? false);
+  get puedeGuardar(): boolean {
+    return !!this.form && this.form.valid && this.puedeEditar && !!this.titular && !this.cargando && !this.guardando && !this.eliminando;
+  }
 
   ngOnInit(): void {
     this.crearFormulario();
@@ -58,15 +93,22 @@ export class PermisosEspecialesUpsertComponent implements OnInit, OnChanges {
     if (id) {
       // 🟡 Editar registro existente
       this.editando = true;
+      this.cargando = true;
       this.api.obtener(+id).subscribe({
         next: (data) => {
-          this.form.patchValue(data);
+          this.form.patchValue(data, { emitEvent: false });
+          this.cargando = false;
+          this.cargarTitular(Number(data.idDatosPersonal));
           // ✅ Emitir validez inicial para activar el botón “Siguiente”
           queueMicrotask(() => {
             this.formularioValido.emit(this.form.valid);
           });
         },
-        error: (err) => console.error('❌ Error al cargar Permisos Especiales:', err)
+        error: (err) => {
+          this.cargando = false;
+          this.errorTitular = 'No se pudo cargar el registro de permisos especiales.';
+          console.error('Error al cargar Permisos Especiales:', err);
+        }
       });
     } else {
       // 🟢 Nuevo registro (Wizard o QueryParam)
@@ -76,6 +118,7 @@ export class PermisosEspecialesUpsertComponent implements OnInit, OnChanges {
 
       if (idDatosPersonal) {
         this.form.get('idDatosPersonal')?.setValue(idDatosPersonal);
+        this.cargarTitular(idDatosPersonal);
         this.form.updateValueAndValidity({ emitEvent: true }); // 🔹 nueva línea
       }
 
@@ -98,9 +141,10 @@ export class PermisosEspecialesUpsertComponent implements OnInit, OnChanges {
   // 🔗 Detectar cambios en el ID recibido desde el wizard
   // ============================================================
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['idDatosPersonal'] && this.idDatosPersonal) {
+    if (changes['idDatosPersonal'] && this.idDatosPersonal && this.form) {
       console.log('🔗 Recibido idDatosPersonal desde wizard:', this.idDatosPersonal);
       this.form.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
+      this.cargarTitular(this.idDatosPersonal);
       this.form.updateValueAndValidity();
       this.formularioValido.emit(this.form.valid);
     }
@@ -193,6 +237,12 @@ export class PermisosEspecialesUpsertComponent implements OnInit, OnChanges {
     // ✅ Si el formulario NO tiene idDatosPersonal y el wizard lo pasó, lo asignamos
     if (!this.form.get('idDatosPersonal')?.value && this.idDatosPersonal) {
       this.form.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
+      this.cargarTitular(this.idDatosPersonal);
+    }
+
+    if (!this.titular || this.titular.idDatosPersonal !== Number(this.form.get('idDatosPersonal')?.value)) {
+      alert('No se ha podido verificar al asociado seleccionado.');
+      return;
     }
 
     const raw = { ...this.form.getRawValue() } as PermisoEspecial;
@@ -202,6 +252,7 @@ export class PermisosEspecialesUpsertComponent implements OnInit, OnChanges {
       ? this.api.actualizar(id, raw)
       : this.api.crear(raw);
 
+    this.guardando = true;
     accion.subscribe({
       next: () => {
         alert('✅ Permisos especiales guardados correctamente.');
@@ -214,10 +265,48 @@ export class PermisosEspecialesUpsertComponent implements OnInit, OnChanges {
           this.router.navigate(['/hoja-vida/permisos-especiales']);
         }
       },
-      error: (err) => console.error('❌ Error al guardar Permisos Especiales:', err)
+      error: (err) => {
+        this.guardando = false;
+        console.error('Error al guardar Permisos Especiales:', err);
+        alert('No fue posible guardar los permisos especiales.');
+      }
     });
   }
 
+
+  // Elimina únicamente el registro de permisos especiales seleccionado.
+  eliminar(): void {
+    const id = Number(this.form?.get('idPermisoEspecial')?.value);
+    const titularId = Number(this.form?.get('idDatosPersonal')?.value);
+
+    if (!this.editando || !this.puedeEditar || this.cargando || this.guardando || this.eliminando || !Number.isInteger(id) || id <= 0) {
+      return;
+    }
+
+    if (!this.titular || this.titular.idDatosPersonal !== titularId) {
+      alert('No se ha podido verificar al asociado seleccionado.');
+      return;
+    }
+
+    const confirmado = window.confirm(
+      `¿Está seguro de eliminar los permisos especiales de ${this.nombreTitular}, documento ${this.titular.documento}? Esta acción no se puede deshacer.`
+    );
+    if (!confirmado) return;
+
+    this.eliminando = true;
+    this.api.eliminar(id).subscribe({
+      next: () => {
+        this.eliminando = false;
+        alert('Permisos especiales eliminados correctamente.');
+        this.router.navigate(['/hoja-vida/permisos-especiales']);
+      },
+      error: (err) => {
+        this.eliminando = false;
+        console.error('Error al eliminar Permisos Especiales:', err);
+        alert('No fue posible eliminar los permisos especiales. Verifique las dependencias del registro.');
+      }
+    });
+  }
 
   volver(): void {
     this.router.navigate(['/hoja-vida/permisos-especiales']);

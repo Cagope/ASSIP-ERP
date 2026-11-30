@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SessionService } from '../../../../core/auth/session.service';
@@ -31,6 +31,7 @@ interface ResumenCuentaDTO {
   selector: 'app-liquidacion-contabilizacion',
   imports: [CommonModule, FormsModule],
   templateUrl: './liquidacion-contabilizacion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./liquidacion-contabilizacion.component.scss']
 })
 export class LiquidacionContabilizacionComponent {

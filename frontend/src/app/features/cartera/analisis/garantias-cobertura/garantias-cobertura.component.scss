@@ -41,7 +41,7 @@ p {
 // ACCIONES DEL ENCABEZADO
 // =========================================================
 
-.encabezado__acciones {
+.parametros__acciones {
   display: flex;
   align-items: flex-end;
   gap: .75rem;
@@ -66,7 +66,7 @@ p {
 
 .corte-selector select {
   min-width: 145px;
-  height: 38px;
+  height: 36px;
 
   padding: 0 .65rem;
 
@@ -99,14 +99,14 @@ p {
 // =========================================================
 
 .btn-exportar {
-  height: 38px;
+  height: 36px;
 
   padding: 0 .95rem;
 
-  border: 1px solid #198754;
+  border: 1px solid #2563eb;
   border-radius: 6px;
 
-  background: #198754;
+  background: #2563eb;
   color: #fff;
 
   font-size: .82rem;
@@ -123,8 +123,8 @@ p {
 }
 
 .btn-exportar:hover:not(:disabled) {
-  background: #157347;
-  border-color: #157347;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
 }
 
 .btn-exportar:disabled {
@@ -386,7 +386,7 @@ td small {
     flex-direction: column;
   }
 
-  .encabezado__acciones {
+  .parametros__acciones {
     align-items: stretch;
     flex-direction: column;
   }
@@ -409,4 +409,32 @@ td small {
     grid-template-columns: 1fr;
   }
 
+}
+
+// =========================================================
+// TARJETA DE PARÁMETROS DE ANÁLISIS
+// =========================================================
+
+.parametros {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid #dbe2ea;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.parametros h3 {
+  margin: 0 0 .75rem;
+  font-size: .9rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.parametros__acciones {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.corte-selector select {
+  width: 165px;
 }

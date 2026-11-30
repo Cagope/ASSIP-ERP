@@ -1,0 +1,69 @@
+@use '../usuarios-roles-permisos/usuarios-roles-permisos.component.scss' as *;
+
+.campo.fecha { flex: 0 1 160px; }
+
+input[type='date'] {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+
+.numero { text-align: right; font-variant-numeric: tabular-nums; }
+.paginacion {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+/* Cortes y subtotales por funcionario. */
+.tabla-contenedor .fila-usuario td {
+  background: #eaf3ee;
+  color: #14532d;
+  font-weight: 700;
+  padding: 10px 12px;
+  border-top: 2px solid #b7d5c3;
+}
+.tabla-contenedor .fila-subtotal td {
+  background: #f1f5f9;
+  font-weight: 700;
+  border-bottom: 2px solid #cbd5e1;
+}
+
+/* Filtros del informe: mismo estándar de búsqueda del ERP. */
+.filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.campo.texto { flex: 1 1 165px; min-width: 145px; }
+.campo.texto input {
+  width: 100%; height: 36px; box-sizing: border-box;
+  border: 1px solid #cbd5e1; border-radius: 6px;
+  padding: 0 10px; background: #fff; font: 13px 'Segoe UI', sans-serif;
+}
+.campo.texto input:focus, input[type='date']:focus {
+  outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.filtros button.limpiar { height: 36px; background: white; color: #334155; border: 1px solid #cbd5e1; border-radius: 6px; }
+
+/* Botón CONSULTAR: estándar azul de los filtros ASSIP ERP. */
+.filtros button.primario {
+  height: 36px;
+  min-height: 36px;
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.filtros button.primario:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.filtros button.primario:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}

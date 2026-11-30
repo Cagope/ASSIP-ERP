@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AgenciasApi, Agencia } from './agencia.api';
@@ -9,8 +9,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 @Component({
   selector: 'app-agencia-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './agencia-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./agencia-upsert.component.scss']
 })
 export class AgenciaUpsertComponent implements OnInit {

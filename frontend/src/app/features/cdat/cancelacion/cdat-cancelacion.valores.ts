@@ -182,13 +182,29 @@ export abstract class CdatCancelacionValores {
       .reduce((total, ch) => total + Number(ch.valorCheque || 0), 0);
   }
 
+  // Incluye el depósito que se está digitando, aunque aún no se pulse Agregar.
+  // El mismo criterio se utiliza al preparar el DTO enviado al backend.
+  depositosEntradaParaPago(): any[] {
+    const pendiente = this.nuevoDepositoEntrada;
+    return pendiente?.idCuentaAhorro && Number(pendiente.valorDebitar || 0) > 0
+      ? [...this.depositosEntrada, { ...pendiente }]
+      : [...this.depositosEntrada];
+  }
+
+  depositosSalidaParaPago(): any[] {
+    const pendiente = this.nuevoDepositoSalida;
+    return pendiente?.idCuentaAhorro && Number(pendiente.valorDebitar || 0) > 0
+      ? [...this.depositosSalida, { ...pendiente }]
+      : [...this.depositosSalida];
+  }
+
   totalDepositosEntrada(): number {
-    return this.depositosEntrada
+    return this.depositosEntradaParaPago()
       .reduce((total, d) => total + Number(d.valorDebitar || 0), 0);
   }
 
   totalDepositosSalida(): number {
-    return this.depositosSalida
+    return this.depositosSalidaParaPago()
       .reduce((total, d) => total + Number(d.valorDebitar || 0), 0);
   }
 

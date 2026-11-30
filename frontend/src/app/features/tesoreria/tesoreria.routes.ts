@@ -41,6 +41,11 @@ export const TESORERIA_ROUTES: Routes = [
     loadComponent: () =>
       import('./autorizacion-comprobantes/autorizacion-comprobantes')
         .then(m => m.AutorizacionComprobantesComponent)
+  },
+  {
+    path: 'informes/cheques-caja',
+    loadChildren: () => import('./informes/cheques-caja/cheques-caja.routes')
+      .then(m => m.CHEQUES_CAJA_ROUTES)
   }
 
 ];

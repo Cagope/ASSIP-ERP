@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 
@@ -27,6 +27,7 @@ import {
     HeaderActionsComponent
   ],
   templateUrl: './convenios-recaudo-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./convenios-recaudo-list.component.scss']
 })
 export class ConveniosRecaudoListComponent implements OnInit {

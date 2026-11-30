@@ -1,0 +1,74 @@
+<div class="page">
+  <app-header-actions titulo="Titulares desactualizados con CDAT vigentes"
+    [mostrarNuevo]="false" [mostrarImprimir]="false"
+    [mostrarExportar]="consultado && registros.length > 0" (exportar)="exportar()">
+  </app-header-actions>
+  <div class="card">
+    <form class="filtros" (ngSubmit)="buscar()">
+      <div class="f-row">
+        <label for="agencia">AGENCIA</label>
+        <select id="agencia" name="agencia" [(ngModel)]="filtros.idAgencia" [disabled]="cargando || cargandoAgencias">
+          <option [ngValue]="0">TODAS LAS AUTORIZADAS</option>
+          @for (a of agencias; track a.id) {
+            <option [ngValue]="a.id">{{ a.codigo }} - {{ a.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="estado">ESTADO</label>
+        <select id="estado" name="estado" [(ngModel)]="filtros.estado" [disabled]="cargando">
+          <option value="TODOS">TODOS</option>
+          @for (estado of estados; track estado) {
+            <option [value]="estado">{{ estado }}</option>
+          }
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="fecha">FECHA DE CORTE ACTUAL</label>
+        <input id="fecha" type="date" [value]="filtros.fechaCorte" readonly />
+      </div>
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit" [disabled]="cargando || cargandoAgencias || !!errorAgencias">CONSULTAR</button>
+        <button class="btn btn--secondary" type="button" [disabled]="cargando" (click)="limpiar()">LIMPIAR</button>
+      </div>
+    </form>
+  </div>
+  @if (errorAgencias) { <div class="error">{{ errorAgencias }}</div> }
+  @if (cargando) { <div class="loading">Cargando datos…</div> }
+  @if (error) { <div class="error">{{ error }}</div> }
+  @if (consultado) {
+    <section class="card resumen">
+      <h3>Resumen de resultados (filtros aplicados)</h3>
+      <div class="cards">
+        <div class="card"><div class="label">TITULARES</div><div class="value right">{{ registros.length | number }}</div></div>
+        <div class="card"><div class="label">CDAT VIGENTES</div><div class="value right">{{ cdats | number }}</div></div>
+        <div class="card"><div class="label">SALDO CDAT</div><div class="value right">{{ saldo() | number:'1.2-2' }}</div></div>
+        @for (estado of estados; track estado) {
+          <div class="card" [class.green]="estado === 'ACTUALIZADO'" [class.red]="estado !== 'ACTUALIZADO'">
+            <div class="label">{{ estado }}</div>
+            <div class="value right">{{ cantidad(estado) | number }}</div>
+            <div class="label">Saldo: {{ saldo(estado) | number:'1.2-2' }}</div>
+          </div>
+        }
+      </div>
+      @if (!registros.length) { <p class="note">No se encontraron registros.</p> }
+      @if (registros.length) {
+        <div class="tabla">
+          <table>
+            <thead><tr><th>AGENCIA</th><th>DOCUMENTO</th><th>TITULAR</th><th>CDAT VIGENTES</th><th>SALDO CDAT</th><th>ACTUALIZACIÓN</th><th>DÍAS</th><th>ESTADO</th></tr></thead>
+            <tbody>
+              @for (r of visibles; track r.idDatosPersonal) {
+                <tr><td>{{ r.agencia }}</td><td>{{ r.documento }}</td><td>{{ r.nombreCompleto }}</td><td>{{ r.cantidadCdats }}</td><td>{{ r.saldoCdat | number:'1.2-2' }}</td><td>{{ r.fechaActualizacion || '—' }}</td><td>{{ r.diasDesactualizado ?? '—' }}</td><td>{{ r.estado }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn--secondary" [disabled]="pagina === 1" (click)="pagina = pagina - 1">ANTERIOR</button>
+          <span>Página {{ pagina }} de {{ paginas }}</span>
+          <button type="button" class="btn btn--secondary" [disabled]="pagina === paginas" (click)="pagina = pagina + 1">SIGUIENTE</button>
+        </div>
+      }
+    </section>
+  }
+</div>

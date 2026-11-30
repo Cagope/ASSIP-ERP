@@ -12,7 +12,7 @@
 
       <div class="f-row">
         <label>Documento</label>
-        <input type="text" [(ngModel)]="filtros.documento" placeholder="Documento">
+        <input type="text" [(ngModel)]="filtros.documento" name="documentoConsultaCdat" autocomplete="on" placeholder="Documento">
       </div>
 
       <div class="f-row">
@@ -38,89 +38,85 @@
     </div>
 
     <div class="actions">
-      <button class="btn btn-secondary" (click)="limpiar()">
-        Limpiar
+      <button class="btn btn-primary" (click)="buscar()" [disabled]="cargando">
+        BUSCAR
       </button>
 
-      <button class="btn btn-primary" (click)="buscar()" [disabled]="cargando">
-        Buscar
+      <button class="btn btn-secondary" (click)="limpiar()">
+        LIMPIAR
       </button>
 
     </div>
   </div>
 
-  <div class="alert alert-error" *ngIf="error">
-    {{ error }}
-  </div>
+  @if (error) {
+    <div class="alert alert-error">
+      {{ error }}
+    </div>
+  }
 
-  <div class="card" *ngIf="cdats.length > 0">
-
-    <div class="table-header">
-      <div>
-        <h3>CDATs encontrados</h3>
-        <small>Total registros: {{ cdats.length }}</small>
+  @if (cdats.length > 0) {
+    <div class="card">
+      <div class="table-header">
+        <div>
+          <h3>CDATs encontrados</h3>
+          <small>Total registros: {{ cdats.length }}</small>
+        </div>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>CDAT</th>
+              <th>Documento</th>
+              <th>Asociado</th>
+              <th>Estado</th>
+              <th>Plazo</th>
+              <th class="right">Saldo</th>
+              <th class="right">Tasa</th>
+              <th>Vencimiento</th>
+              <th class="center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of cdats; track c) {
+              <tr>
+                <td><strong>{{ c.codigo_cdat }}</strong></td>
+                <td>{{ c.documento }}</td>
+                <td>{{ nombreCompleto(c) }}</td>
+                <td>
+                  <span class="estado" [class.estado-activo]="c.estado_cdat === 'A'">
+                    {{ estadoTexto(c) }}
+                  </span>
+                </td>
+                <td>{{ c.plazo_meses }} meses</td>
+                <td class="right">
+                  {{ c.saldo_actual_cdat | number:'1.0-2' }}
+                </td>
+                <td class="right">
+                  {{ c.tasa_nominal_anual | number:'1.0-2' }}%
+                </td>
+                <td>{{ c.fecha_vencimiento_cdat }}</td>
+                <td class="center">
+                  <div class="table-actions">
+                    <button class="btn-table btn-view" (click)="verDetalle(c)">
+                      Detalle
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
     </div>
+  }
 
-    <div class="table-container">
-      <table class="data-table">
-        <thead>
-        <tr>
-          <th>CDAT</th>
-          <th>Documento</th>
-          <th>Asociado</th>
-          <th>Estado</th>
-          <th>Plazo</th>
-          <th class="right">Saldo</th>
-          <th class="right">Tasa</th>
-          <th>Vencimiento</th>
-          <th class="center">Acciones</th>
-        </tr>
-        </thead>
-
-        <tbody>
-        <tr *ngFor="let c of cdats">
-          <td><strong>{{ c.codigo_cdat }}</strong></td>
-          <td>{{ c.documento }}</td>
-          <td>{{ nombreCompleto(c) }}</td>
-
-          <td>
-            <span class="estado" [class.estado-activo]="c.estado_cdat === 'A'">
-              {{ estadoTexto(c) }}
-            </span>
-          </td>
-
-          <td>{{ c.plazo_meses }} meses</td>
-
-          <td class="right">
-            {{ c.saldo_actual_cdat | number:'1.0-2' }}
-          </td>
-
-          <td class="right">
-            {{ c.tasa_nominal_anual | number:'1.0-2' }}%
-          </td>
-
-          <td>{{ c.fecha_vencimiento_cdat }}</td>
-
-          <td class="center">
-            <div class="table-actions">
-              <button class="btn-table btn-view" (click)="verDetalle(c)">
-                Detalle
-              </button>
-
-            </div>
-          </td>
-        </tr>
-        </tbody>
-      </table>
-    </div>
-
-  </div>
-
-  <app-consulta-cdats-detalle
-    *ngIf="seleccionada"
-    [cdat]="seleccionada">
-  </app-consulta-cdats-detalle>
+  @if (seleccionada) {
+    <app-consulta-cdats-detalle
+      [cdat]="seleccionada">
+    </app-consulta-cdats-detalle>
+  }
 
 
 </div>

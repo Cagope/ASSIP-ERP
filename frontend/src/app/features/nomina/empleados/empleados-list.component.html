@@ -1,5 +1,4 @@
 <div class="empleados-list">
-
   <app-header-actions
     titulo="Empleados Nómina"
     [mostrarNuevo]="puedeEditar"
@@ -9,83 +8,80 @@
     (exportar)="exportar()">
   </app-header-actions>
 
-  <div class="card">
-    <input
-      type="text"
-      class="form-control"
-      placeholder="Buscar por ID, agencia, documento o nombre..."
-      [(ngModel)]="q"
-    />
-  </div>
+  <form class="filtros" (ngSubmit)="buscar()">
+    <div class="filtros-grid">
+      <div class="campo">
+        <label for="empleados-agencia">AGENCIA</label>
+        <select id="empleados-agencia" name="agencia" [(ngModel)]="agenciaFiltro">
+          <option [ngValue]="null">Todas las agencias autorizadas</option>
+          @for (a of agenciasAutorizadas; track a.idAgencia) {
+            <option [ngValue]="a.idAgencia">{{ a.nombreAgencia }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="empleados-documento">DOCUMENTO</label>
+        <input id="empleados-documento" name="documento" type="text"
+          autocomplete="off" placeholder="Número de documento" [(ngModel)]="documentoFiltro" />
+      </div>
+      <div class="campo">
+        <label for="empleados-nombres">NOMBRES</label>
+        <input id="empleados-nombres" name="nombres" type="text"
+          autocomplete="off" placeholder="Nombres del empleado" [(ngModel)]="nombresFiltro" />
+      </div>
+      <div class="campo">
+        <label for="empleados-primer-apellido">PRIMER APELLIDO</label>
+        <input id="empleados-primer-apellido" name="primerApellido" type="text"
+          autocomplete="off" placeholder="Primer apellido" [(ngModel)]="primerApellidoFiltro" />
+      </div>
+      <div class="campo">
+        <label for="empleados-segundo-apellido">SEGUNDO APELLIDO</label>
+        <input id="empleados-segundo-apellido" name="segundoApellido" type="text"
+          autocomplete="off" placeholder="Segundo apellido" [(ngModel)]="segundoApellidoFiltro" />
+      </div>
+    </div>
+    <div class="filtros-acciones">
+      <button type="submit" class="btn-buscar">BUSCAR</button>
+      <button type="button" class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+    </div>
+  </form>
 
-  <table class="table" *ngIf="!loading && empleadosFiltrados.length > 0; else vacio">
-    <thead>
-    <tr>
-      <th style="width: 90px;">ID</th>
-      <th style="width: 110px;">ID Persona</th>
-      <th style="width: 150px;">Documento</th>
-      <th>Nombre completo</th>
-      <th style="width: 110px;">Agencia</th>
-      <th style="width: 110px;">Activo</th>
-      <th style="width: 120px;">Acciones</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    <tr *ngFor="let e of empleadosFiltrados">
-      <td>{{ e.idEmpleado }}</td>
-
-      <td>{{ e.idDatosPersonal }}</td>
-
-      <td>{{ personaDocumento(e.idDatosPersonal) || '—' }}</td>
-
-      <td class="nombre">
-        {{ personaNombre(e.idDatosPersonal) || '—' }}
-      </td>
-
-      <td>{{ e.idAgencia }}</td>
-
-      <td>
-        <span
-          class="badge"
-          [class.badge--ok]="e.activo"
-          [class.badge--off]="!e.activo"
-        >
-          {{ e.activo ? 'SI' : 'NO' }}
-        </span>
-      </td>
-
-      <td>
-        <div class="acciones">
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editar(e.idEmpleado)"
-            [disabled]="!puedeEditar"
-            [title]="puedeEditar ? 'Editar' : 'Sin permiso para editar'">
-            ✏️
-          </button>
-
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editar(e.idEmpleado)"
-            [disabled]="!puedeEditar"
-            [title]="puedeEditar ? 'Editar' : 'Sin permiso para editar'">
-            ✏️
-          </button>
-        </div>
-      </td>
-    </tr>
-    </tbody>
-  </table>
-
-  <div *ngIf="loading" class="loading">
-    Cargando empleados...
-  </div>
-
-  <ng-template #vacio>
-    <p class="empty">No hay empleados para mostrar.</p>
-  </ng-template>
-
+  @if (loading) {
+    <div class="loading">Cargando empleados...</div>
+  } @else if (empleadosFiltrados.length > 0) {
+    <div class="tabla-contenedor">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>DOCUMENTO</th>
+            <th>NOMBRE COMPLETO</th>
+            <th>AGENCIA</th>
+            <th>ESTADO</th>
+            <th>ACCIONES</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of empleadosFiltrados; track e.idEmpleado) {
+            <tr>
+              <td>{{ e.documento || '—' }}</td>
+              <td class="nombre">{{ nombreCompleto(e) || '—' }}</td>
+              <td>{{ nombreAgencia(e.idAgencia) }}</td>
+              <td>
+                <span class="badge" [class.badge--ok]="e.activo" [class.badge--off]="!e.activo">
+                  {{ e.activo ? 'ACTIVO' : 'INACTIVO' }}
+                </span>
+              </td>
+              <td>
+                <button class="btn-action-edit" type="button"
+                  (click)="editar(e.idEmpleado)" [disabled]="!puedeEditar"
+                  [title]="puedeEditar ? 'Editar' : 'Sin permiso para editar'">✏️</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="empty">No hay empleados para mostrar con los filtros seleccionados.</p>
+  }
 </div>

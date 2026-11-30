@@ -1,0 +1,45 @@
+<div class="page">
+  <app-header-actions titulo="Ahorros sin aportes" [mostrarNuevo]="false" [mostrarImprimir]="false" [mostrarExportar]="false"></app-header-actions>
+  <div class="card">
+    <form class="filtros filtros-estandar" (ngSubmit)="ejecutar('consultar')">
+      <div class="f-row">
+        <label for="agencia">AGENCIA</label>
+        <select id="agencia" name="agencia" [(ngModel)]="filtros.agencia" (ngModelChange)="resultado = null" [disabled]="cargando || !catalogo">
+          <option [ngValue]="0">TODAS</option>
+          <option *ngFor="let x of catalogo?.agencias" [ngValue]="x.id">{{ x.nombre }}</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="fecha">FECHA DE CORTE</label>
+        <input id="fecha" name="fecha" type="date" [(ngModel)]="filtros.fechaCorte" (ngModelChange)="resultado = null" [disabled]="cargando" required>
+      </div>
+      <div class="f-row">
+        <label for="forma">FORMA DE AHORRO</label>
+        <select id="forma" name="forma" [(ngModel)]="filtros.codigoForma" (ngModelChange)="resultado = null" [disabled]="cargando || !catalogo">
+          <option value="0">TODAS</option>
+          <option *ngFor="let x of catalogo?.formas" [value]="x.codigo">{{ x.codigo }} - {{ x.nombre }}</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit" [disabled]="cargando || !catalogo || !filtros.fechaCorte">CONSULTAR</button>
+        <button class="btn btn--secondary" type="button" (click)="ejecutar('exportar')" [disabled]="cargando || !resultado">EXPORTAR EXCEL</button>
+      </div>
+    </form>
+  </div>
+  <div class="error" *ngIf="error">{{ error }}</div>
+  <div class="loading" *ngIf="cargando">Procesando...</div>
+  <div class="card resultado" *ngIf="resultado as r">
+    <section class="resumen"><h3>Resumen — {{ r.fecha }}</h3><div class="cards">
+      <div class="card blue"><div class="label">TITULARES</div><div class="value">{{ r.resumen.titulares | number }}</div></div>
+      <div class="card blue"><div class="label">CUENTAS</div><div class="value">{{ r.resumen.cuentas | number }}</div></div>
+      <div class="card blue"><div class="label">FORMAS</div><div class="value">{{ r.resumen.formas | number }}</div></div>
+      <div class="card blue"><div class="label">AHORROS</div><div class="value">{{ r.resumen.ahorros | number:'1.2-2' }}</div></div>
+    </div></section>
+    <div class="table-container"><table class="tabla-detalle"><thead><tr>
+<th>AGENCIA</th><th>FORMA</th><th>NOMBRE FORMA</th><th>CUENTA</th><th>DOCUMENTO</th><th>TITULAR</th><th>ESTADO ACTUAL</th><th>AHORROS</th><th>APORTES</th><th>OBSERVACIÓN</th></tr></thead><tbody><tr *ngFor="let d of r.detalle | slice:pagina*100:(pagina+1)*100">
+<td>{{ d.agencia }}</td><td>{{ d.forma }}</td><td>{{ d.nombreForma }}</td><td>{{ d.cuenta }}</td><td>{{ d.documento }}</td><td>{{ d.nombre }}</td><td>{{ d.estado }}</td><td>{{ d.ahorros | number:'1.2-2' }}</td><td>{{ d.aportes | number:'1.2-2' }}</td><td>{{ d.observacion }}</td></tr></tbody></table></div>
+    <p *ngIf="!r.detalle.length">No hay registros.</p>
+    <div class="form-actions"><button class="btn btn--secondary" (click)="pagina = pagina - 1" [disabled]="pagina === 0">ANTERIOR</button>
+    <span>Página {{ pagina + 1 }}</span><button class="btn btn--secondary" (click)="pagina = pagina + 1" [disabled]="(pagina+1)*100 >= r.detalle.length">SIGUIENTE</button></div>
+  </div>
+</div>

@@ -197,40 +197,35 @@ public class ExtractoCuentaRepository {
                 f.nombre_forma,
                 a.nombre_agencia,
 
-                COALESCE(SUM(e.valor_credito), 0) AS total_creditos,
-                COALESCE(SUM(e.valor_debito), 0) AS total_debitos
+                movimientos.total_creditos,
+                movimientos.total_debitos
 
             FROM depositos.cuentas_ahorro c
             INNER JOIN depositos.formas_ahorro f
                 ON f.id_forma_ahorro = c.id_forma_ahorro
             INNER JOIN general.datos_agencias a
                 ON a.id_agencia = c.id_agencia
-            LEFT JOIN reporting.vw_hoja_vida_general_total_reciente hv
-                ON hv.id_datos_personal = c.id_datos_personal
-            LEFT JOIN depositos.extractos_cuentas_ahorros e
-                ON e.id_cuenta_ahorro = c.id_cuenta_ahorro
-                AND e.fecha_movimiento >= ?::date
-                AND e.fecha_movimiento <= ?::date
+            LEFT JOIN LATERAL (
+                SELECT hv.*
+                FROM reporting.vw_hoja_vida_general_total_reciente hv
+                WHERE hv.id_datos_personal = c.id_datos_personal
+                ORDER BY hv.fecha_actualizacion DESC NULLS LAST,
+                         hv.documento, hv.nombres,
+                         hv.primer_apellido, hv.segundo_apellido,
+                         hv.direccion_residencia
+                LIMIT 1
+            ) hv ON TRUE
+            CROSS JOIN LATERAL (
+                SELECT
+                    COALESCE(SUM(e.valor_credito), 0) AS total_creditos,
+                    COALESCE(SUM(e.valor_debito), 0) AS total_debitos
+                FROM depositos.extractos_cuentas_ahorros e
+                WHERE e.id_cuenta_ahorro = c.id_cuenta_ahorro
+                  AND e.fecha_movimiento >= ?::date
+                  AND e.fecha_movimiento <= ?::date
+            ) movimientos
 
             WHERE c.id_cuenta_ahorro = ?
-
-            GROUP BY
-                c.id_cuenta_ahorro,
-                c.codigo_cuenta,
-                hv.documento,
-                hv.tipo_persona,
-                hv.nombres,
-                hv.primer_apellido,
-                hv.segundo_apellido,
-                hv.direccion_residencia,
-                hv.ciudad_residencia,
-                hv.departamento_residencia,
-                hv.telefono,
-                hv.celular_uno,
-                hv.correo_personal,
-                f.codigo_forma,
-                f.nombre_forma,
-                a.nombre_agencia
             """;
 
         return jdbc.queryForObject(

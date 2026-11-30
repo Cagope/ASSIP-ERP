@@ -1,0 +1,38 @@
+<section class="informe">
+  <h2>SALDOS CONSOLIDADOS POR EDAD</h2>
+  <div class="filtros">
+    <label>AÑO<input type="number" [(ngModel)]="filtro.anio" (ngModelChange)="limpiar()" [disabled]="ocupado"></label>
+    <label>MES<select [(ngModel)]="filtro.mes" (ngModelChange)="limpiar()" [disabled]="ocupado">
+      @for (mes of meses; track $index) { <option [ngValue]="$index + 1">{{ mes }}</option> }
+    </select></label>
+    <label>AGENCIA<select [(ngModel)]="filtro.idAgencia" (ngModelChange)="limpiar()" [disabled]="ocupado">
+      <option [ngValue]="0">TODAS LAS AUTORIZADAS</option>
+      @for (a of agencias; track a.idAgencia) { <option [ngValue]="a.idAgencia">{{ a.codigoAgencia }} - {{ a.nombreAgencia }}</option> }
+    </select></label>
+    <button class="principal" (click)="consultar()" [disabled]="ocupado || !agencias.length">CONSULTAR</button>
+    <button (click)="exportar()" [disabled]="ocupado || !respuesta">EXPORTAR EXCEL</button>
+  </div>
+  @if (ocupado) { <p>Procesando...</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (respuesta; as r) {
+    <p>CORTE: {{ r.fechaCorte }} | AGENCIAS: {{ r.agencias }}</p>
+    <div class="resumen">
+      <div>ASOCIADOS<strong>{{ r.resumen.asociados | number }}</strong></div>
+      <div>APORTES<strong>{{ r.resumen.aportes | number:'1.2-2' }}</strong></div>
+      @for (f of r.formas; track f.codigo) {
+        <div>{{ f.codigo }} - {{ f.nombre }}<strong>{{ (r.resumen.saldosPorForma[f.codigo] ?? 0) | number:'1.2-2' }}</strong></div>
+      }
+      <div>CDAT<strong>{{ r.resumen.cdats | number:'1.2-2' }}</strong></div>
+      <div>CARTERA<strong>{{ r.resumen.cartera | number:'1.2-2' }}</strong></div>
+    </div>
+    <div class="tabla"><table>
+      <thead><tr><th>CÓDIGO AGENCIA</th><th>AGENCIA</th><th>DOCUMENTO</th><th>ASOCIADO</th><th>TIPO</th><th>GÉNERO</th><th>NACIMIENTO</th><th>EDAD</th><th>MUNICIPIO</th><th>DIRECCIÓN</th><th>TELÉFONO</th><th>CELULAR</th><th>CORREO PERSONAL</th><th>APORTES</th>@for (f of r.formas; track f.codigo) { <th>{{ f.codigo }} - {{ f.nombre }}</th> }<th>CDAT</th><th>CARTERA</th></tr></thead>
+      <tbody>@for (d of r.detalle.slice(pagina * 100, (pagina + 1) * 100); track d.idAgencia + ":" + d.documento) {
+        <tr><td>{{ d.codigoAgencia }}</td><td>{{ d.nombreAgencia }}</td><td>{{ d.documento }}</td><td>{{ d.nombreCompleto }}</td><td>{{ d.tipoPersona }}</td><td>{{ d.genero }}</td><td>{{ d.fechaNacimiento }}</td><td>{{ d.edad }}</td><td>{{ d.municipio }}</td><td>{{ d.direccion }}</td><td>{{ d.telefono }}</td><td>{{ d.celular }}</td><td>{{ d.correo }}</td><td class="numero">{{ d.aportes | number:'1.2-2' }}</td>@for (f of r.formas; track f.codigo) {
+          <td class="numero">{{ (d.saldosPorForma[f.codigo] ?? 0) | number:'1.2-2' }}</td>
+        }<td class="numero">{{ d.cdats | number:'1.2-2' }}</td><td class="numero">{{ d.cartera | number:'1.2-2' }}</td></tr>
+      }</tbody>
+    </table></div>
+    <div class="paginacion"><button (click)="pagina = pagina - 1" [disabled]="pagina === 0">ANTERIOR</button><span>PÁGINA {{ pagina + 1 }} · {{ r.detalle.length }} REGISTROS</span><button (click)="pagina = pagina + 1" [disabled]="(pagina + 1) * 100 >= r.detalle.length">SIGUIENTE</button></div>
+  }
+</section>

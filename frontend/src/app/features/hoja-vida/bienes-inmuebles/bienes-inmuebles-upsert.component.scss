@@ -335,3 +335,67 @@ h4 {
     flex: 1 1 auto;
   }
 }
+
+/* Formulario principal de inmuebles: lectura compacta sin recortar campos. */
+.formulario-card {
+  overflow: visible;
+  height: auto;
+  max-height: none;
+}
+
+.inmueble-form {
+  display: block;
+  overflow: visible;
+}
+
+.inmueble-form h4 {
+  margin: 0.85rem 0 0.55rem;
+  padding: 0.35rem 0 0.4rem;
+  border-bottom: 1px solid #e2e8f0;
+  color: #14532d;
+  font-size: 0.88rem;
+}
+
+.inmueble-form .form-grid {
+  gap: 0.55rem 0.8rem;
+}
+
+.inmueble-form .f-row label {
+  margin-bottom: 0.2rem;
+  font-size: 0.78rem;
+}
+
+.inmueble-form .f-row input,
+.inmueble-form .f-row select {
+  min-height: 36px;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.inmueble-form .f-row textarea,
+.inmueble-form .span-4 textarea {
+  min-height: 56px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.inmueble-form .field-hint {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.inmueble-form .campo-pendiente {
+  border-color: #dc2626;
+  background: #fff7f7;
+}
+
+.inmueble-form .field-error {
+  margin-top: 0.25rem;
+  color: #b91c1c;
+  font-size: 0.76rem;
+}
+
+.inmueble-form .form-actions {
+  padding-top: 0.75rem;
+  border-top: 1px solid #e2e8f0;
+}

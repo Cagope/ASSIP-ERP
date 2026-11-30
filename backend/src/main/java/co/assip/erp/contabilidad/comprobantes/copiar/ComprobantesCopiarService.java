@@ -10,7 +10,6 @@ import co.assip.erp.contabilidad.origen_comprobantes.dto.OrigenComprobanteDTO;
 import co.assip.erp.contabilidad.periodos.PeriodosContablesService;
 import co.assip.erp.contabilidad.plan_cuentas.PlanCuenta;
 import co.assip.erp.contabilidad.plan_cuentas.PlanCuentaRepository;
-import co.assip.erp.seguridad.auditoria.LogEventoService;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
@@ -42,7 +41,6 @@ public class ComprobantesCopiarService {
     private final PeriodosContablesService periodosContablesService;
     private final ConsecutivosComprobantesService consecutivosService;
     private final ContabilidadRegistroService registroService;
-    private final LogEventoService logEventoService;
 
     /** Valida origen, destino y período, y registra la copia en una transacción. */
     @Transactional
@@ -78,15 +76,6 @@ public class ComprobantesCopiarService {
                 solicitud.idAgenciaDestino(), tipoDestino, numero,
                 solicitud.conceptoComprobanteDestino().trim(),
                 nuevoOrigen, movimientos, idUsuario
-        );
-        logEventoService.registrarEvento(
-                idUsuario, "CONTABILIDAD", "COMPROBANTE_COPIAR",
-                "origen=" + solicitud.idAgenciaOrigen() + "/"
-                        + solicitud.tipoComprobanteOrigen() + "/"
-                        + solicitud.numeroComprobanteOrigen()
-                        + "; destino=" + solicitud.idAgenciaDestino() + "/"
-                        + tipoDestino + "/" + numero,
-                request
         );
         return numero;
     }

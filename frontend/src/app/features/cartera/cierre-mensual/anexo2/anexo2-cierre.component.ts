@@ -5,7 +5,8 @@ import {
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -49,6 +50,7 @@ import {
   templateUrl:
     './anexo2-cierre.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './anexo2-cierre.component.scss'
   ]

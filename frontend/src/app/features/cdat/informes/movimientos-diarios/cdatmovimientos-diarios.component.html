@@ -1,0 +1,100 @@
+<section class="pagina">
+  <h2>MOVIMIENTOS DIARIOS CDAT</h2>
+  <fieldset [disabled]="cargando || exportando">
+    <div class="filtros">
+    <label>AGENCIA<select [(ngModel)]="filtros.idAgencia" (ngModelChange)="invalidar()"><option [ngValue]="null">TODAS LAS AUTORIZADAS</option><option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{a.codigo_agencia}} - {{a.nombre_agencia}}</option></select></label>
+    <label>FECHA INICIAL<input type="date" [(ngModel)]="filtros.desde" (ngModelChange)="invalidar()"></label>
+    <label>FECHA FINAL<input type="date" [(ngModel)]="filtros.hasta" (ngModelChange)="invalidar()"></label>
+    <label class="check">
+      <input
+        type="checkbox"
+        role="switch"
+        [(ngModel)]="filtros.comparar"
+        (ngModelChange)="invalidar()">
+      <span>Comparar con el año anterior</span>
+    </label>
+    </div>
+    <div class="acciones">
+    <button class="btn-consultar" (click)="consultar()" [disabled]="!listo">CONSULTAR</button><button class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+  <button class="btn-exportar" [disabled]="!resultado" (click)="excel()">EXPORTAR EXCEL</button>
+    <button class="btn-exportar" [disabled]="!resultado" (click)="pdf()">GENERAR PDF</button>
+    </div>
+  </fieldset>
+  <p *ngIf="error" class="error">{{error}}</p><p *ngIf="cargando">Consultando...</p>
+  <ng-container *ngIf="resultado">
+    <div class="indicadores"><article><small>MOVIMIENTOS</small><strong>{{resultado.actual.length}}</strong></article><article><small>CDAT</small><strong>{{global.cantidad}}</strong></article><article *ngFor="let k of campos; index as i"><small>{{etiquetas[i]}}</small><strong>{{global[k] | number:'1.2-2'}}</strong></article></div>
+    <label>CONCEPTO DE GRÁFICA<select [(ngModel)]="concepto"><option *ngFor="let k of campos; index as i" [ngValue]="k">{{etiquetas[i]}}</option></select></label>
+    <ng-container *ngFor="let b of bloques">
+      <article *ngIf="b.filas.length" class="bloque"><h3>{{b.titulo}}</h3>
+        <div class="comparacion">
+          <div class="tabla">
+            <table>
+              <thead><tr><th>GRUPO</th><th *ngIf="b.titulo !== 'ACUMULADO DIARIO'">CDAT</th><th *ngFor="let e of etiquetas">{{e}}</th><th *ngIf="resultado.solicitud.comparar">Anterior ({{concepto}})</th></tr></thead>
+              <tbody><tr *ngFor="let x of b.filas"><td>{{x.grupo}}</td><td *ngIf="b.titulo !== 'ACUMULADO DIARIO'">{{x.cantidad}}</td><td *ngFor="let k of campos">{{x[k] | number:'1.2-2'}}</td><td *ngIf="resultado.solicitud.comparar">{{x.anterior[concepto] | number:'1.2-2'}}</td></tr></tbody>
+            </table>
+          </div>
+          <div class="grafico" *ngIf="escala(b.filas) as maximo">
+            <div class="barras">
+              <div class="grupo" *ngFor="let x of b.filas">
+                <div class="par">
+                  <div class="serie" *ngIf="resultado.solicitud.comparar"><div class="azul" [style.height.%]="altura(x.anterior[concepto],maximo)" [style.bottom.%]="x.anterior[concepto]>=0 ? 50 : 50-altura(x.anterior[concepto],maximo)" [title]="'Anterior: '+(x.anterior[concepto] | number:'1.2-2')"></div></div>
+                  <div class="serie"><div class="verde" [style.height.%]="altura(x[concepto],maximo)" [style.bottom.%]="x[concepto]>=0 ? 50 : 50-altura(x[concepto],maximo)" [title]="'Actual: '+(x[concepto] | number:'1.2-2')"></div></div>
+                </div>
+                <small>{{x.grupo}}</small>
+              </div>
+            </div>
+            <div class="leyenda"><span *ngIf="resultado.solicitud.comparar">🔵 Año anterior &nbsp;</span> 🟢 Período actual</div>
+          </div>
+        </div>
+      </article>
+    </ng-container>
+    <article class="bloque">
+      <h3>RESUMEN DIARIO POR TIPO DE MOVIMIENTO</h3>
+      <div class="tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Código</th>
+              <th style="text-align: left">Movimiento</th>
+              <th>Movimientos</th>
+              <th>Débitos</th>
+              <th>Créditos</th>
+              <th>Movimiento neto</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let x of resumenDiario">
+              <td>{{ x.fecha }}</td>
+              <td>{{ x.codigo }}</td>
+              <td style="text-align: left">{{ x.descripcion }}</td>
+              <td>{{ x.movimientos }}</td>
+              <td>{{ x.debitos | number:'1.2-2' }}</td>
+              <td>{{ x.creditos | number:'1.2-2' }}</td>
+              <td>{{ x.neto | number:'1.2-2' }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="3">TOTAL</th>
+              <th>{{ resultado.actual.length }}</th>
+              <th>{{ global.debitos | number:'1.2-2' }}</th>
+              <th>{{ global.creditos | number:'1.2-2' }}</th>
+              <th>{{ global.neto | number:'1.2-2' }}</th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </article>
+    <article class="bloque">
+      <h3>DETALLADO DE MOVIMIENTOS</h3>
+      <div class="tabla"><table><thead><tr><th>Agencia</th><th>Fecha</th><th>Documento</th><th>Titular</th><th>CDAT</th><th>Estado</th><th>Código</th><th>Movimiento</th><th>Tipo comprobante</th><th>Número comprobante</th><th>Débito</th><th>Crédito</th></tr></thead>
+      <tbody><tr *ngFor="let x of resultado.actual"><td>{{x.codigo_agencia}}</td><td>{{x.fecha}}</td><td>{{x.documento}}</td><td>{{x.titular}}</td><td>{{x.codigo_cdat}}</td><td>{{x.estado}}</td><td>{{x.tipo_movimiento}}</td><td>{{x.descripcion_movimiento}}</td><td>{{x.tipo_comprobante}}</td><td>{{x.numero_comprobante}}</td><td>{{x.valor_debito | number:'1.2-2'}}</td><td>{{x.valor_credito | number:'1.2-2'}}</td></tr></tbody></table></div>
+    </article>
+    <article class="bloque">
+      <h3>CONSOLIDADO POR CÉDULA</h3>
+      <div class="tabla"><table><thead><tr><th>Documento</th><th>Titular</th><th>CDAT</th><th *ngFor="let e of etiquetas">{{e}}</th></tr></thead><tbody><tr *ngFor="let x of titulares"><td>{{x.documento}}</td><td>{{x.titular}}</td><td>{{x.cantidad}}</td><td *ngFor="let k of campos">{{x[k] | number:'1.2-2'}}</td></tr></tbody></table></div>
+    </article>
+    <article class="bloque"><h3>CONSOLIDADO POR CDAT</h3><div class="tabla"><table><thead><tr><th>AGENCIA</th><th>CDAT</th><th>DOCUMENTO</th><th>TITULAR</th><th>ESTADO ACTUAL</th><th *ngFor="let e of etiquetas">{{e}}</th></tr></thead><tbody><tr *ngFor="let x of detalle"><td>{{x.codigo_agencia}}</td><td>{{x.codigo_cdat}}</td><td>{{x.documento}}</td><td>{{x.titular}}</td><td>{{x.estado}}</td><td *ngFor="let k of campos">{{x[k] | number:'1.2-2'}}</td></tr></tbody></table></div><p *ngIf="!detalle.length">Sin movimientos en el período.</p></article>
+  </ng-container>
+</section>

@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.bind.annotation.PostMapping;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
 
 /**
  * Expone el informe especial Resumen diario detallado.
@@ -31,6 +34,8 @@ public class ResumenDiarioDetalladoController {
     private final UsuarioSesionService usuarioSesionService;
     private final UsuarioRepository usuarioRepository;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository balanceRepository;
 
     /**
      * Consulta los movimientos de una agencia y período.
@@ -44,15 +49,18 @@ public class ResumenDiarioDetalladoController {
             LocalDate fechaInicial,
             @RequestParam
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate fechaFinal
+            LocalDate fechaFinal,
+            HttpServletRequest request
     ) {
         validarAcceso(idAgencia);
 
-        return service.consultar(
+        var resultado = service.consultar(
                 idAgencia,
                 fechaInicial,
                 fechaFinal
         );
+        registrar(resultado, "CONSULTAR RESUMEN DIARIO DETALLADO", "", request);
+        return resultado;
     }
 
     /**
@@ -73,6 +81,34 @@ public class ResumenDiarioDetalladoController {
                 PERMISO_CONSULTAR
         );
 
-        usuarioSesionService.validarAgencia(idAgencia);
+        if (Integer.valueOf(1).equals(idAgencia)) {
+            accessValidator.validarAcceso(usuario, "CONTABILIDAD_BALANCE_DETALLADO_MENSUAL_CONSOLIDADO_VIEW");
+        } else {
+            usuarioSesionService.validarAgencia(idAgencia);
+        }
+    }
+    @PostMapping("/auditoria-excel")
+    public void auditoriaExcel(@RequestParam Integer idAgencia,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaInicial,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaFinal,
+            HttpServletRequest request) {
+        validarAcceso(idAgencia);
+        var resultado = service.consultar(idAgencia, fechaInicial, fechaFinal);
+        registrar(resultado, "EXPORTAR RESUMEN DIARIO DETALLADO", " | Formato=EXCEL", request);
+    }
+
+    private void registrar(ResumenDiarioDetalladoService.Resultado r, String accion,
+                           String detalle, HttpServletRequest request) {
+        String agencia = r.idAgencia() == 1 ? "00 - CONSOLIDADO INSTITUCIONAL" :
+                balanceRepository.listarAgencias().stream()
+                        .filter(a -> a.idAgencia().equals(r.idAgencia()))
+                        .map(a -> a.codigo() + " - " + a.nombre()).findFirst().orElse("SIN IDENTIFICAR");
+        String descripcion = "Agencia=" + agencia + " | Desde=" + r.fechaInicial()
+                + " | Hasta=" + r.fechaFinal() + " | Movimientos=" + r.cantidadMovimientos()
+                + " | Dias=" + r.dias().size() + " | Debitos=" + r.totalDebitos().toPlainString()
+                + " | Creditos=" + r.totalCreditos().toPlainString()
+                + " | Diferencia=" + r.diferencia().toPlainString();
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(), "CONTABILIDAD",
+                accion, descripcion + detalle, request);
     }
 }

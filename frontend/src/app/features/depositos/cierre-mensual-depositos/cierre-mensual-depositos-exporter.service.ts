@@ -18,6 +18,8 @@ import {
 })
 export class CierreMensualDepositosExporterService {
 
+  private detalleAgencias: CierreMensualDepositosDetalle[] = [];
+
   constructor(
     private excelExport: ExcelExportService
   ) {
@@ -42,6 +44,8 @@ export class CierreMensualDepositosExporterService {
       return;
     }
 
+
+    this.detalleAgencias = preview.detalle || [];
 
     const hojas: ExcelSheetOptions[] = [];
 
@@ -268,9 +272,7 @@ export class CierreMensualDepositosExporterService {
           .map(
             r => [
 
-              Number(
-                r.idAgencia || 0
-              ),
+              this.codigoAgencia(r.idAgencia),
 
               Number(
                 r.totalCuentas || 0
@@ -350,9 +352,7 @@ export class CierreMensualDepositosExporterService {
           .map(
             r => [
 
-              Number(
-                r.idAgencia || 0
-              ),
+              this.codigoAgencia(r.idAgencia),
 
               r.codigoForma || '',
 
@@ -456,11 +456,11 @@ export class CierreMensualDepositosExporterService {
 
       nombreHoja:
         this.nombreHojaSegura(
-          `Agencia-${agencia.idAgencia}`
+          `Agencia-${this.codigoAgencia(agencia.idAgencia)}`
         ),
 
       titulo:
-        `AGENCIA ${agencia.idAgencia}`,
+        `AGENCIA ${this.codigoAgencia(agencia.idAgencia)}`,
 
       columnas:
         this.columnasDetalle(),
@@ -499,11 +499,11 @@ export class CierreMensualDepositosExporterService {
 
       nombreHoja:
         this.nombreHojaSegura(
-          `A${forma.idAgencia}-${forma.codigoForma}`
+          `A${this.codigoAgencia(forma.idAgencia)}-${forma.codigoForma}`
         ),
 
       titulo:
-        `AGENCIA ${forma.idAgencia} - `
+        `AGENCIA ${this.codigoAgencia(forma.idAgencia)} - `
         + `${forma.codigoForma} - ${forma.nombreForma}`,
 
       columnas:
@@ -562,9 +562,7 @@ export class CierreMensualDepositosExporterService {
       .map(
         item => [
 
-          Number(
-            item.idAgencia || 0
-          ),
+          item.codigoAgencia || this.codigoAgencia(item.idAgencia),
 
           item.codigoForma || '',
 
@@ -667,6 +665,14 @@ export class CierreMensualDepositosExporterService {
         0,
         31
       );
+  }
+
+
+  private codigoAgencia(idAgencia: number): string {
+    const detalle = this.detalleAgencias.find(
+      d => d.idAgencia === idAgencia && !!d.codigoAgencia
+    );
+    return detalle?.codigoAgencia ? String(detalle.codigoAgencia).padStart(2, '0') : 'SIN-CODIGO';
   }
 
 }

@@ -15,8 +15,13 @@ public class AntiguedadAsociadosRepository {
     private final JdbcTemplate jdbc;
 
     public List<AntiguedadAsociadosItemDTO> consultar(
-            AntiguedadAsociadosRequestDTO request
+            AntiguedadAsociadosRequestDTO request,
+            List<Integer> agencias
     ) {
+
+        String agenciasSql = agencias.stream()
+                .map(String::valueOf)
+                .collect(java.util.stream.Collectors.joining(",", "{", "}"));
 
         String sql = """
             WITH hv_unica AS (
@@ -43,7 +48,7 @@ public class AntiguedadAsociadosRepository {
                     ON e.id_cuenta_ahorro = c.id_cuenta_ahorro
                    AND e.fecha_movimiento <= ?
 
-                WHERE c.id_agencia = ?
+                WHERE c.id_agencia = ANY (?::integer[])
                   AND f.codigo_forma = '01'
 
                 GROUP BY
@@ -126,7 +131,7 @@ public class AntiguedadAsociadosRepository {
             LEFT JOIN hv_unica dp
                 ON dp.id_datos_personal = c.id_datos_personal
 
-            WHERE c.id_agencia = ?
+            WHERE c.id_agencia = ANY (?::integer[])
               AND f.codigo_forma = '01'
               AND s.saldo_aportes > 0
 
@@ -156,7 +161,7 @@ public class AntiguedadAsociadosRepository {
                                 .rangoAntiguedad(rs.getString("rango_antiguedad"))
                                 .build(),
                 request.getFechaCorte(),
-                request.getIdAgencia(),
+                agenciasSql,
                 request.getFechaCorte(),
                 request.getFechaCorte(),
                 request.getFechaCorte(),
@@ -165,7 +170,7 @@ public class AntiguedadAsociadosRepository {
                 request.getFechaCorte(),
                 request.getFechaCorte(),
                 request.getFechaCorte(),
-                request.getIdAgencia()
+                agenciasSql
         );
     }
 

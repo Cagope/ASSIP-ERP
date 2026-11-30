@@ -1,6 +1,8 @@
 
 package co.assip.erp.contabilidad.informes.pyg.comparado;
 
+import co.assip.erp.contabilidad.informes.compartido.EstilosExcelContable;
+
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualRespuestaDTO.FirmanteDTO;
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualRespuestaDTO.FirmasDTO;
 import org.apache.poi.ss.usermodel.*;
@@ -256,35 +258,9 @@ public class PyGComparadoExcelService {
             Short fondo,
             String formato
     ) {
-        CellStyle estilo = libro.createCellStyle();
-
-        Font fuente = libro.createFont();
-        fuente.setFontName("Arial");
-        fuente.setFontHeightInPoints(tamano);
-        fuente.setBold(negrita);
-
-        if (fondo != null && fondo == AZUL) {
-            fuente.setColor(IndexedColors.WHITE.getIndex());
-        }
-
-        estilo.setFont(fuente);
-        estilo.setVerticalAlignment(VerticalAlignment.CENTER);
-
-        if (fondo != null) {
-            estilo.setFillForegroundColor(fondo);
-            estilo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-        }
-
-        if (formato != null) {
-            estilo.setDataFormat(
-                    libro.createDataFormat().getFormat(formato)
-            );
-            estilo.setAlignment(HorizontalAlignment.RIGHT);
-        } else {
-            estilo.setAlignment(HorizontalAlignment.LEFT);
-        }
-
-        return estilo;
+        return EstilosExcelContable.estiloPyG(
+                libro, negrita, tamano, fondo, formato, true
+        );
     }
 
     /** Inserta un renglón institucional ocupando las seis columnas. */

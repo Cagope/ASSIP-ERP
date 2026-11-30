@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -44,6 +44,7 @@ Chart.register(
     HeaderActionsComponent
   ],
   templateUrl: './estadisticos-asociados.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./estadisticos-asociados.component.scss']
 })
 export class EstadisticosAsociadosComponent implements OnInit {

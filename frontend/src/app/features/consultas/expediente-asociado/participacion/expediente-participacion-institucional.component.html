@@ -15,505 +15,436 @@
 
     </div>
 
-    <span
-      class="contador"
-      *ngIf="tieneParticipaciones">
-
-      {{ listaOrdenada.length }}
-
-    </span>
+    @if (tieneParticipaciones) {
+      <span
+        class="contador"
+        >
+        {{ listaOrdenada.length }}
+      </span>
+    }
 
   </header>
 
   <!-- =======================================================
-       SIN INFORMACIÓN
-       ======================================================= -->
+  SIN INFORMACIÓN
+  ======================================================= -->
 
-  <div
-    class="participacion-empty"
-    *ngIf="!tieneParticipaciones">
-
-    <div class="participacion-empty__icono">
-      ℹ️
+  @if (!tieneParticipaciones) {
+    <div
+      class="participacion-empty"
+      >
+      <div class="participacion-empty__icono">
+        ℹ️
+      </div>
+      <div>
+        <strong>
+          Sin participación institucional
+        </strong>
+        <p>
+          El asociado no registra cargos directivos, comités
+          ni relaciones privilegiadas.
+        </p>
+      </div>
     </div>
-
-    <div>
-
-      <strong>
-        Sin participación institucional
-      </strong>
-
-      <p>
-        El asociado no registra cargos directivos, comités
-        ni relaciones privilegiadas.
-      </p>
-
-    </div>
-
-  </div>
+  }
 
   <!-- =======================================================
-       LISTADO
-       ======================================================= -->
+  LISTADO
+  ======================================================= -->
 
-  <div
-    class="participacion-lista"
-    *ngIf="tieneParticipaciones">
-
-    <article
-      class="participacion-item"
-      *ngFor="
-        let participacion of listaOrdenada;
-        trackBy: trackByParticipacion
-      ">
-
-      <!-- ===================================================
-           ENCABEZADO DEL REGISTRO
-           =================================================== -->
-
-      <div class="participacion-item__header">
-
-        <div class="participacion-item__titulo">
-
-          <span
-            class="tipo-badge"
+  @if (tieneParticipaciones) {
+    <div
+      class="participacion-lista"
+      >
+      @for (
+        participacion of listaOrdenada; track trackByParticipacion($index,
+        participacion)) {
+        <article
+          class="participacion-item"
+          >
+          <!-- ===================================================
+          ENCABEZADO DEL REGISTRO
+          =================================================== -->
+          <div class="participacion-item__header">
+            <div class="participacion-item__titulo">
+              <span
+                class="tipo-badge"
             [ngClass]="
               obtenerClaseTipo(
                 participacion.tipoParticipacion
               )
             ">
-
-            {{
-              obtenerEtiquetaTipo(
+                {{
+                obtenerEtiquetaTipo(
                 participacion.tipoParticipacion
-              )
-            }}
-
-          </span>
-
-          <div class="participacion-item__nombre">
-
-            <h4>
-              {{ obtenerNombrePrincipal(participacion) }}
-            </h4>
-
-            <p
-              *ngIf="
-                obtenerDetallePrincipal(participacion)
-              ">
-
-              {{
-              obtenerDetallePrincipal(participacion)
-              }}
-
-            </p>
-
+                )
+                }}
+              </span>
+              <div class="participacion-item__nombre">
+                <h4>
+                  {{ obtenerNombrePrincipal(participacion) }}
+                </h4>
+                @if (
+                  obtenerDetallePrincipal(participacion)
+                  ) {
+                  <p
+                    >
+                    {{
+                    obtenerDetallePrincipal(participacion)
+                    }}
+                  </p>
+                }
+              </div>
+            </div>
+            <div class="participacion-item__estados">
+              @if (mostrarEstadoActivo(participacion)) {
+                <span
+                  class="estado-badge estado-activo"
+                  >
+                  {{
+                  participacion.nombreEstadoDirectivo
+                  }}
+                </span>
+              }
+              @if (mostrarEstadoInactivo(participacion)) {
+                <span
+                  class="estado-badge estado-inactivo"
+                  >
+                  {{
+                  participacion.nombreEstadoDirectivo
+                  }}
+                </span>
+              }
+            </div>
           </div>
-
-        </div>
-
-        <div class="participacion-item__estados">
-
-          <span
-            class="estado-badge estado-activo"
-            *ngIf="mostrarEstadoActivo(participacion)">
-
-            {{
-              participacion.nombreEstadoDirectivo
-            }}
-
-          </span>
-
-          <span
-            class="estado-badge estado-inactivo"
-            *ngIf="mostrarEstadoInactivo(participacion)">
-
-            {{
-              participacion.nombreEstadoDirectivo
-            }}
-
-          </span>
-
-        </div>
-
-      </div>
-
-      <!-- ===================================================
-           DIRECTIVO
-           =================================================== -->
-
-      <div
-        class="detalle-grid"
-        *ngIf="
-          participacion.tipoParticipacion === 'DIRECTIVO'
-        ">
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.codigoTipoDirectivo">
-
-          <span>
-            Código del cargo
-          </span>
-
-          <strong>
-            {{ participacion.codigoTipoDirectivo }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.nombreTipoDirectivo">
-
-          <span>
-            Tipo de directivo
-          </span>
-
-          <strong>
-            {{ participacion.nombreTipoDirectivo }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.nombreCalidadDirectivo">
-
-          <span>
-            Calidad
-          </span>
-
-          <strong>
-            {{ participacion.nombreCalidadDirectivo }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.actaAsamblea">
-
-          <span>
-            Acta de asamblea
-          </span>
-
-          <strong>
-            {{ participacion.actaAsamblea }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.fechaAsamblea">
-
-          <span>
-            Fecha de asamblea
-          </span>
-
-          <strong>
-            {{
-            participacion.fechaAsamblea
-            | date:'dd/MM/yyyy'
-            }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.resolucionSes">
-
-          <span>
-            Resolución SES
-          </span>
-
-          <strong>
-            {{ participacion.resolucionSes }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.fechaResolucion">
-
-          <span>
-            Fecha de resolución
-          </span>
-
-          <strong>
-            {{
-            participacion.fechaResolucion
-            | date:'dd/MM/yyyy'
-            }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.fechaRetiro">
-
-          <span>
-            Fecha de retiro
-          </span>
-
-          <strong>
-            {{
-            participacion.fechaRetiro
-            | date:'dd/MM/yyyy'
-            }}
-          </strong>
-
-        </div>
-
-      </div>
-
-      <!-- ===================================================
-           COMITÉ
-           =================================================== -->
-
-      <div
-        class="detalle-grid"
-        *ngIf="
-          participacion.tipoParticipacion === 'COMITE'
-        ">
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.nombreComite">
-
-          <span>
-            Comité
-          </span>
-
-          <strong>
-            {{ participacion.nombreComite }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.codigoCargoComite">
-
-          <span>
-            Código del cargo
-          </span>
-
-          <strong>
-            {{ participacion.codigoCargoComite }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.nombreCargoComite">
-
-          <span>
-            Cargo en el comité
-          </span>
-
-          <strong>
-            {{ participacion.nombreCargoComite }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.numeroActa">
-
-          <span>
-            Número de acta
-          </span>
-
-          <strong>
-            {{ participacion.numeroActa }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.fechaNombramiento">
-
-          <span>
-            Fecha de nombramiento
-          </span>
-
-          <strong>
-            {{
-            participacion.fechaNombramiento
-            | date:'dd/MM/yyyy'
-            }}
-          </strong>
-
-        </div>
-
-      </div>
-
-      <!-- ===================================================
-           PRIVILEGIADO
-           =================================================== -->
-
-      <div
-        class="detalle-grid"
-        *ngIf="
-          participacion.tipoParticipacion ===
-          'PRIVILEGIADO'
-        ">
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.nombreTipoDirectivo">
-
-          <span>
-            Directivo relacionado
-          </span>
-
-          <strong>
-            {{ participacion.nombreTipoDirectivo }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.nombreParentesco">
-
-          <span>
-            Parentesco
-          </span>
-
-          <strong>
-            {{ participacion.nombreParentesco }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.documentoRelacionado">
-
-          <span>
-            Documento relacionado
-          </span>
-
-          <strong>
-            {{ participacion.documentoRelacionado }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.nombreRelacionado">
-
-          <span>
-            Persona relacionada
-          </span>
-
-          <strong>
-            {{ participacion.nombreRelacionado }}
-          </strong>
-
-        </div>
-
-      </div>
-
-      <!-- ===================================================
-           PERSONA RELACIONADA
-           =================================================== -->
-
-      <div
-        class="detalle-grid"
-        *ngIf="
-          participacion.tipoParticipacion ===
-          'PERSONA_RELACIONADA'
-        ">
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.documentoRelacionado">
-
-          <span>
-            Documento
-          </span>
-
-          <strong>
-            {{ participacion.documentoRelacionado }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.nombreRelacionado">
-
-          <span>
-            Nombre
-          </span>
-
-          <strong>
-            {{ participacion.nombreRelacionado }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.nombreParentesco">
-
-          <span>
-            Parentesco
-          </span>
-
-          <strong>
-            {{ participacion.nombreParentesco }}
-          </strong>
-
-        </div>
-
-        <div
-          class="detalle-campo"
-          *ngIf="participacion.nombreTipoDirectivo">
-
-          <span>
-            Directivo relacionado
-          </span>
-
-          <strong>
-            {{ participacion.nombreTipoDirectivo }}
-          </strong>
-
-        </div>
-
-      </div>
-
-      <!-- ===================================================
-           AVISO DE RELACIÓN PRIVILEGIADA
-           =================================================== -->
-
-      <div
-        class="privilegiado-alerta"
-        *ngIf="participacion.esPrivilegiado">
-
-        <span class="privilegiado-alerta__icono">
-          ⚠️
-        </span>
-
-        <span>
-          Registro identificado como relación privilegiada.
-        </span>
-
-      </div>
-
-    </article>
-
-  </div>
+          <!-- ===================================================
+          DIRECTIVO
+          =================================================== -->
+          @if (
+            participacion.tipoParticipacion === 'DIRECTIVO'
+            ) {
+            <div
+              class="detalle-grid"
+              >
+              @if (participacion.codigoTipoDirectivo) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Código del cargo
+                  </span>
+                  <strong>
+                    {{ participacion.codigoTipoDirectivo }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.nombreTipoDirectivo) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Tipo de directivo
+                  </span>
+                  <strong>
+                    {{ participacion.nombreTipoDirectivo }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.nombreCalidadDirectivo) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Calidad
+                  </span>
+                  <strong>
+                    {{ participacion.nombreCalidadDirectivo }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.actaAsamblea) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Acta de asamblea
+                  </span>
+                  <strong>
+                    {{ participacion.actaAsamblea }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.fechaAsamblea) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Fecha de asamblea
+                  </span>
+                  <strong>
+                    {{
+                    participacion.fechaAsamblea
+                    | date:'dd/MM/yyyy'
+                    }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.resolucionSes) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Resolución SES
+                  </span>
+                  <strong>
+                    {{ participacion.resolucionSes }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.fechaResolucion) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Fecha de resolución
+                  </span>
+                  <strong>
+                    {{
+                    participacion.fechaResolucion
+                    | date:'dd/MM/yyyy'
+                    }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.fechaRetiro) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Fecha de retiro
+                  </span>
+                  <strong>
+                    {{
+                    participacion.fechaRetiro
+                    | date:'dd/MM/yyyy'
+                    }}
+                  </strong>
+                </div>
+              }
+            </div>
+          }
+          <!-- ===================================================
+          COMITÉ
+          =================================================== -->
+          @if (
+            participacion.tipoParticipacion === 'COMITE'
+            ) {
+            <div
+              class="detalle-grid"
+              >
+              @if (participacion.nombreComite) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Comité
+                  </span>
+                  <strong>
+                    {{ participacion.nombreComite }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.codigoCargoComite) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Código del cargo
+                  </span>
+                  <strong>
+                    {{ participacion.codigoCargoComite }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.nombreCargoComite) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Cargo en el comité
+                  </span>
+                  <strong>
+                    {{ participacion.nombreCargoComite }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.numeroActa) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Número de acta
+                  </span>
+                  <strong>
+                    {{ participacion.numeroActa }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.fechaNombramiento) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Fecha de nombramiento
+                  </span>
+                  <strong>
+                    {{
+                    participacion.fechaNombramiento
+                    | date:'dd/MM/yyyy'
+                    }}
+                  </strong>
+                </div>
+              }
+            </div>
+          }
+          <!-- ===================================================
+          PRIVILEGIADO
+          =================================================== -->
+          @if (
+            participacion.tipoParticipacion ===
+            'PRIVILEGIADO'
+            ) {
+            <div
+              class="detalle-grid"
+              >
+              @if (participacion.nombreTipoDirectivo) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Directivo relacionado
+                  </span>
+                  <strong>
+                    {{ participacion.nombreTipoDirectivo }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.nombreParentesco) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Parentesco
+                  </span>
+                  <strong>
+                    {{ participacion.nombreParentesco }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.documentoRelacionado) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Documento relacionado
+                  </span>
+                  <strong>
+                    {{ participacion.documentoRelacionado }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.nombreRelacionado) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Persona relacionada
+                  </span>
+                  <strong>
+                    {{ participacion.nombreRelacionado }}
+                  </strong>
+                </div>
+              }
+            </div>
+          }
+          <!-- ===================================================
+          PERSONA RELACIONADA
+          =================================================== -->
+          @if (
+            participacion.tipoParticipacion ===
+            'PERSONA_RELACIONADA'
+            ) {
+            <div
+              class="detalle-grid"
+              >
+              @if (participacion.documentoRelacionado) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Documento
+                  </span>
+                  <strong>
+                    {{ participacion.documentoRelacionado }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.nombreRelacionado) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Nombre
+                  </span>
+                  <strong>
+                    {{ participacion.nombreRelacionado }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.nombreParentesco) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Parentesco
+                  </span>
+                  <strong>
+                    {{ participacion.nombreParentesco }}
+                  </strong>
+                </div>
+              }
+              @if (participacion.nombreTipoDirectivo) {
+                <div
+                  class="detalle-campo"
+                  >
+                  <span>
+                    Directivo relacionado
+                  </span>
+                  <strong>
+                    {{ participacion.nombreTipoDirectivo }}
+                  </strong>
+                </div>
+              }
+            </div>
+          }
+          <!-- ===================================================
+          AVISO DE RELACIÓN PRIVILEGIADA
+          =================================================== -->
+          @if (participacion.esPrivilegiado) {
+            <div
+              class="privilegiado-alerta"
+              >
+              <span class="privilegiado-alerta__icono">
+                ⚠️
+              </span>
+              <span>
+                Registro identificado como relación privilegiada.
+              </span>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
 
 </section>

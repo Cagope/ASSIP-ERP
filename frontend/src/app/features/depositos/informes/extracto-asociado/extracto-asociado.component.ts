@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
@@ -21,6 +21,7 @@ import {
     HeaderActionsComponent
   ],
   templateUrl: './extracto-asociado.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./extracto-asociado.component.scss']
 })
 export class ExtractoAsociadoComponent {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -22,6 +22,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, HeaderActionsComponent],
   templateUrl: './interes-mensual-tac-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./interes-mensual-tac-list.component.scss']
 })
 export class InteresMensualTacListComponent implements OnInit {
@@ -59,6 +60,7 @@ export class InteresMensualTacListComponent implements OnInit {
   };
 
   cargando = false;
+  aplicando = false;
   error = '';
   resultados: any[] = [];
 
@@ -222,6 +224,10 @@ export class InteresMensualTacListComponent implements OnInit {
   }
 
   async aplicar(): Promise<void> {
+    if (this.aplicando) {
+      return;
+    }
+
     this.error = '';
 
     if (!this.resultados.length) {
@@ -241,7 +247,7 @@ export class InteresMensualTacListComponent implements OnInit {
       return;
     }
 
-    this.cargando = true;
+    this.aplicando = true;
 
     try {
       const body = {
@@ -264,7 +270,7 @@ export class InteresMensualTacListComponent implements OnInit {
         e?.error?.message ||
         'No se pudo aplicar el proceso.';
     } finally {
-      this.cargando = false;
+      this.aplicando = false;
     }
   }
 
@@ -394,7 +400,23 @@ export class InteresMensualTacListComponent implements OnInit {
       codigoAgencia: String(codigoAgencia).padStart(2, '0'),
       nombreAgencia,
       codigoForma,
-      nombreForma
+      nombreForma,
+      tipoComprobante: this.filtros.tipoComprobante,
+      numeroComprobante: this.filtros.numeroComprobante,
+      cuentasContables: {
+        gasto: {
+          codigo: formaSel?.codigoCuentaGasto ?? '',
+          nombre: formaSel?.nombreCuentaGasto ?? ''
+        },
+        ahorro: {
+          codigo: formaSel?.codigoCuentaFormaCorto ?? '',
+          nombre: formaSel?.nombreCuentaFormaCorto ?? ''
+        },
+        retencion: {
+          codigo: formaSel?.codigoCuentaRetencionFuente ?? '',
+          nombre: formaSel?.nombreCuentaRetencionFuente ?? ''
+        }
+      }
     });
   }
 

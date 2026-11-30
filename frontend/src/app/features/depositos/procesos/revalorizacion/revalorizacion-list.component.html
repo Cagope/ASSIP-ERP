@@ -19,9 +19,11 @@
           name="agenciaId"
           (ngModelChange)="cargarFormas($event)">
           <option value="0">Seleccione</option>
-          <option *ngFor="let a of agencias" [value]="a.idAgencia">
-            {{ a.codigoAgencia }} — {{ a.nombreAgencia }}
-          </option>
+          @for (a of agencias; track a) {
+            <option [value]="a.idAgencia">
+              {{ a.codigoAgencia }} — {{ a.nombreAgencia }}
+            </option>
+          }
         </select>
       </div>
 
@@ -32,9 +34,11 @@
           name="formaId"
           (ngModelChange)="seleccionarForma()">
           <option value="">Seleccione</option>
-          <option *ngFor="let f of formas" [value]="f.idFormaAhorro">
-            {{ f.codigoForma }} — {{ f.nombreForma }}
-          </option>
+          @for (f of formas; track f) {
+            <option [value]="f.idFormaAhorro">
+              {{ f.codigoForma }} — {{ f.nombreForma }}
+            </option>
+          }
         </select>
       </div>
 
@@ -55,253 +59,252 @@
           [(ngModel)]="filtros.fechaProceso"
           (ngModelChange)="cambiarFechaContable()"
           name="fechaProceso" />
-      </div>
-
-      <div class="f-row">
-        <label>Fecha liquidación</label>
-        <input
-          type="date"
-          [(ngModel)]="filtros.fechaLiquidacion"
-          name="fechaLiquidacion" />
-      </div>
-
-      <div class="f-row">
-        <label>Tasa revalorización (%)</label>
-        <input
-          type="number"
-          step="0.01"
-          [(ngModel)]="filtros.tasa"
-          name="tasa" />
-      </div>
-
-      <div class="f-row">
-        <label>Tipo comprobante</label>
-        <select
-          [(ngModel)]="filtros.tipoComprobante"
-          name="tipoComprobante"
-          (ngModelChange)="cargarProximoComprobante()">
-          <option value="">Seleccione</option>
-          <option *ngFor="let t of tiposComprobantes" [value]="t.tipoComprobante">
-            {{ t.tipoComprobante }} — {{ t.nombreTipoComprobante }}
-          </option>
-        </select>
-      </div>
-
-      <div class="f-row">
-        <label>Número comprobante</label>
-        <input
-          type="text"
-          maxlength="10"
-          [(ngModel)]="filtros.numeroComprobante"
-          name="numeroComprobante"
-          readonly
-          placeholder="Generado automáticamente" />
-      </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn--secondary" (click)="limpiar()">
-          Limpiar
-        </button>
-
-        <button type="submit" class="btn btn--primary">
-          Generar preview
-        </button>
-      </div>
-
-    </form>
-  </div>
-
-  <div *ngIf="formaSeleccionada" class="card">
-    <h3>Variables de la forma seleccionada</h3>
-
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-label">Última liquidación</div>
-        <div class="stat-value">
-          {{ formaSeleccionada.fechaUltimaLiquidacion || '-' }}
         </div>
-      </div>
 
-      <div class="stat-card">
-        <div class="stat-label">Valor mínimo</div>
-        <div class="stat-value">
-          {{ formaSeleccionada.valorMinimo | number:'1.0-0' }}
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-label">Tiempo liquidación</div>
-        <div class="stat-value">
-          {{ formaSeleccionada.tiempoLiquidacion }}
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-label">Tasa proceso</div>
-        <div class="stat-value">
-          {{ filtros.tasa || 0 }}
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div *ngIf="cargando" class="loading">Procesando...</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
-
-  <div *ngIf="resultados.length > 0" class="card resultados">
-
-    <div class="preview-header">
-      <div>
-        <h3>Preview de revalorización</h3>
-        <div class="alerta-preview">
-          ⚠ Revise cuidadosamente la revalorización antes de aplicar el proceso.
-        </div>
-      </div>
-    </div>
-
-    <div *ngIf="ultimaLiquidacion" class="mb-3">
-      <h3>
-        Última liquidación aplicada :
-        Fecha liquidación :
-        {{ ultimaLiquidacion.fecha_liquidacion }}
-        &nbsp;&nbsp;|&nbsp;&nbsp;
-        Comprobante :
-        {{ ultimaLiquidacion.tipo_comprobante }}
-        -
-        {{ ultimaLiquidacion.numero_comprobante }}
-      </h3>
-
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-label">Cuentas</div>
-          <div class="stat-value right">
-            {{ ultimaLiquidacion.cantidad_cuentas | number:'1.0-0' }}
+        <div class="f-row">
+          <label>Fecha liquidación</label>
+          <input
+            type="date"
+            [(ngModel)]="filtros.fechaLiquidacion"
+            name="fechaLiquidacion" />
           </div>
-        </div>
 
-        <div class="stat-card destacado">
-          <div class="stat-label">Total aplicado</div>
-          <div class="stat-value right">
-            {{ ultimaLiquidacion.total_interes_neto | number:'1.0-0' }}
+          <div class="f-row">
+            <label>Tasa revalorización (%)</label>
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="filtros.tasa"
+              name="tasa" />
+            </div>
+
+            <div class="f-row">
+              <label>Tipo comprobante</label>
+              <select
+                [(ngModel)]="filtros.tipoComprobante"
+                name="tipoComprobante"
+                (ngModelChange)="cargarProximoComprobante()">
+                <option value="">Seleccione</option>
+                @for (t of tiposComprobantes; track t) {
+                  <option [value]="t.tipoComprobante">
+                    {{ t.tipoComprobante }} — {{ t.nombreTipoComprobante }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <div class="f-row">
+              <label>Número comprobante</label>
+              <input
+                type="text"
+                maxlength="10"
+                [(ngModel)]="filtros.numeroComprobante"
+                name="numeroComprobante"
+                readonly
+                placeholder="Generado automáticamente" />
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn--secondary" (click)="limpiar()">
+                  Limpiar
+                </button>
+
+                <button type="submit" class="btn btn--primary">
+                  Generar preview
+                </button>
+              </div>
+
+            </form>
           </div>
+
+          @if (formaSeleccionada) {
+            <div class="card">
+              <h3>Variables de la forma seleccionada</h3>
+              <div class="stats-grid">
+                <div class="stat-card">
+                  <div class="stat-label">Última liquidación</div>
+                  <div class="stat-value">
+                    {{ formaSeleccionada.fechaUltimaLiquidacion || '-' }}
+                  </div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-label">Valor mínimo</div>
+                  <div class="stat-value">
+                    {{ formaSeleccionada.valorMinimo | number:'1.0-0' }}
+                  </div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-label">Tiempo liquidación</div>
+                  <div class="stat-value">
+                    {{ formaSeleccionada.tiempoLiquidacion }}
+                  </div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-label">Tasa proceso</div>
+                  <div class="stat-value">
+                    {{ filtros.tasa || 0 }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (cargando) {
+            <div class="loading">Procesando...</div>
+          }
+          @if (error) {
+            <div class="error">{{ error }}</div>
+          }
+
+          @if (resultados.length > 0) {
+            <div class="card resultados">
+              <div class="preview-header">
+                <div>
+                  <h3>Preview de revalorización</h3>
+                  <div class="alerta-preview">
+                    ⚠ Revise cuidadosamente la revalorización antes de aplicar el proceso.
+                  </div>
+                </div>
+              </div>
+              @if (ultimaLiquidacion) {
+                <div class="mb-3">
+                  <h3>
+                    Última liquidación aplicada :
+                    Fecha liquidación :
+                    {{ ultimaLiquidacion.fecha_liquidacion }}
+                    &nbsp;&nbsp;|&nbsp;&nbsp;
+                    Comprobante :
+                    {{ ultimaLiquidacion.tipo_comprobante }}
+                    -
+                    {{ ultimaLiquidacion.numero_comprobante }}
+                  </h3>
+                  <div class="stats-grid">
+                    <div class="stat-card">
+                      <div class="stat-label">Cuentas</div>
+                      <div class="stat-value right">
+                        {{ ultimaLiquidacion.cantidad_cuentas | number:'1.0-0' }}
+                      </div>
+                    </div>
+                    <div class="stat-card destacado">
+                      <div class="stat-label">Total aplicado</div>
+                      <div class="stat-value right">
+                        {{ ultimaLiquidacion.total_interes_neto | number:'1.0-0' }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+              <h3>Resumen de revalorización actual</h3>
+              <div class="stats-grid mb-3">
+                <div class="stat-card">
+                  <div class="stat-label">Cuentas</div>
+                  <div class="stat-value right">{{ resumen.totalCuentas }}</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-label">Saldo actual</div>
+                  <div class="stat-value right">
+                    {{ resumen.totalSaldoActual | number:'1.0-0' }}
+                  </div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-label">Promedio</div>
+                  <div class="stat-value right">
+                    {{ resumen.totalPromedio | number:'1.0-0' }}
+                  </div>
+                </div>
+                <div class="stat-card destacado">
+                  <div class="stat-label">Revalorización</div>
+                  <div class="stat-value right">
+                    {{ resumen.totalRevalorizacion | number:'1.0-0' }}
+                  </div>
+                </div>
+              </div>
+              <h3>Resumen contable</h3>
+              <table class="tabla-resumen resumen-contable mb-3">
+                <thead>
+                  <tr>
+                    <th>Código cuenta</th>
+                    <th>Nombre cuenta</th>
+                    <th class="right">Débito</th>
+                    <th class="right">Crédito</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of resumenContable; track r) {
+                    <tr>
+                      <td>{{ r.cuenta }}</td>
+                      <td>{{ r.nombre }}</td>
+                      <td class="right">{{ r.debito | number:'1.0-0' }}</td>
+                      <td class="right">{{ r.credito | number:'1.0-0' }}</td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th colspan="2">Totales</th>
+                    <td class="right">{{ totalDebitoContable() | number:'1.0-0' }}</td>
+                    <td class="right">{{ totalCreditoContable() | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr>
+                    <th colspan="4" class="right">
+                      @if (comprobanteCuadrado()) {
+                        <span class="ok-text">
+                          ✔ Comprobante cuadrado
+                        </span>
+                      }
+                      @if (!comprobanteCuadrado()) {
+                        <span class="error-text">
+                          ✘ Comprobante descuadrado
+                        </span>
+                      }
+                    </th>
+                  </tr>
+                </tfoot>
+              </table>
+              <div class="form-actions mb-3">
+                <button class="btn btn--primary" type="button" (click)="aplicar()" [disabled]="aplicando || cargando" [attr.aria-busy]="aplicando">
+                  {{ aplicando ? 'APLICANDO REVALORIZACIÓN...' : 'APLICAR REVALORIZACIÓN' }}
+                </button>
+                @if (aplicando) {
+                  <span role="status" aria-live="polite">
+                    Estamos registrando la revalorización. Espere la confirmación antes de continuar.
+                  </span>
+                }
+                <button class="btn btn--secondary" type="button" (click)="exportar()">
+                  Exportar Excel
+                </button>
+                <button class="btn btn--secondary" type="button" (click)="imprimir()">
+                  Imprimir
+                </button>
+              </div>
+              <h3>Detalle individual de cuentas</h3>
+              <table class="tabla-resumen">
+                <thead>
+                  <tr>
+                    <th>Documento</th>
+                    <th>Nombre</th>
+                    <th class="right">Saldo actual</th>
+                    <th class="right">Promedio</th>
+                    <th class="right">Revalorización</th>
+                    <th class="right">Nuevo saldo</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of resultados; track r) {
+                    <tr>
+                      <td>{{ r.documento }}</td>
+                      <td>{{ r.nombreCompleto }}</td>
+                      <td class="right">{{ r.saldoActual | number:'1.0-0' }}</td>
+                      <td class="right">{{ r.valorPromedio | number:'1.0-0' }}</td>
+                      <td class="right">{{ r.valorRevalorizacion | number:'1.0-0' }}</td>
+                      <td class="right">{{ r.nuevoSaldo | number:'1.0-0' }}</td>
+                      <td>{{ r.estadoCuenta }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
         </div>
-      </div>
-    </div>
-
-    <h3>Resumen de revalorización actual</h3>
-
-    <div class="stats-grid mb-3">
-      <div class="stat-card">
-        <div class="stat-label">Cuentas</div>
-        <div class="stat-value right">{{ resumen.totalCuentas }}</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-label">Saldo actual</div>
-        <div class="stat-value right">
-          {{ resumen.totalSaldoActual | number:'1.0-0' }}
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-label">Promedio</div>
-        <div class="stat-value right">
-          {{ resumen.totalPromedio | number:'1.0-0' }}
-        </div>
-      </div>
-
-      <div class="stat-card destacado">
-        <div class="stat-label">Revalorización</div>
-        <div class="stat-value right">
-          {{ resumen.totalRevalorizacion | number:'1.0-0' }}
-        </div>
-      </div>
-    </div>
-
-    <h3>Resumen contable</h3>
-
-    <table class="tabla-resumen resumen-contable mb-3">
-      <thead>
-      <tr>
-        <th>Código cuenta</th>
-        <th>Nombre cuenta</th>
-        <th class="right">Débito</th>
-        <th class="right">Crédito</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr *ngFor="let r of resumenContable">
-        <td>{{ r.cuenta }}</td>
-        <td>{{ r.nombre }}</td>
-        <td class="right">{{ r.debito | number:'1.0-0' }}</td>
-        <td class="right">{{ r.credito | number:'1.0-0' }}</td>
-      </tr>
-      </tbody>
-
-      <tfoot>
-      <tr>
-        <th colspan="2">Totales</th>
-        <td class="right">{{ totalDebitoContable() | number:'1.0-0' }}</td>
-        <td class="right">{{ totalCreditoContable() | number:'1.0-0' }}</td>
-      </tr>
-
-      <tr>
-        <th colspan="4" class="right">
-          <span *ngIf="comprobanteCuadrado()" class="ok-text">
-            ✔ Comprobante cuadrado
-          </span>
-
-          <span *ngIf="!comprobanteCuadrado()" class="error-text">
-            ✘ Comprobante descuadrado
-          </span>
-        </th>
-      </tr>
-      </tfoot>
-    </table>
-
-    <div class="form-actions mb-3">
-      <button class="btn btn--primary" type="button" (click)="aplicar()">
-        Aplicar revalorización
-      </button>
-
-      <button class="btn btn--secondary" type="button" (click)="exportar()">
-        Exportar Excel
-      </button>
-
-      <button class="btn btn--secondary" type="button" (click)="imprimir()">
-        Imprimir
-      </button>
-    </div>
-
-    <h3>Detalle individual de cuentas</h3>
-
-    <table class="tabla-resumen">
-      <thead>
-      <tr>
-        <th>Documento</th>
-        <th>Nombre</th>
-        <th class="right">Saldo actual</th>
-        <th class="right">Promedio</th>
-        <th class="right">Revalorización</th>
-        <th class="right">Nuevo saldo</th>
-        <th>Estado</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr *ngFor="let r of resultados">
-        <td>{{ r.documento }}</td>
-        <td>{{ r.nombreCompleto }}</td>
-        <td class="right">{{ r.saldoActual | number:'1.0-0' }}</td>
-        <td class="right">{{ r.valorPromedio | number:'1.0-0' }}</td>
-        <td class="right">{{ r.valorRevalorizacion | number:'1.0-0' }}</td>
-        <td class="right">{{ r.nuevoSaldo | number:'1.0-0' }}</td>
-        <td>{{ r.estadoCuenta }}</td>
-      </tr>
-      </tbody>
-    </table>
-
-  </div>
-
-</div>

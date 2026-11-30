@@ -23,9 +23,9 @@
       {{ cantidadCreditos }}
 
       {{
-        cantidadCreditos === 1
-          ? 'obligación con saldo'
-          : 'obligaciones con saldo'
+      cantidadCreditos === 1
+      ? 'obligación con saldo'
+      : 'obligaciones con saldo'
       }}
 
     </span>
@@ -33,607 +33,429 @@
   </header>
 
 
-  <ng-container *ngIf="tieneCreditos; else sinCreditos">
-
+  @if (tieneCreditos) {
     <!-- ======================================================= -->
     <!-- RESUMEN DE OBLIGACIONES                                 -->
     <!-- ======================================================= -->
-
     <section class="creditos-bloque">
-
       <h3>
         Resumen de obligaciones
       </h3>
-
       <div class="resumen-grid">
-
         <!-- OBLIGACIONES CON SALDO -->
-
         <article class="resumen-card">
-
           <span>
             Obligaciones con saldo
           </span>
-
           <strong>
             {{ cantidadCreditos }}
           </strong>
-
         </article>
-
-
         <!-- SALDO ACTUAL -->
-
         <article class="resumen-card resumen-card--principal">
-
           <span>
             Saldo actual
           </span>
-
           <strong>
             {{
             saldoActualTotal
             | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
             }}
           </strong>
-
         </article>
-
-
         <!-- CRÉDITOS EN MORA -->
-
         <article
           class="resumen-card"
           [class.resumen-card--alerta]="cantidadEnMora > 0">
-
           <span>
             Créditos en mora
           </span>
-
           <strong>
             {{ cantidadEnMora }}
           </strong>
-
-          <small *ngIf="cantidadEnMora === 0">
-            Sin mora
-          </small>
-
+          @if (cantidadEnMora === 0) {
+            <small>
+              Sin mora
+            </small>
+          }
         </article>
-
-
         <!-- MORA MÁXIMA -->
-
         <article
           class="resumen-card resumen-card--total"
           [class.resumen-card--alerta]="moraMaxima > 0">
-
           <span>
             Mora máxima
           </span>
-
           <strong>
-
             {{ moraMaxima }}
-
             {{
             moraMaxima === 1
             ? 'día'
             : 'días'
             }}
-
           </strong>
-
         </article>
-
       </div>
-
     </section>
-
-
     <!-- ======================================================= -->
     <!-- SEGUIMIENTO DE CARTERA                                  -->
     <!-- ======================================================= -->
-
     <section class="creditos-bloque">
-
       <h3>
         Seguimiento de cartera
       </h3>
-
       <div class="estados-grid estados-grid--seguimiento">
-
         <!-- VIGENTES -->
-
         <article class="estado-resumen estado-resumen--activo">
-
           <strong>
             {{ cantidadVigentes }}
           </strong>
-
           <span>
             Créditos vigentes
           </span>
-
         </article>
-
-
         <!-- EN MORA -->
-
         <article
           class="estado-resumen"
           [class.estado-resumen--alerta]="cantidadEnMora > 0">
-
           <strong>
             {{ cantidadEnMora }}
           </strong>
-
           <span>
             Créditos en mora
           </span>
-
         </article>
-
-
         <!-- JURÍDICOS -->
-
         <article
           class="estado-resumen"
           [class.estado-resumen--critico]="cantidadJuridicos > 0">
-
           <strong>
             {{ cantidadJuridicos }}
           </strong>
-
           <span>
             En cobro jurídico
           </span>
-
         </article>
-
       </div>
-
     </section>
-
-
     <!-- ======================================================= -->
     <!-- DETALLE DE CRÉDITOS                                     -->
     <!-- ======================================================= -->
-
     <section class="creditos-bloque">
-
       <div class="bloque-encabezado">
-
         <div>
-
           <h3>
             Detalle de créditos
           </h3>
-
           <span class="bloque-descripcion">
             Obligaciones que actualmente presentan saldo de capital
           </span>
-
         </div>
-
       </div>
-
-
       <div class="creditos-lista">
-
-        <article
-          *ngFor="
-            let credito of lista;
-            trackBy: trackByCredito
-          "
-          class="credito-card"
+        @for (
+          credito of lista; track trackByCredito($index,
+          credito)) {
+          <article
+            class="credito-card"
           [class.credito-card--atencion]="
             credito.enMora ||
             credito.juridico ||
             credito.castigado
           ">
-
-          <!-- ================================================= -->
-          <!-- ENCABEZADO DEL CRÉDITO                            -->
-          <!-- ================================================= -->
-
-          <header class="credito-card__encabezado">
-
-            <div class="credito-identificacion">
-
-              <span class="credito-linea">
-                {{ textoLinea(credito) }}
-              </span>
-
-              <strong>
-                Crédito {{ textoNumeroCredito(credito) }}
-              </strong>
-
-              <small *ngIf="credito.codigoLineaCredito">
-                Línea {{ credito.codigoLineaCredito }}
-              </small>
-
+            <!-- ================================================= -->
+            <!-- ENCABEZADO DEL CRÉDITO                            -->
+            <!-- ================================================= -->
+            <header class="credito-card__encabezado">
+              <div class="credito-identificacion">
+                <span class="credito-linea">
+                  {{ textoLinea(credito) }}
+                </span>
+                <strong>
+                  Crédito {{ textoNumeroCredito(credito) }}
+                </strong>
+                @if (credito.codigoLineaCredito) {
+                  <small>
+                    Línea {{ credito.codigoLineaCredito }}
+                  </small>
+                }
+              </div>
+              <div class="credito-estados">
+                <span
+                  class="estado-credito"
+                  [ngClass]="claseEstado(credito)">
+                  {{ textoEstado(credito) }}
+                </span>
+                <span
+                  class="riesgo-credito"
+                  [ngClass]="claseRiesgo(credito)">
+                  Riesgo: {{ textoEdadRiesgo(credito) }}
+                </span>
+              </div>
+            </header>
+            <!-- ================================================= -->
+            <!-- VALORES PRINCIPALES                               -->
+            <!-- ================================================= -->
+            <div class="credito-saldos">
+              <!-- VALOR DESEMBOLSADO -->
+              <div>
+                <span>
+                  Valor desembolsado
+                </span>
+                <strong>
+                  {{
+                  credito.valorDesembolsado
+                  | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
+                  }}
+                </strong>
+              </div>
+              <!-- SALDO ACTUAL -->
+              <div class="credito-saldos__principal">
+                <span>
+                  Saldo actual
+                </span>
+                <strong>
+                  {{
+                  credito.saldoActual
+                  | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
+                  }}
+                </strong>
+              </div>
+              <!-- VALOR CUOTA -->
+              <div>
+                <span>
+                  Valor cuota
+                </span>
+                <strong>
+                  {{
+                  credito.valorCuota
+                  | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
+                  }}
+                </strong>
+              </div>
+              <!-- GARANTÍA -->
+              <div class="credito-saldos__total">
+                <span>
+                  Garantía
+                </span>
+                <strong>
+                  {{
+                  credito.nombreGarantia
+                  || credito.codigoGarantia
+                  || 'No registrada'
+                  }}
+                </strong>
+              </div>
             </div>
-
-
-            <div class="credito-estados">
-
-              <span
-                class="estado-credito"
-                [ngClass]="claseEstado(credito)">
-
-                {{ textoEstado(credito) }}
-
-              </span>
-
-              <span
-                class="riesgo-credito"
-                [ngClass]="claseRiesgo(credito)">
-
-                Riesgo: {{ textoEdadRiesgo(credito) }}
-
-              </span>
-
+            <!-- ================================================= -->
+            <!-- CONDICIONES DEL CRÉDITO                            -->
+            <!-- ================================================= -->
+            <div class="credito-datos credito-datos--condiciones">
+              <!-- FECHA DE DESEMBOLSO -->
+              <div>
+                <span>
+                  Fecha de desembolso
+                </span>
+                <strong>
+                  {{
+                  credito.fechaDesembolso
+                  | date:'dd/MM/yyyy'
+                  }}
+                </strong>
+              </div>
+              <!-- PLAZO -->
+              <div>
+                <span>
+                  Plazo
+                </span>
+                <strong>
+                  {{ credito.plazo }} meses
+                </strong>
+              </div>
+              <!-- FECHA DE VENCIMIENTO -->
+              <div>
+                <span>
+                  Fecha de vencimiento
+                </span>
+                <strong>
+                  {{
+                  credito.fechaVencimiento
+                  | date:'dd/MM/yyyy'
+                  }}
+                </strong>
+              </div>
+              <!-- DÍAS DE MORA -->
+              <div
+                [class.dato-alerta]="credito.diasMora > 0">
+                <span>
+                  Días de mora
+                </span>
+                <strong>
+                  {{ credito.diasMora }}
+                  {{
+                  credito.diasMora === 1
+                  ? 'día'
+                  : 'días'
+                  }}
+                </strong>
+              </div>
             </div>
-
-          </header>
-
-
-          <!-- ================================================= -->
-          <!-- VALORES PRINCIPALES                               -->
-          <!-- ================================================= -->
-
-          <div class="credito-saldos">
-
-            <!-- VALOR DESEMBOLSADO -->
-
-            <div>
-
-              <span>
-                Valor desembolsado
-              </span>
-
-              <strong>
-                {{
-                credito.valorDesembolsado
-                | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-                }}
-              </strong>
-
-            </div>
-
-
-            <!-- SALDO ACTUAL -->
-
-            <div class="credito-saldos__principal">
-
-              <span>
-                Saldo actual
-              </span>
-
-              <strong>
-                {{
-                credito.saldoActual
-                | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-                }}
-              </strong>
-
-            </div>
-
-
-            <!-- VALOR CUOTA -->
-
-            <div>
-
-              <span>
-                Valor cuota
-              </span>
-
-              <strong>
-                {{
-                credito.valorCuota
-                | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-                }}
-              </strong>
-
-            </div>
-
-
-            <!-- GARANTÍA -->
-
-            <div class="credito-saldos__total">
-
-              <span>
-                Garantía
-              </span>
-
-              <strong>
-                {{
-                credito.nombreGarantia
-                || credito.codigoGarantia
-                || 'No registrada'
-                }}
-              </strong>
-
-            </div>
-
-          </div>
-
-
-          <!-- ================================================= -->
-          <!-- CONDICIONES DEL CRÉDITO                            -->
-          <!-- ================================================= -->
-
-          <div class="credito-datos credito-datos--condiciones">
-
-            <!-- FECHA DE DESEMBOLSO -->
-
-            <div>
-
-              <span>
-                Fecha de desembolso
-              </span>
-
-              <strong>
-                {{
-                credito.fechaDesembolso
-                | date:'dd/MM/yyyy'
-                }}
-              </strong>
-
-            </div>
-
-
-            <!-- PLAZO -->
-
-            <div>
-
-              <span>
-                Plazo
-              </span>
-
-              <strong>
-                {{ credito.plazo }} meses
-              </strong>
-
-            </div>
-
-
-            <!-- FECHA DE VENCIMIENTO -->
-
-            <div>
-
-              <span>
-                Fecha de vencimiento
-              </span>
-
-              <strong>
-                {{
-                credito.fechaVencimiento
-                | date:'dd/MM/yyyy'
-                }}
-              </strong>
-
-            </div>
-
-
-            <!-- DÍAS DE MORA -->
-
-            <div
-              [class.dato-alerta]="credito.diasMora > 0">
-
-              <span>
-                Días de mora
-              </span>
-
-              <strong>
-
-                {{ credito.diasMora }}
-
-                {{
-                credito.diasMora === 1
-                ? 'día'
-                : 'días'
-                }}
-
-              </strong>
-
-            </div>
-
-          </div>
-
-
-          <!-- ================================================= -->
-          <!-- SEGUIMIENTO DE PAGOS                              -->
-          <!-- ================================================= -->
-
-          <div class="credito-datos credito-datos--pagos">
-
-            <!-- ÚLTIMO PAGO -->
-
-            <div>
-
-              <span>
-                Fecha del último pago
-              </span>
-
-              <strong>
-                {{
-                credito.fechaUltimoPago
-                | date:'dd/MM/yyyy'
-                }}
-              </strong>
-
-            </div>
-
-
-            <!-- PRÓXIMO PAGO -->
-
-            <div
+            <!-- ================================================= -->
+            <!-- SEGUIMIENTO DE PAGOS                              -->
+            <!-- ================================================= -->
+            <div class="credito-datos credito-datos--pagos">
+              <!-- ÚLTIMO PAGO -->
+              <div>
+                <span>
+                  Fecha del último pago
+                </span>
+                <strong>
+                  {{
+                  credito.fechaUltimoPago
+                  | date:'dd/MM/yyyy'
+                  }}
+                </strong>
+              </div>
+              <!-- PRÓXIMO PAGO -->
+              <div
               [class.dato-alerta]="
                 credito.diasParaProximoPago < 0
               ">
-
-              <span>
-                Fecha del próximo pago
-              </span>
-
-              <strong>
-                {{
-                credito.fechaProximoPago
-                | date:'dd/MM/yyyy'
-                }}
-              </strong>
-
+                <span>
+                  Fecha del próximo pago
+                </span>
+                <strong>
+                  {{
+                  credito.fechaProximoPago
+                  | date:'dd/MM/yyyy'
+                  }}
+                </strong>
+              </div>
             </div>
-
-          </div>
-
-
-          <!-- ================================================= -->
-          <!-- CONDICIONES ESPECIALES                            -->
-          <!-- ================================================= -->
-
-          <div
-            *ngIf="
+            <!-- ================================================= -->
+            <!-- CONDICIONES ESPECIALES                            -->
+            <!-- ================================================= -->
+            @if (
               credito.cancelado ||
               credito.castigado ||
               credito.enMora ||
               credito.reestructurado ||
               credito.novado ||
               credito.juridico
-            "
-            class="condiciones-credito">
-
-            <span
-              *ngIf="credito.cancelado"
-              class="condicion condicion--neutral">
-
-              Cancelado
-
-            </span>
-
-            <span
-              *ngIf="credito.enMora"
-              class="condicion condicion--advertencia">
-
-              En mora
-
-            </span>
-
-            <span
-              *ngIf="credito.reestructurado"
-              class="condicion condicion--advertencia">
-
-              Reestructurado
-
-            </span>
-
-            <span
-              *ngIf="credito.novado"
-              class="condicion condicion--advertencia">
-
-              Novado
-
-            </span>
-
-            <span
-              *ngIf="credito.juridico"
-              class="condicion condicion--critica">
-
-              Cobro jurídico
-
-            </span>
-
-            <span
-              *ngIf="credito.castigado"
-              class="condicion condicion--critica">
-
-              Castigado
-
-            </span>
-
-          </div>
-
-
-          <!-- ================================================= -->
-          <!-- ALERTAS REALES                                    -->
-          <!-- ================================================= -->
-
-          <div
-            *ngIf="
+              ) {
+              <div
+                class="condiciones-credito">
+                @if (credito.cancelado) {
+                  <span
+                    class="condicion condicion--neutral">
+                    Cancelado
+                  </span>
+                }
+                @if (credito.enMora) {
+                  <span
+                    class="condicion condicion--advertencia">
+                    En mora
+                  </span>
+                }
+                @if (credito.reestructurado) {
+                  <span
+                    class="condicion condicion--advertencia">
+                    Reestructurado
+                  </span>
+                }
+                @if (credito.novado) {
+                  <span
+                    class="condicion condicion--advertencia">
+                    Novado
+                  </span>
+                }
+                @if (credito.juridico) {
+                  <span
+                    class="condicion condicion--critica">
+                    Cobro jurídico
+                  </span>
+                }
+                @if (credito.castigado) {
+                  <span
+                    class="condicion condicion--critica">
+                    Castigado
+                  </span>
+                }
+              </div>
+            }
+            <!-- ================================================= -->
+            <!-- ALERTAS REALES                                    -->
+            <!-- ================================================= -->
+            @if (
               credito.enMora ||
               credito.diasMora > 0 ||
               credito.juridico ||
               credito.castigado
-            "
-            class="alertas-credito">
-
-            <span
-              *ngIf="credito.enMora"
-              class="alerta-credito alerta-credito--advertencia">
-
-              Crédito en mora
-
-            </span>
-
-            <span
-              *ngIf="credito.diasMora > 0"
-              class="alerta-credito alerta-credito--advertencia">
-
-              {{ credito.diasMora }}
-
-              {{
-                credito.diasMora === 1
-                  ? 'día de mora'
-                  : 'días de mora'
-              }}
-
-            </span>
-
-            <span
-              *ngIf="credito.juridico"
-              class="alerta-credito alerta-credito--critica">
-
-              En proceso jurídico
-
-            </span>
-
-            <span
-              *ngIf="credito.castigado"
-              class="alerta-credito alerta-credito--critica">
-
-              Crédito castigado
-
-            </span>
-
-          </div>
-
-
-          <!-- ================================================= -->
-          <!-- OBSERVACIONES                                     -->
-          <!-- ================================================= -->
-
-          <div
-            *ngIf="credito.observaciones"
-            class="credito-observaciones">
-
-            <strong>
-              Observaciones
-            </strong>
-
-            <span>
-              {{ credito.observaciones }}
-            </span>
-
-          </div>
-
-        </article>
-
+              ) {
+              <div
+                class="alertas-credito">
+                @if (credito.enMora) {
+                  <span
+                    class="alerta-credito alerta-credito--advertencia">
+                    Crédito en mora
+                  </span>
+                }
+                @if (credito.diasMora > 0) {
+                  <span
+                    class="alerta-credito alerta-credito--advertencia">
+                    {{ credito.diasMora }}
+                    {{
+                    credito.diasMora === 1
+                    ? 'día de mora'
+                    : 'días de mora'
+                    }}
+                  </span>
+                }
+                @if (credito.juridico) {
+                  <span
+                    class="alerta-credito alerta-credito--critica">
+                    En proceso jurídico
+                  </span>
+                }
+                @if (credito.castigado) {
+                  <span
+                    class="alerta-credito alerta-credito--critica">
+                    Crédito castigado
+                  </span>
+                }
+              </div>
+            }
+            <!-- ================================================= -->
+            <!-- OBSERVACIONES                                     -->
+            <!-- ================================================= -->
+            @if (credito.observaciones) {
+              <div
+                class="credito-observaciones">
+                <strong>
+                  Observaciones
+                </strong>
+                <span>
+                  {{ credito.observaciones }}
+                </span>
+              </div>
+            }
+          </article>
+        }
       </div>
-
     </section>
-
-  </ng-container>
+  } @else {
+    <section class="creditos-vacio">
+      <div class="creditos-vacio__icono">
+        $
+      </div>
+      <strong>
+        El asociado no tiene obligaciones con saldo
+      </strong>
+      <span>
+        No se encontraron créditos con saldo pendiente.
+      </span>
+    </section>
+  }
 
 </section>
 
@@ -642,22 +464,3 @@
 <!-- SIN CRÉDITOS CON SALDO                                      -->
 <!-- =========================================================== -->
 
-<ng-template #sinCreditos>
-
-  <section class="creditos-vacio">
-
-    <div class="creditos-vacio__icono">
-      $
-    </div>
-
-    <strong>
-      El asociado no tiene obligaciones con saldo
-    </strong>
-
-    <span>
-      No se encontraron créditos con saldo pendiente.
-    </span>
-
-  </section>
-
-</ng-template>

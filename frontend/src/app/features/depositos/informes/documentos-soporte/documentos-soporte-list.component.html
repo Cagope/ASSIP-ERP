@@ -23,16 +23,25 @@
             Todas
           </option>
 
-          <option
-            *ngFor="let a of agencias"
-            [ngValue]="a.idAgencia">
-
-            {{ a.nombreAgencia }}
-
-          </option>
+          @for (a of agencias; track a) {
+            <option
+              [ngValue]="a.idAgencia">
+              {{ a.nombreAgencia }}
+            </option>
+          }
 
         </select>
 
+      </div>
+
+      <div class="f-row f-row-tipo">
+        <label>TIPO DE SOPORTE</label>
+        <select [(ngModel)]="filtros.tipoSoporte" name="tipoSoporte">
+          <option value="">TODOS</option>
+          @for (tipo of tiposSoporte; track tipo.codigo) {
+            <option [value]="tipo.codigo">{{ tipo.descripcion }}</option>
+          }
+        </select>
       </div>
 
       <div class="f-row f-row-fecha">
@@ -44,207 +53,166 @@
           [(ngModel)]="filtros.fechaDesde"
           name="fechaDesde" />
 
-      </div>
-
-      <div class="f-row f-row-fecha">
-
-        <label>Fecha entrega final</label>
-
-        <input
-          type="date"
-          [(ngModel)]="filtros.fechaHasta"
-          name="fechaHasta" />
-
-      </div>
-
-      <div class="form-actions form-actions-top">
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="limpiar()">
-
-          Limpiar
-
-        </button>
-
-        <button
-          type="submit"
-          class="btn btn--primary"
-          [disabled]="cargando">
-
-          Buscar
-
-        </button>
-
-      </div>
-
-    </form>
-
-  </div>
-
-  <div *ngIf="cargando" class="loading">
-    Cargando...
-  </div>
-
-  <div *ngIf="error" class="error">
-    {{ error }}
-  </div>
-
-  <div class="card" *ngIf="resumen">
-
-    <section class="resumen">
-
-      <h3>Resumen del informe</h3>
-
-      <div class="cards">
-
-        <div class="card blue">
-
-          <div class="label">
-            Total documentos
-          </div>
-
-          <div class="value big right">
-            {{ resumen.totalDocumentos | number:'1.0-0' }}
-          </div>
-
         </div>
 
-        <div class="card green">
+        <div class="f-row f-row-fecha">
 
-          <div class="label">
-            Documentos físicos
+          <label>Fecha entrega final</label>
+
+          <input
+            type="date"
+            [(ngModel)]="filtros.fechaHasta"
+            name="fechaHasta" />
+
           </div>
 
-          <div class="value big right">
-            {{ resumen.totalDocumentosFisicos | number:'1.0-0' }}
+          <div class="form-actions form-actions-top">
+
+            <button
+              type="submit"
+              class="btn btn--primary"
+              [disabled]="cargando">
+              Buscar
+            </button>
+
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="limpiar()"
+              [disabled]="cargando">
+              Limpiar
+            </button>
+
           </div>
 
-        </div>
-
-        <div class="card blue">
-
-          <div class="label">
-            Activos
-          </div>
-
-          <div class="value big right">
-            {{ resumen.activos | number:'1.0-0' }}
-          </div>
-
-        </div>
-
-        <div class="card green">
-
-          <div class="label">
-            Inactivos
-          </div>
-
-          <div class="value big right">
-            {{ resumen.inactivos | number:'1.0-0' }}
-          </div>
-
-        </div>
+        </form>
 
       </div>
 
-    </section>
+      @if (cargando) {
+        <div class="loading">
+          Cargando...
+        </div>
+      }
 
-    <p *ngIf="items.length > 0" class="note">
-      Los datos completos se exportan solamente en Excel.
-    </p>
+      @if (error) {
+        <div class="error">
+          {{ error }}
+        </div>
+      }
 
-    <div *ngIf="items.length > 0" class="form-actions">
+      @if (resumen) {
+        <div class="card">
+          <section class="resumen">
+            <h3>Resumen del informe</h3>
+            <div class="cards">
+              <div class="card blue">
+                <div class="label">
+                  Total documentos
+                </div>
+                <div class="value big right">
+                  {{ resumen.totalDocumentos | number:'1.0-0' }}
+                </div>
+              </div>
+              <div class="card green">
+                <div class="label">
+                  Documentos físicos
+                </div>
+                <div class="value big right">
+                  {{ resumen.totalDocumentosFisicos | number:'1.0-0' }}
+                </div>
+              </div>
+              <div class="card blue">
+                <div class="label">
+                  Activos
+                </div>
+                <div class="value big right">
+                  {{ resumen.activos | number:'1.0-0' }}
+                </div>
+              </div>
+              <div class="card green">
+                <div class="label">
+                  Inactivos
+                </div>
+                <div class="value big right">
+                  {{ resumen.inactivos | number:'1.0-0' }}
+                </div>
+              </div>
+            </div>
+          </section>
+          @if (items.length > 0) {
+            <p class="note">
+              Los datos completos se exportan solamente en Excel.
+            </p>
+          }
+          @if (items.length > 0) {
+            <div class="form-actions">
+              <button
+                type="button"
+                class="btn btn--secondary"
+                (click)="exportar()"
+                [disabled]="items.length === 0">
+                Exportar Excel
+              </button>
+            </div>
+          }
+        </div>
+      }
 
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="exportar()"
-        [disabled]="items.length === 0">
-
-        Exportar Excel
-
-      </button>
+      @if (resumenAgencias.length > 0) {
+        <div
+          class="card resumen-agencias">
+          <h3 class="mt-3">
+            Resumen por agencia y forma
+          </h3>
+          @for (ag of resumenAgencias; track ag) {
+            <h4 class="agencia-title">
+              {{ ag.codigoAgencia }} — {{ ag.nombreAgencia }}
+            </h4>
+            <table class="tabla-resumen">
+              <thead>
+                <tr>
+                  <th>Cod. Forma</th>
+                  <th>Nombre forma</th>
+                  <th>Tipo soporte</th>
+                  <th class="right">Documentos</th>
+                  <th class="right">Físicos</th>
+                  <th class="right">Activos</th>
+                  <th class="right">Inactivos</th>
+                  <th class="right">Perdidos</th>
+                  <th class="right">Robados</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of ag.formas; track f) {
+                  <tr>
+                    <td>{{ f.codigoForma }}</td>
+                    <td>{{ f.nombreForma }}</td>
+                    <td>{{ f.descripcionSoporte }}</td>
+                    <td class="right">
+                      {{ f.totalDocumentos | number:'1.0-0' }}
+                    </td>
+                    <td class="right">
+                      {{ f.totalDocumentosFisicos | number:'1.0-0' }}
+                    </td>
+                    <td class="right">
+                      {{ f.activos | number:'1.0-0' }}
+                    </td>
+                    <td class="right">
+                      {{ f.inactivos | number:'1.0-0' }}
+                    </td>
+                    <td class="right">
+                      {{ f.perdidos | number:'1.0-0' }}
+                    </td>
+                    <td class="right">
+                      {{ f.robados | number:'1.0-0' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      }
 
     </div>
-
-  </div>
-
-  <div
-    *ngIf="resumenAgencias.length > 0"
-    class="card resumen-agencias">
-
-    <h3 class="mt-3">
-      Resumen por agencia y forma
-    </h3>
-
-    <ng-container *ngFor="let ag of resumenAgencias">
-
-      <h4 class="agencia-title">
-        {{ ag.codigoAgencia }} — {{ ag.nombreAgencia }}
-      </h4>
-
-      <table class="tabla-resumen">
-
-        <thead>
-
-        <tr>
-          <th>Cod. Forma</th>
-          <th>Nombre forma</th>
-          <th>Tipo soporte</th>
-          <th class="right">Documentos</th>
-          <th class="right">Físicos</th>
-          <th class="right">Activos</th>
-          <th class="right">Inactivos</th>
-          <th class="right">Perdidos</th>
-          <th class="right">Robados</th>
-        </tr>
-
-        </thead>
-
-        <tbody>
-
-        <tr *ngFor="let f of ag.formas">
-
-          <td>{{ f.codigoForma }}</td>
-
-          <td>{{ f.nombreForma }}</td>
-
-          <td>{{ f.descripcionSoporte }}</td>
-
-          <td class="right">
-            {{ f.totalDocumentos | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ f.totalDocumentosFisicos | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ f.activos | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ f.inactivos | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ f.perdidos | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ f.robados | number:'1.0-0' }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </ng-container>
-
-  </div>
-
-</div>

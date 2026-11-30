@@ -19,6 +19,9 @@ public class EventoLiquidacionListDTO {
     private Integer idAgencia;
 
     private String nombreEmpleado;
+    private String nombresEmpleado;
+    private String primerApellidoEmpleado;
+    private String segundoApellidoEmpleado;
     private String documentoEmpleado;
 
     private LocalDate fechaDocumento;

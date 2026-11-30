@@ -1,0 +1,52 @@
+package co.assip.erp.cdat.informes.causacion_mensual_intereses;
+
+import co.assip.erp.cdat.informes.causacion_mensual_intereses.dto.*;
+import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.usuarios.Usuario;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.http.*;
+import java.util.*;
+import java.math.BigDecimal;
+
+@RestController
+@RequestMapping("/cdat/informes/causacion-mensual-intereses")
+@RequiredArgsConstructor
+public class CdatCausacionMensualInteresesController {
+    private final CdatCausacionMensualInteresesService service;
+    private final CdatCausacionMensualInteresesPdfService pdf;
+    private final UsuarioSesionService sesion;
+    private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private void validar() {
+        Usuario u=new Usuario(); u.setIdUsuario(sesion.idUsuario());
+        accessValidator.validarAcceso(u,"CDAT_INFORMES_VIEW");
+    }
+    @GetMapping("/agencias")
+    public List<Map<String,Object>> agencias() { validar(); return service.agencias(); }
+    @GetMapping("/periodos")
+    public List<Map<String,Object>> periodos(@RequestParam(required=false) Integer idAgencia) { validar(); return service.periodos(idAgencia); }
+    @PostMapping("/consultar")
+    public CdatCausacionMensualInteresesResponseDTO consultar(@RequestBody CdatCausacionMensualInteresesRequestDTO r,HttpServletRequest http) {
+        validar(); var resultado=service.consultar(r);
+        registrar(resultado,"CONSULTAR CAUSACION MENSUAL INTERESES CDAT",http); return resultado;
+    }
+    @PostMapping("/pdf")
+    public ResponseEntity<byte[]> pdf(@RequestBody CdatCausacionMensualInteresesRequestDTO r,HttpServletRequest http) {
+        validar(); var resultado=service.consultar(r); byte[] bytes=pdf.generar(resultado);
+        registrar(resultado,"GENERAR PDF CAUSACION MENSUAL INTERESES CDAT",http);
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).header("Content-Disposition","attachment; filename=causacion_mensual_intereses_cdat.pdf").body(bytes);
+    }
+    private void registrar(CdatCausacionMensualInteresesResponseDTO r,String accion,HttpServletRequest http) {
+        var s=r.solicitud();
+        String agencia=s.idAgencia()==null?"TODAS AUTORIZADAS":service.agencias().stream().filter(a->s.idAgencia().equals(((Number)a.get("id_agencia")).intValue())).map(a->a.get("codigo_agencia").toString()).findFirst().orElse("AUTORIZADA");
+        String d="Agencia="+agencia+" | Periodo="+s.anio()+"-"+String.format("%02d",s.mes())+" | CDAT="+r.detalle().size();
+        for(String k:List.of("saldo_base","valor_interes","valor_retencion","valor_neto")) {
+            d+=" | "+k+"="+r.detalle().stream().map(x->x.get(k)==null?BigDecimal.ZERO:new BigDecimal(x.get(k).toString())).reduce(BigDecimal.ZERO,BigDecimal::add);
+        }
+        logEventoService.registrarEvento(sesion.idUsuario(),"CDAT",accion,d,http);
+    }
+}

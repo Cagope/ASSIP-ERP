@@ -1,10 +1,9 @@
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   Component,
-  Input
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 
@@ -12,13 +11,12 @@ import {
   selector: 'app-aprobacion-solicitud',
   standalone: true,
 
-  imports: [
-    CommonModule
-  ],
+  imports: [],
 
   templateUrl:
     './aprobacion-solicitud.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './aprobacion-solicitud.component.scss'
 })

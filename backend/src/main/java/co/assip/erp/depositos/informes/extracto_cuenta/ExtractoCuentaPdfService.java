@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import co.assip.erp.shared.pdf.AssipPdf;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -34,11 +35,13 @@ public class ExtractoCuentaPdfService {
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     public ResponseEntity<byte[]> generarPdfResponse(
-            ExtractoCuentaResponseDTO dto
+            ExtractoCuentaResponseDTO dto,
+            String inicio,
+            String fin
     ) {
 
         byte[] pdf =
-                generarPdf(dto);
+                generarPdf(dto, inicio, fin);
 
         String codigoCuenta =
                 dto.getResumen().getCodigoCuenta() == null
@@ -63,195 +66,54 @@ public class ExtractoCuentaPdfService {
                 .body(pdf);
     }
 
-    public byte[] generarPdf(
-            ExtractoCuentaResponseDTO dto
-    ) {
-
-        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-
-            ExtractoCuentaResumenDTO r =
-                    dto.getResumen();
-
-            Document document =
-                    new Document(PageSize.LETTER, 28, 28, 38, 42);
-
-            PdfWriter writer =
-                    PdfWriter.getInstance(document, baos);
-
-            writer.setPageEvent(new FooterEvent());
-
-            String clave =
-                    r.getDocumento() == null || r.getDocumento().isBlank()
-                            ? "0000"
-                            : r.getDocumento().trim();
-
-            writer.setEncryption(
-                    clave.getBytes(),
-                    OWNER_PASSWORD.getBytes(),
-                    PdfWriter.ALLOW_PRINTING,
-                    PdfWriter.ENCRYPTION_AES_128
-            );
-
+    public byte[] generarPdf(ExtractoCuentaResponseDTO dto, String inicio, String fin) {
+        var r = dto.getResumen();
+        String clave = nvl(r.getDocumento()).trim();
+        if (clave.isEmpty()) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "Titular sin documento");
+        try (var baos = new ByteArrayOutputStream();
+             var recurso = getClass().getResourceAsStream("/static/depositos/extracto_institucional.png")) {
+            if (recurso == null) throw new IllegalStateException("Plantilla no disponible");
+            Image fondo = Image.getInstance(recurso.readAllBytes());
+            Document document = new Document(PageSize.LETTER, 30, 30, 220, 120);
+            PdfWriter writer = PdfWriter.getInstance(document, baos);
+            writer.setEncryption(clave.getBytes(java.nio.charset.StandardCharsets.UTF_8), java.util.UUID.randomUUID().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), PdfWriter.ALLOW_PRINTING, PdfWriter.ENCRYPTION_AES_128);
+            Font normal = new Font(Font.HELVETICA, 9);
+            Font bold = new Font(Font.HELVETICA, 9, Font.BOLD);
+            writer.setPageEvent(new PdfPageEventHelper() {
+                @Override public void onEndPage(PdfWriter w, Document d) {
+                    try {
+                        fondo.scaleAbsolute(612, 792);
+                        fondo.setAbsolutePosition(0, 0);
+                        w.getDirectContentUnder().addImage(fondo);
+                        var cb = w.getDirectContent();
+                        ColumnText.showTextAligned(cb, Element.ALIGN_CENTER, new Phrase("EXTRACTO DE DEPÓSITOS", new Font(Font.HELVETICA, 11, Font.BOLD)), 478, 720, 0);
+                        bloque(cb, 18, 308, "Titular: " + nvl(r.getNombreCompleto()) + "\nDocumento: " + clave + "\nAgencia: " + nvl(r.getNombreAgencia()) + "\nPeríodo: " + inicio + " a " + fin, normal);
+                        bloque(cb, 342, 592, "Cuenta: " + nvl(r.getCodigoCuenta()) + "\nForma: " + nvl(r.getCodigoForma()) + " - " + nvl(r.getNombreForma()) + "\nSaldo inicial: " + money(r.getSaldoInicial()) + "\nSaldo final: " + money(r.getSaldoFinal()), normal);
+                        ColumnText.showTextAligned(cb, Element.ALIGN_RIGHT, new Phrase("Página " + w.getPageNumber(), normal), 582, 114, 0);
+                    } catch (Exception e) { throw new IllegalStateException(e); }
+                }
+            });
             document.open();
-
-            Font title =
-                    new Font(Font.HELVETICA, 13, Font.BOLD);
-
-            Font subtitle =
-                    new Font(Font.HELVETICA, 10, Font.BOLD);
-
-            Font label =
-                    new Font(Font.HELVETICA, 8, Font.BOLD);
-
-            Font value =
-                    new Font(Font.HELVETICA, 8, Font.NORMAL);
-
-            Font table =
-                    new Font(Font.HELVETICA, 7, Font.NORMAL);
-
-            Font tableBold =
-                    new Font(Font.HELVETICA, 7, Font.BOLD);
-
-            agregarEncabezado(
-                    document,
-                    r,
-                    title,
-                    subtitle,
-                    value
-            );
-
-            document.add(new Paragraph("Datos personales", subtitle));
-
-            PdfPTable datosPersona =
-                    new PdfPTable(6);
-
-            datosPersona.setWidthPercentage(100);
-
-            add(datosPersona, "Señor(a):", r.getNombreCompleto(), label, value);
-            add(datosPersona, "Documento:", r.getDocumento(), label, value);
-            add(datosPersona, "Dirección:", r.getDireccion(), label, value);
-
-            document.add(datosPersona);
-            document.add(Chunk.NEWLINE);
-
-            document.add(new Paragraph("Datos de la cuenta", subtitle));
-
-            PdfPTable datosCuenta =
-                    new PdfPTable(8);
-
-            datosCuenta.setWidthPercentage(100);
-
-            add(datosCuenta, "Cuenta:", r.getCodigoCuenta(), label, value);
-            add(datosCuenta, "Tipo depósito:", r.getCodigoForma() + " - " + r.getNombreForma(), label, value);
-            add(datosCuenta, "Agencia:", r.getNombreAgencia(), label, value);
-            add(datosCuenta, "Extracto:", "Generado", label, value);
-
-            document.add(datosCuenta);
-            document.add(Chunk.NEWLINE);
-
-            document.add(new Paragraph("Valores resumen", subtitle));
-
-            PdfPTable resumen =
-                    new PdfPTable(8);
-
+            PdfPTable resumen = new PdfPTable(4);
             resumen.setWidthPercentage(100);
-
-            add(resumen, "Saldo inicial:", money(r.getSaldoInicial()), label, value);
-            add(resumen, "Total créditos:", money(r.getTotalCreditos()), label, value);
-            add(resumen, "Total débitos:", money(r.getTotalDebitos()), label, value);
-            add(resumen, "Nuevo saldo:", money(r.getSaldoFinal()), label, value);
-
+            add(resumen, "Saldo inicial", money(r.getSaldoInicial()), bold, normal);
+            add(resumen, "Débitos", money(r.getTotalDebitos()), bold, normal);
+            add(resumen, "Créditos", money(r.getTotalCreditos()), bold, normal);
+            add(resumen, "Saldo final", money(r.getSaldoFinal()), bold, normal);
             document.add(resumen);
-            document.add(Chunk.NEWLINE);
-
-            document.add(tablaMovimientos(dto, table, tableBold));
-
+            var tabla = tablaMovimientos(dto, new Font(Font.HELVETICA, 7), new Font(Font.HELVETICA, 7, Font.BOLD));
+            tabla.setHeaderRows(1);
+            tabla.setSpacingBefore(8);
+            document.add(tabla);
             document.close();
-            writer.close();
-
             return baos.toByteArray();
-
-        } catch (Exception e) {
-            throw new IllegalStateException(
-                    "Error generando PDF del extracto de cuenta.",
-                    e
-            );
-        }
+        } catch (Exception e) { throw new IllegalStateException("No fue posible generar el extracto PDF", e); }
     }
 
-    private void agregarEncabezado(
-            Document document,
-            ExtractoCuentaResumenDTO r,
-            Font title,
-            Font subtitle,
-            Font value
-    ) throws DocumentException {
-
-        PdfPTable header =
-                new PdfPTable(new float[]{1.4f, 5.6f});
-
-        header.setWidthPercentage(100);
-
-        PdfPCell logoCell =
-                new PdfPCell();
-
-        logoCell.setBorder(Rectangle.NO_BORDER);
-        logoCell.setPadding(4);
-        logoCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-
-        Image logo =
-                loadLogo();
-
-        if (logo != null) {
-            logo.scaleToFit(110, 70);
-            logoCell.addElement(logo);
-        }
-
-        PdfPCell empresa =
-                new PdfPCell();
-
-        empresa.setBorder(Rectangle.NO_BORDER);
-        empresa.setPadding(4);
-        empresa.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        empresa.setHorizontalAlignment(Element.ALIGN_CENTER);
-
-        Paragraph p1 =
-                new Paragraph(nvl(r.getRazonSocial()), title);
-
-        p1.setAlignment(Element.ALIGN_CENTER);
-
-        Paragraph p2 =
-                new Paragraph(nvl(r.getNombreAgencia()), subtitle);
-
-        p2.setAlignment(Element.ALIGN_CENTER);
-
-        Paragraph p3 =
-                new Paragraph(
-                        "NIT: " + nvl(r.getDocumentoEmpresa()) +
-                                (r.getDigitoVerificacion() == null || r.getDigitoVerificacion().isBlank()
-                                        ? ""
-                                        : " - " + r.getDigitoVerificacion()),
-                        value
-                );
-
-        p3.setAlignment(Element.ALIGN_CENTER);
-
-        Paragraph p4 =
-                new Paragraph("EXTRACTO DE MOVIMIENTOS", subtitle);
-
-        p4.setAlignment(Element.ALIGN_CENTER);
-
-        empresa.addElement(p1);
-        empresa.addElement(p2);
-        empresa.addElement(p3);
-        empresa.addElement(p4);
-
-        header.addCell(logoCell);
-        header.addCell(empresa);
-
-        document.add(header);
-        document.add(new LineSeparator());
-        document.add(Chunk.NEWLINE);
+    private static void bloque(PdfContentByte cb, float izquierda, float derecha, String contenido, Font font) throws DocumentException {
+        ColumnText ct = new ColumnText(cb);
+        ct.setSimpleColumn(new Phrase(contenido, font), izquierda, 598, derecha, 672, 11, Element.ALIGN_LEFT);
+        if (ColumnText.hasMoreText(ct.go())) throw new IllegalStateException("Datos del encabezado exceden el espacio disponible");
     }
 
     private PdfPTable tablaMovimientos(
@@ -369,9 +231,7 @@ public class ExtractoCuentaPdfService {
     private String money(
             BigDecimal v
     ) {
-        return v == null
-                ? "0.00"
-                : MONEY.format(v);
+        return AssipPdf.importeExtractoDepositos(v);
     }
 
     private String nvl(

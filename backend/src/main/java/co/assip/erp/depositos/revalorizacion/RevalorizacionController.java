@@ -7,6 +7,7 @@ import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -37,14 +38,15 @@ public class RevalorizacionController {
 
     @PostMapping("/aplicar")
     public void aplicar(
-            @RequestBody RevalorizacionEntradaDTO input
+            @RequestBody RevalorizacionEntradaDTO input,
+            HttpServletRequest request
     ) {
 
         Integer idUsuario = usuarioSesionService.idUsuario();
 
         validarAcceso(idUsuario);
 
-        service.aplicar(input, idUsuario);
+        service.aplicar(input, idUsuario, request);
     }
 
     @GetMapping("/proximo-comprobante/{idAgencia}/{tipoComprobante}")

@@ -1,7 +1,7 @@
 
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   Subject,
@@ -59,6 +59,7 @@ interface CostasJudicialesTercero {
     ProrrogasNumericFormatDirective
   ],
   templateUrl: './administracion-costas-judiciales.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./administracion-costas-judiciales.component.scss']
 })
 export class CostasJudicialesComponent implements OnDestroy {

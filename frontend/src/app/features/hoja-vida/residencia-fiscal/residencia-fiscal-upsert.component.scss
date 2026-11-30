@@ -99,3 +99,26 @@ fieldset + fieldset {
   }
 
 }
+
+/* Titular y ancho unificados con los demás formularios de Hoja de Vida. */
+:host { display: block; width: 100%; }
+.form-container {
+  width: min(100%, 1160px);
+  max-width: 1160px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+.titular-card {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+}
+.titular-label { font: 700 12px 'Segoe UI', sans-serif; color: #475569; margin-bottom: 7px; }
+.titular-nombre { font: 700 16px 'Segoe UI', sans-serif; color: #0f172a; }
+.titular-documento { margin-top: 4px; font: 13px 'Segoe UI', sans-serif; color: #334155; }
+.titular-pendiente { font: 13px 'Segoe UI', sans-serif; color: #64748b; }
+.btn--danger { background: #b91c1c; color: #fff; border: 1px solid #b91c1c; }
+.btn--danger:hover:not(:disabled) { background: #991b1b; }
+.btn--danger:disabled { opacity: .55; cursor: not-allowed; }

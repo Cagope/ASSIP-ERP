@@ -1,6 +1,7 @@
 package co.assip.erp.nomina.desprendible;
 
 import co.assip.erp.nomina.desprendible.dto.DesprendibleConceptoDTO;
+import co.assip.erp.shared.pdf.AssipPdf;
 import co.assip.erp.nomina.desprendible.dto.DesprendibleEmpleadoDTO;
 import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
@@ -278,29 +279,15 @@ public class DesprendiblePdfService {
     // HELPERS
     // =====================================================
     private void add(PdfPTable t, String k, Object v, Font fk, Font fv) {
-        PdfPCell c1 = new PdfPCell(new Phrase(k, fk));
-        c1.setBorder(Rectangle.NO_BORDER);
-        c1.setPadding(4);
-
-        PdfPCell c2 = new PdfPCell(new Phrase(String.valueOf(v), fv));
-        c2.setBorder(Rectangle.NO_BORDER);
-        c2.setPadding(4);
-
-        t.addCell(c1);
-        t.addCell(c2);
+        AssipPdf.parSinBordes(t, k, v, fk, fv);
     }
 
     private void header(PdfPTable t, String text, Font f) {
-        PdfPCell c = new PdfPCell(new Phrase(text, f));
-        c.setPadding(5);
-        t.addCell(c);
+        AssipPdf.celdaAlineada(t, text, f, Element.ALIGN_LEFT, 5);
     }
 
     private void cell(PdfPTable t, String text, Font f, int align) {
-        PdfPCell c = new PdfPCell(new Phrase(text, f));
-        c.setPadding(5);
-        c.setHorizontalAlignment(align);
-        t.addCell(c);
+        AssipPdf.celdaAlineada(t, text, f, align, 5);
     }
 
     private void right(Document document, String text, Font f)

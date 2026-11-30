@@ -4,6 +4,9 @@ import co.assip.erp.cartera.pago_cuotas_v1.motor.PagoCuotasMotorRepository;
 import co.assip.erp.cartera.pago_cuotas_v1.motor.PagoCuotasMotorService;
 import co.assip.erp.cartera.pago_cuotas_v1.motor.dto.PagoCuotasMedioRecaudoDTO;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.transaction.annotation.Transactional;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -39,6 +42,7 @@ public class PagoCuotasV1Controller {
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
     private final JdbcTemplate jdbc;
+    private final LogEventoService logEventoService;
     private static final String PERMISO_VIEW = "CARTERA_PAGO_CUOTAS_VIEW";
     private static final String PERMISO_EXECUTE = "CARTERA_PAGO_CUOTAS_EXECUTE";
 
@@ -338,7 +342,9 @@ public class PagoCuotasV1Controller {
      * No confirma ni aplica el recaudo al crédito.
      */
     @PostMapping("/operaciones/enviar-caja")
-    public Long enviarPagoCaja(@RequestBody SolicitudPreparacionPago solicitud) {
+    @Transactional
+    public Long enviarPagoCaja(@RequestBody SolicitudPreparacionPago solicitud,
+                              HttpServletRequest peticionHttp) {
         validarPermiso(PERMISO_EXECUTE);
         if (solicitud == null) {
             throw new IllegalArgumentException("Debe indicar los datos del pago.");
@@ -358,8 +364,11 @@ public class PagoCuotasV1Controller {
 
         // El número de pagaré se consulta en backend, no se confía en el navegador.
         String pagare = service.consultarCredito(solicitud.idCarteraCredito()).pagareCartera();
-        return motorService.enviarPagoPendienteCaja(
+        Long idPago = motorService.enviarPagoPendienteCaja(
                 operacion, LocalDate.now(), pagare, usuarioSesionService.idUsuario());
+        auditarPago(idPago, solicitud, pagare,
+                "ENVIAR PAGO DE CUOTAS A CAJA", peticionHttp);
+        return idPago;
     }
 
     /**
@@ -367,7 +376,9 @@ public class PagoCuotasV1Controller {
      * Revalida los medios y delega la aplicación transaccional al motor.
      */
     @PostMapping("/operaciones/ejecutar-ahorros")
-    public Long ejecutarPagoAhorros(@RequestBody SolicitudPreparacionPago solicitud) {
+    @Transactional
+    public Long ejecutarPagoAhorros(@RequestBody SolicitudPreparacionPago solicitud,
+                                   HttpServletRequest peticionHttp) {
         validarPermiso(PERMISO_EXECUTE);
         if (solicitud == null) {
             throw new IllegalArgumentException("Debe indicar los datos del pago.");
@@ -395,8 +406,12 @@ public class PagoCuotasV1Controller {
                     "Esta operación admite únicamente AHORROS, CxC o una combinación de ambos.");
         }
 
-        return motorService.ejecutarPagoAhorros(
+        Long idPago = motorService.ejecutarPagoAhorros(
                 operacion, LocalDate.now(), usuarioSesionService.idUsuario());
+        String pagare = service.consultarCredito(solicitud.idCarteraCredito()).pagareCartera();
+        auditarPago(idPago, solicitud, pagare,
+                "EJECUTAR PAGO DE CUOTAS SIN CAJA", peticionHttp);
+        return idPago;
     }
 
     /**
@@ -425,6 +440,56 @@ public class PagoCuotasV1Controller {
                 validado.pago().valorPago(),
                 validado.efectivo(),
                 validado.aplicacion().saldoNuevo());
+    }
+
+    /** Registra una sola actuación funcional dentro de la transacción del pago. */
+    private void auditarPago(Long idPago, SolicitudPreparacionPago solicitud,
+                             String pagare, String accion, HttpServletRequest peticionHttp) {
+        if (idPago == null || idPago <= 0) {
+            throw new IllegalStateException("No se obtuvo el identificador del pago ejecutado.");
+        }
+        var datos = jdbc.queryForMap("""
+                SELECT valor_pago, estado, tipo_comprobante, numero_comprobante
+                FROM cartera.pagos_cuotas
+                WHERE id_pago = ?
+                """, idPago);
+        String medios = solicitud.medios() == null ? "(no registrados)" :
+                solicitud.medios().stream()
+                        .map(m -> {
+                            String detalle = m.tipoMedio() + "=" + m.valor();
+                            if (m.tipoMedio() == PagoCuotasMedioRecaudoDTO.TipoMedioRecaudo.CAJA) {
+                                return detalle;
+                            }
+                            if (m.tipoMedio() == PagoCuotasMedioRecaudoDTO.TipoMedioRecaudo.AHORROS) {
+                                return detalle;
+                            }
+                            if (m.tipoMedio() == PagoCuotasMedioRecaudoDTO.TipoMedioRecaudo.CXP) {
+                                return detalle;
+                            }
+                            return detalle;
+                        })
+                        .collect(java.util.stream.Collectors.joining(", "));
+        var identidad = jdbc.queryForMap("""
+                SELECT ag.codigo_agencia, dp.documento,
+                       TRIM(CONCAT_WS(' ', dp.primer_apellido, dp.segundo_apellido, dp.nombres)) AS titular
+                FROM cartera.carteras_creditos c
+                JOIN general.datos_agencias ag ON ag.id_agencia = ?
+                JOIN hoja_vida.datos_personales dp ON dp.id_datos_personal = c.id_datos_personal
+                WHERE c.id_cartera_credito = ?
+                """, solicitud.idAgenciaReceptora(), solicitud.idCarteraCredito());
+        String descripcion = accion
+                + ": pagaré=" + pagare
+                + "; agencia receptora=" + identidad.get("codigo_agencia")
+                + "; cédula titular=" + identidad.get("documento")
+                + "; nombre titular=" + identidad.get("titular")
+                + "; fecha pago=" + solicitud.fechaPago()
+                + "; valor pago=" + datos.get("valor_pago")
+                + "; medios=" + medios
+                + "; estado=" + datos.get("estado")
+                + "; comprobante=" + datos.get("tipo_comprobante")
+                + "-" + datos.get("numero_comprobante") + ".";
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(),
+                "CARTERA", accion, descripcion, peticionHttp);
     }
 
     /** Comprueba el permiso efectivo del usuario autenticado para la operación. */

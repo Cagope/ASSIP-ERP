@@ -1,3 +1,4 @@
+import { formatoNumeroInforme } from '../../../../shared/utils/formato-numero';
 import { Injectable } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
@@ -165,13 +166,13 @@ export class InteresMensualTacPrintService {
               <td>${r.documento}</td>
               <td>${r.nombreCompleto}</td>
 
-              <td class="right">${Number(r.promedioMensual).toLocaleString('es-CO')}</td>
-              <td class="right">${Number(r.interesBruto).toLocaleString('es-CO')}</td>
-              <td class="right">${Number(r.retencion).toLocaleString('es-CO')}</td>
-              <td class="right">${Number(r.interesNeto).toLocaleString('es-CO')}</td>
+              <td class="right">${formatoNumeroInforme(r.promedioMensual)}</td>
+              <td class="right">${formatoNumeroInforme(r.interesBruto)}</td>
+              <td class="right">${formatoNumeroInforme(r.retencion)}</td>
+              <td class="right">${formatoNumeroInforme(r.interesNeto)}</td>
 
-              <td class="right">${Number(r.tasa).toLocaleString('es-CO')}</td>
-              <td class="right">${Number(r.saldoActual).toLocaleString('es-CO')}</td>
+              <td class="right">${formatoNumeroInforme(r.tasa)}</td>
+              <td class="right">${formatoNumeroInforme(r.saldoActual)}</td>
               <td>${r.aplicaRetencion ? 'Sí' : 'No'}</td>
             </tr>
           `).join('')}

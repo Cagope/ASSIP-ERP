@@ -40,6 +40,10 @@
     </div>
   </form>
 
-  <div *ngIf="cargando" class="loading">procesando...</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
+  @if (cargando) {
+    <div class="loading">procesando...</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
 </div>

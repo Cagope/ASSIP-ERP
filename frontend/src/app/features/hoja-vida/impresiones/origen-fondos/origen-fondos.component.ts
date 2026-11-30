@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ImpresionFormatosApi } from '../impresion-formatos.api';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ReportingService } from '../../../../shared/reporting/reporting.service';
@@ -11,10 +12,12 @@ import { calcularEdad } from '../../../../shared/utils/edad-utils'; // ✅ utili
   standalone: true,
   imports: [CommonModule],
   templateUrl: './origen-fondos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./origen-fondos.component.scss']
 })
 export class OrigenFondosComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly auditoriaImpresion = inject(ImpresionFormatosApi);
   private readonly router = inject(Router);
   private readonly reporting = inject(ReportingService);
   private readonly parametrosApi = inject(ParametrosApi);
@@ -104,6 +107,18 @@ export class OrigenFondosComponent implements OnInit {
   }
 
 onPrint(): void {
+    const idDatosPersonal = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isInteger(idDatosPersonal) || idDatosPersonal <= 0) {
+      console.error('No se pudo identificar el asociado para auditar la impresión.');
+      return;
+    }
+    this.auditoriaImpresion.registrar(idDatosPersonal, 'ORIGEN_FONDOS').subscribe({
+      next: () => this.ejecutarImpresionAuditada(),
+      error: error => console.error('No se pudo registrar la solicitud de impresión:', error)
+    });
+  }
+
+  private ejecutarImpresionAuditada(): void {
   const sheet = document.querySelector('.sheet');
   if (!sheet) return;
 

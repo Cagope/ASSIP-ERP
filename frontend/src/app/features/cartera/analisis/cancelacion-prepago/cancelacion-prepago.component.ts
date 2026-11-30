@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
-import * as XLSX from 'xlsx';
+import { Workbook, Worksheet } from 'exceljs';
 import {
   CancelacionPrepagoCredito,
   CancelacionPrepagoDetalle,
@@ -16,6 +16,7 @@ import { CancelacionPrepagoService } from './cancelacion-prepago.service';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './cancelacion-prepago.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cancelacion-prepago.component.scss']
 })
 export class CancelacionPrepagoComponent implements OnInit {
@@ -237,31 +238,71 @@ export class CancelacionPrepagoComponent implements OnInit {
     return `${this.numero(valor / 30.4375, 1)} meses`;
   }
 
-  exportarExcel(): void {
-    if (!this.resumen) return;
+  async exportarExcel(): Promise<void> {
+    if (!this.resumen || this.exportando) return;
     this.exportando = true;
     try {
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([this.filaResumenExcel()]), 'Resumen');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.lineas.map(x => this.filaLineaExcel(x))), 'Por linea');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.detalleFiltrado.map(x => this.filaDetalleExcel(x))), 'Detalle creditos');
+      const libro = new Workbook();
+      this.agregarHojaExcel(libro.addWorksheet('Resumen'), [this.filaResumenExcel()]);
+      this.agregarHojaExcel(libro.addWorksheet('Por linea'), this.lineas.map(x => this.filaLineaExcel(x)));
+      this.agregarHojaExcel(libro.addWorksheet('Detalle creditos'), this.detalleFiltrado.map(x => this.filaDetalleExcel(x)));
 
       if (this.creditoSeleccionado && this.historiaCredito.length) {
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.historiaCredito.map(x => this.filaHistoriaExcel(x))), 'Historia credito');
+        this.agregarHojaExcel(libro.addWorksheet('Historia credito'), this.historiaCredito.map(x => this.filaHistoriaExcel(x)));
       }
 
-      XLSX.writeFile(wb, `Cancelacion_Prepago_${this.fechaCorte}.xlsx`);
+      await this.descargarExcel(libro, `Cancelacion_Prepago_${this.fechaCorte}.xlsx`);
+    } catch (error) {
+      this.error = 'No fue posible exportar el informe a Excel.';
+      console.error('Error al exportar cancelación y prepago:', error);
     } finally {
       this.exportando = false;
     }
   }
 
-  exportarHistoriaExcel(): void {
+  async exportarHistoriaExcel(): Promise<void> {
     if (!this.creditoSeleccionado || !this.historiaCredito.length) return;
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([this.filaCreditoExcel(this.creditoSeleccionado)]), 'Credito');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.historiaCredito.map(x => this.filaHistoriaExcel(x))), 'Historia');
-    XLSX.writeFile(wb, `Historia_Cancelacion_Prepago_${this.creditoSeleccionado.pagareCartera}.xlsx`);
+    try {
+      const libro = new Workbook();
+      this.agregarHojaExcel(libro.addWorksheet('Credito'), [this.filaCreditoExcel(this.creditoSeleccionado)]);
+      this.agregarHojaExcel(libro.addWorksheet('Historia'), this.historiaCredito.map(x => this.filaHistoriaExcel(x)));
+      await this.descargarExcel(libro, `Historia_Cancelacion_Prepago_${this.creditoSeleccionado.pagareCartera}.xlsx`);
+    } catch (error) {
+      this.error = 'No fue posible exportar el historial a Excel.';
+      console.error('Error al exportar historial de cancelación:', error);
+    }
+  }
+
+  private agregarHojaExcel(hoja: Worksheet, filas: Record<string, unknown>[]): void {
+    if (!filas.length) return;
+    const columnas = Object.keys(filas[0]);
+    hoja.addRow(columnas);
+    for (const fila of filas) {
+      hoja.addRow(columnas.map(columna => {
+        const valor = fila[columna];
+        return typeof valor === 'number' || typeof valor === 'boolean' || valor instanceof Date
+          ? valor
+          : valor == null ? null : String(valor);
+      }));
+    }
+  }
+
+  private async descargarExcel(libro: Workbook, nombre: string): Promise<void> {
+    const buffer = await libro.xlsx.writeBuffer();
+    const blob = new Blob([new Uint8Array(buffer)], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombre;
+    document.body.appendChild(enlace);
+    try {
+      enlace.click();
+    } finally {
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
   }
 
   private filaResumenExcel(): Record<string, unknown> {

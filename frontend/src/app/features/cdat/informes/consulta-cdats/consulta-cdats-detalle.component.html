@@ -1,7 +1,7 @@
 <div class="detalle-wrapper">
 
   <!-- =========================
-       HEADER
+  HEADER
   ========================== -->
 
   <div class="detalle-header">
@@ -19,14 +19,14 @@
     <div
       class="estado-badge"
       [class.estado-activo]="esActivo()"
-    >
+      >
       {{ cdat.descripcion_estado_cdat || cdat.estado_cdat }}
     </div>
 
   </div>
 
   <!-- =========================
-       DATOS GENERALES
+  DATOS GENERALES
   ========================== -->
 
   <div class="section">
@@ -82,7 +82,7 @@
   </div>
 
   <!-- =========================
-       VALORES
+  VALORES
   ========================== -->
 
   <div class="section">
@@ -160,7 +160,7 @@
   </div>
 
   <!-- =========================
-       LIQUIDACIONES
+  LIQUIDACIONES
   ========================== -->
 
   <div class="section">
@@ -194,7 +194,7 @@
   </div>
 
   <!-- =========================
-       CUENTAS RELACIONADAS
+  CUENTAS RELACIONADAS
   ========================== -->
 
   <div class="section">
@@ -244,58 +244,49 @@
   </div>
 
   <!-- =========================
-       COTITULAR
+  COTITULAR
   ========================== -->
 
-  <div
-    class="section"
-    *ngIf="tieneCotitular()"
-  >
-
-    <h4>Cotitular</h4>
-
-    <div class="grid grid-2">
-
-      <div class="item">
-        <label>Documento</label>
-
-        <span>
-          {{ cdat.documento_cotitular }}
-        </span>
+  @if (tieneCotitular()) {
+    <div
+      class="section"
+      >
+      <h4>Cotitular</h4>
+      <div class="grid grid-2">
+        <div class="item">
+          <label>Documento</label>
+          <span>
+            {{ cdat.documento_cotitular }}
+          </span>
+        </div>
+        <div class="item">
+          <label>Nombre</label>
+          <span>
+            {{ nombreCotitular() }}
+          </span>
+        </div>
       </div>
-
-      <div class="item">
-        <label>Nombre</label>
-
-        <span>
-          {{ nombreCotitular() }}
-        </span>
-      </div>
-
     </div>
-
-  </div>
+  }
 
   <!-- =========================
-       OBSERVACIÓN
+  OBSERVACIÓN
   ========================== -->
 
-  <div
-    class="section"
-    *ngIf="cdat.observacion"
-  >
-
-    <h4>Observaciones</h4>
-
-    <div class="observacion-box">
-      {{ cdat.observacion }}
+  @if (cdat.observacion) {
+    <div
+      class="section"
+      >
+      <h4>Observaciones</h4>
+      <div class="observacion-box">
+        {{ cdat.observacion }}
+      </div>
     </div>
-
-  </div>
+  }
 
   <!-- =========================
-     EXTRACTO CDAT
-========================== -->
+  EXTRACTO CDAT
+  ========================== -->
 
   <div class="section">
 
@@ -311,174 +302,152 @@
         <input
           type="date"
           [(ngModel)]="fechaInicial"
-        />
+          />
+        </div>
+
+        <div class="f-row">
+          <label>Fecha final</label>
+
+          <input
+            type="date"
+            [(ngModel)]="fechaFinal"
+            />
+          </div>
+
+          <div class="f-actions">
+
+            <button
+              type="button"
+              class="btn btn--primary"
+              (click)="consultarExtracto()"
+              [disabled]="cargandoExtracto">
+
+              Consultar
+
+            </button>
+
+            <button
+              type="button"
+              class="btn btn--print"
+              (click)="imprimirExtracto()"
+              [disabled]="generandoPdf || cargandoExtracto || !fechaInicial || !fechaFinal || fechaInicial > fechaFinal">
+
+              {{ generandoPdf ? 'GENERANDO...' : 'GENERAR PDF' }}
+
+            </button>
+
+            <button
+              type="button"
+              class="btn btn--excel"
+              (click)="exportarExtracto()"
+              [disabled]="movimientos.length === 0">
+
+              Exportar Excel
+
+            </button>
+
+          </div>
+
+        </div>
+
+        <!-- ERROR -->
+
+        @if (errorExtracto) {
+          <div
+            class="extracto-error"
+            >
+            {{ errorExtracto }}
+          </div>
+        }
+
+        <!-- CARGANDO -->
+
+        @if (cargandoExtracto) {
+          <div
+            class="extracto-loading"
+            >
+            Consultando extracto...
+          </div>
+        }
+
+
+        <!-- TABLA -->
+
+        @if (movimientos.length > 0) {
+          <div
+            class="extracto-table-container"
+            >
+            <table class="extracto-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Comprobante</th>
+                  <th>Movimiento</th>
+                  <th class="right">
+                    Débito
+                  </th>
+                  <th class="right">
+                    Crédito
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of movimientos; track m) {
+                  <tr>
+                    <td>
+                      {{ m.fecha_movimiento }}
+                    </td>
+                    <td>
+                      {{ m.tipo_comprobante }}
+                      -
+                      {{ m.numero_comprobante }}
+                    </td>
+                    <td>
+                      {{ m.descripcion_movimiento }}
+                    </td>
+                    <td class="right">
+                      {{ m.valor_debito | number:'1.0-2' }}
+                    </td>
+                    <td class="right">
+                      {{ m.valor_credito | number:'1.0-2' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (resumenPorMovimiento.length > 0) {
+          <div class="extracto-table-container">
+            <h4>Resumen por movimiento</h4>
+            <table class="extracto-table">
+              <thead>
+                <tr>
+                  <th>Tipo</th>
+                  <th>Movimiento</th>
+                  <th class="right">
+                    Valor
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of resumenPorMovimiento; track r) {
+                  <tr>
+                    <td>
+                      {{ r.tipoMovimiento }}
+                    </td>
+                    <td>
+                      {{ r.descripcionMovimiento }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+
       </div>
 
-      <div class="f-row">
-        <label>Fecha final</label>
-
-        <input
-          type="date"
-          [(ngModel)]="fechaFinal"
-        />
-      </div>
-
-      <div class="f-actions">
-
-        <button
-          type="button"
-          class="btn btn--primary"
-          (click)="consultarExtracto()"
-          [disabled]="cargandoExtracto">
-
-          Consultar
-
-        </button>
-
-        <button
-          type="button"
-          class="btn btn--print"
-          (click)="imprimirExtracto()"
-          [disabled]="movimientos.length === 0">
-
-          Imprimir
-
-        </button>
-
-        <button
-          type="button"
-          class="btn btn--excel"
-          (click)="exportarExtracto()"
-          [disabled]="movimientos.length === 0">
-
-          Exportar Excel
-
-        </button>
-
-      </div>
-
     </div>
-
-    <!-- ERROR -->
-
-    <div
-      class="extracto-error"
-      *ngIf="errorExtracto"
-    >
-      {{ errorExtracto }}
-    </div>
-
-    <!-- CARGANDO -->
-
-    <div
-      class="extracto-loading"
-      *ngIf="cargandoExtracto"
-    >
-      Consultando extracto...
-    </div>
-
-
-    <!-- TABLA -->
-
-    <div
-      class="extracto-table-container"
-      *ngIf="movimientos.length > 0"
-    >
-
-      <table class="extracto-table">
-
-        <thead>
-
-        <tr>
-
-          <th>Fecha</th>
-          <th>Comprobante</th>
-          <th>Movimiento</th>
-
-          <th class="right">
-            Débito
-          </th>
-
-          <th class="right">
-            Crédito
-          </th>
-
-        </tr>
-
-        </thead>
-
-        <tbody>
-
-        <tr *ngFor="let m of movimientos">
-
-          <td>
-            {{ m.fecha_movimiento }}
-          </td>
-
-          <td>
-            {{ m.tipo_comprobante }}
-            -
-            {{ m.numero_comprobante }}
-          </td>
-
-          <td>
-            {{ m.descripcion_movimiento }}
-          </td>
-
-          <td class="right">
-            {{ m.valor_debito | number:'1.0-2' }}
-          </td>
-
-          <td class="right">
-            {{ m.valor_credito | number:'1.0-2' }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-    <div class="extracto-table-container" *ngIf="resumenPorMovimiento.length > 0">
-
-      <h4>Resumen por movimiento</h4>
-
-      <table class="extracto-table">
-
-        <thead>
-        <tr>
-          <th>Tipo</th>
-          <th>Movimiento</th>
-
-          <th class="right">
-            Valor
-          </th>
-        </tr>
-        </thead>
-
-        <tbody>
-
-        <tr *ngFor="let r of resumenPorMovimiento">
-
-          <td>
-            {{ r.tipoMovimiento }}
-          </td>
-
-          <td>
-            {{ r.descripcionMovimiento }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-
-  </div>
-
-</div>

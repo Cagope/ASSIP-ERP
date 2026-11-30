@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -45,6 +46,7 @@ import {
     NumericFormatDirective
   ],
   templateUrl: './movimientos-interagencia.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./movimientos-interagencia.component.scss']
 })
 export class MovimientosInteragenciaComponent implements OnInit {

@@ -1,8 +1,11 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
+
+import { Subscription } from 'rxjs';
 
 import {
   CommonModule
@@ -43,9 +46,14 @@ import {
     ReactiveFormsModule,
   ],
   templateUrl: './convenios-recaudo-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./convenios-recaudo-upsert.component.scss']
 })
 export class ConveniosRecaudoUpsertComponent implements OnInit {
+
+  private consultaDocumento?: Subscription;
+  private secuenciaDocumento = 0;
+  documentoPendiente = false;
 
   private readonly fb =
     inject(FormBuilder);
@@ -87,6 +95,7 @@ export class ConveniosRecaudoUpsertComponent implements OnInit {
   ngOnInit(): void {
 
     this.cargarCajaActiva();
+    this.configurarCambioDocumento();
 
     const id =
       this.route.snapshot.paramMap.get('id');
@@ -110,6 +119,7 @@ export class ConveniosRecaudoUpsertComponent implements OnInit {
         next: data => {
 
           this.convenioActual = data;
+          this.busqueda = null;
 
           this.form.patchValue({
             idAgencia: data.idAgencia ?? null,
@@ -118,7 +128,7 @@ export class ConveniosRecaudoUpsertComponent implements OnInit {
             nombreConvenio: data.nombreConvenio ?? '',
             idCuentaAhorro: data.idCuentaAhorro ?? null,
             estado: data.estado ?? 'A'
-          });
+          }, { emitEvent: false });
 
           if (data.idCuentaAhorro) {
             this.cuentas = [
@@ -155,65 +165,72 @@ export class ConveniosRecaudoUpsertComponent implements OnInit {
       });
   }
 
-  buscarCuentas(): void {
+  // La consulta se dispara al salir del campo o pulsar Enter.
+  // Nunca se consulta un documento mientras el funcionario sigue escribiendo.
+  private configurarCambioDocumento(): void {
+    this.form.controls.documento.valueChanges.subscribe(() => {
+      this.secuenciaDocumento++;
+      this.consultaDocumento?.unsubscribe();
+      this.buscando = false;
+      this.documentoPendiente = true;
+      this.error = '';
+      this.mensaje = '';
+      this.busqueda = null;
+      this.cuentas = [];
+      this.form.controls.idCuentaAhorro.setValue(null, { emitEvent: false });
+    });
+  }
 
-    this.error = '';
-    this.mensaje = '';
-    this.cuentas = [];
+  buscarDocumento(): void {
+    const documento = String(this.form.controls.documento.value || '').trim();
+    const idAgencia = Number(this.form.controls.idAgencia.value || 0);
 
-    const idAgencia =
-      Number(this.form.get('idAgencia')?.value || 0);
-
-    const documento =
-      String(this.form.get('documento')?.value || '').trim();
-
-    if (!idAgencia) {
-      this.error = 'Digite la agencia.';
+    if (!documento || !idAgencia || this.buscando) {
       return;
     }
 
-    if (!documento) {
-      this.error = 'Digite el documento.';
+    // Evita repetir consultas si ya se validó este mismo documento.
+    if (!this.documentoPendiente && this.busqueda?.documento === documento) {
       return;
     }
 
+    const secuencia = ++this.secuenciaDocumento;
+    this.consultaDocumento?.unsubscribe();
     this.buscando = true;
+    this.documentoPendiente = true;
+    this.error = '';
 
-    this.api.buscarCuentas(
-      idAgencia,
-      documento
-    ).subscribe({
+    this.consultaDocumento = this.api.buscarCuentas(idAgencia, documento).subscribe({
       next: data => {
-
+        if (secuencia !== this.secuenciaDocumento) return;
+        this.buscando = false;
+        this.documentoPendiente = false;
         this.busqueda = data;
         this.cuentas = data.cuentas || [];
+        this.mensaje = data.mensaje || 'Persona validada correctamente.';
 
-        if (this.cuentas.length === 1) {
-          this.form.patchValue({
-            idCuentaAhorro: this.cuentas[0].idCuentaAhorro ?? null
-          });
+        if (this.cuentas.length === 1 && this.cuentas[0].estadoOperativo !== false) {
+          this.form.controls.idCuentaAhorro.setValue(
+            this.cuentas[0].idCuentaAhorro ?? null
+          );
         }
-
-        this.mensaje =
-          data.mensaje ||
-          'Persona validada correctamente.';
-
-        this.buscando = false;
       },
       error: err => {
-
-        console.error(err);
-
-        this.error =
-          err?.error?.message
-          || 'No fue posible buscar cuentas.';
-
+        if (secuencia !== this.secuenciaDocumento) return;
         this.buscando = false;
+        this.documentoPendiente = false;
+        this.error = err?.error?.message
+          || 'No fue posible consultar las cuentas del asociado.';
       }
     });
   }
 
   guardar(): void {
+
+    if (this.buscando || this.documentoPendiente) {
+      this.error = 'Valide el documento del asociado antes de guardar.';
+      return;
+    }
 
     if (this.form.invalid) {
       this.error = 'Complete los campos obligatorios.';

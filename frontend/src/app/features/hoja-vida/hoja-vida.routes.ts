@@ -9,7 +9,7 @@ import { REFERENCIAS_PERSONALES_ROUTES } from './referencias-personales/referenc
 import { SARLAFT_ROUTES } from './sarlaft/sarlaft.routes';
 import { PERMISOS_ESPECIALES_ROUTES } from './permisos-especiales/permisos-especiales.routes';
 import { RESIDENCIA_FISCAL_ROUTES } from './residencia-fiscal/residencia-fiscal.routes';
-import { APERTURA_CUENTAS_ROUTES } from './apertura-cuentas/apertura-cuentas.routes';
+import { APERTURA_CUENTAS_ROUTES } from '../depositos/apertura-cuentas/apertura-cuentas.routes';
 
 import { FORMULARIO_INTEGRAL_ROUTES } from './formulario-integral/formulario-integral.routes';
 

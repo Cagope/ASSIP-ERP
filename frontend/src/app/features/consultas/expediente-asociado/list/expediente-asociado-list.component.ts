@@ -1,11 +1,10 @@
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -33,12 +32,12 @@ import {
   selector: 'app-expediente-asociado-list',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     HeaderActionsComponent
-  ],
+],
   templateUrl:
     './expediente-asociado-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './expediente-asociado-list.component.scss'
   ]

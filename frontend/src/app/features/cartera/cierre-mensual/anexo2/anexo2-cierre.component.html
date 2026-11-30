@@ -22,24 +22,22 @@
   <!-- MENSAJES -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="error"
-    class="alert alert--error">
+  @if (error) {
+    <div
+      class="alert alert--error">
+      {{ error }}
+    </div>
+  }
 
-    {{ error }}
 
-  </div>
-
-
-  <div
-    *ngIf="mensaje"
-    class="alert"
-    [class.alert--success]="!procesando && !cerrando"
-    [class.alert--info]="procesando || cerrando">
-
-    {{ mensaje }}
-
-  </div>
+  @if (mensaje) {
+    <div
+      class="alert"
+      [class.alert--success]="!procesando && !cerrando"
+      [class.alert--info]="procesando || cerrando">
+      {{ mensaje }}
+    </div>
+  }
 
 
   <!-- ===================================================== -->
@@ -64,89 +62,74 @@
 
     <div class="panel__body">
 
-      <div
-        *ngIf="cargando"
-        class="loading">
+      @if (cargando) {
+        <div
+          class="loading">
+          Cargando cierres mensuales...
+        </div>
+      }
 
-        Cargando cierres mensuales...
 
-      </div>
-
-
-      <div
-        *ngIf="!cargando"
-        class="seleccion-row">
-
-        <div class="field">
-
-          <label for="idCierre">
-            Cierre mensual
-          </label>
-
-          <select
-            id="idCierre"
-            name="idCierre"
-            [(ngModel)]="idCierreSeleccionado"
-            (ngModelChange)="seleccionarCierre()"
+      @if (!cargando) {
+        <div
+          class="seleccion-row">
+          <div class="field">
+            <label for="idCierre">
+              Cierre mensual
+            </label>
+            <select
+              id="idCierre"
+              name="idCierre"
+              [(ngModel)]="idCierreSeleccionado"
+              (ngModelChange)="seleccionarCierre()"
             [disabled]="
               procesando
               || consultando
               || cerrando
             ">
-
-            <option [ngValue]="null">
-              Seleccione un cierre
-            </option>
-
-            <option
-              *ngFor="let cierre of cierres"
-              [ngValue]="cierre.idCierreCartera">
-
-              {{ cierre.fechaCorte }}
-              -
-              {{
-              cierre.estadoAnexo1 === 'C'
-              ? 'Anexo 1 en firme'
-              : cierre.estadoAnexo1 === 'E'
-              ? 'Anexo 1 en proceso'
-              : 'Anexo 1 pendiente'
-              }}
-              -
-              {{
-              cierre.estadoAnexo2 === 'C'
-              ? 'Anexo 2 en firme'
-              : cierre.estadoAnexo2 === 'E'
-              ? 'Anexo 2 en proceso'
-              : 'Anexo 2 pendiente'
-              }}
-
-            </option>
-
-          </select>
-
-        </div>
-
-
-        <div class="seleccion-actions">
-
-          <button
-            type="button"
-            class="btn btn--secondary"
+              <option [ngValue]="null">
+                Seleccione un cierre
+              </option>
+              @for (cierre of cierres; track cierre) {
+                <option
+                  [ngValue]="cierre.idCierreCartera">
+                  {{ cierre.fechaCorte }}
+                  -
+                  {{
+                  cierre.estadoAnexo1 === 'C'
+                  ? 'Anexo 1 en firme'
+                  : cierre.estadoAnexo1 === 'E'
+                  ? 'Anexo 1 en proceso'
+                  : 'Anexo 1 pendiente'
+                  }}
+                  -
+                  {{
+                  cierre.estadoAnexo2 === 'C'
+                  ? 'Anexo 2 en firme'
+                  : cierre.estadoAnexo2 === 'E'
+                  ? 'Anexo 2 en proceso'
+                  : 'Anexo 2 pendiente'
+                  }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="seleccion-actions">
+            <button
+              type="button"
+              class="btn btn--secondary"
             [disabled]="
               cargando
               || procesando
               || consultando
               || cerrando
             "
-            (click)="cargarCierres()">
-
-            ACTUALIZAR
-
-          </button>
-
+              (click)="cargarCierres()">
+              ACTUALIZAR
+            </button>
+          </div>
         </div>
-
-      </div>
+      }
 
     </div>
 
@@ -157,1274 +140,930 @@
   <!-- CIERRE SELECCIONADO -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="cierreSeleccionado"
-    class="panel">
-
-    <div class="panel__header">
-
-      <strong>
-        Cierre seleccionado
-      </strong>
-
-      <span>
-        Estado de las etapas requeridas para ejecutar
-        y cerrar Anexo 2.
-      </span>
-
-    </div>
-
-
-    <div class="panel__body">
-
-      <!-- ================================================= -->
-      <!-- RESUMEN DEL CIERRE -->
-      <!-- ================================================= -->
-
-      <div class="resumen">
-
-        <div class="resumen__item">
-
-          <span>
-            Fecha de corte
-          </span>
-
-          <strong>
-            {{ cierreSeleccionado.fechaCorte }}
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Créditos
-          </span>
-
-          <strong>
-            {{
-            cierreSeleccionado.cantidadCreditos
-            | number:'1.0-0'
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Saldo cartera
-          </span>
-
-          <strong>
-            $
-            {{
-            cierreSeleccionado.saldoCarteraMaestro
-            | number:'1.0-0'
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Fotografía
-          </span>
-
-          <strong
-            class="estado"
-            [class.estado--firme]="fotografiaEnFirme()"
-            [class.estado--abierta]="!fotografiaEnFirme()">
-
-            {{
-            fotografiaEnFirme()
-            ? 'EN FIRME'
-            : 'PENDIENTE'
-            }}
-
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Cálculos
-          </span>
-
-          <strong
-            class="estado"
-            [class.estado--firme]="calculosEnFirme()"
-            [class.estado--abierta]="!calculosEnFirme()">
-
-            {{
-            calculosEnFirme()
-            ? 'EN FIRME'
-            : 'PENDIENTE'
-            }}
-
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Anexo 1
-          </span>
-
-          <strong
-            class="estado"
-            [class.estado--firme]="anexo1EnFirme()"
-            [class.estado--abierta]="!anexo1EnFirme()">
-
-            {{
-            anexo1EnFirme()
-            ? 'EN FIRME'
-            : 'PENDIENTE'
-            }}
-
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Anexo 2
-          </span>
-
-          <strong
-            class="estado"
-            [class.estado--firme]="anexo2EnFirme()"
-            [class.estado--proceso]="anexo2EnProceso()"
-            [class.estado--abierta]="anexo2Pendiente()">
-
-            {{
-            anexo2EnFirme()
-            ? 'EN FIRME'
-            : anexo2EnProceso()
-            ? 'EN PROCESO'
-            : 'PENDIENTE'
-            }}
-
-          </strong>
-
-        </div>
-
+  @if (cierreSeleccionado) {
+    <section
+      class="panel">
+      <div class="panel__header">
+        <strong>
+          Cierre seleccionado
+        </strong>
+        <span>
+          Estado de las etapas requeridas para ejecutar
+          y cerrar Anexo 2.
+        </span>
       </div>
-
-
-      <!-- ================================================= -->
-      <!-- BLOQUEOS -->
-      <!-- ================================================= -->
-
-      <div
-        *ngIf="!fotografiaEnFirme()"
-        class="notice notice--warning">
-
-        La fotografía del cierre todavía no está en firme.
-
-      </div>
-
-
-      <div
-        *ngIf="
+      <div class="panel__body">
+        <!-- ================================================= -->
+        <!-- RESUMEN DEL CIERRE -->
+        <!-- ================================================= -->
+        <div class="resumen">
+          <div class="resumen__item">
+            <span>
+              Fecha de corte
+            </span>
+            <strong>
+              {{ cierreSeleccionado.fechaCorte }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Créditos
+            </span>
+            <strong>
+              {{
+              cierreSeleccionado.cantidadCreditos
+              | number:'1.0-0'
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Saldo cartera
+            </span>
+            <strong>
+              $
+              {{
+              cierreSeleccionado.saldoCarteraMaestro
+              | number:'1.0-0'
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Fotografía
+            </span>
+            <strong
+              class="estado"
+              [class.estado--firme]="fotografiaEnFirme()"
+              [class.estado--abierta]="!fotografiaEnFirme()">
+              {{
+              fotografiaEnFirme()
+              ? 'EN FIRME'
+              : 'PENDIENTE'
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Cálculos
+            </span>
+            <strong
+              class="estado"
+              [class.estado--firme]="calculosEnFirme()"
+              [class.estado--abierta]="!calculosEnFirme()">
+              {{
+              calculosEnFirme()
+              ? 'EN FIRME'
+              : 'PENDIENTE'
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Anexo 1
+            </span>
+            <strong
+              class="estado"
+              [class.estado--firme]="anexo1EnFirme()"
+              [class.estado--abierta]="!anexo1EnFirme()">
+              {{
+              anexo1EnFirme()
+              ? 'EN FIRME'
+              : 'PENDIENTE'
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Anexo 2
+            </span>
+            <strong
+              class="estado"
+              [class.estado--firme]="anexo2EnFirme()"
+              [class.estado--proceso]="anexo2EnProceso()"
+              [class.estado--abierta]="anexo2Pendiente()">
+              {{
+              anexo2EnFirme()
+              ? 'EN FIRME'
+              : anexo2EnProceso()
+              ? 'EN PROCESO'
+              : 'PENDIENTE'
+              }}
+            </strong>
+          </div>
+        </div>
+        <!-- ================================================= -->
+        <!-- BLOQUEOS -->
+        <!-- ================================================= -->
+        @if (!fotografiaEnFirme()) {
+          <div
+            class="notice notice--warning">
+            La fotografía del cierre todavía no está en firme.
+          </div>
+        }
+        @if (
           fotografiaEnFirme()
           && !calculosEnFirme()
-        "
-        class="notice notice--warning">
-
-        Los <strong>Cálculos</strong> deben estar cerrados
-        en firme antes de ejecutar Anexo 2.
-
-      </div>
-
-
-      <div
-        *ngIf="
+          ) {
+          <div
+            class="notice notice--warning">
+            Los <strong>Cálculos</strong> deben estar cerrados
+            en firme antes de ejecutar Anexo 2.
+          </div>
+        }
+        @if (
           fotografiaEnFirme()
           && calculosEnFirme()
           && !anexo1EnFirme()
-        "
-        class="notice notice--warning">
-
-        El <strong>Anexo 1</strong> debe estar cerrado
-        en firme antes de ejecutar Anexo 2.
-
-      </div>
-
-
-      <!-- ================================================= -->
-      <!-- ANEXO 2 EN FIRME -->
-      <!-- ================================================= -->
-
-      <div
-        *ngIf="anexo2EnFirme()"
-        class="notice notice--info">
-
-        Anexo 2 se encuentra
-        <strong>cerrado en firme</strong>.
-
-        No se permiten nuevos recálculos para este cierre.
-
-      </div>
-
-
-      <!-- ================================================= -->
-      <!-- ANEXO 2 PROCESADO -->
-      <!-- ================================================= -->
-
-      <div
-        *ngIf="anexo2EnProceso()"
-        class="notice notice--info">
-
-        Anexo 2 se encuentra procesado y pendiente
-        de cierre en firme.
-
-        Puede revisar los resultados,
-        generar los informes o recalcular antes de cerrarlo.
-
-      </div>
-
-
-      <!-- ================================================= -->
-      <!-- INFORMACIÓN DEL PROCESO -->
-      <!-- ================================================= -->
-
-      <div
-        *ngIf="
+          ) {
+          <div
+            class="notice notice--warning">
+            El <strong>Anexo 1</strong> debe estar cerrado
+            en firme antes de ejecutar Anexo 2.
+          </div>
+        }
+        <!-- ================================================= -->
+        <!-- ANEXO 2 EN FIRME -->
+        <!-- ================================================= -->
+        @if (anexo2EnFirme()) {
+          <div
+            class="notice notice--info">
+            Anexo 2 se encuentra
+            <strong>cerrado en firme</strong>.
+            No se permiten nuevos recálculos para este cierre.
+          </div>
+        }
+        <!-- ================================================= -->
+        <!-- ANEXO 2 PROCESADO -->
+        <!-- ================================================= -->
+        @if (anexo2EnProceso()) {
+          <div
+            class="notice notice--info">
+            Anexo 2 se encuentra procesado y pendiente
+            de cierre en firme.
+            Puede revisar los resultados,
+            generar los informes o recalcular antes de cerrarlo.
+          </div>
+        }
+        <!-- ================================================= -->
+        <!-- INFORMACIÓN DEL PROCESO -->
+        <!-- ================================================= -->
+        @if (
           dependenciasEnFirme()
           && anexo2Pendiente()
-        "
-        class="notice notice--info">
-
-        El proceso aplicará:
-
-        <strong>
-          población PE,
-          vector histórico de 40 períodos,
-          variables de los modelos,
-          puntaje y calificación,
-          PI,
-          VEA,
-          PDI,
-          pérdida esperada,
-          homologación,
-          alineación
-          y deterioros PE.
-        </strong>
-
+          ) {
+          <div
+            class="notice notice--info">
+            El proceso aplicará:
+            <strong>
+              población PE,
+              vector histórico de 40 períodos,
+              variables de los modelos,
+              puntaje y calificación,
+              PI,
+              VEA,
+              PDI,
+              pérdida esperada,
+              homologación,
+              alineación
+              y deterioros PE.
+            </strong>
+          </div>
+        }
+        <!-- ================================================= -->
+        <!-- ACCIONES -->
+        <!-- ================================================= -->
+        <div class="actions">
+          <button
+            type="button"
+            class="btn btn--primary"
+            [disabled]="!puedeProcesar()"
+            (click)="procesar()">
+            {{
+            procesando
+            ? 'PROCESANDO...'
+            : anexo2EnProceso()
+            ? 'RECALCULAR ANEXO 2'
+            : 'PROCESAR ANEXO 2'
+            }}
+          </button>
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [disabled]="!puedeExportarExcel()"
+            (click)="exportarExcel()">
+            {{
+            exportandoExcel
+            ? 'GENERANDO EXCEL...'
+            : 'GENERAR EXCEL'
+            }}
+          </button>
+          @if (!anexo2EnFirme()) {
+            <button
+              type="button"
+              class="btn btn--secondary"
+              [disabled]="!puedeCerrar()"
+              (click)="cerrar()">
+              {{
+              cerrando
+              ? 'CERRANDO...'
+              : 'CERRAR ANEXO 2 EN FIRME'
+              }}
+            </button>
+          }
+        </div>
       </div>
-
-
-      <!-- ================================================= -->
-      <!-- ACCIONES -->
-      <!-- ================================================= -->
-
-      <div class="actions">
-
-        <button
-          type="button"
-          class="btn btn--primary"
-          [disabled]="!puedeProcesar()"
-          (click)="procesar()">
-
-          {{
-          procesando
-          ? 'PROCESANDO...'
-          : anexo2EnProceso()
-          ? 'RECALCULAR ANEXO 2'
-          : 'PROCESAR ANEXO 2'
-          }}
-
-        </button>
-
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          [disabled]="!puedeExportarExcel()"
-          (click)="exportarExcel()">
-
-          {{
-          exportandoExcel
-          ? 'GENERANDO EXCEL...'
-          : 'GENERAR EXCEL'
-          }}
-
-        </button>
-
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          *ngIf="!anexo2EnFirme()"
-          [disabled]="!puedeCerrar()"
-          (click)="cerrar()">
-
-          {{
-          cerrando
-          ? 'CERRANDO...'
-          : 'CERRAR ANEXO 2 EN FIRME'
-          }}
-
-        </button>
-
-      </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- PROCESANDO -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="procesando || cerrando"
-    class="panel">
-
-    <div class="panel__body">
-
-      <div class="processing">
-
-        {{
-        cerrando
-        ? 'Cerrando Anexo 2 en firme...'
-        : 'Procesando Anexo 2 para el cierre seleccionado...'
-        }}
-
+  @if (procesando || cerrando) {
+    <section
+      class="panel">
+      <div class="panel__body">
+        <div class="processing">
+          {{
+          cerrando
+          ? 'Cerrando Anexo 2 en firme...'
+          : 'Procesando Anexo 2 para el cierre seleccionado...'
+          }}
+        </div>
       </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- RESULTADO DEL ÚLTIMO PROCESAMIENTO -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="tieneResultado() && resultado"
-    class="panel">
-
-    <div class="panel__header">
-
-      <strong>
-        Resultado del procesamiento
-      </strong>
-
-      <span>
-        Controles ejecutados durante la última
-        ejecución del motor de Pérdida Esperada.
-      </span>
-
-    </div>
-
-
-    <div class="panel__body">
-
-      <div class="resultado-grid">
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Población PE
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            resultado.poblacion
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Créditos incluidos en los modelos de pérdida esperada.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Histórico de mora
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            resultado.moras
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Registros generados para el vector histórico.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Registros esperados
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            resultado.morasEsperadas
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Control esperado de población por períodos.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Períodos
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{ resultado.periodos }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Períodos utilizados para el comportamiento histórico.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Variables
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            resultado.variables
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Créditos con variables calculadas para los modelos.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Modelos calculados
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            resultado.modelosCalculados
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Créditos evaluados por el modelo PE correspondiente.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Deterioros calculados
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            resultado.deteriorosCalculados
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Créditos con PI y deterioro calculados.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            VEA calculado
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            resultado.veaCalculados
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Créditos con valor de exposición calculado.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Pérdida esperada
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            resultado.perdidasCalculadas
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Créditos con PDI y pérdida esperada calculadas.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Homologados
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            resultado.homologados
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Créditos procesados por homologación y alineación.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Resultados persistidos
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            resultado.resultadosPersistidos
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Resultados PE almacenados en el cierre.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Corte 40
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            resultado.corte40Valido
-            ? 'CORRECTO'
-            : 'NO VÁLIDO'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Validación del período histórico número 40.
-          </span>
-
-        </div>
-
+  @if (tieneResultado() && resultado) {
+    <section
+      class="panel">
+      <div class="panel__header">
+        <strong>
+          Resultado del procesamiento
+        </strong>
+        <span>
+          Controles ejecutados durante la última
+          ejecución del motor de Pérdida Esperada.
+        </span>
       </div>
-
-    </div>
-
-  </section>
+      <div class="panel__body">
+        <div class="resultado-grid">
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Población PE
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              resultado.poblacion
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Créditos incluidos en los modelos de pérdida esperada.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Histórico de mora
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              resultado.moras
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Registros generados para el vector histórico.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Registros esperados
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              resultado.morasEsperadas
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Control esperado de población por períodos.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Períodos
+            </span>
+            <strong class="resultado-card__valor">
+              {{ resultado.periodos }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Períodos utilizados para el comportamiento histórico.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Variables
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              resultado.variables
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Créditos con variables calculadas para los modelos.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Modelos calculados
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              resultado.modelosCalculados
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Créditos evaluados por el modelo PE correspondiente.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Deterioros calculados
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              resultado.deteriorosCalculados
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Créditos con PI y deterioro calculados.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              VEA calculado
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              resultado.veaCalculados
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Créditos con valor de exposición calculado.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Pérdida esperada
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              resultado.perdidasCalculadas
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Créditos con PDI y pérdida esperada calculadas.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Homologados
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              resultado.homologados
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Créditos procesados por homologación y alineación.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Resultados persistidos
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              resultado.resultadosPersistidos
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Resultados PE almacenados en el cierre.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Corte 40
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              resultado.corte40Valido
+              ? 'CORRECTO'
+              : 'NO VÁLIDO'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Validación del período histórico número 40.
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- MODELOS PE -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="
-      cierreSeleccionado
-      && anexo2Consultable()
-      && tieneModelos()
-    "
-    class="panel">
-
-    <div class="panel__header">
-
-      <strong>
-        Modelos de Pérdida Esperada
-      </strong>
-
-      <span>
-        Seleccione el modelo que desea consultar.
-      </span>
-
-    </div>
-
-
-    <div class="panel__body">
-
-      <div class="seleccion-row">
-
-        <div class="field">
-
-          <label for="idModeloPe">
-            Modelo PE
-          </label>
-
-          <select
-            id="idModeloPe"
-            name="idModeloPe"
-            [(ngModel)]="idModeloSeleccionado"
-            (ngModelChange)="seleccionarModelo()"
+  @if (
+    cierreSeleccionado
+    && anexo2Consultable()
+    && tieneModelos()
+    ) {
+    <section
+      class="panel">
+      <div class="panel__header">
+        <strong>
+          Modelos de Pérdida Esperada
+        </strong>
+        <span>
+          Seleccione el modelo que desea consultar.
+        </span>
+      </div>
+      <div class="panel__body">
+        <div class="seleccion-row">
+          <div class="field">
+            <label for="idModeloPe">
+              Modelo PE
+            </label>
+            <select
+              id="idModeloPe"
+              name="idModeloPe"
+              [(ngModel)]="idModeloSeleccionado"
+              (ngModelChange)="seleccionarModelo()"
             [disabled]="
               consultando
               || procesando
               || cerrando
             ">
-
-            <option [ngValue]="null">
-              Seleccione un modelo
-            </option>
-
-            <option
-              *ngFor="let idModelo of modelos"
-              [ngValue]="idModelo">
-
-              Modelo {{ idModelo }}
-
-            </option>
-
-          </select>
-
+              <option [ngValue]="null">
+                Seleccione un modelo
+              </option>
+              @for (idModelo of modelos; track idModelo) {
+                <option
+                  [ngValue]="idModelo">
+                  Modelo {{ idModelo }}
+                </option>
+              }
+            </select>
+          </div>
         </div>
-
+        @if (consultando) {
+          <div
+            class="loading">
+            Consultando información del modelo PE...
+          </div>
+        }
       </div>
-
-
-      <div
-        *ngIf="consultando"
-        class="loading">
-
-        Consultando información del modelo PE...
-
-      </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- RESUMEN DEL MODELO -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="
-      idModeloSeleccionado
-      && resumen.length
-    "
-    class="panel">
-
-    <div class="panel__header">
-
-      <strong>
-        {{ nombreModeloSeleccionado() }}
-      </strong>
-
-      <span>
-        Distribución de los resultados por calificación.
-      </span>
-
-    </div>
-
-
-    <div class="panel__body">
-
-      <div class="resultado-seccion">
-
-        <div class="resultado-seccion__titulo">
-          Resumen por calificación
-        </div>
-
-
-        <div class="tabla-wrap">
-
-          <table class="tabla-resumen">
-
-            <thead>
-
-            <tr>
-
-              <th>
-                Calificación
-              </th>
-
-              <th class="numero">
-                Créditos
-              </th>
-
-              <th class="numero">
-                % Créditos
-              </th>
-
-              <th class="numero">
-                Saldo capital
-              </th>
-
-              <th class="numero">
-                % Saldo
-              </th>
-
-              <th class="numero">
-                Pérdida esperada
-              </th>
-
-              <th class="numero">
-                % PE
-              </th>
-
-            </tr>
-
-            </thead>
-
-
-            <tbody>
-
-            <tr
-              *ngFor="let fila of resumen">
-
-              <td>
-
-                <strong
-                  class="calificacion"
-                  [class.calificacion--a]="fila.calificacion === 'A'"
-                  [class.calificacion--b]="fila.calificacion === 'B'"
-                  [class.calificacion--c]="fila.calificacion === 'C'"
-                  [class.calificacion--d]="fila.calificacion === 'D'"
-                  [class.calificacion--e]="fila.calificacion === 'E'">
-
-                  {{ fila.calificacion }}
-
-                </strong>
-
-              </td>
-
-
-              <td class="numero">
-                {{
-                fila.cantidadCreditos
-                | number:'1.0-0'
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                fila.porcentajeCantidad
-                | number:'1.2-2'
-                }} %
-              </td>
-
-
-              <td class="numero">
-                $
-                {{
-                fila.saldoCapital
-                | number:'1.0-0'
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                fila.porcentajeSaldo
-                | number:'1.2-2'
-                }} %
-              </td>
-
-
-              <td class="numero">
-                $
-                {{
-                fila.perdidaEsperada
-                | number:'1.0-0'
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                fila.porcentajePerdidaEsperada
-                | number:'1.2-2'
-                }} %
-              </td>
-
-            </tr>
-
-            </tbody>
-
-          </table>
-
-        </div>
-
+  @if (
+    idModeloSeleccionado
+    && resumen.length
+    ) {
+    <section
+      class="panel">
+      <div class="panel__header">
+        <strong>
+          {{ nombreModeloSeleccionado() }}
+        </strong>
+        <span>
+          Distribución de los resultados por calificación.
+        </span>
       </div>
-
-    </div>
-
-  </section>
+      <div class="panel__body">
+        <div class="resultado-seccion">
+          <div class="resultado-seccion__titulo">
+            Resumen por calificación
+          </div>
+          <div class="tabla-wrap">
+            <table class="tabla-resumen">
+              <thead>
+                <tr>
+                  <th>
+                    Calificación
+                  </th>
+                  <th class="numero">
+                    Créditos
+                  </th>
+                  <th class="numero">
+                    % Créditos
+                  </th>
+                  <th class="numero">
+                    Saldo capital
+                  </th>
+                  <th class="numero">
+                    % Saldo
+                  </th>
+                  <th class="numero">
+                    Pérdida esperada
+                  </th>
+                  <th class="numero">
+                    % PE
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of resumen; track fila) {
+                  <tr
+                    >
+                    <td>
+                      <strong
+                        class="calificacion"
+                        [class.calificacion--a]="fila.calificacion === 'A'"
+                        [class.calificacion--b]="fila.calificacion === 'B'"
+                        [class.calificacion--c]="fila.calificacion === 'C'"
+                        [class.calificacion--d]="fila.calificacion === 'D'"
+                        [class.calificacion--e]="fila.calificacion === 'E'">
+                        {{ fila.calificacion }}
+                      </strong>
+                    </td>
+                    <td class="numero">
+                      {{
+                      fila.cantidadCreditos
+                      | number:'1.0-0'
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      fila.porcentajeCantidad
+                      | number:'1.2-2'
+                      }} %
+                    </td>
+                    <td class="numero">
+                      $
+                      {{
+                      fila.saldoCapital
+                      | number:'1.0-0'
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      fila.porcentajeSaldo
+                      | number:'1.2-2'
+                      }} %
+                    </td>
+                    <td class="numero">
+                      $
+                      {{
+                      fila.perdidaEsperada
+                      | number:'1.0-0'
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      fila.porcentajePerdidaEsperada
+                      | number:'1.2-2'
+                      }} %
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- RESULTADO DETALLADO -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="detalle.length"
-    class="panel">
-
-    <div class="panel__header">
-
-      <strong>
-        Resultado PE
-      </strong>
-
-      <span>
-        Resultado individual de los créditos incluidos
-        en el modelo seleccionado.
-      </span>
-
-    </div>
-
-
-    <div class="panel__body">
-
-      <div class="resultado-seccion">
-
-        <div class="resultado-seccion__titulo">
-
-          Resultado individual
-
-          <span class="record-count">
-            {{
+  @if (detalle.length) {
+    <section
+      class="panel">
+      <div class="panel__header">
+        <strong>
+          Resultado PE
+        </strong>
+        <span>
+          Resultado individual de los créditos incluidos
+          en el modelo seleccionado.
+        </span>
+      </div>
+      <div class="panel__body">
+        <div class="resultado-seccion">
+          <div class="resultado-seccion__titulo">
+            Resultado individual
+            <span class="record-count">
+              {{
               detalle.length
               | number:'1.0-0'
-            }}
-            créditos
-          </span>
-
+              }}
+              créditos
+            </span>
+          </div>
+          <div class="tabla-wrap tabla-wrap--wide">
+            <table class="tabla-detalle">
+              <thead>
+                <tr>
+                  <th>
+                    Documento
+                  </th>
+                  <th>
+                    Asociado
+                  </th>
+                  <th>
+                    Pagaré
+                  </th>
+                  <th>
+                    Línea
+                  </th>
+                  <th>
+                    Garantía
+                  </th>
+                  <th class="numero">
+                    Saldo capital
+                  </th>
+                  <th class="numero">
+                    Mora
+                  </th>
+                  <th>
+                    Riesgo entrada
+                  </th>
+                  <th>
+                    PE
+                  </th>
+                  <th>
+                    Homologada
+                  </th>
+                  <th>
+                    Contable
+                  </th>
+                  <th class="numero">
+                    PI
+                  </th>
+                  <th class="numero">
+                    PDI
+                  </th>
+                  <th class="numero">
+                    VEA
+                  </th>
+                  <th class="numero">
+                    Pérdida esperada
+                  </th>
+                  <th class="numero">
+                    Deterioro capital
+                  </th>
+                  <th class="numero">
+                    Deterioro intereses
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of detalle; track fila) {
+                  <tr
+                    >
+                    <td>
+                      {{ fila.documento }}
+                    </td>
+                    <td>
+                      {{ fila.nombreCompleto }}
+                    </td>
+                    <td>
+                      {{ fila.pagareCartera }}
+                    </td>
+                    <td>
+                      {{ fila.codigoLineaCredito }}
+                      -
+                      {{ fila.nombreLineaCredito }}
+                    </td>
+                    <td>
+                      {{ fila.descripcionGarantiaCredito }}
+                    </td>
+                    <td class="numero">
+                      $
+                      {{
+                      fila.saldoCapital
+                      | number:'1.0-0'
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{ fila.diasMora }}
+                    </td>
+                    <td>
+                      {{ fila.edadDeRiesgo }}
+                    </td>
+                    <td>
+                      {{ fila.edadPe }}
+                    </td>
+                    <td>
+                      {{ fila.edadHomologada }}
+                    </td>
+                    <td>
+                      <strong
+                        class="calificacion"
+                        [class.calificacion--a]="fila.edadContable === 'A'"
+                        [class.calificacion--b]="fila.edadContable === 'B'"
+                        [class.calificacion--c]="fila.edadContable === 'C'"
+                        [class.calificacion--d]="fila.edadContable === 'D'"
+                        [class.calificacion--e]="fila.edadContable === 'E'">
+                        {{ fila.edadContable }}
+                      </strong>
+                    </td>
+                    <td class="numero">
+                      {{
+                      fila.pi
+                      | number:'1.2-4'
+                      }} %
+                    </td>
+                    <td class="numero">
+                      {{
+                      fila.pdi
+                      | number:'1.2-4'
+                      }} %
+                    </td>
+                    <td class="numero">
+                      $
+                      {{
+                      fila.vea
+                      | number:'1.0-0'
+                      }}
+                    </td>
+                    <td class="numero">
+                      $
+                      {{
+                      fila.perdidaEsperada
+                      | number:'1.0-0'
+                      }}
+                    </td>
+                    <td class="numero">
+                      $
+                      {{
+                      fila.deterioroCapital
+                      | number:'1.0-0'
+                      }}
+                    </td>
+                    <td class="numero">
+                      $
+                      {{
+                      fila.deterioroIntereses
+                      | number:'1.0-0'
+                      }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
-
-
-        <div class="tabla-wrap tabla-wrap--wide">
-
-          <table class="tabla-detalle">
-
-            <thead>
-
-            <tr>
-
-              <th>
-                Documento
-              </th>
-
-              <th>
-                Asociado
-              </th>
-
-              <th>
-                Pagaré
-              </th>
-
-              <th>
-                Línea
-              </th>
-
-              <th>
-                Garantía
-              </th>
-
-              <th class="numero">
-                Saldo capital
-              </th>
-
-              <th class="numero">
-                Mora
-              </th>
-
-              <th>
-                Riesgo entrada
-              </th>
-
-              <th>
-                PE
-              </th>
-
-              <th>
-                Homologada
-              </th>
-
-              <th>
-                Contable
-              </th>
-
-              <th class="numero">
-                PI
-              </th>
-
-              <th class="numero">
-                PDI
-              </th>
-
-              <th class="numero">
-                VEA
-              </th>
-
-              <th class="numero">
-                Pérdida esperada
-              </th>
-
-              <th class="numero">
-                Deterioro capital
-              </th>
-
-              <th class="numero">
-                Deterioro intereses
-              </th>
-
-            </tr>
-
-            </thead>
-
-
-            <tbody>
-
-            <tr
-              *ngFor="let fila of detalle">
-
-              <td>
-                {{ fila.documento }}
-              </td>
-
-              <td>
-                {{ fila.nombreCompleto }}
-              </td>
-
-              <td>
-                {{ fila.pagareCartera }}
-              </td>
-
-              <td>
-                {{ fila.codigoLineaCredito }}
-                -
-                {{ fila.nombreLineaCredito }}
-              </td>
-
-              <td>
-                {{ fila.descripcionGarantiaCredito }}
-              </td>
-
-              <td class="numero">
-                $
-                {{
-                fila.saldoCapital
-                | number:'1.0-0'
-                }}
-              </td>
-
-              <td class="numero">
-                {{ fila.diasMora }}
-              </td>
-
-              <td>
-                {{ fila.edadDeRiesgo }}
-              </td>
-
-              <td>
-                {{ fila.edadPe }}
-              </td>
-
-              <td>
-                {{ fila.edadHomologada }}
-              </td>
-
-              <td>
-
-                <strong
-                  class="calificacion"
-                  [class.calificacion--a]="fila.edadContable === 'A'"
-                  [class.calificacion--b]="fila.edadContable === 'B'"
-                  [class.calificacion--c]="fila.edadContable === 'C'"
-                  [class.calificacion--d]="fila.edadContable === 'D'"
-                  [class.calificacion--e]="fila.edadContable === 'E'">
-
-                  {{ fila.edadContable }}
-
-                </strong>
-
-              </td>
-
-              <td class="numero">
-                {{
-                fila.pi
-                | number:'1.2-4'
-                }} %
-              </td>
-
-              <td class="numero">
-                {{
-                fila.pdi
-                | number:'1.2-4'
-                }} %
-              </td>
-
-              <td class="numero">
-                $
-                {{
-                fila.vea
-                | number:'1.0-0'
-                }}
-              </td>
-
-              <td class="numero">
-                $
-                {{
-                fila.perdidaEsperada
-                | number:'1.0-0'
-                }}
-              </td>
-
-              <td class="numero">
-                $
-                {{
-                fila.deterioroCapital
-                | number:'1.0-0'
-                }}
-              </td>
-
-              <td class="numero">
-                $
-                {{
-                fila.deterioroIntereses
-                | number:'1.0-0'
-                }}
-              </td>
-
-            </tr>
-
-            </tbody>
-
-          </table>
-
-        </div>
-
       </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- INFORMACIÓN TÉCNICA -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="tieneInformacionModelo()"
-    class="panel">
-
-    <div class="panel__header">
-
-      <strong>
-        Información técnica
-      </strong>
-
-      <span>
-        Control de registros disponibles para el modelo seleccionado.
-      </span>
-
-    </div>
-
-
-    <div class="panel__body">
-
-      <div class="resultado-grid resultado-grid--compacto">
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Resultado
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            detalle.length
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Créditos con resultado PE.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Hoja de trabajo
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            trabajo.length
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Registros de trazabilidad del modelo.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Histórico de mora
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            mora.length
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Registros del vector de 40 períodos.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Resumen
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            resumen.length
-            | number:'1.0-0'
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Calificaciones presentes en el modelo.
-          </span>
-
-        </div>
-
+  @if (tieneInformacionModelo()) {
+    <section
+      class="panel">
+      <div class="panel__header">
+        <strong>
+          Información técnica
+        </strong>
+        <span>
+          Control de registros disponibles para el modelo seleccionado.
+        </span>
       </div>
-
-    </div>
-
-  </section>
+      <div class="panel__body">
+        <div class="resultado-grid resultado-grid--compacto">
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Resultado
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              detalle.length
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Créditos con resultado PE.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Hoja de trabajo
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              trabajo.length
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Registros de trazabilidad del modelo.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Histórico de mora
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              mora.length
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Registros del vector de 40 períodos.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Resumen
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              resumen.length
+              | number:'1.0-0'
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Calificaciones presentes en el modelo.
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- SIN RESULTADOS PE -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="
-      cierreSeleccionado
-      && dependenciasEnFirme()
-      && anexo2Pendiente()
-      && !consultando
-      && !procesando
-      && !cerrando
-      && !tieneModelos()
-    "
-    class="panel">
-
-    <div class="panel__body">
-
-      <div class="empty">
-
-        No existen resultados PE para este cierre.
-
-        Puede ejecutar Anexo 2 para generar
-        los modelos de Pérdida Esperada.
-
+  @if (
+    cierreSeleccionado
+    && dependenciasEnFirme()
+    && anexo2Pendiente()
+    && !consultando
+    && !procesando
+    && !cerrando
+    && !tieneModelos()
+    ) {
+    <section
+      class="panel">
+      <div class="panel__body">
+        <div class="empty">
+          No existen resultados PE para este cierre.
+          Puede ejecutar Anexo 2 para generar
+          los modelos de Pérdida Esperada.
+        </div>
       </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- SIN CIERRE SELECCIONADO -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="
-      !cargando
-      && !cierreSeleccionado
-    "
-    class="empty">
-
-    Seleccione un cierre mensual para consultar
-    y ejecutar el proceso de Anexo 2.
-
-  </div>
+  @if (
+    !cargando
+    && !cierreSeleccionado
+    ) {
+    <div
+      class="empty">
+      Seleccione un cierre mensual para consultar
+      y ejecutar el proceso de Anexo 2.
+    </div>
+  }
 
 </div>

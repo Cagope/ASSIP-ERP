@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +16,7 @@ import {
   selector: 'app-eventos-liquidacion',
   imports: [CommonModule, FormsModule, RouterModule, HeaderActionsComponent],
   templateUrl: './eventos-liquidacion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./eventos-liquidacion.component.scss']
 })
 export class EventosLiquidacionComponent implements OnInit {
@@ -27,7 +28,38 @@ export class EventosLiquidacionComponent implements OnInit {
   rows: EventoLiquidacionListDTO[] = [];
   rowsFiltradas: EventoLiquidacionListDTO[] = [];
 
-  q = '';
+  readonly sessionAgencias = this.session.getAgencias?.() ?? [];
+  agenciaSeleccionada: number | null = null;
+  filtros = {
+    documento: '', nombres: '', primerApellido: '', segundoApellido: '',
+    tipoEvento: '', estado: '', soporte: ''
+  };
+  filtrosAplicados = { ...this.filtros };
+
+  get tiposDisponibles(): string[] {
+    return [...new Set(this.rows.map(r => r.tipoEvento).filter(Boolean))].sort();
+  }
+
+  get estadosDisponibles(): string[] {
+    return [...new Set(this.rows.map(r => r.estado).filter(Boolean))].sort();
+  }
+
+  buscar(): void {
+    this.filtrosAplicados = { ...this.filtros };
+    this.filtrar();
+  }
+
+  limpiar(): void {
+    this.filtros = {
+      documento: '', nombres: '', primerApellido: '', segundoApellido: '',
+      tipoEvento: '', estado: '', soporte: ''
+    };
+    this.buscar();
+  }
+
+  onAgenciaChange(): void {
+    this.filtrar();
+  }
   cargando = false;
   error = '';
 
@@ -60,27 +92,21 @@ export class EventosLiquidacionComponent implements OnInit {
   }
 
   filtrar(): void {
-    const term = (this.q || '').trim().toLowerCase();
+    const f = this.filtrosAplicados;
+    const contiene = (valor: string | null | undefined, filtro: string): boolean =>
+      !filtro.trim() || (valor ?? '').toLocaleLowerCase().includes(filtro.trim().toLocaleLowerCase());
 
-    if (!term) {
-      this.rowsFiltradas = [...this.rows];
-      return;
-    }
-
+    const agenciasPermitidas = new Set(this.sessionAgencias.map(a => Number(a.idAgencia)));
     this.rowsFiltradas = this.rows.filter(r =>
-      `
-        ${r.idEventoLiquidacion ?? ''}
-        ${r.documentoEmpleado ?? ''}
-        ${r.nombreEmpleado ?? ''}
-        ${r.idContrato ?? ''}
-        ${r.tipoEvento ?? ''}
-        ${r.numeroSoporte ?? ''}
-        ${r.responsablePago ?? ''}
-        ${r.estado ?? ''}
-        ${r.observacion ?? ''}
-      `
-        .toLowerCase()
-        .includes(term)
+      agenciasPermitidas.has(Number(r.idAgencia)) &&
+      (this.agenciaSeleccionada === null || Number(r.idAgencia) === Number(this.agenciaSeleccionada)) &&
+      contiene(r.documentoEmpleado, f.documento) &&
+      contiene(r.nombresEmpleado, f.nombres) &&
+      contiene(r.primerApellidoEmpleado, f.primerApellido) &&
+      contiene(r.segundoApellidoEmpleado, f.segundoApellido) &&
+      (!f.tipoEvento || r.tipoEvento === f.tipoEvento) &&
+      (!f.estado || r.estado === f.estado) &&
+      contiene(r.numeroSoporte, f.soporte)
     );
   }
 

@@ -46,7 +46,12 @@ public class SaldosRangosEdadRepository {
                     ON e.id_cuenta_ahorro = c.id_cuenta_ahorro
                    AND e.fecha_movimiento <= ?
 
-                WHERE c.id_agencia = ?
+                WHERE (? = 0 OR c.id_agencia = ?)
+                  AND EXISTS (
+                      SELECT 1 FROM general.datos_agencias ag
+                      WHERE ag.id_agencia = c.id_agencia
+                        AND LPAD(TRIM(CAST(ag.codigo_agencia AS TEXT)), 2, '0') <> '00'
+                  )
                   AND f.codigo_forma = '01'
 
                 GROUP BY
@@ -61,6 +66,7 @@ public class SaldosRangosEdadRepository {
                 c.id_agencia,
 
                 COALESCE(a.nombre_agencia, '') AS nombre_agencia,
+                LPAD(TRIM(CAST(a.codigo_agencia AS TEXT)), 2, '0') AS codigo_agencia,
 
                 dp.documento,
 
@@ -118,7 +124,8 @@ public class SaldosRangosEdadRepository {
             LEFT JOIN hv_unica dp
                 ON dp.id_datos_personal = c.id_datos_personal
 
-            WHERE c.id_agencia = ?
+            WHERE (? = 0 OR c.id_agencia = ?)
+              AND LPAD(TRIM(CAST(a.codigo_agencia AS TEXT)), 2, '0') <> '00'
               AND f.codigo_forma = '01'
               AND dp.fecha_nacimiento IS NOT NULL
 
@@ -134,6 +141,7 @@ public class SaldosRangosEdadRepository {
                                 SaldosRangosEdadItemDTO.builder()
                                         .idAgencia(rs.getInt("id_agencia"))
                                         .nombreAgencia(rs.getString("nombre_agencia"))
+                                        .codigoAgencia(rs.getString("codigo_agencia"))
                                         .documento(rs.getString("documento"))
                                         .nombreCompleto(rs.getString("nombre_completo"))
                                         .edad(rs.getObject("edad", Integer.class))
@@ -149,7 +157,9 @@ public class SaldosRangosEdadRepository {
                                         .build(),
                         request.getFechaCorte(),
                         request.getIdAgencia(),
+                        request.getIdAgencia(),
                         request.getFechaCorte(),
+                        request.getIdAgencia(),
                         request.getIdAgencia()
                 );
 
@@ -189,6 +199,7 @@ public class SaldosRangosEdadRepository {
                     SaldosRangosEdadItemDTO.builder()
                             .idAgencia(item.getIdAgencia())
                             .nombreAgencia(item.getNombreAgencia())
+                            .codigoAgencia(item.getCodigoAgencia())
                             .documento(item.getDocumento())
                             .nombreCompleto(item.getNombreCompleto())
                             .edad(item.getEdad())

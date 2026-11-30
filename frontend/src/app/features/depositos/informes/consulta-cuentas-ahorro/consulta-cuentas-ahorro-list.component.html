@@ -21,145 +21,152 @@
           [(ngModel)]="filtros.documento"
           name="documento"
           (keyup.enter)="buscar()">
-      </div>
-
-      <div class="f-row">
-        <label>Nombres</label>
-
-        <input
-          type="text"
-          [(ngModel)]="filtros.nombres"
-          name="nombres"
-          (keyup.enter)="buscar()">
-      </div>
-
-      <div class="f-row">
-        <label>Primer apellido</label>
-
-        <input
-          type="text"
-          [(ngModel)]="filtros.primer_apellido"
-          name="primer_apellido"
-          (keyup.enter)="buscar()">
-      </div>
-
-      <div class="f-row">
-        <label>Segundo apellido</label>
-
-        <input
-          type="text"
-          [(ngModel)]="filtros.segundo_apellido"
-          name="segundo_apellido"
-          (keyup.enter)="buscar()">
-      </div>
-
-      <div class="f-row">
-        <label>Código cuenta</label>
-
-        <input
-          type="text"
-          [(ngModel)]="filtros.codigo_cuenta"
-          name="codigo_cuenta"
-          (keyup.enter)="buscar()">
-      </div>
-
-      <div class="form-actions">
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="limpiar()">
-
-          Limpiar
-
-        </button>
-
-        <button
-          type="submit"
-          class="btn btn--primary">
-
-          Buscar
-
-        </button>
-
-      </div>
-
-    </form>
-
-  </div>
-
-  <div *ngIf="cargando" class="loading">Cargando cuentas...</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
-
-  <table class="data-table" *ngIf="!cargando && cuentas.length > 0; else vacio">
-    <thead>
-    <tr>
-      <th>#</th>
-      <th>Agencia</th>
-      <th>Documento</th>
-      <th>Nombre del Ahorrador</th>
-      <th>Tipo de Ahorro</th>
-      <th>Código</th>
-      <th class="right">Saldo Actual</th>
-      <th>Acciones</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    <tr *ngFor="let c of cuentas; let i = index">
-      <td>{{ i + 1 }}</td>
-      <td>
-        {{ c.codigo_agencia }} - {{ c.nombre_agencia }}
-      </td>
-      <td>{{ c.documento }}</td>
-      <td>{{ c.nombres }} {{ c.primer_apellido }} {{ c.segundo_apellido }}</td>
-      <td>{{ c.nombre_forma_ahorro }}</td>
-      <td>{{ c.codigo_cuenta }}</td>
-      <td class="right">{{ c.saldo_actual_cuenta | number: '1.0-2' }}</td>
-
-      <td class="actions-cell">
-        <div class="acciones">
-          <button
-            type="button"
-            class="btn btn--secondary"
-            (click)="verDetalle(c)">
-            Ver detalle
-          </button>
-
-          <button
-            type="button"
-            class="btn btn--secondary"
-            (click)="abrirExtracto(c)">
-            Ver extracto
-          </button>
         </div>
-      </td>
-    </tr>
-    </tbody>
-  </table>
 
-  <ng-template #vacio>
-    <div class="empty">No se encontraron cuentas de ahorro.</div>
-  </ng-template>
+        <div class="f-row">
+          <label>Nombres</label>
 
-  <div *ngIf="seleccionada" class="detalle-wrapper">
-    <app-cuentas-ahorro-detalle
-      [cuenta]="seleccionada"
-      (cerrar)="seleccionada = null">
-    </app-cuentas-ahorro-detalle>
-  </div>
+          <input
+            type="text"
+            [(ngModel)]="filtros.nombres"
+            name="nombres"
+            (keyup.enter)="buscar()">
+          </div>
 
-  <app-extracto-modal
-    [idAgencia]="seleccionada?.id_agencia"
-    [formaAhorro]="seleccionada?.id_forma_ahorro"
-    [codigoCuenta]="seleccionada?.codigo_cuenta"
+          <div class="f-row">
+            <label>Primer apellido</label>
+
+            <input
+              type="text"
+              [(ngModel)]="filtros.primer_apellido"
+              name="primer_apellido"
+              (keyup.enter)="buscar()">
+            </div>
+
+            <div class="f-row">
+              <label>Segundo apellido</label>
+
+              <input
+                type="text"
+                [(ngModel)]="filtros.segundo_apellido"
+                name="segundo_apellido"
+                (keyup.enter)="buscar()">
+              </div>
+
+              <div class="f-row">
+                <label>Código cuenta</label>
+
+                <input
+                  type="text"
+                  [(ngModel)]="filtros.codigo_cuenta"
+                  name="codigo_cuenta"
+                  (keyup.enter)="buscar()">
+                </div>
+
+                <div class="form-actions">
+
+                  <button
+                    type="button"
+                    class="btn btn--secondary"
+                    (click)="limpiar()">
+
+                    Limpiar
+
+                  </button>
+
+                  <button
+                    type="submit"
+                    class="btn btn--primary">
+
+                    Buscar
+
+                  </button>
+
+                </div>
+
+              </form>
+
+            </div>
+
+            @if (cargando) {
+              <div class="loading">Cargando cuentas...</div>
+            }
+            @if (error) {
+              <div class="error">{{ error }}</div>
+            }
+
+            @if (!cargando && cuentas.length > 0) {
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Agencia</th>
+                    <th>Documento</th>
+                    <th>Nombre del Ahorrador</th>
+                    <th>Tipo de Ahorro</th>
+                    <th>Código</th>
+                    <th class="right">Saldo Actual</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of cuentas; track c; let i = $index) {
+                    <tr>
+                      <td>{{ i + 1 }}</td>
+                      <td>
+                        {{ c.codigo_agencia }} - {{ c.nombre_agencia }}
+                      </td>
+                      <td>{{ c.documento }}</td>
+                      <td>{{ c.nombres }} {{ c.primer_apellido }} {{ c.segundo_apellido }}</td>
+                      <td>{{ c.nombre_forma_ahorro }}</td>
+                      <td>{{ c.codigo_cuenta }}</td>
+                      <td class="right">{{ c.saldo_actual_cuenta | number: '1.0-2' }}</td>
+                      <td class="actions-cell">
+                        <div class="acciones">
+                          <button
+                            type="button"
+                            class="btn btn--secondary"
+                            (click)="verDetalle(c)">
+                            Ver detalle
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn--secondary"
+                            (click)="abrirExtracto(c)">
+                            Ver extracto
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <div class="empty">No se encontraron cuentas de ahorro.</div>
+            }
+
+
+            @if (seleccionada) {
+              <div class="detalle-wrapper">
+                <app-cuentas-ahorro-detalle
+                  [cuenta]="seleccionada"
+                  (cerrar)="seleccionada = null">
+                </app-cuentas-ahorro-detalle>
+              </div>
+            }
+
+            <app-extracto-modal
+              [idCuentaAhorro]="seleccionada?.id_cuenta_ahorro"
+              [idAgencia]="$safeNavigationMigration(seleccionada?.id_agencia)"
+              [formaAhorro]="$safeNavigationMigration(seleccionada?.id_forma_ahorro)"
+              [codigoCuenta]="$safeNavigationMigration(seleccionada?.codigo_cuenta)"
     [asociado]="{
-      documento: seleccionada?.documento,
+      documento: $safeNavigationMigration(seleccionada?.documento),
       nombreCompleto: (seleccionada?.nombres || '') + ' ' +
                       (seleccionada?.primer_apellido || '') + ' ' +
                       (seleccionada?.segundo_apellido || '')
     }"
-    [visible]="modalVisible"
-    (cerrar)="modalVisible = false">
-  </app-extracto-modal>
-</div>
+              [visible]="modalVisible"
+              (cerrar)="modalVisible = false">
+            </app-extracto-modal>
+          </div>

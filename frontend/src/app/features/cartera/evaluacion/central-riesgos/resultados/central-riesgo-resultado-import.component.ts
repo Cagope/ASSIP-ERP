@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 
-import { CentralRiesgoResultadoApi } from './central-riesgo-resultado.api';
+import { CentralRiesgoResultadoApi, CentralRiesgoCatalogo } from './central-riesgo-resultado.api';
 import {
   CentralRiesgoResultadoDato,
   CentralRiesgoResultadoImportacion
@@ -24,10 +24,11 @@ import {
     HeaderActionsComponent
   ],
   templateUrl: './central-riesgo-resultado-import.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './central-riesgo-resultado-import.component.scss'
 })
 
-export class CentralRiesgoResultadoImportComponent {
+export class CentralRiesgoResultadoImportComponent implements OnInit {
 
   private readonly api = inject(CentralRiesgoResultadoApi);
 
@@ -45,7 +46,66 @@ export class CentralRiesgoResultadoImportComponent {
 
   idCentralRiesgo: number | null = null;
 
-  fechaCorte = '';
+  anioSeleccionado: number | null = null;
+
+  mesSeleccionado: number | null = null;
+
+  centralesRiesgo: CentralRiesgoCatalogo[] = [];
+
+  cargandoCentrales = false;
+
+  readonly meses = [
+    { valor: 1, nombre: 'ENERO' },
+    { valor: 2, nombre: 'FEBRERO' },
+    { valor: 3, nombre: 'MARZO' },
+    { valor: 4, nombre: 'ABRIL' },
+    { valor: 5, nombre: 'MAYO' },
+    { valor: 6, nombre: 'JUNIO' },
+    { valor: 7, nombre: 'JULIO' },
+    { valor: 8, nombre: 'AGOSTO' },
+    { valor: 9, nombre: 'SEPTIEMBRE' },
+    { valor: 10, nombre: 'OCTUBRE' },
+    { valor: 11, nombre: 'NOVIEMBRE' },
+    { valor: 12, nombre: 'DICIEMBRE' }
+  ];
+
+  get anios(): number[] {
+    const actual = new Date().getFullYear();
+    return Array.from({ length: 11 }, (_, indice) => actual - indice);
+  }
+
+  get fechaCorte(): string {
+    if (this.anioSeleccionado === null || this.mesSeleccionado === null) {
+      return '';
+    }
+
+    const ultimoDia = new Date(
+      this.anioSeleccionado,
+      this.mesSeleccionado,
+      0
+    ).getDate();
+
+    return `${this.anioSeleccionado}-${String(this.mesSeleccionado).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`;
+  }
+
+  ngOnInit(): void {
+    this.cargarCentrales();
+  }
+
+  private cargarCentrales(): void {
+    this.cargandoCentrales = true;
+
+    this.api.listarCentrales()
+      .pipe(finalize(() => this.cargandoCentrales = false))
+      .subscribe({
+        next: centrales => {
+          this.centralesRiesgo = centrales.filter(central => central.activo === true);
+        },
+        error: error => {
+          this.mensajeError = this.obtenerMensajeError(error);
+        }
+      });
+  }
 
   archivoSeleccionado: File | null = null;
 
@@ -232,7 +292,8 @@ export class CentralRiesgoResultadoImportComponent {
   ): void {
 
     this.idCentralRiesgo = null;
-    this.fechaCorte = '';
+    this.anioSeleccionado = null;
+    this.mesSeleccionado = null;
 
     this.archivoSeleccionado = null;
     this.nombreArchivoSeleccionado = '';

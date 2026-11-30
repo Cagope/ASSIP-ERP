@@ -16,7 +16,7 @@
       </div>
     </div>
 
-    <div class="filters-grid">
+    <div class="filters-toolbar">
       <div class="f-row">
         <label>Fecha corte actual</label>
         <input type="date" [(ngModel)]="fechaCorteActual">
@@ -26,13 +26,13 @@
         <label>Fecha corte anterior</label>
         <input type="date" [(ngModel)]="fechaCorteAnterior">
       </div>
-    </div>
 
-    <div class="form-actions">
-      <button type="button" class="btn btn--secondary" (click)="volver()">Volver</button>
-      <button type="button" class="btn btn--primary" (click)="consultar()">Consultar</button>
-      <button type="button" class="btn btn--secondary" (click)="imprimir()">Imprimir</button>
-      <button type="button" class="btn btn--secondary" (click)="exportarExcel()">Exportar Excel</button>
+      <div class="form-actions filters-actions">
+        <button type="button" class="btn btn--primary" (click)="consultar()">CONSULTAR</button>
+        <button type="button" class="btn btn--secondary" (click)="imprimir()">IMPRIMIR</button>
+        <button type="button" class="btn btn--secondary" (click)="exportarExcel()">EXPORTAR EXCEL</button>
+        <button type="button" class="btn btn--secondary" (click)="volver()">VOLVER</button>
+      </div>
     </div>
   </div>
 
@@ -121,32 +121,33 @@
 
     <table class="data-table">
       <thead>
-      <tr>
-        <th>Rango</th>
-        <th class="right">Cantidad</th>
-        <th class="right">Valor total</th>
-        <th class="right">Promedio tasa</th>
-        <th class="right">% participación</th>
-      </tr>
+        <tr>
+          <th>Rango</th>
+          <th class="right">Cantidad</th>
+          <th class="right">Valor total</th>
+          <th class="right">Promedio tasa</th>
+          <th class="right">% participación</th>
+        </tr>
       </thead>
 
       <tbody>
-      <tr
-        *ngFor="let r of rangos"
-        class="clickable-row"
-        (click)="verDetalle('RANGOS', r.concepto)">
-        <td>{{ r.concepto }}</td>
-        <td class="right">{{ r.cantidad | number:'1.0-0' }}</td>
-        <td class="right">$ {{ r.valorTotal | number:'1.0-0' }}</td>
-        <td class="right">{{ r.promedioTasa | number:'1.2-2' }}%</td>
-        <td class="right">{{ r.participacion | number:'1.2-2' }}%</td>
-      </tr>
+        @for (r of rangos; track r) {
+          <tr
+            class="clickable-row"
+            (click)="verDetalle('RANGOS', r.concepto)">
+            <td>{{ r.concepto }}</td>
+            <td class="right">{{ r.cantidad | number:'1.0-0' }}</td>
+            <td class="right">$ {{ r.valorTotal | number:'1.0-0' }}</td>
+            <td class="right">{{ r.promedioTasa | number:'1.2-2' }}%</td>
+            <td class="right">{{ r.participacion | number:'1.2-2' }}%</td>
+          </tr>
+        }
       </tbody>
     </table>
 
-    <ng-container *ngIf="mostrarDetalle('RANGOS')">
+    @if (mostrarDetalle('RANGOS')) {
       <ng-container *ngTemplateOutlet="detalleBloque"></ng-container>
-    </ng-container>
+    }
   </div>
 
   <!-- POR AMORTIZACION -->
@@ -197,32 +198,33 @@
 
     <table class="data-table">
       <thead>
-      <tr>
-        <th>Amortización</th>
-        <th class="right">Cantidad</th>
-        <th class="right">Valor total</th>
-        <th class="right">Promedio tasa</th>
-        <th class="right">% participación</th>
-      </tr>
+        <tr>
+          <th>Amortización</th>
+          <th class="right">Cantidad</th>
+          <th class="right">Valor total</th>
+          <th class="right">Promedio tasa</th>
+          <th class="right">% participación</th>
+        </tr>
       </thead>
 
       <tbody>
-      <tr
-        *ngFor="let r of amortizacion"
-        class="clickable-row"
-        (click)="verDetalle('AMORTIZACION', r.concepto)">
-        <td>{{ r.concepto }}</td>
-        <td class="right">{{ r.cantidad | number:'1.0-0' }}</td>
-        <td class="right">$ {{ r.valorTotal | number:'1.0-0' }}</td>
-        <td class="right">{{ r.promedioTasa | number:'1.2-2' }}%</td>
-        <td class="right">{{ r.participacion | number:'1.2-2' }}%</td>
-      </tr>
+        @for (r of amortizacion; track r) {
+          <tr
+            class="clickable-row"
+            (click)="verDetalle('AMORTIZACION', r.concepto)">
+            <td>{{ r.concepto }}</td>
+            <td class="right">{{ r.cantidad | number:'1.0-0' }}</td>
+            <td class="right">$ {{ r.valorTotal | number:'1.0-0' }}</td>
+            <td class="right">{{ r.promedioTasa | number:'1.2-2' }}%</td>
+            <td class="right">{{ r.participacion | number:'1.2-2' }}%</td>
+          </tr>
+        }
       </tbody>
     </table>
 
-    <ng-container *ngIf="mostrarDetalle('AMORTIZACION')">
+    @if (mostrarDetalle('AMORTIZACION')) {
       <ng-container *ngTemplateOutlet="detalleBloque"></ng-container>
-    </ng-container>
+    }
   </div>
 
   <!-- POR PLAZO -->
@@ -273,32 +275,33 @@
 
     <table class="data-table">
       <thead>
-      <tr>
-        <th>Plazo</th>
-        <th class="right">Cantidad</th>
-        <th class="right">Valor total</th>
-        <th class="right">Promedio tasa</th>
-        <th class="right">% participación</th>
-      </tr>
+        <tr>
+          <th>Plazo</th>
+          <th class="right">Cantidad</th>
+          <th class="right">Valor total</th>
+          <th class="right">Promedio tasa</th>
+          <th class="right">% participación</th>
+        </tr>
       </thead>
 
       <tbody>
-      <tr
-        *ngFor="let r of plazos"
-        class="clickable-row"
-        (click)="verDetalle('PLAZOS', r.concepto)">
-        <td>{{ r.concepto }}</td>
-        <td class="right">{{ r.cantidad | number:'1.0-0' }}</td>
-        <td class="right">$ {{ r.valorTotal | number:'1.0-0' }}</td>
-        <td class="right">{{ r.promedioTasa | number:'1.2-2' }}%</td>
-        <td class="right">{{ r.participacion | number:'1.2-2' }}%</td>
-      </tr>
+        @for (r of plazos; track r) {
+          <tr
+            class="clickable-row"
+            (click)="verDetalle('PLAZOS', r.concepto)">
+            <td>{{ r.concepto }}</td>
+            <td class="right">{{ r.cantidad | number:'1.0-0' }}</td>
+            <td class="right">$ {{ r.valorTotal | number:'1.0-0' }}</td>
+            <td class="right">{{ r.promedioTasa | number:'1.2-2' }}%</td>
+            <td class="right">{{ r.participacion | number:'1.2-2' }}%</td>
+          </tr>
+        }
       </tbody>
     </table>
 
-    <ng-container *ngIf="mostrarDetalle('PLAZOS')">
+    @if (mostrarDetalle('PLAZOS')) {
       <ng-container *ngTemplateOutlet="detalleBloque"></ng-container>
-    </ng-container>
+    }
   </div>
 
   <!-- POR PLAZO DETALLE -->
@@ -349,32 +352,33 @@
 
     <table class="data-table">
       <thead>
-      <tr>
-        <th>Plazo</th>
-        <th class="right">Cantidad</th>
-        <th class="right">Valor total</th>
-        <th class="right">Promedio tasa</th>
-        <th class="right">% participación</th>
-      </tr>
+        <tr>
+          <th>Plazo</th>
+          <th class="right">Cantidad</th>
+          <th class="right">Valor total</th>
+          <th class="right">Promedio tasa</th>
+          <th class="right">% participación</th>
+        </tr>
       </thead>
 
       <tbody>
-      <tr
-        *ngFor="let r of plazosDetalle"
-        class="clickable-row"
-        (click)="verDetalle('PLAZOS_DETALLE', r.concepto)">
-        <td>{{ r.concepto }} meses</td>
-        <td class="right">{{ r.cantidad | number:'1.0-0' }}</td>
-        <td class="right">$ {{ r.valorTotal | number:'1.0-0' }}</td>
-        <td class="right">{{ r.promedioTasa | number:'1.2-2' }}%</td>
-        <td class="right">{{ r.participacion | number:'1.2-2' }}%</td>
-      </tr>
+        @for (r of plazosDetalle; track r) {
+          <tr
+            class="clickable-row"
+            (click)="verDetalle('PLAZOS_DETALLE', r.concepto)">
+            <td>{{ r.concepto }} meses</td>
+            <td class="right">{{ r.cantidad | number:'1.0-0' }}</td>
+            <td class="right">$ {{ r.valorTotal | number:'1.0-0' }}</td>
+            <td class="right">{{ r.promedioTasa | number:'1.2-2' }}%</td>
+            <td class="right">{{ r.participacion | number:'1.2-2' }}%</td>
+          </tr>
+        }
       </tbody>
     </table>
 
-    <ng-container *ngIf="mostrarDetalle('PLAZOS_DETALLE')">
+    @if (mostrarDetalle('PLAZOS_DETALLE')) {
       <ng-container *ngTemplateOutlet="detalleBloque"></ng-container>
-    </ng-container>
+    }
   </div>
 
   <!-- TASAS -->
@@ -425,30 +429,31 @@
 
     <table class="data-table">
       <thead>
-      <tr>
-        <th>Tasa</th>
-        <th class="right">Cantidad</th>
-        <th class="right">Valor total</th>
-        <th class="right">% participación</th>
-      </tr>
+        <tr>
+          <th>Tasa</th>
+          <th class="right">Cantidad</th>
+          <th class="right">Valor total</th>
+          <th class="right">% participación</th>
+        </tr>
       </thead>
 
       <tbody>
-      <tr
-        *ngFor="let r of tasas"
-        class="clickable-row"
-        (click)="verDetalle('TASAS', r.tasa)">
-        <td>{{ r.tasa }}</td>
-        <td class="right">{{ r.cantidad | number:'1.0-0' }}</td>
-        <td class="right">$ {{ r.valorTotal | number:'1.0-0' }}</td>
-        <td class="right">{{ r.participacion | number:'1.2-2' }}%</td>
-      </tr>
+        @for (r of tasas; track r) {
+          <tr
+            class="clickable-row"
+            (click)="verDetalle('TASAS', r.tasa)">
+            <td>{{ r.tasa }}</td>
+            <td class="right">{{ r.cantidad | number:'1.0-0' }}</td>
+            <td class="right">$ {{ r.valorTotal | number:'1.0-0' }}</td>
+            <td class="right">{{ r.participacion | number:'1.2-2' }}%</td>
+          </tr>
+        }
       </tbody>
     </table>
 
-    <ng-container *ngIf="mostrarDetalle('TASAS')">
+    @if (mostrarDetalle('TASAS')) {
       <ng-container *ngTemplateOutlet="detalleBloque"></ng-container>
-    </ng-container>
+    }
   </div>
 
   <!-- TASAS DETALLE -->
@@ -499,30 +504,31 @@
 
     <table class="data-table">
       <thead>
-      <tr>
-        <th>Tasa</th>
-        <th class="right">Cantidad</th>
-        <th class="right">Valor total</th>
-        <th class="right">% participación</th>
-      </tr>
+        <tr>
+          <th>Tasa</th>
+          <th class="right">Cantidad</th>
+          <th class="right">Valor total</th>
+          <th class="right">% participación</th>
+        </tr>
       </thead>
 
       <tbody>
-      <tr
-        *ngFor="let r of tasasDetalle"
-        class="clickable-row"
-        (click)="verDetalle('TASAS_DETALLE', r.tasa)">
-        <td>{{ r.tasa }}</td>
-        <td class="right">{{ r.cantidad | number:'1.0-0' }}</td>
-        <td class="right">$ {{ r.valorTotal | number:'1.0-0' }}</td>
-        <td class="right">{{ r.participacion | number:'1.2-2' }}%</td>
-      </tr>
+        @for (r of tasasDetalle; track r) {
+          <tr
+            class="clickable-row"
+            (click)="verDetalle('TASAS_DETALLE', r.tasa)">
+            <td>{{ r.tasa }}</td>
+            <td class="right">{{ r.cantidad | number:'1.0-0' }}</td>
+            <td class="right">$ {{ r.valorTotal | number:'1.0-0' }}</td>
+            <td class="right">{{ r.participacion | number:'1.2-2' }}%</td>
+          </tr>
+        }
       </tbody>
     </table>
 
-    <ng-container *ngIf="mostrarDetalle('TASAS_DETALLE')">
+    @if (mostrarDetalle('TASAS_DETALLE')) {
       <ng-container *ngTemplateOutlet="detalleBloque"></ng-container>
-    </ng-container>
+    }
   </div>
 
   <!-- TEMPLATE DETALLE -->
@@ -544,49 +550,53 @@
         </button>
       </div>
 
-      <div *ngIf="cargandoDetalle" class="loading">
-        Cargando detalle...
-      </div>
+      @if (cargandoDetalle) {
+        <div class="loading">
+          Cargando detalle...
+        </div>
+      }
 
-      <div *ngIf="errorDetalle" class="error">
-        {{ errorDetalle }}
-      </div>
+      @if (errorDetalle) {
+        <div class="error">
+          {{ errorDetalle }}
+        </div>
+      }
 
-      <table
-        *ngIf="!cargandoDetalle && detalle.length"
-        class="data-table">
-
-        <thead>
-        <tr>
-          <th>CDAT</th>
-          <th>Documento</th>
-          <th>Asociado</th>
-          <th>Agencia</th>
-          <th>F. Apertura</th>
-          <th>F. Vencimiento</th>
-          <th class="right">Plazo</th>
-          <th class="right">Tasa</th>
-          <th class="right">Valor</th>
-          <th>Estado</th>
-        </tr>
-        </thead>
-
-        <tbody>
-        <tr *ngFor="let d of detalle">
-          <td>{{ d.codigoCdat }}</td>
-          <td>{{ d.documento }}</td>
-          <td>{{ d.nombreCompleto }}</td>
-          <td>{{ d.agencia }}</td>
-          <td>{{ d.fechaAperturaCdat }}</td>
-          <td>{{ d.fechaVencimientoCdat }}</td>
-          <td class="right">{{ d.plazoMeses | number:'1.0-0' }}</td>
-          <td class="right">{{ d.tasaNominalAnual | number:'1.2-2' }}%</td>
-          <td class="right">$ {{ d.saldoActualCdat | number:'1.0-0' }}</td>
-          <td>{{ d.estadoCdat }}</td>
-        </tr>
-        </tbody>
-
-      </table>
+      @if (!cargandoDetalle && detalle.length) {
+        <table
+          class="data-table">
+          <thead>
+            <tr>
+              <th>CDAT</th>
+              <th>Documento</th>
+              <th>Asociado</th>
+              <th>Agencia</th>
+              <th>F. Apertura</th>
+              <th>F. Vencimiento</th>
+              <th class="right">Plazo</th>
+              <th class="right">Tasa</th>
+              <th class="right">Valor</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of detalle; track d) {
+              <tr>
+                <td>{{ d.codigoCdat }}</td>
+                <td>{{ d.documento }}</td>
+                <td>{{ d.nombreCompleto }}</td>
+                <td>{{ d.agencia }}</td>
+                <td>{{ d.fechaAperturaCdat }}</td>
+                <td>{{ d.fechaVencimientoCdat }}</td>
+                <td class="right">{{ d.plazoMeses | number:'1.0-0' }}</td>
+                <td class="right">{{ d.tasaNominalAnual | number:'1.2-2' }}%</td>
+                <td class="right">$ {{ d.saldoActualCdat | number:'1.0-0' }}</td>
+                <td>{{ d.estadoCdat }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
 
     </div>
 

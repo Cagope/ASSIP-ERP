@@ -1,10 +1,9 @@
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   Component,
-  Input
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -28,13 +27,12 @@ import {
 
   standalone: true,
 
-  imports: [
-    CommonModule
-  ],
+  imports: [],
 
   templateUrl:
     './procesamiento-cierre.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './procesamiento-cierre.component.scss'
 })

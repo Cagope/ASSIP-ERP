@@ -5,30 +5,44 @@
     <label>Vista:</label>
     <select [(ngModel)]="vistaSeleccionada">
       <option value="">-- Seleccione --</option>
-      <option *ngFor="let v of vistas()" [value]="v.view">
-        {{ v.view }}
-      </option>
+      @for (v of vistas(); track v) {
+        <option [value]="v.view">
+          {{ v.view }}
+        </option>
+      }
     </select>
 
     <button (click)="ejecutar()" [disabled]="!vistaSeleccionada() || cargando()">Ejecutar</button>
   </div>
 
-  <div *ngIf="cargando()" class="loading">Cargando resultados...</div>
+  @if (cargando()) {
+    <div class="loading">Cargando resultados...</div>
+  }
 
-  <table *ngIf="!cargando() && resultados().length > 0" class="data-table">
-    <thead>
-    <tr>
-      <th *ngFor="let col of (resultados()[0] | keyvalue)">{{ col.key }}</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr *ngFor="let row of resultados()">
-      <td *ngFor="let col of (row | keyvalue)">{{ col.value }}</td>
-    </tr>
-    </tbody>
-  </table>
+  @if (!cargando() && resultados().length > 0) {
+    <table class="data-table">
+      <thead>
+        <tr>
+          @for (col of (resultados()[0] | keyvalue); track col) {
+            <th>{{ col.key }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of resultados(); track row) {
+          <tr>
+            @for (col of (row | keyvalue); track col) {
+              <td>{{ col.value }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
 
-  <div *ngIf="!cargando() && resultados().length === 0" class="empty">
-    No hay datos disponibles.
-  </div>
+  @if (!cargando() && resultados().length === 0) {
+    <div class="empty">
+      No hay datos disponibles.
+    </div>
+  }
 </div>

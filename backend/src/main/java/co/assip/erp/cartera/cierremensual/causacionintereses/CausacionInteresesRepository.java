@@ -1027,6 +1027,12 @@ public class CausacionInteresesRepository {
 
             FROM cartera.cierres_cartera_creditos f
 
+            INNER JOIN cartera.cierres_cartera_resultados r
+                ON r.id_cierre_cartera_credito =
+                   f.id_cierre_cartera_credito
+               AND r.id_cierre_cartera =
+                   :idCierreCartera
+
             WHERE f.id_cierre_cartera =
                   :idCierreCartera
         ),

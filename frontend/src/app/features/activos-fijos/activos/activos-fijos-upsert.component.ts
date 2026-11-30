@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import {
   ReactiveFormsModule,
   FormBuilder,
@@ -47,8 +47,9 @@ import { SessionService } from '../../../core/auth/session.service';
 @Component({
   selector: 'app-activos-fijos-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './activos-fijos-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./activos-fijos-upsert.component.scss']
 })
 export class ActivosFijosUpsertComponent implements OnInit {

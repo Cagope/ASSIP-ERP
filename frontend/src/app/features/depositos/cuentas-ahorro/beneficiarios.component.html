@@ -12,21 +12,24 @@
 
     <h4>Agregar beneficiario</h4>
 
-    <div
-      *ngIf="editando"
-      class="alert alert--warning">
+    @if (editando) {
+      <div
+        class="alert alert--warning">
+        Editando beneficiario seleccionado.
+      </div>
+    }
 
-      Editando beneficiario seleccionado.
+    @if (cargando) {
+      <div class="loading">
+        Cargando...
+      </div>
+    }
 
-    </div>
-
-    <div *ngIf="cargando" class="loading">
-      Cargando...
-    </div>
-
-    <div *ngIf="error" class="error">
-      {{ error }}
-    </div>
+    @if (error) {
+      <div class="error">
+        {{ error }}
+      </div>
+    }
 
     <div class="benef-form">
 
@@ -40,180 +43,189 @@
           (ngModelChange)="limpiarError('documento')"
           [class.input-error]="errores.documento">
 
-        <small
-          class="field-error"
-          *ngIf="errores.documento">
-          {{ errores.documento }}
-        </small>
-      </div>
+          @if (errores.documento) {
+            <small
+              class="field-error"
+              >
+              {{ errores.documento }}
+            </small>
+          }
+        </div>
 
-      <div class="f-row">
-        <label>Nombre completo *</label>
+        <div class="f-row">
+          <label>Nombre completo *</label>
 
-        <input
-          type="text"
-          placeholder="Nombre completo del beneficiario"
-          [(ngModel)]="nuevo.nombreBeneficiario"
-          (ngModelChange)="limpiarError('nombre')"
-          [class.input-error]="errores.nombre">
+          <input
+            type="text"
+            placeholder="Nombre completo del beneficiario"
+            [(ngModel)]="nuevo.nombreBeneficiario"
+            (ngModelChange)="limpiarError('nombre')"
+            [class.input-error]="errores.nombre">
 
-        <small
-          class="field-error"
-          *ngIf="errores.nombre">
-          {{ errores.nombre }}
-        </small>
-      </div>
+            @if (errores.nombre) {
+              <small
+                class="field-error"
+                >
+                {{ errores.nombre }}
+              </small>
+            }
+          </div>
 
-      <div class="f-row">
-        <label>Teléfono</label>
+          <div class="f-row">
+            <label>Teléfono</label>
 
-        <input
-          type="text"
-          maxlength="7"
-          placeholder="7 dígitos"
-          [(ngModel)]="nuevo.telefonoBeneficiario"
-          (ngModelChange)="limpiarError('telefono')"
-          [class.input-error]="errores.telefono">
+            <input
+              type="text"
+              maxlength="7"
+              placeholder="7 dígitos"
+              [(ngModel)]="nuevo.telefonoBeneficiario"
+              (ngModelChange)="limpiarError('telefono')"
+              [class.input-error]="errores.telefono">
 
-        <small
-          class="field-error"
-          *ngIf="errores.telefono">
-          {{ errores.telefono }}
-        </small>
-      </div>
+              @if (errores.telefono) {
+                <small
+                  class="field-error"
+                  >
+                  {{ errores.telefono }}
+                </small>
+              }
+            </div>
 
-      <div class="f-row">
-        <label>Celular</label>
+            <div class="f-row">
+              <label>Celular</label>
 
-        <input
-          type="text"
-          maxlength="10"
-          placeholder="10 dígitos"
-          [(ngModel)]="nuevo.celularBeneficiario"
-          (ngModelChange)="limpiarError('celular')"
-          [class.input-error]="errores.celular">
+              <input
+                type="text"
+                maxlength="10"
+                placeholder="10 dígitos"
+                [(ngModel)]="nuevo.celularBeneficiario"
+                (ngModelChange)="limpiarError('celular')"
+                [class.input-error]="errores.celular">
 
-        <small
-          class="field-error"
-          *ngIf="errores.celular">
-          {{ errores.celular }}
-        </small>
-      </div>
+                @if (errores.celular) {
+                  <small
+                    class="field-error"
+                    >
+                    {{ errores.celular }}
+                  </small>
+                }
+              </div>
 
-      <div class="f-row full">
-        <label>Parentesco *</label>
+              <div class="f-row full">
+                <label>Parentesco *</label>
 
-        <select
-          [(ngModel)]="nuevo.tipoParentesco"
-          (ngModelChange)="limpiarError('parentesco')"
-          [class.input-error]="errores.parentesco">
+                <select
+                  [(ngModel)]="nuevo.tipoParentesco"
+                  (ngModelChange)="limpiarError('parentesco')"
+                  [class.input-error]="errores.parentesco">
 
-          <option value="">Seleccione parentesco...</option>
+                  <option value="">Seleccione parentesco...</option>
 
-          <option
-            *ngFor="let p of parentescos"
-            [value]="codigoParentesco(p)">
-            {{ p.nombre ?? p.nombreParentesco }}
-          </option>
+                  @for (p of parentescos; track p) {
+                    <option
+                      [value]="codigoParentesco(p)">
+                      {{ p.nombre ?? p.nombreParentesco }}
+                    </option>
+                  }
 
-        </select>
+                </select>
 
-        <small
-          class="field-error"
-          *ngIf="errores.parentesco">
-          {{ errores.parentesco }}
-        </small>
-      </div>
+                @if (errores.parentesco) {
+                  <small
+                    class="field-error"
+                    >
+                    {{ errores.parentesco }}
+                  </small>
+                }
+              </div>
 
-    </div>
+            </div>
 
-    <div class="benef-actions">
+            <div class="benef-actions">
 
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="agregar()"
-        [disabled]="!puedeEditar">
+              <button
+                type="button"
+                class="btn btn--primary"
+                (click)="agregar()"
+                [disabled]="!puedeEditar">
 
-        {{ editando ? 'Actualizar' : 'Agregar' }}
+                {{ editando ? 'Actualizar' : 'Agregar' }}
 
-      </button>
+              </button>
 
-      <button
-        *ngIf="editando"
-        type="button"
-        class="btn btn--secondary"
-        (click)="cancelarEdicion()">
+              @if (editando) {
+                <button
+                  type="button"
+                  class="btn btn--secondary"
+                  (click)="cancelarEdicion()">
+                  Cancelar
+                </button>
+              }
 
-        Cancelar
+            </div>
 
-      </button>
+          </div>
 
-    </div>
+          <div class="benef-card">
 
-  </div>
+            <h4>Listado de beneficiarios</h4>
 
-  <div class="benef-card">
+            @if (beneficiarios.length > 0) {
+              <table
+                class="data-table"
+                >
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Documento</th>
+                    <th>Nombre</th>
+                    <th>Teléfono</th>
+                    <th>Celular</th>
+                    <th>Parentesco</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (b of beneficiarios; track b; let i = $index) {
+                    <tr>
+                      <td>{{ i + 1 }}</td>
+                      <td>{{ b.documentoBeneficiario }}</td>
+                      <td>{{ b.nombreBeneficiario }}</td>
+                      <td>{{ b.telefonoBeneficiario }}</td>
+                      <td>{{ b.celularBeneficiario }}</td>
+                      <td>{{ nombreParentesco(b.tipoParentesco) }}</td>
+                      <td>
+                        <button
+                          class="btn-action-edit"
+                          type="button"
+                          (click)="editar(b)"
+                          [disabled]="!puedeEditar"
+                          title="Editar">
+                          ✏️
+                        </button>
+                        <button
+                          class="btn-action-delete"
+                          type="button"
+                          (click)="eliminar(i)"
+                          [disabled]="!puedeEditar"
+                          title="Eliminar">
+                          🗑️
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
 
-    <h4>Listado de beneficiarios</h4>
+            @if (beneficiarios.length === 0) {
+              <div
+                class="empty">
+                <strong>No hay beneficiarios registrados.</strong>
+                <span>Agregue un beneficiario para que aparezca en la lista.</span>
+              </div>
+            }
 
-    <table
-      class="data-table"
-      *ngIf="beneficiarios.length > 0">
+          </div>
 
-      <thead>
-      <tr>
-        <th>#</th>
-        <th>Documento</th>
-        <th>Nombre</th>
-        <th>Teléfono</th>
-        <th>Celular</th>
-        <th>Parentesco</th>
-        <th>Acciones</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr *ngFor="let b of beneficiarios; let i = index">
-        <td>{{ i + 1 }}</td>
-        <td>{{ b.documentoBeneficiario }}</td>
-        <td>{{ b.nombreBeneficiario }}</td>
-        <td>{{ b.telefonoBeneficiario }}</td>
-        <td>{{ b.celularBeneficiario }}</td>
-        <td>{{ nombreParentesco(b.tipoParentesco) }}</td>
-        <td>
-
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editar(b)"
-            [disabled]="!puedeEditar"
-            title="Editar">
-            ✏️
-          </button>
-
-          <button
-            class="btn-action-delete"
-            type="button"
-            (click)="eliminar(i)"
-            [disabled]="!puedeEditar"
-            title="Eliminar">
-            🗑️
-          </button>
-
-        </td>
-      </tr>
-      </tbody>
-
-    </table>
-
-    <div
-      *ngIf="beneficiarios.length === 0"
-      class="empty">
-      <strong>No hay beneficiarios registrados.</strong>
-      <span>Agregue un beneficiario para que aparezca en la lista.</span>
-    </div>
-
-  </div>
-
-</div>
+        </div>

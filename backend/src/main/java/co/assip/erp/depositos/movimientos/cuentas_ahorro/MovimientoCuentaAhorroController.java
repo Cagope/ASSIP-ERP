@@ -9,6 +9,7 @@ import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -68,12 +69,13 @@ public class MovimientoCuentaAhorroController {
 
     @PostMapping("/aplicar")
     public MovimientoCuentaResponseDTO aplicar(
-            @RequestBody MovimientoCuentaRequestDTO request
+            @RequestBody MovimientoCuentaRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.aplicar(request);
+        return service.aplicar(request, httpRequest);
     }
 
     private void validarAcceso(String permiso) {

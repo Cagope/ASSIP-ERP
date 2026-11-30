@@ -31,307 +31,281 @@
         autocomplete="off"
         [disabled]="cargando">
 
-      <datalist id="historialDocumento">
-        <option
-          *ngFor="let valor of historialDocumento"
-          [value]="valor">
-        </option>
-      </datalist>
+        <datalist id="historialDocumento">
+          @for (valor of historialDocumento; track valor) {
+            <option
+              [value]="valor">
+            </option>
+          }
+        </datalist>
 
-    </div>
-
-
-    <div class="f-row">
-
-      <label for="primerApellido">
-        Primer apellido
-      </label>
-
-      <input
-        id="primerApellido"
-        type="text"
-        name="primerApellido"
-        list="historialPrimerApellido"
-        [(ngModel)]="filtros.primerApellido"
-        autocomplete="off"
-        [disabled]="cargando">
-
-      <datalist id="historialPrimerApellido">
-        <option
-          *ngFor="let valor of historialPrimerApellido"
-          [value]="valor">
-        </option>
-      </datalist>
-
-    </div>
+      </div>
 
 
-    <div class="f-row">
+      <div class="f-row">
 
-      <label for="segundoApellido">
-        Segundo apellido
-      </label>
-
-      <input
-        id="segundoApellido"
-        type="text"
-        name="segundoApellido"
-        list="historialSegundoApellido"
-        [(ngModel)]="filtros.segundoApellido"
-        autocomplete="off"
-        [disabled]="cargando">
-
-      <datalist id="historialSegundoApellido">
-        <option
-          *ngFor="let valor of historialSegundoApellido"
-          [value]="valor">
-        </option>
-      </datalist>
-
-    </div>
-
-
-    <div class="f-row">
-
-      <label for="nombres">
-        Nombres
-      </label>
-
-      <input
-        id="nombres"
-        type="text"
-        name="nombres"
-        list="historialNombres"
-        [(ngModel)]="filtros.nombres"
-        autocomplete="off"
-        [disabled]="cargando">
-
-      <datalist id="historialNombres">
-        <option
-          *ngFor="let valor of historialNombres"
-          [value]="valor">
-        </option>
-      </datalist>
-
-    </div>
-
-
-    <div class="form-actions">
-
-      <button
-        type="button"
-        class="btn btn--cancel"
-        [disabled]="cargando"
-        (click)="limpiar()">
-        Limpiar
-      </button>
-
-      <button
-        type="submit"
-        class="btn btn--primary"
-        [disabled]="cargando">
-        Buscar
-      </button>
-
-    </div>
-
-  </form>
-
-
-  <!-- ===================================================== -->
-  <!-- ERROR                                                  -->
-  <!-- ===================================================== -->
-
-  <div
-    *ngIf="error"
-    class="error">
-    {{ error }}
-  </div>
-
-
-  <!-- ===================================================== -->
-  <!-- CARGANDO                                               -->
-  <!-- ===================================================== -->
-
-  <div
-    *ngIf="cargando"
-    class="loading">
-    Buscando asociados...
-  </div>
-
-
-  <!-- ===================================================== -->
-  <!-- RESULTADOS                                             -->
-  <!-- ===================================================== -->
-
-  <div
-    *ngIf="
-      !cargando &&
-      paginadas.length > 0
-    "
-    class="table-responsive">
-
-    <table class="table table-hover table-sm">
-
-      <thead>
-
-      <tr>
-
-        <th>
-          Cédula
-        </th>
-
-        <th>
-          Nombres
-        </th>
-
-        <th>
+        <label for="primerApellido">
           Primer apellido
-        </th>
+        </label>
 
-        <th>
-          Segundo apellido
-        </th>
+        <input
+          id="primerApellido"
+          type="text"
+          name="primerApellido"
+          list="historialPrimerApellido"
+          [(ngModel)]="filtros.primerApellido"
+          autocomplete="off"
+          [disabled]="cargando">
 
-        <th>
-          Tipo documento
-        </th>
+          <datalist id="historialPrimerApellido">
+            @for (valor of historialPrimerApellido; track valor) {
+              <option
+                [value]="valor">
+              </option>
+            }
+          </datalist>
 
-        <th class="text-center">
-          Acción
-        </th>
-
-      </tr>
-
-      </thead>
-
-      <tbody>
-
-      <tr
-        *ngFor="
-            let persona of paginadas;
-            trackBy: trackByPersona
-          ">
-
-        <td>
-          {{ persona.documento || '—' }}
-        </td>
-
-        <td>
-          {{ persona.nombres || '—' }}
-        </td>
-
-        <td>
-          {{ persona.primerApellido || '—' }}
-        </td>
-
-        <td>
-          {{ persona.segundoApellido || '—' }}
-        </td>
-
-        <td>
-          {{
-          persona.nombreTipoDocumento ||
-          persona.tipoDocumento ||
-          '—'
-          }}
-        </td>
-
-        <td class="text-center">
-
-          <button
-            type="button"
-            class="btn btn--primary btn-sm btn-gestionar"
-            (click)="gestionar(persona)">
-            Gestionar
-          </button>
-
-        </td>
-
-      </tr>
-
-      </tbody>
-
-    </table>
-
-  </div>
+        </div>
 
 
-  <!-- ===================================================== -->
-  <!-- SIN RESULTADOS                                         -->
-  <!-- ===================================================== -->
+        <div class="f-row">
 
-  <div
-    *ngIf="
-      !cargando &&
-      busquedaRealizada &&
-      resultados.length === 0 &&
-      !error
-    "
-    class="empty">
+          <label for="segundoApellido">
+            Segundo apellido
+          </label>
 
-    No se encontraron asociados.
+          <input
+            id="segundoApellido"
+            type="text"
+            name="segundoApellido"
+            list="historialSegundoApellido"
+            [(ngModel)]="filtros.segundoApellido"
+            autocomplete="off"
+            [disabled]="cargando">
 
-  </div>
+            <datalist id="historialSegundoApellido">
+              @for (valor of historialSegundoApellido; track valor) {
+                <option
+                  [value]="valor">
+                </option>
+              }
+            </datalist>
 
-
-  <!-- ===================================================== -->
-  <!-- ESTADO INICIAL                                         -->
-  <!-- ===================================================== -->
-
-  <div
-    *ngIf="
-      !cargando &&
-      !busquedaRealizada &&
-      resultados.length === 0 &&
-      !error
-    "
-    class="empty empty--inicial">
-
-    Ingrese uno o varios criterios para buscar un asociado.
-
-  </div>
+          </div>
 
 
-  <!-- ===================================================== -->
-  <!-- PAGINACIÓN                                             -->
-  <!-- ===================================================== -->
+          <div class="f-row">
 
-  <div
-    *ngIf="
-      !cargando &&
-      resultados.length > tamanoPagina
-    "
-    class="pagination">
+            <label for="nombres">
+              Nombres
+            </label>
 
-    <button
-      type="button"
-      class="btn btn-sm"
-      [disabled]="pagina <= 1"
-      (click)="cambiarPagina(pagina - 1)">
-      Anterior
-    </button>
+            <input
+              id="nombres"
+              type="text"
+              name="nombres"
+              list="historialNombres"
+              [(ngModel)]="filtros.nombres"
+              autocomplete="off"
+              [disabled]="cargando">
 
-    <span class="pagination-info">
+              <datalist id="historialNombres">
+                @for (valor of historialNombres; track valor) {
+                  <option
+                    [value]="valor">
+                  </option>
+                }
+              </datalist>
 
-      Página {{ pagina }}
-      de {{ totalPaginas() }}
+            </div>
 
-      ·
 
-      {{ resultados.length }}
-      registro{{ resultados.length === 1 ? '' : 's' }}
+            <div class="form-actions">
 
-    </span>
+              <button
+                type="button"
+                class="btn btn--cancel"
+                [disabled]="cargando"
+                (click)="limpiar()">
+                Limpiar
+              </button>
 
-    <button
-      type="button"
-      class="btn btn-sm"
-      [disabled]="pagina >= totalPaginas()"
-      (click)="cambiarPagina(pagina + 1)">
-      Siguiente
-    </button>
+              <button
+                type="submit"
+                class="btn btn--primary"
+                [disabled]="cargando">
+                Buscar
+              </button>
 
-  </div>
+            </div>
 
-</div>
+          </form>
+
+
+          <!-- ===================================================== -->
+          <!-- ERROR                                                  -->
+          <!-- ===================================================== -->
+
+          @if (error) {
+            <div
+              class="error">
+              {{ error }}
+            </div>
+          }
+
+
+          <!-- ===================================================== -->
+          <!-- CARGANDO                                               -->
+          <!-- ===================================================== -->
+
+          @if (cargando) {
+            <div
+              class="loading">
+              Buscando asociados...
+            </div>
+          }
+
+
+          <!-- ===================================================== -->
+          <!-- RESULTADOS                                             -->
+          <!-- ===================================================== -->
+
+          @if (
+            !cargando &&
+            paginadas.length > 0
+            ) {
+            <div
+              class="table-responsive">
+              <table class="table table-hover table-sm">
+                <thead>
+                  <tr>
+                    <th>
+                      Cédula
+                    </th>
+                    <th>
+                      Nombres
+                    </th>
+                    <th>
+                      Primer apellido
+                    </th>
+                    <th>
+                      Segundo apellido
+                    </th>
+                    <th>
+                      Tipo documento
+                    </th>
+                    <th class="text-center">
+                      Acción
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (
+                    persona of paginadas; track trackByPersona($index,
+                    persona)) {
+                    <tr
+                      >
+                      <td>
+                        {{ persona.documento || '—' }}
+                      </td>
+                      <td>
+                        {{ persona.nombres || '—' }}
+                      </td>
+                      <td>
+                        {{ persona.primerApellido || '—' }}
+                      </td>
+                      <td>
+                        {{ persona.segundoApellido || '—' }}
+                      </td>
+                      <td>
+                        {{
+                        persona.nombreTipoDocumento ||
+                        persona.tipoDocumento ||
+                        '—'
+                        }}
+                      </td>
+                      <td class="text-center">
+                        <button
+                          type="button"
+                          class="btn btn--primary btn-sm btn-gestionar"
+                          (click)="gestionar(persona)">
+                          Gestionar
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+
+          <!-- ===================================================== -->
+          <!-- SIN RESULTADOS                                         -->
+          <!-- ===================================================== -->
+
+          @if (
+            !cargando &&
+            busquedaRealizada &&
+            resultados.length === 0 &&
+            !error
+            ) {
+            <div
+              class="empty">
+              No se encontraron asociados.
+            </div>
+          }
+
+
+          <!-- ===================================================== -->
+          <!-- ESTADO INICIAL                                         -->
+          <!-- ===================================================== -->
+
+          @if (
+            !cargando &&
+            !busquedaRealizada &&
+            resultados.length === 0 &&
+            !error
+            ) {
+            <div
+              class="empty empty--inicial">
+              Ingrese uno o varios criterios para buscar un asociado.
+            </div>
+          }
+
+
+          <!-- ===================================================== -->
+          <!-- PAGINACIÓN                                             -->
+          <!-- ===================================================== -->
+
+          @if (
+            !cargando &&
+            resultados.length > tamanoPagina
+            ) {
+            <div
+              class="pagination">
+              <button
+                type="button"
+                class="btn btn-sm"
+                [disabled]="pagina <= 1"
+                (click)="cambiarPagina(pagina - 1)">
+                Anterior
+              </button>
+              <span class="pagination-info">
+                Página {{ pagina }}
+                de {{ totalPaginas() }}
+                ·
+                {{ resultados.length }}
+                registro{{ resultados.length === 1 ? '' : 's' }}
+              </span>
+              <button
+                type="button"
+                class="btn btn-sm"
+                [disabled]="pagina >= totalPaginas()"
+                (click)="cambiarPagina(pagina + 1)">
+                Siguiente
+              </button>
+            </div>
+          }
+
+        </div>

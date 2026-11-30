@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ImpresionFormatosApi } from '../impresion-formatos.api';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -10,11 +11,13 @@ import { ReportQueryRequest } from '../../../../shared/reporting/reporting.api';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './exoneracion-gmf.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./exoneracion-gmf.component.scss']
 })
 export class ExoneracionGmfComponent implements OnInit {
 
   private readonly route = inject(ActivatedRoute);
+  private readonly auditoriaImpresion = inject(ImpresionFormatosApi);
   private readonly router = inject(Router);
   private readonly reporting = inject(ReportingService);
 
@@ -95,6 +98,18 @@ export class ExoneracionGmfComponent implements OnInit {
   }
 
   onPrint(): void {
+    const idDatosPersonal = Number(this.route.snapshot.paramMap.get('idPersona'));
+    if (!Number.isInteger(idDatosPersonal) || idDatosPersonal <= 0) {
+      console.error('No se pudo identificar el asociado para auditar la impresión.');
+      return;
+    }
+    this.auditoriaImpresion.registrar(idDatosPersonal, 'EXONERACION_GMF').subscribe({
+      next: () => this.ejecutarImpresionAuditada(),
+      error: error => console.error('No se pudo registrar la solicitud de impresión:', error)
+    });
+  }
+
+  private ejecutarImpresionAuditada(): void {
     window.print();
   }
 }

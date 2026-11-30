@@ -11,6 +11,7 @@ public class SaldosRangosEdadItemDTO {
 
     private Integer idAgencia;
     private String nombreAgencia;
+    private String codigoAgencia;
 
     private String documento;
     private String nombreCompleto;

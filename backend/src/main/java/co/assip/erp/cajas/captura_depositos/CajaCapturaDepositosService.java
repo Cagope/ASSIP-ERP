@@ -21,7 +21,6 @@ import co.assip.erp.sarlaft.evaluacion.dto.ReglasInput;
 import co.assip.erp.depositos.movimientos.DepositosMovimientoService;
 import co.assip.erp.depositos.movimientos.dto.DepositosMovimientoDTO;
 import co.assip.erp.sarlaft.lavado_activos.LavadoActivosService;
-import co.assip.erp.sarlaft.lavado_activos.dto.LavadoActivosRequestDTO;
 
 @Service
 @RequiredArgsConstructor
@@ -322,7 +321,7 @@ public class CajaCapturaDepositosService {
 
         String numeroDocumentoNormalizado =
                 String.format(
-                        "%010d",
+                        "%07d",
                         Long.parseLong(
                                 trim(request.getNumeroComprobante())
                         )
@@ -757,6 +756,13 @@ public class CajaCapturaDepositosService {
             return;
         }
 
+        if (numero.length() > 7) {
+            errores.add(
+                    "El número del desprendible/libreta, orden o formato no puede exceder 7 dígitos."
+            );
+            return;
+        }
+
         // =========================================================
         // FORMATO FÍSICO DE CONSIGNACIÓN - FJ
         // =========================================================
@@ -896,40 +902,5 @@ public class CajaCapturaDepositosService {
         }
     }
 
-    private LavadoActivosRequestDTO construirRequestLavadoActivos(
-            CajaCapturaDepositosRequestDTO request,
-            CajaCapturaDepositosPreviewDTO preview,
-            CajaCapturaDepositosCuentaDTO cuenta
-    ) {
-        return LavadoActivosRequestDTO.builder()
-                .modulo(MODULO_CAJAS)
-                .proceso(PROCESO_ORIGEN)
-                .idOrigen(request.getIdCuentaAhorro())
 
-                .fechaTransaccion(request.getFechaContable())
-                .fechaContable(request.getFechaContable())
-
-                .tipoTransaccion(preview.getNaturaleza())
-                .valorTransaccion(preview.getValorTotal())
-
-                .idAgencia(request.getIdAgencia())
-                .codigoAgencia(cuenta.getCodigoAgencia())
-                .nombreAgencia(cuenta.getNombreAgencia())
-
-                .idDatosPersonal(cuenta.getIdDatosPersonal())
-                .documento(cuenta.getDocumento())
-                .nombreCompleto(cuenta.getNombreAsociado())
-
-                .codigoProducto(cuenta.getCodigoForma())
-                .descripcionProducto(cuenta.getNombreForma())
-
-                .numeroProducto(cuenta.getCodigoCuenta())
-                .numeroComprobante(request.getNumeroComprobante())
-
-                .tipoDocumentoRealiza(null)
-                .documentoRealiza(cuenta.getDocumento())
-                .nombreBeneficiario(cuenta.getNombreAsociado())
-
-                .build();
-    }
 }

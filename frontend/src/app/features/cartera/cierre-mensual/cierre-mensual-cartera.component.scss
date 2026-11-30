@@ -103,71 +103,69 @@
 
 .form-grid {
   display: grid;
-
-  grid-template-columns:
-    minmax(180px, 220px)
-    minmax(280px, 1fr)
-    auto;
-
-  gap: 1rem;
-
+  grid-template-columns: 205px 205px minmax(200px, 1fr) auto;
+  gap: 14px;
   align-items: end;
 }
 
-
 // =========================================================
-// CAMPOS
+// CAMPOS - MISMO DISEÑO DE BALANCE DETALLADO MENSUAL
 // =========================================================
 
 .form-field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 7px;
+  min-width: 0;
 
   label {
-    font-size: 0.8rem;
+    font-size: 12px;
     font-weight: 600;
-    color: #374151;
+    color: #33465c;
   }
 
-  input {
+  input,
+  select {
     width: 100%;
-    min-height: 38px;
-
-    padding: 0.45rem 0.6rem;
-
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-
-    background: #ffffff;
-    color: #111827;
-
-    font-size: 0.9rem;
-
+    height: 37px;
+    min-height: 37px;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    background: #fff;
+    color: #172b4d;
+    border: 1px solid #c7d2df;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
     outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
 
-    transition:
-      border-color 0.15s ease,
-      box-shadow 0.15s ease;
+    &:focus {
+      border-color: #23639a;
+      box-shadow: 0 0 0 3px rgba(35, 99, 154, 0.12);
+    }
+
+    &:disabled {
+      background: #f1f4f7;
+      color: #8190a0;
+      cursor: not-allowed;
+    }
   }
 
-  input:focus {
-    border-color: #047857;
+  input[type='number'] {
+    appearance: textfield;
+    -moz-appearance: textfield;
 
-    box-shadow:
-      0 0 0 2px rgba(4, 120, 87, 0.12);
-  }
-
-  input:disabled {
-    background: #f3f4f6;
-    color: #6b7280;
-    cursor: not-allowed;
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
   }
 }
 
 
-// =========================================================
-// ESTADO DE LA FECHA
 // =========================================================
 
 .estado-fecha {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
 import { SessionService } from '../../../../core/auth/session.service';
@@ -14,6 +14,7 @@ import { ComprobanteCopiarRequest, ComprobanteCopiadoResponse } from './comproba
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './comprobantes-copiar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./comprobantes-copiar.component.scss']
 })
 export class ComprobantesCopiarComponent implements OnInit {

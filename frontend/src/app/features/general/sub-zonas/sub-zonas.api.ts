@@ -20,6 +20,9 @@ export class SubZonasApi {
   listar(): Observable<SubZona[]> {
     return this.http.get<SubZona[]>(this.base);
   }
+  auditarListado(operacion: 'CONSULTA' | 'EXCEL' | 'IMPRESION', codigo: string, nombre: string, zona: string, registros: number): Observable<void> {
+    return this.http.post<void>(`${this.base}/auditoria-listado`, { operacion, codigo, nombre, zona, registros });
+  }
   obtener(id: number): Observable<SubZona> {
     return this.http.get<SubZona>(`${this.base}/${id}`);
   }

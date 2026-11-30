@@ -25,6 +25,40 @@ public class ComprobanteResumenRepository {
 
     private final JdbcTemplate jdbcTemplate;
 
+    public record Agencia(String codigo, String nombre) {}
+
+    public Agencia agencia(Integer id) {
+        return jdbcTemplate.queryForObject("""
+                SELECT TRIM(codigo_agencia), TRIM(nombre_agencia)
+                FROM general.datos_agencias WHERE id_agencia = ?
+                """, (rs, i) -> new Agencia(rs.getString(1), rs.getString(2)), id);
+    }
+
+    public List<ComprobanteResumenFilaDTO> consolidar(
+            List<Integer> agencias, LocalDate inicio, LocalDate fin) {
+        String sql = """
+                SELECT cc.codigo_cuenta,
+                       (ARRAY_AGG(cc.nombre_cuenta ORDER BY cc.id_agencia, cc.id_catalogo_cuenta))[1] AS nombre_cuenta,
+                       SUM(COALESCE(ac.valor_debito, 0)) AS total_debitos,
+                       SUM(COALESCE(ac.valor_credito, 0)) AS total_creditos
+                FROM contabilidad.auxiliares_contables ac
+                JOIN contabilidad.catalogo_cuentas cc
+                  ON cc.id_catalogo_cuenta = ac.id_catalogo_cuenta AND cc.id_agencia = ac.id_agencia
+                WHERE ac.id_agencia IN (:agencias)
+                  AND ac.fecha_auxiliar >= :inicio AND ac.fecha_auxiliar <= :fin
+                  AND TRIM(ac.estado_movimiento) IN ('A', 'C')
+                GROUP BY cc.codigo_cuenta
+                ORDER BY cc.codigo_cuenta
+                """;
+        var params = new org.springframework.jdbc.core.namedparam.MapSqlParameterSource()
+                .addValue("agencias", agencias).addValue("inicio", Date.valueOf(inicio))
+                .addValue("fin", Date.valueOf(fin));
+        return new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbcTemplate)
+                .query(sql, params, (rs, i) -> new ComprobanteResumenFilaDTO(
+                        rs.getString("codigo_cuenta"), rs.getString("nombre_cuenta"),
+                        rs.getBigDecimal("total_debitos"), rs.getBigDecimal("total_creditos")));
+    }
+
     /**
      * Consulta los movimientos contables agrupados por cuenta.
      *

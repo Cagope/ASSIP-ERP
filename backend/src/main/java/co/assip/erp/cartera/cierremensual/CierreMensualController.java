@@ -2,6 +2,9 @@ package co.assip.erp.cartera.cierremensual;
 
 import co.assip.erp.cartera.cierremensual.dto.CierreMensualDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.transaction.annotation.Transactional;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +36,7 @@ public class CierreMensualController {
     // =========================================================
 
     private final CierreMensualService service;
+    private final LogEventoService logEventoService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
 
@@ -94,19 +98,19 @@ public class CierreMensualController {
     // =========================================================
 
     @PostMapping("/ejecutar")
+    @Transactional
     public ResponseEntity<CierreMensualDTO> ejecutar(
             @RequestParam
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate fechaCorte
+            , HttpServletRequest request
     ) {
 
         validarEjecucion();
 
-        return ResponseEntity.ok(
-                service.ejecutar(
-                        fechaCorte
-                )
-        );
+        CierreMensualDTO resultado = service.ejecutar(fechaCorte);
+        auditar(request, "EJECUTAR FOTOGRAFIA MENSUAL DE CARTERA", resultado, "fecha solicitada=" + fechaCorte);
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -136,17 +140,17 @@ public class CierreMensualController {
     // =========================================================
 
     @PostMapping("/{idCierreCartera}/regenerar")
+    @Transactional
     public ResponseEntity<CierreMensualDTO> regenerar(
             @PathVariable Integer idCierreCartera
+            , HttpServletRequest request
     ) {
 
         validarEjecucion();
 
-        return ResponseEntity.ok(
-                service.regenerar(
-                        idCierreCartera
-                )
-        );
+        CierreMensualDTO resultado = service.regenerar(idCierreCartera);
+        auditar(request, "REGENERAR FOTOGRAFIA MENSUAL DE CARTERA", resultado, "id cierre solicitado=" + idCierreCartera);
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -179,17 +183,17 @@ public class CierreMensualController {
     // =========================================================
 
     @PostMapping("/{idCierreCartera}/cerrar-fotografia")
+    @Transactional
     public ResponseEntity<CierreMensualDTO> cerrarFotografia(
             @PathVariable Integer idCierreCartera
+            , HttpServletRequest request
     ) {
 
         validarEjecucion();
 
-        return ResponseEntity.ok(
-                service.cerrarFotografia(
-                        idCierreCartera
-                )
-        );
+        CierreMensualDTO resultado = service.cerrarFotografia(idCierreCartera);
+        auditar(request, "CERRAR FOTOGRAFIA MENSUAL DE CARTERA", resultado, "id cierre solicitado=" + idCierreCartera);
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -228,17 +232,19 @@ public class CierreMensualController {
     // =========================================================
 
     @PostMapping("/{idCierreCartera}/preparar-base-historica")
+    @Transactional
     public ResponseEntity<Integer> prepararBaseHistorica(
             @PathVariable Integer idCierreCartera
+            , HttpServletRequest request
     ) {
 
         validarEjecucion();
 
-        return ResponseEntity.ok(
-                service.prepararBaseCalculosHistorico(
-                        idCierreCartera
-                )
-        );
+        Integer cantidad = service.prepararBaseCalculosHistorico(idCierreCartera);
+        CierreMensualDTO cierre = service.buscarPorId(idCierreCartera);
+        auditar(request, "PREPARAR BASE HISTORICA DE CIERRE DE CARTERA", cierre,
+                "id cierre solicitado=" + idCierreCartera + "; registros preparados=" + cantidad);
+        return ResponseEntity.ok(cantidad);
     }
 
     // =========================================================
@@ -271,4 +277,32 @@ public class CierreMensualController {
 
         return usuarioActual;
     }
+    // Auditoría funcional de operaciones confirmadas del cierre mensual.
+    private void auditar(
+            HttpServletRequest request,
+            String accion,
+            CierreMensualDTO cierre,
+            String contexto
+    ) {
+        String descripcion = accion
+                + ": " + contexto
+                + "; id cierre=" + cierre.getIdCierreCartera()
+                + "; agencia=" + cierre.getIdAgencia()
+                + "; fecha corte=" + cierre.getFechaCorte()
+                + "; estado cierre=" + cierre.getEstadoCierre()
+                + "; estado fotografia=" + cierre.getEstadoFotografia()
+                + "; cantidad creditos=" + cierre.getCantidadCreditos()
+                + "; saldo maestro=" + cierre.getSaldoCarteraMaestro()
+                + "; saldo contable=" + cierre.getSaldoCarteraContable()
+                + "; diferencia cuadre=" + cierre.getDiferenciaCuadre();
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                accion,
+                descripcion,
+                request
+        );
+    }
+
 }

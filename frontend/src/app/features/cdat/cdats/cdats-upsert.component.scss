@@ -33,7 +33,7 @@ h2 {
   color: #0f172a;
 
   font-size: 1.45rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 h3 {
@@ -44,7 +44,7 @@ h3 {
   color: #1f2937;
 
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 
   border-bottom: 1px solid #e5e7eb;
 }
@@ -413,7 +413,7 @@ button:disabled {
   max-width: 420px;
 
   input {
-    font-weight: 800;
+    font-weight: 700;
 
     background: #f0fdf4;
 
@@ -469,8 +469,8 @@ button:disabled {
 
   color: #0f172a;
 
-  font-size: 1.35rem;
-  font-weight: 800;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .section-header small {
@@ -497,8 +497,8 @@ button:disabled {
 }
 
 .persona-box.full > .section-header:first-child h3 {
-  font-size: 1.35rem !important;
-  font-weight: 800 !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
 
   color: #0f172a !important;
 
@@ -539,7 +539,7 @@ button:disabled {
   color: #0f172a;
 
   font-size: 1.6rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .nuevo-numero-info {
@@ -707,4 +707,298 @@ button:disabled {
     align-items: stretch;
   }
 
+}
+
+/* Busqueda de asociados - estandar visual aprobado (solo Paso 1). */
+.filtros-busqueda > .f-row input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #1e293b;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 13px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.filtros-busqueda > .f-row input[type="text"]:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+/* Acciones del buscador de asociados (Paso 1): orden y colores aprobados. */
+.filtros-busqueda .form-actions .btn {
+  height: 36px;
+  border-radius: 6px;
+}
+
+.filtros-busqueda .form-actions .btn--primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.filtros-busqueda .form-actions .btn--primary:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.filtros-busqueda .form-actions .btn--secondary {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+
+/* =====================================================
+   ESTANDAR VISUAL DE ORIGINACION DE CARTERA
+   Alcance: formulario CDAT. No modifica el buscador.
+===================================================== */
+.page {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: #1f2937;
+}
+
+.page h2,
+.page h3,
+.page h4,
+.page p,
+.page small,
+.page label,
+.page strong,
+.page span,
+.page input,
+.page select,
+.page textarea,
+.page button {
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+.page > h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0 0 1rem;
+  color: #111827;
+}
+
+/* Las tarjetas de CDAT replican la jerarquia de .card y .card-header de Originacion. */
+.page .form-container {
+  padding: 1rem;
+}
+
+.page .form-container > .persona-box {
+  padding: 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  margin-bottom: 1rem;
+}
+
+.page .form-container > .persona-box > .section-header:first-child {
+  margin: 0 0 1rem;
+  padding: 0 0 0.85rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.page .form-container > .persona-box > .section-header:first-child h3,
+.page .form-container .nuevo-cdat-panel > .section-header:first-child h3 {
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: #1f2937 !important;
+  margin: 0 !important;
+}
+
+.page .form-container > .persona-box > .section-header:first-child small {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.82rem !important;
+  font-weight: 400 !important;
+  line-height: 1.35 !important;
+  color: #6b7280 !important;
+}
+
+/* Fichas del asociado como las de Identificacion del solicitante. */
+.page .form-container .info-grid-cdat {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.page .form-container .info-item-cdat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  background: #f9fafb;
+  border-radius: 6px;
+}
+
+.page .form-container .info-item-cdat--wide {
+  grid-column: span 2;
+}
+
+.page .form-container .info-item-cdat span {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.page .form-container .info-item-cdat strong {
+  font-size: 0.82rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  color: #1f2937;
+}
+
+/* Campos y etiquetas con el mismo tratamiento que Originacion. */
+.page .form-container .f-row label,
+.page .form-container .nuevo-cdat-panel .f-row label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.page .form-container .f-row input,
+.page .form-container .f-row select,
+.page .form-container .f-row textarea,
+.page .form-container .nuevo-cdat-panel input,
+.page .form-container .nuevo-cdat-panel select,
+.page .form-container .nuevo-cdat-panel textarea {
+  box-sizing: border-box;
+  font-size: 0.82rem;
+  border-radius: 6px;
+}
+
+.page .form-container .f-row input:not([type='checkbox']),
+.page .form-container .f-row select {
+  height: 36px;
+}
+
+.page .form-container .btn,
+.page .form-container button {
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 6px;
+}
+
+@media (max-width: 900px) {
+  .page .form-container .info-grid-cdat {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .page .form-container .info-grid-cdat {
+    grid-template-columns: 1fr;
+  }
+  .page .form-container .info-item-cdat--wide {
+    grid-column: auto;
+  }
+}
+
+/* =====================================================
+   JERARQUIA COMPLETA DEL FORMULARIO - REFERENCIA ORIGINACION
+   Abarca TODOS los bloques: medios de pago, resumen, preview,
+   beneficiarios y secciones dinamicas.
+===================================================== */
+.page .form-container,
+.page .form-container .persona-box,
+.page .form-container .section-header,
+.page .form-container .f-row {
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+/* Encabezados de cualquier profundidad, no solo los primeros. */
+.page .form-container .persona-box .section-header h3,
+.page .form-container .persona-box .section-header h4,
+.page .form-container .nuevo-cdat-panel .section-header h3 {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  color: #1f2937 !important;
+  font-family: 'Segoe UI', Arial, sans-serif !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+
+.page .form-container .persona-box .section-header small,
+.page .form-container .nuevo-cdat-panel .section-header small {
+  display: block;
+  margin-top: 0.25rem !important;
+  color: #6b7280 !important;
+  font-family: 'Segoe UI', Arial, sans-serif !important;
+  font-size: 0.82rem !important;
+  font-weight: 400 !important;
+  line-height: 1.35 !important;
+}
+
+.page .form-container .persona-box .section-header {
+  margin: 0 0 0.75rem;
+  padding: 0 0 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.page .form-container .persona-box .section-header button {
+  flex-shrink: 0;
+}
+
+/* Los bloques internos mantienen el mismo tratamiento de tarjeta. */
+.page .form-container .persona-box .persona-box {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.85rem;
+}
+
+/* Autocompletado del cotitular, igual al buscador de terceros contables. */
+.campo-busqueda-cotitular {
+  position: relative;
+  width: 100%;
+}
+
+.resultados-cotitular {
+  position: absolute;
+  z-index: 100;
+  top: calc(100% + 3px);
+  left: 0;
+  width: 100%;
+  max-height: 260px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.15);
+}
+
+.resultados-cotitular button {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+  background: #fff;
+  border: 0;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+}
+
+.resultados-cotitular button:hover {
+  background: #dcfce7;
+}
+
+/* Inclusión CDAT: botones de medios de pago con dimensiones uniformes. */
+.page .form-container .section-header > button.btn.btn--secondary {
+  box-sizing: border-box;
+  width: 160px;
+  min-width: 160px;
+  height: 36px;
+  min-height: 36px;
+  flex: 0 0 160px;
+  white-space: nowrap;
 }

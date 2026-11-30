@@ -23,87 +23,71 @@
   <!-- MENSAJES -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="error"
-    class="alert alert-error">
-    {{ error }}
-  </div>
+  @if (error) {
+    <div
+      class="alert alert-error">
+      {{ error }}
+    </div>
+  }
 
-  <div
-    *ngIf="mensaje"
-    class="alert alert-success">
-    {{ mensaje }}
-  </div>
+  @if (mensaje) {
+    <div
+      class="alert alert-success">
+      {{ mensaje }}
+    </div>
+  }
 
 
   <!-- ===================================================== -->
   <!-- CARGANDO -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="cargando"
-    class="card loading">
-
-    Cargando análisis de la solicitud...
-
-  </div>
+  @if (cargando) {
+    <div
+      class="card loading">
+      Cargando análisis de la solicitud...
+    </div>
+  }
 
 
   <!-- ===================================================== -->
   <!-- CONTENIDO -->
   <!-- ===================================================== -->
 
-  <ng-container *ngIf="!cargando && resultado">
-
-
+  @if (!cargando && resultado) {
     <!-- =================================================== -->
     <!-- IDENTIFICACIÓN SOLICITUD -->
     <!-- =================================================== -->
-
     <section class="card">
-
       <div class="section-header">
-
         <div>
           <h3>Solicitud</h3>
-
           <p>
             Información general del crédito evaluado.
           </p>
         </div>
-
         <span
           class="estado-badge"
           [ngClass]="claseResultadoSolicitud()">
-
           {{
-            resultado.estadoAnalisisSolicitud
-              || 'PENDIENTE'
+          resultado.estadoAnalisisSolicitud
+          || 'PENDIENTE'
           }}
-
         </span>
-
       </div>
-
-
       <div class="info-grid">
-
         <div class="info-item">
           <span class="label">
             Solicitud
           </span>
-
           <strong>
             {{ resultado.numeroSolicitud || '—' }}
           </strong>
         </div>
-
-
         <div class="info-item">
           <span class="label">
             Valor solicitado
           </span>
-
           <strong>
             {{
             resultado.valorSolicitado !== null
@@ -113,13 +97,10 @@
             }}
           </strong>
         </div>
-
-
         <div class="info-item">
           <span class="label">
             Cuota proyectada
           </span>
-
           <strong>
             {{
             resultado.valorCuotaProyectada !== null
@@ -129,13 +110,10 @@
             }}
           </strong>
         </div>
-
-
         <div class="info-item">
           <span class="label">
             Modelo
           </span>
-
           <strong>
             {{
             resultado.versionModelo
@@ -143,63 +121,41 @@
             }}
           </strong>
         </div>
-
       </div>
-
     </section>
-
-
     <!-- =================================================== -->
     <!-- CONTROL DE COMPLETITUD -->
     <!-- =================================================== -->
-
     <section class="card">
-
       <div class="section-header">
-
         <div>
           <h3>Estado del análisis</h3>
-
           <p>
             Control de personas evaluadas y pendientes.
           </p>
         </div>
-
       </div>
-
-
       <div class="metricas-grid">
-
         <div class="metrica">
           <span>Total personas</span>
-
           <strong>
             {{ resultado.cantidadPersonas }}
           </strong>
         </div>
-
-
         <div class="metrica">
           <span>Evaluadas</span>
-
           <strong>
             {{ resultado.cantidadPersonasEvaluadas }}
           </strong>
         </div>
-
-
         <div class="metrica">
           <span>Pendientes</span>
-
           <strong>
             {{ resultado.cantidadPersonasPendientes }}
           </strong>
         </div>
-
-
         <div class="metrica">
           <span>Análisis completo</span>
-
           <strong>
             {{
             resultado.analisisSolicitudCompleto
@@ -208,721 +164,539 @@
             }}
           </strong>
         </div>
-
       </div>
-
-
-      <div
-        *ngIf="resultado.detallePersonasPendientes"
-        class="pendientes-box">
-
-        <strong>
-          Información pendiente:
-        </strong>
-
-        <span>
-          {{ resultado.detallePersonasPendientes }}
-        </span>
-
-      </div>
-
+      @if (resultado.detallePersonasPendientes) {
+        <div
+          class="pendientes-box">
+          <strong>
+            Información pendiente:
+          </strong>
+          <span>
+            {{ resultado.detallePersonasPendientes }}
+          </span>
+        </div>
+      }
     </section>
-
-
     <!-- =================================================== -->
     <!-- DEUDORES -->
     <!-- =================================================== -->
-
-    <section
-      *ngIf="!deudorSeleccionado"
-      class="card">
-
-      <div class="section-header">
-
-        <div>
-          <h3>Participantes de la solicitud</h3>
-
-          <p>
-            Seleccione una persona para consultar
-            el detalle de su evaluación.
-          </p>
+    @if (!deudorSeleccionado) {
+      <section
+        class="card">
+        <div class="section-header">
+          <div>
+            <h3>Participantes de la solicitud</h3>
+            <p>
+              Seleccione una persona para consultar
+              el detalle de su evaluación.
+            </p>
+          </div>
         </div>
-
-      </div>
-
-
-      <div
-        *ngIf="deudores.length === 0"
-        class="empty">
-
-        No existen deudores para evaluar.
-
-      </div>
-
-
-      <div
-        *ngIf="deudores.length > 0"
-        class="deudores-grid">
-
-        <button
-          *ngFor="let deudor of deudores"
-          type="button"
-          class="deudor-card"
-          (click)="seleccionarDeudor(deudor)">
-
-
-          <div class="deudor-card-header">
-
-            <div>
-
-              <strong>
-                {{ deudor.nombreCompleto || 'Nombre no disponible' }}
-              </strong>
-
-              <span>
-                {{ descripcionTipoDeudor(deudor.tipoDeudor) }}
-                ·
-                {{ deudor.tipoDocumento || 'Documento' }}
-                {{ deudor.documento || 'No disponible' }}
-              </span>
-
-            </div>
-
-            <span
-              class="estado-badge"
-              [ngClass]="claseResultadoDeudor(deudor)">
-
-              {{
-                deudor.analisisCompleto
-                  ? (
-                      deudor.recomendacion
-                      || 'EVALUADO'
+        @if (deudores.length === 0) {
+          <div
+            class="empty">
+            No existen deudores para evaluar.
+          </div>
+        }
+        @if (deudores.length > 0) {
+          <div
+            class="deudores-grid">
+            @for (deudor of deudores; track deudor) {
+              <button
+                type="button"
+                class="deudor-card"
+                (click)="seleccionarDeudor(deudor)">
+                <div class="deudor-card-header">
+                  <div>
+                    <strong>
+                      {{ deudor.nombreCompleto || 'Nombre no disponible' }}
+                    </strong>
+                    <span>
+                      {{ descripcionTipoDeudor(deudor.tipoDeudor) }}
+                      ·
+                      {{ deudor.tipoDocumento || 'Documento' }}
+                      {{ deudor.documento || 'No disponible' }}
+                    </span>
+                  </div>
+                  <span
+                    class="estado-badge"
+                    [ngClass]="claseResultadoDeudor(deudor)">
+                    {{
+                    deudor.analisisCompleto
+                    ? (
+                    deudor.recomendacion
+                    || 'EVALUADO'
                     )
-                  : 'PENDIENTE'
-              }}
-
-            </span>
-
+                    : 'PENDIENTE'
+                    }}
+                  </span>
+                </div>
+                <div class="deudor-card-body">
+                  <div>
+                    <span>Puntaje</span>
+                    <strong>
+                      {{
+                      deudor.puntajeTotal !== null
+                      ? (deudor.puntajeTotal
+                      | number:'1.2-2')
+                      : '—'
+                      }}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Perfil</span>
+                    <strong>
+                      {{
+                      deudor.perfilRiesgo
+                      || '—'
+                      }}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Componentes</span>
+                    <strong>
+                      {{
+                      deudor.cantidadComponentesEvaluados
+                      }}
+                      /
+                      {{
+                      deudor.cantidadComponentesObligatorios
+                      }}
+                    </strong>
+                  </div>
+                </div>
+                <div class="deudor-card-action">
+                  <span class="btn btn-secondary">
+                    Ver detalle
+                  </span>
+                </div>
+              </button>
+            }
           </div>
-
-
-          <div class="deudor-card-body">
-
-            <div>
-              <span>Puntaje</span>
-
-              <strong>
-                {{
-                deudor.puntajeTotal !== null
-                ? (deudor.puntajeTotal
-                | number:'1.2-2')
-                : '—'
-                }}
-              </strong>
-            </div>
-
-
-            <div>
-              <span>Perfil</span>
-
-              <strong>
-                {{
-                deudor.perfilRiesgo
-                || '—'
-                }}
-              </strong>
-            </div>
-
-
-            <div>
-              <span>Componentes</span>
-
-              <strong>
-                {{
-                deudor.cantidadComponentesEvaluados
-                }}
-                /
-                {{
-                deudor.cantidadComponentesObligatorios
-                }}
-              </strong>
-            </div>
-
-          </div>
-
-          <div class="deudor-card-action">
-            <span class="btn btn-secondary">
-              Ver detalle
-            </span>
-          </div>
-
-        </button>
-
-      </div>
-
-    </section>
-
-
+        }
+      </section>
+    }
     <!-- =================================================== -->
     <!-- RESULTADO DEL DEUDOR -->
     <!-- =================================================== -->
-
-    <section
-      *ngIf="deudorSeleccionado"
-      class="card">
-
-      <div class="section-header">
-
-        <div>
-          <h3>Resultado individual</h3>
-
-          <p>
-            {{ deudorSeleccionado.nombreCompleto || 'Nombre no disponible' }}
-            ·
-            {{ deudorSeleccionado.tipoDocumento || 'Documento' }}
-            {{ deudorSeleccionado.documento || 'No disponible' }}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          class="btn btn-secondary"
-          (click)="volverABandeja()">
-
-          Volver a la bandeja
-
-        </button>
-
-        <span
-          class="estado-badge"
+    @if (deudorSeleccionado) {
+      <section
+        class="card">
+        <div class="section-header">
+          <div>
+            <h3>Resultado individual</h3>
+            <p>
+              {{ deudorSeleccionado.nombreCompleto || 'Nombre no disponible' }}
+              ·
+              {{ deudorSeleccionado.tipoDocumento || 'Documento' }}
+              {{ deudorSeleccionado.documento || 'No disponible' }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="volverABandeja()">
+            Volver a la bandeja
+          </button>
+          <span
+            class="estado-badge"
           [ngClass]="
             claseResultadoDeudor(
               deudorSeleccionado
             )
           ">
-
-          {{
+            {{
             deudorSeleccionado.recomendacion
-              || 'PENDIENTE'
-          }}
-
-        </span>
-
-      </div>
-
-
-      <!-- ================================================= -->
-      <!-- PERFIL DE RIESGO - RESUMEN VISUAL -->
-      <!-- ================================================= -->
-
-      <div class="perfil-riesgo-panel">
-
-        <div class="perfil-riesgo-titulo">
-          PERFIL DE RIESGO
+            || 'PENDIENTE'
+            }}
+          </span>
         </div>
-
-        <div class="perfil-riesgo-contenido">
-
-          <div class="perfil-riesgo-datos">
-
-            <div class="perfil-riesgo-fila">
-              <span>NOMBRE</span>
-              <strong>
-                {{ deudorSeleccionado.nombreCompleto || 'No disponible' }}
-              </strong>
-            </div>
-
-            <div class="perfil-riesgo-fila perfil-riesgo-fila--perfil">
-              <span>PERFIL GENERAL</span>
+        <!-- ================================================= -->
+        <!-- PERFIL DE RIESGO - RESUMEN VISUAL -->
+        <!-- ================================================= -->
+        <div class="perfil-riesgo-panel">
+          <div class="perfil-riesgo-titulo">
+            PERFIL DE RIESGO
+          </div>
+          <div class="perfil-riesgo-contenido">
+            <div class="perfil-riesgo-datos">
+              <div class="perfil-riesgo-fila">
+                <span>NOMBRE</span>
+                <strong>
+                  {{ deudorSeleccionado.nombreCompleto || 'No disponible' }}
+                </strong>
+              </div>
+              <div class="perfil-riesgo-fila perfil-riesgo-fila--perfil">
+                <span>PERFIL GENERAL</span>
               <strong [ngClass]="{
                 'perfil-riesgo-bajo': deudorSeleccionado.perfilRiesgo === 'BAJO',
                 'perfil-riesgo-medio': deudorSeleccionado.perfilRiesgo === 'MEDIO',
                 'perfil-riesgo-alto': deudorSeleccionado.perfilRiesgo === 'ALTO'
               }">
-                {{ deudorSeleccionado.perfilRiesgo ? 'PERFIL ' + deudorSeleccionado.perfilRiesgo : 'PENDIENTE' }}
-              </strong>
+                  {{ deudorSeleccionado.perfilRiesgo ? 'PERFIL ' + deudorSeleccionado.perfilRiesgo : 'PENDIENTE' }}
+                </strong>
+              </div>
+              <div class="perfil-riesgo-fila">
+                <span>RECOMENDACIÓN AUTOMÁTICA</span>
+                <strong>
+                  {{ deudorSeleccionado.recomendacion || 'Pendiente' }}
+                </strong>
+              </div>
             </div>
-
-            <div class="perfil-riesgo-fila">
-              <span>RECOMENDACIÓN AUTOMÁTICA</span>
-              <strong>
-                {{ deudorSeleccionado.recomendacion || 'Pendiente' }}
-              </strong>
-            </div>
-
-          </div>
-
-          <div class="perfil-riesgo-medidor">
-
-            <div
-              class="perfil-riesgo-barra"
-              role="img"
+            <div class="perfil-riesgo-medidor">
+              <div
+                class="perfil-riesgo-barra"
+                role="img"
               [attr.aria-label]="deudorSeleccionado.puntajeTotal !== null
                 ? 'Puntaje de riesgo: ' + deudorSeleccionado.puntajeTotal + ' sobre 100'
                 : 'Puntaje de riesgo pendiente'">
-
-              <span
-                *ngIf="deudorSeleccionado.puntajeTotal !== null"
-                class="perfil-riesgo-marcador"
-                [style.left.%]="posicionIndicadorRiesgo(deudorSeleccionado.puntajeTotal)">
-              </span>
-
-            </div>
-
-            <div class="perfil-riesgo-valor">
-              <ng-container *ngIf="deudorSeleccionado.puntajeTotal !== null; else puntajePendiente">
-                {{ deudorSeleccionado.puntajeTotal | number:'1.0-2' }}%
-              </ng-container>
-              <ng-template #puntajePendiente>—</ng-template>
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-
-
-      <!-- INDICADORES -->
-
-      <div class="indicadores-grid">
-
-        <div class="indicador">
-
-          <span>
-            Capacidad de pago
-          </span>
-
-          <strong>
-            {{
-            deudorSeleccionado
-            .indicadorCapacidadPago !== null
-            ? (
-            deudorSeleccionado
-            .indicadorCapacidadPago
-            | number:'1.2-2'
-            ) + ' %'
-            : '—'
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="indicador">
-
-          <span>
-            Endeudamiento
-          </span>
-
-          <strong>
-            {{
-            deudorSeleccionado
-            .indicadorEndeudamiento !== null
-            ? (
-            deudorSeleccionado
-            .indicadorEndeudamiento
-            | number:'1.2-2'
-            )
-            : '—'
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="indicador">
-
-          <span>
-            Razón corriente
-          </span>
-
-          <strong>
-            {{
-            deudorSeleccionado
-            .indicadorRazonCorriente !== null
-            ? (
-            deudorSeleccionado
-            .indicadorRazonCorriente
-            | number:'1.2-2'
-            )
-            : '—'
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="indicador">
-
-          <span>
-            Puntaje central
-          </span>
-
-          <strong>
-            {{
-            deudorSeleccionado
-            .puntajeCentralFuente !== null
-            ? (
-            deudorSeleccionado
-            .puntajeCentralFuente
-            | number:'1.0-0'
-            )
-            : 'Sin historial'
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="indicador">
-
-          <span>
-            Mora máxima 24 meses
-          </span>
-
-          <strong>
-            {{
-            deudorSeleccionado
-            .moraMaxima24Meses !== null
-            ? (
-            deudorSeleccionado
-            .moraMaxima24Meses
-            | number:'1.0-0'
-            ) + ' días'
-            : '—'
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="indicador indicador--destacado">
-
-          <span>
-            Puntaje total
-          </span>
-
-          <strong>
-            {{
-            deudorSeleccionado
-            .puntajeTotal !== null
-            ? (
-            deudorSeleccionado
-            .puntajeTotal
-            | number:'1.2-2'
-            )
-            : '—'
-            }}
-          </strong>
-
-        </div>
-
-      </div>
-
-
-      <div class="resultado-individual">
-
-        <div>
-          <span>
-            Perfil
-          </span>
-
-          <strong>
-            {{
-            deudorSeleccionado.perfilRiesgo
-            || 'Pendiente'
-            }}
-          </strong>
-        </div>
-
-
-        <div>
-          <span>
-            Recomendación
-          </span>
-
-          <strong>
-            {{
-            deudorSeleccionado.recomendacion
-            || 'Pendiente'
-            }}
-          </strong>
-        </div>
-
-
-        <div>
-          <span>
-            Cumple otorgamiento
-          </span>
-
-          <strong>
-            {{
-            textoCumple(
-            deudorSeleccionado
-            .cumpleOtorgamiento
-            )
-            }}
-          </strong>
-        </div>
-
-      </div>
-
-
-      <div
-        *ngIf="deudorSeleccionado.motivoResultado"
-        class="resultado-motivo">
-
-        <span>
-          Motivo
-        </span>
-
-        <strong>
-          {{
-          deudorSeleccionado
-          .motivoResultado
-          }}
-        </strong>
-
-      </div>
-
-
-      <div
-        *ngIf="deudorSeleccionado.componentesPendientes"
-        class="pendientes-box">
-
-        <strong>
-          Componentes pendientes:
-        </strong>
-
-        <span>
-          {{
-            deudorSeleccionado
-              .componentesPendientes
-          }}
-        </span>
-
-      </div>
-
-    </section>
-
-
-    <!-- =================================================== -->
-    <!-- COMPONENTES -->
-    <!-- =================================================== -->
-
-    <section
-      *ngIf="deudorSeleccionado"
-      class="card">
-
-      <div class="section-header">
-
-        <div>
-          <h3>Criterios de evaluación</h3>
-
-          <p>
-            Detalle de los componentes utilizados
-            en el modelo de otorgamiento.
-          </p>
-        </div>
-
-      </div>
-
-
-      <div
-        *ngIf="componentesSeleccionados.length === 0"
-        class="empty">
-
-        No existen componentes de análisis
-        para el deudor seleccionado.
-
-      </div>
-
-
-      <div
-        *ngIf="componentesSeleccionados.length > 0"
-        class="table-wrap">
-
-        <table class="table">
-
-          <thead>
-          <tr>
-            <th>Criterio</th>
-            <th class="text-center">
-              Ponderación
-            </th>
-            <th>
-              Valor evaluado
-            </th>
-            <th class="text-center">
-              Puntaje
-            </th>
-            <th class="text-center">
-              Ponderado
-            </th>
-            <th>
-              Resultado
-            </th>
-          </tr>
-          </thead>
-
-          <tbody>
-
-          <tr
-            *ngFor="
-                let componente
-                of componentesSeleccionados
-              ">
-
-            <!-- CRITERIO -->
-
-            <td>
-
-              <div class="criterio">
-
-                <strong>
-                  {{
-                  componente.nombreComponente
-                  }}
-                </strong>
-
-                <span>
-                    {{
-                      componente.codigoComponente
-                    }}
+                @if (deudorSeleccionado.puntajeTotal !== null) {
+                  <span
+                    class="perfil-riesgo-marcador"
+                    [style.left.%]="posicionIndicadorRiesgo(deudorSeleccionado.puntajeTotal)">
                   </span>
-
+                }
               </div>
-
-            </td>
-
-
-            <!-- PONDERACIÓN -->
-
-            <td class="text-center">
-
+              <div class="perfil-riesgo-valor">
+                @if (deudorSeleccionado.puntajeTotal !== null) {
+                  {{ deudorSeleccionado.puntajeTotal | number:'1.0-2' }}%
+                } @else {
+                  —
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- INDICADORES -->
+        <div class="indicadores-grid">
+          <div class="indicador">
+            <span>
+              Capacidad de pago
+            </span>
+            <strong>
               {{
-              componente.ponderacion !== null
+              deudorSeleccionado
+              .indicadorCapacidadPago !== null
               ? (
-              componente.ponderacion
-              | number:'1.0-2'
+              deudorSeleccionado
+              .indicadorCapacidadPago
+              | number:'1.2-2'
               ) + ' %'
               : '—'
               }}
-
-            </td>
-
-
-            <!-- VALOR -->
-
-            <td>
-
-              <ng-container
-                *ngIf="
-                    componente.valorNumericoComponente
-                      !== null;
-                    else valorTexto
-                  ">
-
-                {{
-                componente.valorNumericoComponente
-                | number:'1.2-4'
-                }}
-
-              </ng-container>
-
-
-              <ng-template #valorTexto>
-
-                {{
-                componente.valorTextoComponente
-                || '—'
-                }}
-
-              </ng-template>
-
-            </td>
-
-
-            <!-- PUNTAJE -->
-
-            <td class="text-center">
-
+            </strong>
+          </div>
+          <div class="indicador">
+            <span>
+              Endeudamiento
+            </span>
+            <strong>
               {{
-              componente.puntajeObtenido !== null
+              deudorSeleccionado
+              .indicadorEndeudamiento !== null
               ? (
-              componente.puntajeObtenido
-              | number:'1.2-4'
+              deudorSeleccionado
+              .indicadorEndeudamiento
+              | number:'1.2-2'
               )
               : '—'
               }}
-
-            </td>
-
-
-            <!-- PONDERADO -->
-
-            <td class="text-center">
-
-              <strong>
-                {{
-                componente.puntajePonderado !== null
-                ? (
-                componente.puntajePonderado
-                | number:'1.2-4'
-                )
-                : '—'
-                }}
-              </strong>
-
-            </td>
-
-
-            <!-- RESULTADO -->
-
-            <td>
-
-                <span
-                  class="estado-badge"
+            </strong>
+          </div>
+          <div class="indicador">
+            <span>
+              Razón corriente
+            </span>
+            <strong>
+              {{
+              deudorSeleccionado
+              .indicadorRazonCorriente !== null
+              ? (
+              deudorSeleccionado
+              .indicadorRazonCorriente
+              | number:'1.2-2'
+              )
+              : '—'
+              }}
+            </strong>
+          </div>
+          <div class="indicador">
+            <span>
+              Puntaje central
+            </span>
+            <strong>
+              {{
+              deudorSeleccionado
+              .puntajeCentralFuente !== null
+              ? (
+              deudorSeleccionado
+              .puntajeCentralFuente
+              | number:'1.0-0'
+              )
+              : 'Sin historial'
+              }}
+            </strong>
+          </div>
+          <div class="indicador">
+            <span>
+              Mora máxima 24 meses
+            </span>
+            <strong>
+              {{
+              deudorSeleccionado
+              .moraMaxima24Meses !== null
+              ? (
+              deudorSeleccionado
+              .moraMaxima24Meses
+              | number:'1.0-0'
+              ) + ' días'
+              : '—'
+              }}
+            </strong>
+          </div>
+          <div class="indicador indicador--destacado">
+            <span>
+              Puntaje total
+            </span>
+            <strong>
+              {{
+              deudorSeleccionado
+              .puntajeTotal !== null
+              ? (
+              deudorSeleccionado
+              .puntajeTotal
+              | number:'1.2-2'
+              )
+              : '—'
+              }}
+            </strong>
+          </div>
+        </div>
+        <div class="resultado-individual">
+          <div>
+            <span>
+              Perfil
+            </span>
+            <strong>
+              {{
+              deudorSeleccionado.perfilRiesgo
+              || 'Pendiente'
+              }}
+            </strong>
+          </div>
+          <div>
+            <span>
+              Recomendación
+            </span>
+            <strong>
+              {{
+              deudorSeleccionado.recomendacion
+              || 'Pendiente'
+              }}
+            </strong>
+          </div>
+          <div>
+            <span>
+              Cumple otorgamiento
+            </span>
+            <strong>
+              {{
+              textoCumple(
+              deudorSeleccionado
+              .cumpleOtorgamiento
+              )
+              }}
+            </strong>
+          </div>
+        </div>
+        @if (deudorSeleccionado.motivoResultado) {
+          <div
+            class="resultado-motivo">
+            <span>
+              Motivo
+            </span>
+            <strong>
+              {{
+              deudorSeleccionado
+              .motivoResultado
+              }}
+            </strong>
+          </div>
+        }
+        @if (deudorSeleccionado.componentesPendientes) {
+          <div
+            class="pendientes-box">
+            <strong>
+              Componentes pendientes:
+            </strong>
+            <span>
+              {{
+              deudorSeleccionado
+              .componentesPendientes
+              }}
+            </span>
+          </div>
+        }
+      </section>
+    }
+    <!-- =================================================== -->
+    <!-- COMPONENTES -->
+    <!-- =================================================== -->
+    @if (deudorSeleccionado) {
+      <section
+        class="card">
+        <div class="section-header">
+          <div>
+            <h3>Criterios de evaluación</h3>
+            <p>
+              Detalle de los componentes utilizados
+              en el modelo de otorgamiento.
+            </p>
+          </div>
+        </div>
+        @if (componentesSeleccionados.length === 0) {
+          <div
+            class="empty">
+            No existen componentes de análisis
+            para el deudor seleccionado.
+          </div>
+        }
+        @if (componentesSeleccionados.length > 0) {
+          <div
+            class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Criterio</th>
+                  <th class="text-center">
+                    Ponderación
+                  </th>
+                  <th>
+                    Valor evaluado
+                  </th>
+                  <th class="text-center">
+                    Puntaje
+                  </th>
+                  <th class="text-center">
+                    Ponderado
+                  </th>
+                  <th>
+                    Resultado
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (
+                  componente
+                  of componentesSeleccionados
+                  ; track
+                  componente
+                  ) {
+                  <tr
+                    >
+                    <!-- CRITERIO -->
+                    <td>
+                      <div class="criterio">
+                        <strong>
+                          {{
+                          componente.nombreComponente
+                          }}
+                        </strong>
+                        <span>
+                          {{
+                          componente.codigoComponente
+                          }}
+                        </span>
+                      </div>
+                    </td>
+                    <!-- PONDERACIÓN -->
+                    <td class="text-center">
+                      {{
+                      componente.ponderacion !== null
+                      ? (
+                      componente.ponderacion
+                      | number:'1.0-2'
+                      ) + ' %'
+                      : '—'
+                      }}
+                    </td>
+                    <!-- VALOR -->
+                    <td>
+                      @if (
+                        componente.valorNumericoComponente
+                        !== null) {
+                        {{
+                        componente.valorNumericoComponente
+                        | number:'1.2-4'
+                        }}
+                      } @else {
+                        {{
+                        componente.valorTextoComponente
+                        || '—'
+                        }}
+                      }
+                    </td>
+                    <!-- PUNTAJE -->
+                    <td class="text-center">
+                      {{
+                      componente.puntajeObtenido !== null
+                      ? (
+                      componente.puntajeObtenido
+                      | number:'1.2-4'
+                      )
+                      : '—'
+                      }}
+                    </td>
+                    <!-- PONDERADO -->
+                    <td class="text-center">
+                      <strong>
+                        {{
+                        componente.puntajePonderado !== null
+                        ? (
+                        componente.puntajePonderado
+                        | number:'1.2-4'
+                        )
+                        : '—'
+                        }}
+                      </strong>
+                    </td>
+                    <!-- RESULTADO -->
+                    <td>
+                      <span
+                        class="estado-badge"
                   [ngClass]="
                     claseComponente(
                       componente
                     )
                   ">
-
-                  {{
-                    textoEstadoComponente(
-                      componente
-                    )
-                  }}
-
-                </span>
-
-            </td>
-
-          </tr>
-
-          </tbody>
-
-        </table>
-
-      </div>
-
-    </section>
-
-
+                        {{
+                        textoEstadoComponente(
+                        componente
+                        )
+                        }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
     <!-- PASO 1: CALCULAR Y GUARDAR -->
-    <section *ngIf="!deudorSeleccionado" class="card">
-      <div class="section-header">
-        <div>
-          <h3>1. Calcular y guardar análisis</h3>
-          <p>Guarde los resultados de todos los participantes antes de validar el expediente.</p>
+    @if (!deudorSeleccionado) {
+      <section class="card">
+        <div class="section-header">
+          <div>
+            <h3>1. Calcular y guardar análisis</h3>
+            <p>Guarde los resultados de todos los participantes antes de validar el expediente.</p>
+          </div>
         </div>
-      </div>
-      <div class="page-footer-actions">
-      <button
-        type="button"
-        class="btn btn-primary"
+        <div class="page-footer-actions">
+          <button
+            type="button"
+            class="btn btn-primary"
         [disabled]="
           !puedeAnalizar ||
           cargando ||
@@ -931,55 +705,47 @@
           enviandoAprobacion ||
           !idSolicitudCredito
         "
-        (click)="persistirAnalisis()">
-
-        <span *ngIf="!guardando">
-          Calcular y guardar análisis
-        </span>
-
-        <span *ngIf="guardando">
-          Procesando...
-        </span>
-
-      </button>
-      </div>
-    </section>
-
+            (click)="persistirAnalisis()">
+            @if (!guardando) {
+              <span>
+                Calcular y guardar análisis
+              </span>
+            }
+            @if (guardando) {
+              <span>
+                Procesando...
+              </span>
+            }
+          </button>
+        </div>
+      </section>
+    }
     <!-- =================================================== -->
     <!-- CIERRE DEL ANÁLISIS / ENVÍO A APROBACIÓN -->
     <!-- =================================================== -->
-
-    <section
-      *ngIf="analisisCompleto && !deudorSeleccionado"
-      class="card">
-
-      <div class="section-header">
-
-        <div>
-          <h3>2. Concepto del asesor</h3>
-
-          <p>
-            Registre el concepto final de la solicitud antes
-            de presentarla al ente aprobador.
-          </p>
+    @if (analisisCompleto && !deudorSeleccionado) {
+      <section
+        class="card">
+        <div class="section-header">
+          <div>
+            <h3>2. Concepto del asesor</h3>
+            <p>
+              Registre el concepto final de la solicitud antes
+              de presentarla al ente aprobador.
+            </p>
+          </div>
         </div>
-
-      </div>
-
-
-      <div class="form-group">
-
-        <label for="conceptoAsesorAprobacion">
-          Concepto para aprobación
-          <span aria-hidden="true">*</span>
-        </label>
-
-        <textarea
-          id="conceptoAsesorAprobacion"
-          class="form-control"
-          rows="5"
-          maxlength="1000"
-          [value]="conceptoAsesorAprobacion"
+        <div class="form-group">
+          <label for="conceptoAsesorAprobacion">
+            Concepto para aprobación
+            <span aria-hidden="true">*</span>
+          </label>
+          <textarea
+            id="conceptoAsesorAprobacion"
+            class="form-control"
+            rows="5"
+            maxlength="1000"
+            [value]="conceptoAsesorAprobacion"
           [disabled]="
             validandoAprobacion ||
             enviandoAprobacion
@@ -989,72 +755,61 @@
               $any($event.target).value
             )
           "
-          placeholder="Registre el concepto del asesor sobre la solicitud evaluada.">
-        </textarea>
-
-        <div class="field-help">
-          {{
-          conceptoAsesorAprobacion.length
-          }}
-          / 1000 caracteres
+            placeholder="Registre el concepto del asesor sobre la solicitud evaluada.">
+          </textarea>
+          <div class="field-help">
+            {{
+            conceptoAsesorAprobacion.length
+            }}
+            / 1000 caracteres
+          </div>
         </div>
-
-      </div>
-
-
-      <!-- =============================================== -->
-      <!-- RESULTADO DE VALIDACIÓN -->
-      <!-- =============================================== -->
-
-      <div
-        *ngIf="validacionAprobacion"
-        class="resultado-motivo">
-
-        <span>
-          Validación del expediente
-        </span>
-
-        <strong>
-          {{ validacionAprobacion.mensaje }}
-        </strong>
-
-      </div>
-
-
-      <p class="field-help" *ngIf="!validacionAprobacion && conceptoAsesorValido">
-        Después de registrar o modificar el concepto, valide el expediente para habilitar el envío.
-      </p>
-
-      <!-- =============================================== -->
-      <!-- ACCIONES DE APROBACIÓN -->
-      <!-- =============================================== -->
-
-      <div class="page-footer-actions">
-
-        <button
-          type="button"
-          class="btn btn-secondary"
+        <!-- =============================================== -->
+        <!-- RESULTADO DE VALIDACIÓN -->
+        <!-- =============================================== -->
+        @if (validacionAprobacion) {
+          <div
+            class="resultado-motivo">
+            <span>
+              Validación del expediente
+            </span>
+            <strong>
+              {{ validacionAprobacion.mensaje }}
+            </strong>
+          </div>
+        }
+        @if (!validacionAprobacion && conceptoAsesorValido) {
+          <p class="field-help">
+            Después de registrar o modificar el concepto, valide el expediente para habilitar el envío.
+          </p>
+        }
+        <!-- =============================================== -->
+        <!-- ACCIONES DE APROBACIÓN -->
+        <!-- =============================================== -->
+        <div class="page-footer-actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
           [disabled]="
             validandoAprobacion ||
             enviandoAprobacion ||
             !idSolicitudCredito
           "
-          (click)="validarParaAprobacion()">
-
-          <span *ngIf="!validandoAprobacion">
-            3. Validar expediente
-          </span>
-
-          <span *ngIf="validandoAprobacion">
-            Validando...
-          </span>
-
-        </button>
-
-
-        <button
-          type="button"
-          class="btn btn-primary"
+            (click)="validarParaAprobacion()">
+            @if (!validandoAprobacion) {
+              <span>
+                3. Validar expediente
+              </span>
+            }
+            @if (validandoAprobacion) {
+              <span>
+                Validando...
+              </span>
+            }
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
           [disabled]="
             !puedeEditar ||
             enviandoAprobacion ||
@@ -1062,29 +817,25 @@
             !conceptoAsesorValido ||
             !validacionAprobacion?.puedeEnviarAprobacion
           "
-          (click)="enviarAprobacion()">
-
-          <span *ngIf="!enviandoAprobacion">
-            4. Enviar a aprobación
-          </span>
-
-          <span *ngIf="enviandoAprobacion">
-            Enviando...
-          </span>
-
-        </button>
-
-      </div>
-
-    </section>
-
-
+            (click)="enviarAprobacion()">
+            @if (!enviandoAprobacion) {
+              <span>
+                4. Enviar a aprobación
+              </span>
+            }
+            @if (enviandoAprobacion) {
+              <span>
+                Enviando...
+              </span>
+            }
+          </button>
+        </div>
+      </section>
+    }
     <!-- =================================================== -->
     <!-- PIE / ACCIONES DEL ANÁLISIS -->
     <!-- =================================================== -->
-
     <div class="page-footer-actions">
-
       <button
         type="button"
         class="btn btn-secondary"
@@ -1095,33 +846,26 @@
           enviandoAprobacion
         "
         (click)="volver()">
-
         Volver a central de riesgo
-
       </button>
-
-
-
     </div>
-
-  </ng-container>
+  }
 
 
   <!-- ===================================================== -->
   <!-- SIN RESULTADO -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="
-      !cargando &&
-      !resultado &&
-      !error
-    "
-    class="card empty">
-
-    No existe información disponible
-    para realizar el análisis.
-
-  </div>
+  @if (
+    !cargando &&
+    !resultado &&
+    !error
+    ) {
+    <div
+      class="card empty">
+      No existe información disponible
+      para realizar el análisis.
+    </div>
+  }
 
 </div>

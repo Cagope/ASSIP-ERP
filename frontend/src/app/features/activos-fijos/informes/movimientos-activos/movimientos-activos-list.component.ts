@@ -1,8 +1,7 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
-import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
 import { ActivosFijosInformesApi } from '../activos-fijos-informes.api';
 import { SessionService } from '../../../../core/auth/session.service';
 
@@ -16,7 +15,8 @@ import { MovimientosActivosExporterService } from './movimientos-activos-exporte
   selector: 'app-movimientos-activos-list',
   templateUrl: './movimientos-activos-list.component.html',
   styleUrls: ['./movimientos-activos-list.component.scss'],
-  imports: [CommonModule, FormsModule, HeaderActionsComponent]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [CommonModule, FormsModule]
 })
 export class MovimientosActivosListComponent implements OnInit {
 

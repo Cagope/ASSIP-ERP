@@ -1,4 +1,3 @@
-
 import { hojaVidaMenu } from '../features/hoja-vida/hoja-vida-menu';
 import { depositosMenu } from '../features/depositos/depositos-menu';
 import { carteraMenu } from '../features/cartera/cartera-menu';
@@ -10,6 +9,7 @@ import { nominaMenu } from '../features/nomina/nomina-menu';
 import { contabilidadMenu } from '../features/contabilidad/contabilidad-menu';
 import { consultasMenu } from '../features/consultas/consultas-menu';
 import { sarlaftMenu } from '../features/sarlaft/sarlaft-menu';
+import { oficialCumplimientoMenu } from '../features/oficial-cumplimiento/oficial-cumplimiento-menu';
 import { sesMenu } from '../features/ses/ses-menu';
 import { generalMenu } from '../features/general/general-menu';
 import { seguridadMenu } from '../features/seguridad/seguridad-menu';
@@ -45,6 +45,8 @@ export const MENU_REGISTRY = [
   { ...consultasMenu, icon: 'consultas' },
 
   { ...sarlaftMenu, icon: 'sarlaf' },
+
+  { ...oficialCumplimientoMenu, icon: 'oficialCumplimiento' },
 
   { ...sesMenu, icon: 'superintendencia' },
 

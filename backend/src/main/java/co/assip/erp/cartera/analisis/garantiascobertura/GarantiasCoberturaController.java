@@ -1,4 +1,7 @@
 package co.assip.erp.cartera.analisis.garantiascobertura;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+
 
 import co.assip.erp.cartera.analisis.garantiascobertura.dto.*;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
@@ -18,6 +21,9 @@ import java.util.Map;
 public class GarantiasCoberturaController {
 
  private static final String PERMISO_VIEW = "CARTERA_ANALISIS_VIEW";
+    private final LogEventoService logEventoService;
+    private final HttpServletRequest httpRequest;
+
 
  private final GarantiasCoberturaService service;
  private final UsuarioSesionService usuarioSesionService;
@@ -64,7 +70,7 @@ public class GarantiasCoberturaController {
 
   validarAcceso();
 
-  return service.obtenerResumen(fechaCorte);
+  return auditar("Consultó el informe Garantías y Cobertura.", service.obtenerResumen(fechaCorte));
  }
 
  // =========================================================
@@ -151,10 +157,10 @@ public class GarantiasCoberturaController {
 
   validarAcceso();
 
-  return service.listarDetallePorBien(
+  return auditar("Consultó el detalle de un bien en Garantías y Cobertura.", service.listarDetallePorBien(
           fechaCorte,
           idBien
-  );
+  ));
  }
 
  @GetMapping("/detalle/credito/{idCarteraCredito}")
@@ -169,10 +175,10 @@ public class GarantiasCoberturaController {
 
   validarAcceso();
 
-  return service.listarDetallePorCredito(
+  return auditar("Consultó el detalle de un crédito en Garantías y Cobertura.", service.listarDetallePorCredito(
           fechaCorte,
           idCarteraCredito
-  );
+  ));
  }
 
  // =========================================================
@@ -191,4 +197,35 @@ public class GarantiasCoberturaController {
           PERMISO_VIEW
   );
  }
+
+    // Auditoría funcional: solo registra consultas completadas correctamente.
+    // La operación original se evalúa antes de llamar a este método.
+    private <T> T auditar(String descripcion, T resultado) {
+        StringBuilder detalle = new StringBuilder(descripcion);
+        String[] filtros = {
+                "fechaCorte", "fechaDesde", "fechaHasta", "cosechaDesde", "cosechaHasta",
+                "hastaCorte", "cosecha", "idAgencia", "idLineaCredito", "indicador",
+                "fechaInicial", "fechaFinal", "periodoDesde", "periodoHasta"
+        };
+        for (String filtro : filtros) {
+            String valor = httpRequest.getParameter(filtro);
+            if (valor != null && !valor.isBlank()) {
+                detalle.append(" ").append("fechaCorte".equals(filtro) ? "Fecha de corte" : filtro).append(": ")
+                        .append(valor.length() > 50 ? valor.substring(0, 50) : valor).append(";");
+            }
+        }
+        String ruta = httpRequest.getRequestURI();
+        if (ruta.contains("/persona/") || ruta.contains("/credito/")
+                || ruta.contains("/bien/") || ruta.matches(".*/creditos/\\d+")) {
+            detalle.append(" Recurso consultado: ").append(ruta).append(".");
+        }
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "CONSULTAR GARANTIAS Y COBERTURA",
+                detalle.toString(),
+                httpRequest
+        );
+        return resultado;
+    }
 }

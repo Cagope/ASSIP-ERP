@@ -7,57 +7,63 @@
     (refrescar)="cargar()">
   </app-header-actions>
 
-  <table class="table" *ngIf="!cargando && activos.length > 0; else vacio">
-    <thead>
-    <tr>
-      <th>Placa</th>
-      <th>Nombre</th>
-      <th>Agencia</th>
-      <th>Estado</th>
-      <th>Ingreso</th>
-      <th>Valor</th>
-      <th *ngIf="puedeEditar">Acciones</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    <tr *ngFor="let a of activos">
-      <td>{{ a.placaActivo }}</td>
-      <td>{{ a.nombreActivo }}</td>
-      <td>{{ a.nombreAgencia }}</td>
-      <td>{{ a.nombreEstadoActivo }}</td>
-      <td>{{ a.fechaIngreso | date:'yyyy-MM-dd' }}</td>
-      <td>{{ a.valorAdquisicion | number:'1.0-0' }}</td>
-
-      <td *ngIf="puedeEditar">
-        <div class="acciones">
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editar(a.idActivoFijo)"
-            title="Editar">
-            ✏️
-          </button>
-
-          <button
-            class="btn-action-delete"
-            type="button"
-            (click)="eliminar(a)"
-            title="Eliminar">
-            🗑️
-          </button>
-        </div>
-      </td>
-    </tr>
-    </tbody>
-  </table>
-
-  <div *ngIf="cargando" class="loading">
-    Cargando...
-  </div>
-
-  <ng-template #vacio>
+  @if (!cargando && activos.length > 0) {
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Placa</th>
+          <th>Nombre</th>
+          <th>Agencia</th>
+          <th>Estado</th>
+          <th>Ingreso</th>
+          <th>Valor</th>
+          @if (puedeEditar) {
+            <th>Acciones</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of activos; track a) {
+          <tr>
+            <td>{{ a.placaActivo }}</td>
+            <td>{{ a.nombreActivo }}</td>
+            <td>{{ a.nombreAgencia }}</td>
+            <td>{{ a.nombreEstadoActivo }}</td>
+            <td>{{ a.fechaIngreso | date:'yyyy-MM-dd' }}</td>
+            <td>{{ a.valorAdquisicion | number:'1.0-0' }}</td>
+            @if (puedeEditar) {
+              <td>
+                <div class="acciones">
+                  <button
+                    class="btn-action-edit"
+                    type="button"
+                    (click)="editar(a.idActivoFijo)"
+                    title="Editar">
+                    ✏️
+                  </button>
+                  <button
+                    class="btn-action-delete"
+                    type="button"
+                    (click)="eliminar(a)"
+                    title="Eliminar">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
     <p class="empty">No hay activos fijos registrados.</p>
-  </ng-template>
+  }
+
+  @if (cargando) {
+    <div class="loading">
+      Cargando...
+    </div>
+  }
+
 
 </div>

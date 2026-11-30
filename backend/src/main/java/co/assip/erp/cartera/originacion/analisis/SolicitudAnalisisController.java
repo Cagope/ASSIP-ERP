@@ -4,6 +4,10 @@ import co.assip.erp.cartera.originacion.analisis.dto.SolicitudAnalisisComponente
 import co.assip.erp.cartera.originacion.analisis.dto.SolicitudAnalisisDeudorDTO;
 import co.assip.erp.cartera.originacion.analisis.dto.SolicitudAnalisisPersistenciaDTO;
 import co.assip.erp.cartera.originacion.analisis.dto.SolicitudAnalisisResultadoDTO;
+import co.assip.erp.cartera.originacion.solicitudes.SolicitudCreditoService;
+import co.assip.erp.cartera.originacion.solicitudes.dto.SolicitudCreditoDetalleDTO;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
@@ -28,7 +32,12 @@ public class SolicitudAnalisisController {
     // DEPENDENCIAS
     // =========================================================
 
+    private static final String ACCION_GUARDAR =
+            "GUARDAR ANALISIS DE SOLICITUD DE CREDITO";
+
     private final SolicitudAnalisisService service;
+    private final SolicitudCreditoService solicitudCreditoService;
+    private final LogEventoService logEventoService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
 
@@ -97,16 +106,63 @@ public class SolicitudAnalisisController {
 
     @PostMapping("/{idSolicitudCredito}/persistir")
     public ResponseEntity<SolicitudAnalisisPersistenciaDTO> persistirAnalisis(
-            @PathVariable Integer idSolicitudCredito
+            @PathVariable Integer idSolicitudCredito,
+            HttpServletRequest httpRequest
     ) {
 
         validarAnalisis();
 
-        return ResponseEntity.ok(
-                service.persistirAnalisis(
-                        idSolicitudCredito
-                )
+        // Se mantiene intacta la persistencia vigente: el Repository
+        // actualiza el análisis y reconstruye sus componentes.
+        SolicitudAnalisisPersistenciaDTO resultado =
+                service.persistirAnalisis(idSolicitudCredito);
+
+        SolicitudCreditoDetalleDTO solicitud = solicitudCreditoService
+                .buscarPorId(idSolicitudCredito)
+                .orElseThrow(() -> new IllegalStateException(
+                        "No se encontró la solicitud para auditoría de Análisis."));
+
+        List<SolicitudAnalisisDeudorDTO> deudores =
+                service.listarDeudores(idSolicitudCredito);
+
+        StringBuilder participantes = new StringBuilder();
+        for (SolicitudAnalisisDeudorDTO deudor : deudores) {
+            if (participantes.length() > 0) {
+                participantes.append(" | ");
+            }
+            participantes.append(deudor.getTipoDeudor())
+                    .append(": cédula=").append(deudor.getDocumento())
+                    .append(", nombre=").append(deudor.getNombreCompleto())
+                    .append(", puntaje=").append(deudor.getPuntajeTotal())
+                    .append(", perfil=").append(deudor.getPerfilRiesgo())
+                    .append(", recomendación=").append(deudor.getRecomendacion());
+        }
+
+        String descripcion = ACCION_GUARDAR
+                + ": solicitud=" + solicitud.getNumeroSolicitud()
+                + "; cédula titular=" + solicitud.getDocumento()
+                + "; nombre titular=" + solicitud.getNombreCompleto()
+                + "; análisis guardados=" + resultado.getAnalisisGuardados()
+                + "; componentes guardados=" + resultado.getDetallesGuardados()
+                + "; estado=" + resultado.getEstadoAnalisis()
+                + "; recomendación=" + resultado.getRecomendacion()
+                + "; participantes=" + participantes + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                ACCION_GUARDAR,
+                descripcion,
+                httpRequest
         );
+
+        // Evita duplicar el registro técnico HTTP en una operación exitosa.
+        httpRequest.setAttribute(
+                "ASSIP_AUDITORIA_FUNCIONAL_CONFIRMADA",
+                Boolean.TRUE
+        );
+
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================

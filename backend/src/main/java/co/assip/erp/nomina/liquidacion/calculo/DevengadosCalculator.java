@@ -37,65 +37,7 @@ public class DevengadosCalculator {
     // =========================================================
     // 🔹 DEVENGADOS AUTOMÁTICOS
     // =========================================================
-    private List<LiquidacionDetalleDTO> obtenerDevengadosAutomaticos(
-            ContextoCalculo contexto,
-            Set<String> codigosBloqueados
-    ) {
 
-        String sql = """
-            SELECT
-              c.codigo_concepto,
-              c.tipo_calculo,
-              c.base_calculo,
-              c.multiplicador
-            FROM nomina.conceptos_nomina c
-            WHERE c.tipo_concepto = 'DEVENGADO'
-              AND c.es_fijo = TRUE
-              AND c.activo = TRUE
-        """;
-
-        return jdbc.query(sql, new MapSqlParameterSource(), (rs, row) -> {
-
-            String codigo = rs.getString("codigo_concepto");
-
-            // 🚫 BLOQUEO POR NOVEDAD
-            if (codigosBloqueados.contains(codigo)) {
-                return null;
-            }
-
-            // 🚫 BLOQUEO TÉCNICO: AUXILIO DE TRANSPORTE
-            // ❗ ESTE CONCEPTO SOLO DEBE ENTRAR POR NOVEDAD
-            if ("AUX_TRANSP".equals(codigo) || "AUX_TRANSPORTE".equals(codigo)) {
-                return null;
-            }
-
-            TipoCalculo tipoCalculo =
-                    TipoCalculo.fromDb(rs.getString("tipo_calculo"));
-
-            BaseCalculo baseCalculo =
-                    BaseCalculo.fromDb(rs.getString("base_calculo"));
-
-            BigDecimal multiplicador =
-                    rs.getBigDecimal("multiplicador");
-
-            MotorCalculoConcepto.ResultadoCalculo r =
-                    MotorCalculoConcepto.calcular(
-                            tipoCalculo,
-                            baseCalculo,
-                            multiplicador,
-                            BigDecimal.ONE,
-                            contexto.asMap()
-                    );
-
-            return LiquidacionDetalleDTO.devengadoAutomatico(
-                    codigo,
-                    r.cantidad(),
-                    MathUtils.pesos(r.valorUnitario()),
-                    MathUtils.pesos(r.valorTotal()),
-                    MathUtils.pesos(r.baseCalculo())
-            );
-        }).stream().filter(Objects::nonNull).toList();
-    }
 
     // =========================================================
     // 🔹 DEVENGADOS POR NOVEDADES

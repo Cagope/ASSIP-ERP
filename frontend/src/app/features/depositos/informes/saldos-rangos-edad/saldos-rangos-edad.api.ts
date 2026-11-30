@@ -29,6 +29,7 @@ export interface SaldosRangosEdadResumen {
 export interface SaldosRangosEdadItem {
   idAgencia: number;
   nombreAgencia: string;
+  codigoAgencia: string;
   documento: string;
   nombreCompleto: string;
   edad: number;

@@ -114,7 +114,9 @@ export class AuxiliarCuentasExporterService {
           cuenta.naturalezaCuenta,
           'MOVIMIENTO',
           movimiento.fechaAuxiliar,
-          movimiento.tipoComprobante,
+          informe.idAgencia === 1
+            ? `${movimiento.codigoAgencia ?? '—'} - ${movimiento.tipoComprobante ?? ''}`
+            : movimiento.tipoComprobante,
           movimiento.numeroComprobante,
           movimiento.detalleMovimiento,
           movimiento.documentoTercero,
@@ -194,7 +196,7 @@ export class AuxiliarCuentasExporterService {
 
     for (const cuenta of informe.cuentas) {
       for (const movimiento of cuenta.movimientos) {
-        filas.push(this.filaAuditoria(cuenta, movimiento));
+        filas.push(this.filaAuditoria(cuenta, movimiento, informe.idAgencia === 1));
       }
     }
 
@@ -245,16 +247,19 @@ export class AuxiliarCuentasExporterService {
   /** Mantiene una fila por movimiento con su trazabilidad completa. */
   private filaAuditoria(
     cuenta: AuxiliarCuenta,
-    movimiento: AuxiliarCuentaMovimiento
+    movimiento: AuxiliarCuentaMovimiento,
+    consolidado: boolean
   ): ExcelFila {
     return [
       movimiento.idAuxiliarContable,
-      cuenta.idCatalogoCuenta,
+      consolidado ? null : cuenta.idCatalogoCuenta,
       cuenta.codigoCuenta,
       cuenta.nombreCuenta,
       cuenta.naturalezaCuenta,
       movimiento.fechaAuxiliar,
-      movimiento.tipoComprobante,
+      consolidado
+        ? `${movimiento.codigoAgencia ?? '—'} - ${movimiento.tipoComprobante ?? ''}`
+        : movimiento.tipoComprobante,
       movimiento.numeroComprobante,
       movimiento.detalleMovimiento,
       movimiento.estadoMovimiento,

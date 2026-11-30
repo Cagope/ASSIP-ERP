@@ -11,6 +11,8 @@ import co.assip.erp.depositos.traslado_cuentas.dto.TrasladoCuentasResultadoDTO;
 import co.assip.erp.depositos.traslado_cuentas.dto.TrasladoCuentasValidacionDTO;
 
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 
 import lombok.RequiredArgsConstructor;
 
@@ -50,6 +52,8 @@ public class TrasladoCuentasService {
  private final UsuarioSesionService sesion;
 
  private final JdbcTemplate jdbc;
+
+ private final LogEventoService logEventoService;
 
 
  // =====================================================
@@ -560,7 +564,8 @@ public class TrasladoCuentasService {
 
  @Transactional
  public TrasladoCuentasResultadoDTO aplicar(
-         TrasladoCuentasEntradaDTO entrada
+         TrasladoCuentasEntradaDTO entrada,
+         HttpServletRequest request
  ) {
 
   validarEntrada(entrada);
@@ -792,6 +797,48 @@ public class TrasladoCuentasService {
                   )
                   .toList();
 
+
+  // =================================================
+  // AUDITORÍA FUNCIONAL DEL TRASLADO INTEGRAL
+  // Se registra una sola vez, en la misma transacción.
+  // =================================================
+
+  String codigoOrigen = jdbc.queryForObject(
+          "SELECT TRIM(codigo_agencia) FROM general.datos_agencias WHERE id_agencia = ?",
+          String.class,
+          entrada.idAgenciaOrigen()
+  );
+
+  String codigoDestino = jdbc.queryForObject(
+          "SELECT TRIM(codigo_agencia) FROM general.datos_agencias WHERE id_agencia = ?",
+          String.class,
+          entrada.idAgenciaDestino()
+  );
+
+  String comprobantesDescripcion = comprobantes.stream()
+          .map(c -> "agencia " + (c.idAgencia().equals(entrada.idAgenciaOrigen())
+                  ? codigoOrigen : codigoDestino)
+                  + " " + c.tipoComprobante() + " " + c.numeroComprobante())
+          .collect(java.util.stream.Collectors.joining(", "));
+
+  String descripcionAuditoria =
+          "TRASLADAR CUENTAS ENTRE AGENCIAS: asociado documento "
+                  + persona.get("documento")
+                  + ", nombre " + persona.get("nombre")
+                  + ", agencia origen " + codigoOrigen
+                  + ", agencia destino " + codigoDestino
+                  + ", cuentas trasladadas " + detalle.size()
+                  + ", valor total " + total.toPlainString()
+                  + ", fecha " + entrada.fechaProceso()
+                  + ", comprobantes " + comprobantesDescripcion + ".";
+
+  logEventoService.registrarEvento(
+          usuario,
+          "DEPOSITOS",
+          "TRASLADAR CUENTAS ENTRE AGENCIAS",
+          descripcionAuditoria,
+          request
+  );
 
   // =================================================
   // RESPUESTA DEL TRASLADO

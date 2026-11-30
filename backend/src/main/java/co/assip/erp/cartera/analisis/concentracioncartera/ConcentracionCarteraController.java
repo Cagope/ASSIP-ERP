@@ -1,4 +1,7 @@
 package co.assip.erp.cartera.analisis.concentracioncartera;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+
 
 import co.assip.erp.cartera.analisis.concentracioncartera.dto.ConcentracionCarteraControlDTO;
 import co.assip.erp.cartera.analisis.concentracioncartera.dto.ConcentracionCarteraResumenDTO;
@@ -22,6 +25,9 @@ import java.util.List;
 public class ConcentracionCarteraController {
 
     private static final String PERMISO_VIEW = "CARTERA_ANALISIS_VIEW";
+    private final LogEventoService logEventoService;
+    private final HttpServletRequest httpRequest;
+
 
     private final ConcentracionCarteraService service;
     private final UsuarioSesionService usuarioSesionService;
@@ -82,7 +88,7 @@ public class ConcentracionCarteraController {
 
         validarAcceso();
 
-        return service.resumen(
+        return auditar("Consultó el resumen del informe Concentración de Cartera.", service.resumen(
                 fechaCorte,
                 idAgencia,
                 idLineaCredito,
@@ -90,7 +96,7 @@ public class ConcentracionCarteraController {
                 codigoClasificacion,
                 edadContable,
                 codigoDestino
-        );
+        ));
     }
 
     // =========================================================
@@ -127,7 +133,7 @@ public class ConcentracionCarteraController {
 
         validarAcceso();
 
-        return service.deudoresExposicion(
+        return auditar("Consultó la sección deudores por exposición del informe Concentración de Cartera.", service.deudoresExposicion(
                 fechaCorte,
                 limite,
                 idAgencia,
@@ -136,7 +142,7 @@ public class ConcentracionCarteraController {
                 codigoClasificacion,
                 edadContable,
                 codigoDestino
-        );
+        ));
     }
 
     // =========================================================
@@ -173,7 +179,7 @@ public class ConcentracionCarteraController {
 
         validarAcceso();
 
-        return service.deudoresDeterioro(
+        return auditar("Consultó la sección deudores por deterioro del informe Concentración de Cartera.", service.deudoresDeterioro(
                 fechaCorte,
                 limite,
                 idAgencia,
@@ -182,7 +188,7 @@ public class ConcentracionCarteraController {
                 codigoClasificacion,
                 edadContable,
                 codigoDestino
-        );
+        ));
     }
 
     // =========================================================
@@ -216,7 +222,7 @@ public class ConcentracionCarteraController {
 
         validarAcceso();
 
-        return service.lineas(
+        return auditar("Consultó el análisis por líneas de crédito del informe Concentración de Cartera.", service.lineas(
                 fechaCorte,
                 idAgencia,
                 idLineaCredito,
@@ -224,7 +230,7 @@ public class ConcentracionCarteraController {
                 codigoClasificacion,
                 edadContable,
                 codigoDestino
-        );
+        ));
     }
 
     // =========================================================
@@ -258,7 +264,7 @@ public class ConcentracionCarteraController {
 
         validarAcceso();
 
-        return service.agencias(
+        return auditar("Consultó el análisis por agencias del informe Concentración de Cartera.", service.agencias(
                 fechaCorte,
                 idAgencia,
                 idLineaCredito,
@@ -266,7 +272,7 @@ public class ConcentracionCarteraController {
                 codigoClasificacion,
                 edadContable,
                 codigoDestino
-        );
+        ));
     }
 
     // =========================================================
@@ -300,7 +306,7 @@ public class ConcentracionCarteraController {
 
         validarAcceso();
 
-        return service.garantias(
+        return auditar("Consultó la sección Garantías del informe Concentración de Cartera.", service.garantias(
                 fechaCorte,
                 idAgencia,
                 idLineaCredito,
@@ -308,7 +314,7 @@ public class ConcentracionCarteraController {
                 codigoClasificacion,
                 edadContable,
                 codigoDestino
-        );
+        ));
     }
 
     // =========================================================
@@ -342,7 +348,7 @@ public class ConcentracionCarteraController {
 
         validarAcceso();
 
-        return service.clasificaciones(
+        return auditar("Consultó la sección Clasificaciones del informe Concentración de Cartera.", service.clasificaciones(
                 fechaCorte,
                 idAgencia,
                 idLineaCredito,
@@ -350,7 +356,7 @@ public class ConcentracionCarteraController {
                 codigoClasificacion,
                 edadContable,
                 codigoDestino
-        );
+        ));
     }
 
     // =========================================================
@@ -384,7 +390,7 @@ public class ConcentracionCarteraController {
 
         validarAcceso();
 
-        return service.edadesContables(
+        return auditar("Consultó la sección Edades Contables del informe Concentración de Cartera.", service.edadesContables(
                 fechaCorte,
                 idAgencia,
                 idLineaCredito,
@@ -392,7 +398,7 @@ public class ConcentracionCarteraController {
                 codigoClasificacion,
                 edadContable,
                 codigoDestino
-        );
+        ));
     }
 
     // =========================================================
@@ -426,7 +432,7 @@ public class ConcentracionCarteraController {
 
         validarAcceso();
 
-        return service.destinos(
+        return auditar("Consultó la sección Destinos del informe Concentración de Cartera.", service.destinos(
                 fechaCorte,
                 idAgencia,
                 idLineaCredito,
@@ -434,7 +440,7 @@ public class ConcentracionCarteraController {
                 codigoClasificacion,
                 edadContable,
                 codigoDestino
-        );
+        ));
     }
 
     // =========================================================
@@ -468,7 +474,7 @@ public class ConcentracionCarteraController {
 
         validarAcceso();
 
-        return service.detalleDeudores(
+        return auditar("Consultó el detalle de deudores del informe Concentración de Cartera.", service.detalleDeudores(
                 fechaCorte,
                 idAgencia,
                 idLineaCredito,
@@ -476,7 +482,7 @@ public class ConcentracionCarteraController {
                 codigoClasificacion,
                 edadContable,
                 codigoDestino
-        );
+        ));
     }
 
     // =========================================================
@@ -513,7 +519,7 @@ public class ConcentracionCarteraController {
 
         validarAcceso();
 
-        return service.detalleCreditos(
+        return auditar("Consultó el detalle de créditos del informe Concentración de Cartera.", service.detalleCreditos(
                 fechaCorte,
                 idDatosPersonal,
                 idAgencia,
@@ -522,7 +528,7 @@ public class ConcentracionCarteraController {
                 codigoClasificacion,
                 edadContable,
                 codigoDestino
-        );
+        ));
     }
 
     // =========================================================
@@ -540,5 +546,42 @@ public class ConcentracionCarteraController {
                 usuarioActual,
                 PERMISO_VIEW
         );
+    }
+
+    // Auditoría funcional: solo registra consultas completadas correctamente.
+    // La operación original se evalúa antes de llamar a este método.
+    private <T> T auditar(String descripcion, T resultado) {
+        StringBuilder detalle = new StringBuilder(descripcion);
+        String[][] filtros = {
+                {"fechaCorte", "Fecha de corte"},
+                {"idAgencia", "Agencia (ID)"},
+                {"idLineaCredito", "Línea de crédito (ID)"},
+                {"codigoGarantia", "Garantía"},
+                {"codigoClasificacion", "Clasificación"},
+                {"edadContable", "Edad contable"},
+                {"codigoDestino", "Destino"},
+                {"limite", "Límite de resultados"},
+                {"idDatosPersonal", "Persona consultada (ID)"}
+        };
+        for (String[] filtro : filtros) {
+            String valor = httpRequest.getParameter(filtro[0]);
+            if (valor != null && !valor.isBlank()) {
+                detalle.append(" ").append(filtro[1]).append(": ")
+                        .append(valor.length() > 50 ? valor.substring(0, 50) : valor).append(";");
+            }
+        }
+        String ruta = httpRequest.getRequestURI();
+        if (ruta.contains("/persona/") || ruta.contains("/credito/")
+                || ruta.contains("/bien/") || ruta.matches(".*/creditos/\\d+")) {
+            detalle.append(" Recurso consultado: ").append(ruta).append(".");
+        }
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "CONSULTAR CONCENTRACION DE CARTERA",
+                detalle.toString(),
+                httpRequest
+        );
+        return resultado;
     }
 }

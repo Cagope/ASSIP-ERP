@@ -8,6 +8,7 @@ import lombok.Setter;
 public class DocumentosSoporteInformeRequestDTO {
 
     private String agencia;
+    private String tipoSoporte;
     private String fechaDesde;
     private String fechaHasta;
 

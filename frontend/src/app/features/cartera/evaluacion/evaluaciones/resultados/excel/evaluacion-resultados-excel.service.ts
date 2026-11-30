@@ -2,7 +2,7 @@ import {
   Injectable
 } from '@angular/core';
 
-import * as XLSX from 'xlsx';
+import { Workbook } from 'exceljs';
 
 import {
   EvaluacionCartera,
@@ -40,6 +40,18 @@ interface ResumenCantidadSaldo {
 }
 
 
+// Estructura temporal para conservar los datos y anchos de las hojas.
+interface ColumnaEvaluacionExcel {
+  wch: number;
+}
+
+interface HojaEvaluacionExcel {
+  filas: Record<string, unknown>[];
+  '!cols'?: ColumnaEvaluacionExcel[];
+  '!ref'?: string;
+  '!autofilter'?: { ref: string };
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -62,7 +74,7 @@ export class EvaluacionResultadosExcelService {
   // 10. MOROSIDAD_EXTRACTO
   // =========================================================
 
-  exportar(
+  async exportar(
     evaluacion:
       EvaluacionCartera,
     resultados:
@@ -73,7 +85,7 @@ export class EvaluacionResultadosExcelService {
       EvaluacionResultadoHojaVida[],
     morosidadExtracto:
       EvaluacionResultadoMorosidad[]
-  ): void {
+  ): Promise<void> {
 
     if (!evaluacion) {
 
@@ -118,7 +130,7 @@ export class EvaluacionResultadosExcelService {
 
 
     const libro =
-      XLSX.utils.book_new();
+      new Workbook();
 
 
     // =======================================================
@@ -132,7 +144,7 @@ export class EvaluacionResultadosExcelService {
       );
 
 
-    XLSX.utils.book_append_sheet(
+    this.agregarHoja(
       libro,
       hojaResultados,
       'RESULTADOS_COMPLETOS'
@@ -152,7 +164,7 @@ export class EvaluacionResultadosExcelService {
       );
 
 
-    XLSX.utils.book_append_sheet(
+    this.agregarHoja(
       libro,
       hojaCriterios,
       'CRITERIOS_DETALLE'
@@ -169,7 +181,7 @@ export class EvaluacionResultadosExcelService {
       );
 
 
-    XLSX.utils.book_append_sheet(
+    this.agregarHoja(
       libro,
       hojaClasificacionActual,
       'CLASIFICACION_ACTUAL'
@@ -186,7 +198,7 @@ export class EvaluacionResultadosExcelService {
       );
 
 
-    XLSX.utils.book_append_sheet(
+    this.agregarHoja(
       libro,
       hojaClasificacionCredito,
       'CLASIFICACION_X_CREDITO'
@@ -203,7 +215,7 @@ export class EvaluacionResultadosExcelService {
       );
 
 
-    XLSX.utils.book_append_sheet(
+    this.agregarHoja(
       libro,
       hojaVariables,
       'VARIABLES_TRABAJADAS'
@@ -220,7 +232,7 @@ export class EvaluacionResultadosExcelService {
       );
 
 
-    XLSX.utils.book_append_sheet(
+    this.agregarHoja(
       libro,
       hojaAcciones,
       'ACCIONES_SUGERIDAS'
@@ -237,7 +249,7 @@ export class EvaluacionResultadosExcelService {
       );
 
 
-    XLSX.utils.book_append_sheet(
+    this.agregarHoja(
       libro,
       hojaAccionesClasificacion,
       'ACCIONES_X_CLASIFICACION'
@@ -254,7 +266,7 @@ export class EvaluacionResultadosExcelService {
       );
 
 
-    XLSX.utils.book_append_sheet(
+    this.agregarHoja(
       libro,
       hojaRecalificados,
       'RECALIFICADOS'
@@ -273,7 +285,7 @@ export class EvaluacionResultadosExcelService {
       );
 
 
-    XLSX.utils.book_append_sheet(
+    this.agregarHoja(
       libro,
       hojaFotoHojaVida,
       'FOTO_HOJA_VIDA'
@@ -292,7 +304,7 @@ export class EvaluacionResultadosExcelService {
       );
 
 
-    XLSX.utils.book_append_sheet(
+    this.agregarHoja(
       libro,
       hojaMorosidad,
       'MOROSIDAD_EXTRACTO'
@@ -313,13 +325,7 @@ export class EvaluacionResultadosExcelService {
       `EVALUACION_CARTERA_${fecha}.xlsx`;
 
 
-    XLSX.writeFile(
-      libro,
-      nombreArchivo,
-      {
-        compression: true
-      }
-    );
+    await this.descargarLibro(libro, nombreArchivo);
   }
 
 
@@ -335,7 +341,7 @@ export class EvaluacionResultadosExcelService {
       EvaluacionCartera,
     resultados:
       EvaluacionCreditoResultado[]
-  ): XLSX.WorkSheet {
+  ): HojaEvaluacionExcel {
 
     const filas =
       resultados.map(
@@ -444,7 +450,7 @@ export class EvaluacionResultadosExcelService {
 
 
     const hoja =
-      XLSX.utils.json_to_sheet(
+      this.crearHojaJson(
         filas
       );
 
@@ -475,7 +481,7 @@ export class EvaluacionResultadosExcelService {
       EvaluacionCartera,
     detalles:
       EvaluacionExcelDetalleCredito[]
-  ): XLSX.WorkSheet {
+  ): HojaEvaluacionExcel {
 
     const filas:
       Record<
@@ -668,7 +674,7 @@ export class EvaluacionResultadosExcelService {
 
 
     const hoja =
-      XLSX.utils.json_to_sheet(
+      this.crearHojaJson(
         filas
       );
 
@@ -683,7 +689,7 @@ export class EvaluacionResultadosExcelService {
     // =========================================================
 
     const columnasBase:
-      XLSX.ColInfo[] = [
+      ColumnaEvaluacionExcel[] = [
 
         { wch: 12 }, // id evaluación
         { wch: 13 }, // fecha corte
@@ -778,7 +784,7 @@ export class EvaluacionResultadosExcelService {
 
 
     const columnasCriterios:
-      XLSX.ColInfo[] = [];
+      ColumnaEvaluacionExcel[] = [];
 
 
     for (
@@ -821,7 +827,7 @@ export class EvaluacionResultadosExcelService {
   private crearHojaClasificacionActual(
     resultados:
       EvaluacionCreditoResultado[]
-  ): XLSX.WorkSheet {
+  ): HojaEvaluacionExcel {
 
     const mapa =
       new Map<
@@ -906,7 +912,7 @@ export class EvaluacionResultadosExcelService {
 
 
     const hoja =
-      XLSX.utils.json_to_sheet(
+      this.crearHojaJson(
         filas
       );
 
@@ -932,7 +938,7 @@ export class EvaluacionResultadosExcelService {
   private crearHojaClasificacionCredito(
     resultados:
       EvaluacionCreditoResultado[]
-  ): XLSX.WorkSheet {
+  ): HojaEvaluacionExcel {
 
     const mapa =
       new Map<
@@ -1048,7 +1054,7 @@ export class EvaluacionResultadosExcelService {
 
 
     const hoja =
-      XLSX.utils.json_to_sheet(
+      this.crearHojaJson(
         filas
       );
 
@@ -1075,7 +1081,7 @@ export class EvaluacionResultadosExcelService {
   private crearHojaVariablesTrabajadas(
     detalles:
       EvaluacionExcelDetalleCredito[]
-  ): XLSX.WorkSheet {
+  ): HojaEvaluacionExcel {
 
     const mapa =
       new Map<
@@ -1240,7 +1246,7 @@ export class EvaluacionResultadosExcelService {
 
 
     const hoja =
-      XLSX.utils.json_to_sheet(
+      this.crearHojaJson(
         filas
       );
 
@@ -1271,7 +1277,7 @@ export class EvaluacionResultadosExcelService {
   private crearHojaAccionesSugeridas(
     resultados:
       EvaluacionCreditoResultado[]
-  ): XLSX.WorkSheet {
+  ): HojaEvaluacionExcel {
 
     const mapa =
       new Map<
@@ -1354,7 +1360,7 @@ export class EvaluacionResultadosExcelService {
 
 
     const hoja =
-      XLSX.utils.json_to_sheet(
+      this.crearHojaJson(
         filas
       );
 
@@ -1379,7 +1385,7 @@ export class EvaluacionResultadosExcelService {
   private crearHojaAccionesClasificacion(
     resultados:
       EvaluacionCreditoResultado[]
-  ): XLSX.WorkSheet {
+  ): HojaEvaluacionExcel {
 
     const mapa =
       new Map<
@@ -1492,7 +1498,7 @@ export class EvaluacionResultadosExcelService {
 
 
     const hoja =
-      XLSX.utils.json_to_sheet(
+      this.crearHojaJson(
         filas
       );
 
@@ -1519,7 +1525,7 @@ export class EvaluacionResultadosExcelService {
   private crearHojaRecalificados(
     resultados:
       EvaluacionCreditoResultado[]
-  ): XLSX.WorkSheet {
+  ): HojaEvaluacionExcel {
 
     const mapa =
       new Map<
@@ -1646,7 +1652,7 @@ export class EvaluacionResultadosExcelService {
 
 
     const hoja =
-      XLSX.utils.json_to_sheet(
+      this.crearHojaJson(
         filas
       );
 
@@ -1676,7 +1682,7 @@ export class EvaluacionResultadosExcelService {
   private crearHojaFotoHojaVida(
     datos:
       EvaluacionResultadoHojaVida[]
-  ): XLSX.WorkSheet {
+  ): HojaEvaluacionExcel {
 
     const filas =
       datos.map(
@@ -1966,7 +1972,7 @@ export class EvaluacionResultadosExcelService {
 
 
     const hoja =
-      XLSX.utils.json_to_sheet(
+      this.crearHojaJson(
         filas
       );
 
@@ -2063,7 +2069,7 @@ export class EvaluacionResultadosExcelService {
   private crearHojaMorosidadExtracto(
     datos:
       EvaluacionResultadoMorosidad[]
-  ): XLSX.WorkSheet {
+  ): HojaEvaluacionExcel {
 
     const filas =
       datos.map(
@@ -2151,7 +2157,7 @@ export class EvaluacionResultadosExcelService {
 
 
     const hoja =
-      XLSX.utils.json_to_sheet(
+      this.crearHojaJson(
         filas
       );
 
@@ -2316,7 +2322,7 @@ export class EvaluacionResultadosExcelService {
 
   private configurarHojaResultados(
     hoja:
-      XLSX.WorkSheet
+      HojaEvaluacionExcel
   ): void {
 
     this.aplicarAutofiltro(
@@ -2359,26 +2365,101 @@ export class EvaluacionResultadosExcelService {
   // =========================================================
 
   private aplicarAutofiltro(
-    hoja:
-      XLSX.WorkSheet
+    hoja: HojaEvaluacionExcel
   ): void {
-
-    if (
-      !hoja['!ref']
-    ) {
-      return;
+    if (hoja['!ref']) {
+      hoja['!autofilter'] = { ref: hoja['!ref'] };
     }
+  }
 
-
-    hoja['!autofilter'] = {
-      ref:
-        hoja['!ref']
+  private crearHojaJson(
+    filas: Record<string, unknown>[]
+  ): HojaEvaluacionExcel {
+    const columnas = Array.from(
+      new Set(filas.flatMap(fila => Object.keys(fila)))
+    );
+    const ultimaColumna = this.letraColumna(columnas.length);
+    return {
+      filas,
+      ...(columnas.length && filas.length
+        ? { '!ref': `A1:${ultimaColumna}${filas.length + 1}` }
+        : {})
     };
   }
 
+  private letraColumna(indice: number): string {
+    let resultado = '';
+    while (indice > 0) {
+      indice--;
+      resultado = String.fromCharCode(65 + (indice % 26)) + resultado;
+      indice = Math.floor(indice / 26);
+    }
+    return resultado;
+  }
 
-  // =========================================================
-  // FECHA PARA NOMBRE DE ARCHIVO
+  private agregarHoja(
+    libro: Workbook,
+    hoja: HojaEvaluacionExcel,
+    nombre: string
+  ): void {
+    const worksheet = libro.addWorksheet(nombre);
+    const columnas = Array.from(
+      new Set(hoja.filas.flatMap(fila => Object.keys(fila)))
+    );
+
+    if (columnas.length) {
+      worksheet.addRow(columnas);
+      for (const fila of hoja.filas) {
+        worksheet.addRow(
+          columnas.map(columna => {
+            const valor = fila[columna];
+            if (valor === null || valor === undefined) return null;
+            if (
+              typeof valor === 'string' ||
+              typeof valor === 'number' ||
+              typeof valor === 'boolean' ||
+              valor instanceof Date
+            ) return valor;
+            return String(valor);
+          })
+        );
+      }
+    }
+
+    hoja['!cols']?.forEach((columna, indice) => {
+      worksheet.getColumn(indice + 1).width = columna.wch;
+    });
+
+    if (hoja['!autofilter'] && columnas.length) {
+      worksheet.autoFilter = {
+        from: { row: 1, column: 1 },
+        to: { row: hoja.filas.length + 1, column: columnas.length }
+      };
+    }
+  }
+
+  private async descargarLibro(
+    libro: Workbook,
+    nombreArchivo: string
+  ): Promise<void> {
+    const contenido = await libro.xlsx.writeBuffer();
+    const blob = new Blob(
+      [new Uint8Array(contenido)],
+      { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
+    );
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombreArchivo;
+    document.body.appendChild(enlace);
+    try {
+      enlace.click();
+    } finally {
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
+
   // =========================================================
 
   private normalizarFechaArchivo(

@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { SessionService } from '../../../core/auth/session.service';
@@ -10,14 +10,19 @@ import {
   VariablesVigenciaFormDTO
 } from './variables-vigencia.api';
 
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
+
 @Component({
   standalone: true,
   selector: 'app-variables-vigencia-upsert',
   templateUrl: './variables-vigencia-upsert.component.html',
   styleUrls: ['./variables-vigencia-upsert.component.scss'],
-  imports: [CommonModule, FormsModule, RouterModule, HeaderActionsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormsModule, RouterModule, HeaderActionsComponent],
 })
 export class VariablesVigenciaUpsertComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(VariablesVigenciaApi);
   private readonly route = inject(ActivatedRoute);
@@ -65,7 +70,7 @@ export class VariablesVigenciaUpsertComponent implements OnInit {
       error: (err) => {
         console.error('Error cargando Variables Vigencia', err);
         this.loading = false;
-        alert('No se pudo cargar el registro.');
+        this.mensajesUi.informar('No se pudo cargar el registro.');
         this.volver();
       }
     });
@@ -86,32 +91,32 @@ export class VariablesVigenciaUpsertComponent implements OnInit {
     // =========================
 
     if (!this.form.fechaInicial || !this.form.fechaFinal) {
-      alert('Debe indicar Fecha inicial y Fecha final.');
+      this.mensajesUi.informar('Debe indicar Fecha inicial y Fecha final.');
       return;
     }
 
     if ((this.form.smmlv ?? 0) <= 0) {
-      alert('El SMMLV debe ser mayor a cero.');
+      this.mensajesUi.informar('El SMMLV debe ser mayor a cero.');
       return;
     }
 
     if ((this.form.auxTransporte ?? 0) < 0) {
-      alert('El auxilio de transporte no puede ser negativo.');
+      this.mensajesUi.informar('El auxilio de transporte no puede ser negativo.');
       return;
     }
 
     if ((this.form.horasMes ?? 0) <= 0) {
-      alert('Las horas del mes deben ser mayores a cero.');
+      this.mensajesUi.informar('Las horas del mes deben ser mayores a cero.');
       return;
     }
 
     if ((this.form.diasMes ?? 0) <= 0) {
-      alert('Los días del mes deben ser mayores a cero.');
+      this.mensajesUi.informar('Los días del mes deben ser mayores a cero.');
       return;
     }
 
     if ((this.form.topeIbcMaxSmmlv ?? 0) < (this.form.topeIbcMinSmmlv ?? 0)) {
-      alert('El tope máximo IBC no puede ser menor que el tope mínimo.');
+      this.mensajesUi.informar('El tope máximo IBC no puede ser menor que el tope mínimo.');
       return;
     }
 
@@ -127,7 +132,7 @@ export class VariablesVigenciaUpsertComponent implements OnInit {
         error: (err) => {
           console.error('Error actualizando Variables Vigencia', err);
           this.guardando = false;
-          alert('No se pudo actualizar.');
+          this.mensajesUi.informar('No se pudo actualizar.');
         }
       });
 
@@ -141,7 +146,7 @@ export class VariablesVigenciaUpsertComponent implements OnInit {
         error: (err) => {
           console.error('Error creando Variables Vigencia', err);
           this.guardando = false;
-          alert('No se pudo crear.');
+          this.mensajesUi.informar('No se pudo crear.');
         }
       });
 

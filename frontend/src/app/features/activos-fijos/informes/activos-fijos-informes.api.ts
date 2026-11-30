@@ -37,10 +37,22 @@ export class ActivosFijosInformesApi {
   // ✅ 1) Maestro Activos
   // GET /activos-fijos/informes/maestro-activos
   // ============================================================
-  maestroActivos(): Observable<any[]> {
+  maestroActivos(filtros: {
+    idAgencia: number | null;
+    idBloque: number | null;
+    idLocalizacion: number | null;
+    idResponsable: number | null;
+    idProveedor: number | null;
+  }): Observable<any[]> {
+    let params = new HttpParams();
+    for (const [clave, valor] of Object.entries(filtros)) {
+      if (valor != null) {
+        params = params.set(clave, String(valor));
+      }
+    }
     return this.http.get<any[]>(
       `${this.baseUrl}/maestro-activos`,
-      { headers: this.getHeaders() }
+      { headers: this.getHeaders(), params }
     );
   }
 
@@ -82,6 +94,47 @@ export class ActivosFijosInformesApi {
 
     return this.http.get<any[]>(
       `${this.baseUrl}/movimientos-activos`,
+      { headers: this.getHeaders(), params }
+    );
+  }
+
+  // Kardex: endpoint propio para identificar la auditoría funcional.
+  kardexActivo(filtros: {
+    idAgencia: number;
+    idActivoFijo: number;
+    fechaIni: string;
+    fechaFin: string;
+  }): Observable<any[]> {
+    const params = new HttpParams()
+      .set('idAgencia', String(filtros.idAgencia))
+      .set('idActivoFijo', String(filtros.idActivoFijo))
+      .set('fechaIni', filtros.fechaIni)
+      .set('fechaFin', filtros.fechaFin);
+
+    return this.http.get<any[]>(
+      `${this.baseUrl}/kardex-activo`,
+      { headers: this.getHeaders(), params }
+    );
+  }
+
+  // Depreciación entre fechas: evita auditarla como Movimientos de activos.
+  depreciacionEntreFechas(filtros: {
+    idAgencia: number;
+    idActivoFijo: number | null;
+    fechaIni: string;
+    fechaFin: string;
+  }): Observable<any[]> {
+    let params = new HttpParams()
+      .set('idAgencia', String(filtros.idAgencia))
+      .set('fechaIni', filtros.fechaIni)
+      .set('fechaFin', filtros.fechaFin);
+
+    if (filtros.idActivoFijo != null) {
+      params = params.set('idActivoFijo', String(filtros.idActivoFijo));
+    }
+
+    return this.http.get<any[]>(
+      `${this.baseUrl}/depreciacion-entre-fechas`,
       { headers: this.getHeaders(), params }
     );
   }

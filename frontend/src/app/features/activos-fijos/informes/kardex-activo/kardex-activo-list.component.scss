@@ -1,133 +1,222 @@
+/* ============================================================
+   PÁGINA
+   ============================================================ */
 .page {
   padding: 16px;
 }
 
 /* ============================================================
-   FILTROS
-============================================================ */
-
-.filters {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-
-  gap: 12px;
-
-  margin: 12px 0 14px;
-
-  .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-
-    label {
-      color: #444;
-
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .form-control {
-      height: 38px;
-    }
-
-  }
-
+   FILTROS DE CONSULTA - ESTÁNDAR SES FORMATO 3
+   ============================================================ */
+.filters-panel {
+  margin: 12px 0 0;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #d8e0eb;
+  border-radius: 8px;
 }
 
-/* ============================================================
-   TOOLBAR
-============================================================ */
-
-.toolbar {
+.filters {
   display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.filters .form-group {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  min-width: 0;
+  gap: 6px;
+  margin: 0;
+}
+
+.filters .form-group label {
+  margin: 0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.filters .form-group .form-control {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background-color: #fff;
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.filters .form-group .form-control:focus {
+  border-color: #2563eb;
+  outline: 2px solid rgba(37, 99, 235, 0.12);
+  outline-offset: 0;
+}
+
+.filters .form-group .form-control:disabled {
+  background-color: #f1f5f9;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.filter-actions {
+  display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
 
-  margin-bottom: 12px;
+.filter-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
 
-  .toolbar-info {
-    margin-left: auto;
-    color: #444;
-  }
+.filter-button--clear {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
 
+.filter-button--clear:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.filter-button--search {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #fff;
+}
+
+.filter-button--search:hover:not(:disabled) {
+  background: #1e40af;
+  border-color: #1e40af;
+}
+
+.filter-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.results-info {
+  margin: 10px 0 12px;
+  color: #334155;
+  font-size: 13px;
+  text-align: right;
 }
 
 /* ============================================================
    TABLA
-============================================================ */
-
+   ============================================================ */
 .table-wrap {
   overflow: auto;
-
   padding: 10px;
-
   background: #fff;
-
   border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 10px;
 }
 
 .table {
   margin: 0;
+}
 
-  th {
-    white-space: nowrap;
-    font-size: 13px;
-  }
+.table th {
+  white-space: nowrap;
+  font-size: 13px;
+}
 
-  td {
-    vertical-align: middle;
-    font-size: 13px;
-  }
+.table td {
+  vertical-align: middle;
+  font-size: 13px;
+}
 
-  .text-end {
-    text-align: right;
-    white-space: nowrap;
-  }
-
+.table .text-end {
+  text-align: right;
+  white-space: nowrap;
 }
 
 /* ============================================================
-   EMPTY
-============================================================ */
-
+   SIN RESULTADOS
+   ============================================================ */
 .empty {
   margin-top: 14px;
   padding: 14px;
-
   background: #fff;
-
   border: 1px dashed rgba(0, 0, 0, 0.15);
   border-radius: 10px;
-
   color: #666;
 }
 
 /* ============================================================
    RESPONSIVE
-============================================================ */
-
-@media (max-width: 1100px) {
-
-  .filters {
-    grid-template-columns: repeat(2, 1fr);
+   ============================================================ */
+@media (max-width: 900px) {
+  .filters .form-group {
+    flex-basis: calc(50% - 12px);
   }
-
 }
 
 @media (max-width: 650px) {
-
-  .filters {
-    grid-template-columns: 1fr;
+  .filters .form-group {
+    flex-basis: 100%;
   }
 
-  .toolbar {
-    flex-direction: column;
-    align-items: stretch;
+  .filter-actions {
+    flex-wrap: wrap;
   }
+}
 
-  .toolbar .toolbar-info {
-    margin-left: 0;
-  }
-
+/* Presentación legible del informe, sin comprimir columnas. */
+.table-wrap {
+  overflow-x: auto;
+  padding: 0;
+  border: 1px solid #d8e0eb;
+  border-radius: 8px;
+}
+.table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.table th, .table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.table thead th {
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 700;
+}
+.table tbody tr:nth-child(even) { background: #f8fafc; }
+.table th:nth-child(1), .table td:nth-child(1) { width: 110px; }
+.table th:nth-child(2), .table td:nth-child(2) { width: 95px; }
+.table th:nth-child(3), .table td:nth-child(3) { width: 260px; }
+.table th:nth-child(4), .table td:nth-child(4) { width: 150px; }
+.table th:nth-child(5), .table td:nth-child(5) { width: 125px; }
+.table th:nth-child(6), .table td:nth-child(6),
+.table th:nth-child(7), .table td:nth-child(7) {
+  width: 120px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }

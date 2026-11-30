@@ -21,13 +21,12 @@
             Todas
           </option>
 
-          <option
-            *ngFor="let a of agencias"
-            [ngValue]="a.idAgencia">
-
-            {{ a.nombreAgencia }}
-
-          </option>
+          @for (a of agencias; track a) {
+            <option
+              [ngValue]="a.idAgencia">
+              {{ a.nombreAgencia }}
+            </option>
+          }
 
         </select>
       </div>
@@ -39,86 +38,90 @@
           type="date"
           [(ngModel)]="filtros.fechaCorte"
           name="fechaCorte">
-      </div>
+        </div>
 
-      <div class="form-actions">
+        <div class="form-actions">
+<button
+            type="submit"
+            class="btn btn--primary">
 
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="limpiar()">
+            Buscar
 
-          Limpiar
+          </button>
 
-        </button>
+<button
+            type="button"
+            class="btn btn--secondary"
+            (click)="limpiar()">
 
-        <button
-          type="submit"
-          class="btn btn--primary">
+            Limpiar
 
-          Buscar
+          </button>
 
-        </button>
+        </div>
 
-      </div>
-
-    </form>
-  </div>
-
-  <div *ngIf="cargando" class="loading">Cargando...</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
-
-  <div class="card" *ngIf="items.length > 0">
-
-    <div class="form-actions">
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="exportar()">
-        Exportar Excel
-      </button>
+      </form>
     </div>
 
-    <h3>Resultados ({{ items.length }})</h3>
+    @if (cargando) {
+      <div class="loading">Cargando...</div>
+    }
+    @if (error) {
+      <div class="error">{{ error }}</div>
+    }
 
-    <table class="tabla">
-      <thead>
-      <tr>
-        <th>Cuenta</th>
-        <th>Agencia</th>
-        <th>Forma</th>
-        <th>Documento</th>
-        <th>Nombre</th>
-        <th class="right">Saldo tabla</th>
-        <th class="right">Saldo mov</th>
-        <th class="right">Dif.</th>
-        <th>Negativo</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr *ngFor="let x of items">
-        <td>{{ x.codigoCuenta }}</td>
-        <td>{{ x.codigoAgencia }}</td>
-        <td>{{ x.codigoForma }}</td>
-        <td>{{ x.documento }}</td>
-        <td>{{ x.nombreCompleto }}</td>
-        <td class="right" [ngClass]="{'neg': x.saldoTabla < 0}">
-          {{ x.saldoTabla | number:'1.2-2' }}
-        </td>
-        <td class="right" [ngClass]="{'neg': x.saldoMov < 0}">
-          {{ x.saldoMov | number:'1.2-2' }}
-        </td>
-        <td class="right" [ngClass]="{'neg': x.diferencia < 0}">
-          {{ x.diferencia | number:'1.2-2' }}
-        </td>
-        <td>
-          <span *ngIf="x.negativo" class="tag negativo">NEG</span>
-        </td>
-      </tr>
-      </tbody>
-    </table>
+    @if (items.length > 0) {
+      <div class="card">
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="exportar()">
+            Exportar Excel
+          </button>
+        </div>
+        <h3>Resultados ({{ items.length }})</h3>
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Cuenta</th>
+              <th>Agencia</th>
+              <th>Forma</th>
+              <th>Documento</th>
+              <th>Nombre</th>
+              <th class="right">Saldo tabla</th>
+              <th class="right">Saldo mov</th>
+              <th class="right">Dif.</th>
+              <th>Negativo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (x of items; track x) {
+              <tr>
+                <td>{{ x.codigoCuenta }}</td>
+                <td>{{ x.codigoAgencia }}</td>
+                <td>{{ x.codigoForma }}</td>
+                <td>{{ x.documento }}</td>
+                <td>{{ x.nombreCompleto }}</td>
+                <td class="right" [ngClass]="{'neg': x.saldoTabla < 0}">
+                  {{ x.saldoTabla | number:'1.2-2' }}
+                </td>
+                <td class="right" [ngClass]="{'neg': x.saldoMov < 0}">
+                  {{ x.saldoMov | number:'1.2-2' }}
+                </td>
+                <td class="right" [ngClass]="{'neg': x.diferencia < 0}">
+                  {{ x.diferencia | number:'1.2-2' }}
+                </td>
+                <td>
+                  @if (x.negativo) {
+                    <span class="tag negativo">NEG</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
 
   </div>
-
-</div>

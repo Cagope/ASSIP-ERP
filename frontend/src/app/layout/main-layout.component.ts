@@ -2,10 +2,11 @@
 import {
   Component,
   OnInit,
-  OnDestroy
+  OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
+
 
 import {
   Router,
@@ -52,12 +53,12 @@ interface MenuNavigationSection {
   standalone: true,
   selector: 'app-main-layout',
   imports: [
-    CommonModule,
     RouterOutlet,
     RouterLink,
     MainMenuComponent
-  ],
+],
   templateUrl: './main-layout.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./main-layout.component.scss']
 })
 export class MainLayoutComponent implements OnInit, OnDestroy {

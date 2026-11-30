@@ -1,0 +1,34 @@
+<section class="pagina">
+  <h2>CRÉDITOS CANCELADOS</h2>
+  <fieldset [disabled]="cargando || ocupado || exportando">
+    <div class="filtros">
+      <label>Agencia<select [(ngModel)]="agencia" (ngModelChange)="invalidar()"><option [ngValue]="null">Seleccione</option><option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{a.codigo_agencia}} - {{a.nombre_agencia}}</option></select></label>
+      <label>Desde<input type="date" [(ngModel)]="desde" (ngModelChange)="invalidar()"></label>
+      <label>Hasta<input type="date" [(ngModel)]="hasta" (ngModelChange)="invalidar()"></label>
+      <label>Clasificación<select [(ngModel)]="clasificacion" (ngModelChange)="invalidar()"><option value="">TODAS</option><option *ngFor="let x of filtros.clasificaciones" [value]="x.codigo">{{x.descripcion}}</option></select></label>
+      <label>Línea<select [(ngModel)]="linea" (ngModelChange)="invalidar()"><option value="">TODAS</option><option *ngFor="let x of filtros.lineas" [value]="x.codigo">{{x.codigo}} - {{x.descripcion}}</option></select></label>
+      <label>Tipo garantía<select [(ngModel)]="garantia" (ngModelChange)="invalidar()"><option value="">TODOS</option><option value="P">PERSONAL</option><option value="R">REAL</option></select></label>
+    </div>
+    <div class="acciones"><button class="btn-consultar" (click)="consultar()" [disabled]="agencia===null || !desde || !hasta">CONSULTAR</button><button class="btn-limpiar" (click)="limpiar()">LIMPIAR</button><button class="btn-exportar" (click)="excel()" [disabled]="!resultado">EXPORTAR EXCEL</button></div>
+  </fieldset>
+  <p *ngIf="cargando || ocupado || exportando">Procesando...</p>
+  <p class="error" *ngIf="error">{{error}}</p>
+  <button class="btn-limpiar" *ngIf="!cargando && !agencias.length" (click)="cargarFiltros()">REINTENTAR</button>
+  <ng-container *ngIf="global as g">
+    <p>Referencia de capital: promedio mensual {{resultado?.anoReferencia}}. Proporción por días calendario; no es una meta presupuestal. Fecha de cancelación derivada del último abono vigente de capital. Ubicación actual.</p>
+    <div class="indicadores">
+      <div>Créditos<strong>{{g.creditos}}</strong></div><div>Asociados<strong>{{g.asociados}}</strong></div>
+      <div>Capital cancelación<strong>{{g.valor | number:'1.0-0'}}</strong></div><div>Intereses<strong>{{g.intereses | number:'1.0-2'}}</strong></div><div>Mora<strong>{{g.mora | number:'1.0-2'}}</strong></div><div>Total conceptos<strong>{{g.recaudo | number:'1.0-2'}}</strong></div><div>Valor desembolsado<strong>{{g.desembolsado | number:'1.0-0'}}</strong></div><div>Anticipados<strong>{{g.anticipados}}</strong></div><div>Al vencimiento<strong>{{g.vencimiento}}</strong></div><div>Posteriores<strong>{{g.posteriores}}</strong></div><div>Referencia créditos<strong>{{g.referenciaCreditos | number:'1.0-2'}}</strong></div><div>Referencia desembolsado<strong>{{g.referenciaDesembolsado | number:'1.0-0'}}</strong></div><div>Promedio mensual<strong>{{g.promedio | number:'1.0-0'}}</strong></div>
+      <div>Referencia período<strong>{{g.referencia | number:'1.0-0'}}</strong></div><div>Avance período<strong>{{g.avance===null ? 'N/A' : (g.avance | percent:'1.2-2')}}</strong></div>
+    </div>
+    <p *ngIf="!resultado?.detalle?.length">No hay canceladoses en el período seleccionado.</p>
+    <section class="bloque" *ngFor="let b of bloques">
+      <h3>{{b.titulo}}</h3>
+      <div class="comparacion">
+        <div class="tabla"><table><thead><tr><th>Grupo</th><th>Código línea</th><th>Descripción línea</th><th>Créditos</th><th>Asociados</th><th>Valor desembolsado</th><th>Anticipados</th><th>Al vencimiento</th><th>Posteriores</th><th>Referencia créditos</th><th>Referencia desembolsado</th><th>Capital cancelación</th><th>Intereses</th><th>Mora</th><th>Total conceptos</th><th>Promedio mensual</th><th>Referencia período</th><th>Avance</th><th>Participación</th></tr></thead>
+          <tbody><tr *ngFor="let x of b.filas"><td>{{x.grupo}}</td><td>{{x.codigo}}</td><td>{{x.codigo ? x.descripcion : ''}}</td><td>{{x.creditos}}</td><td>{{x.asociados}}</td><td>{{x.desembolsado | number:'1.0-0'}}</td><td>{{x.anticipados}}</td><td>{{x.vencimiento}}</td><td>{{x.posteriores}}</td><td>{{x.referenciaCreditos | number:'1.0-2'}}</td><td>{{x.referenciaDesembolsado | number:'1.0-0'}}</td><td>{{x.valor | number:'1.0-0'}}</td><td>{{x.intereses | number:'1.0-2'}}</td><td>{{x.mora | number:'1.0-2'}}</td><td>{{x.recaudo | number:'1.0-2'}}</td><td>{{x.promedio | number:'1.0-0'}}</td><td>{{x.referencia | number:'1.0-0'}}</td><td>{{x.avance===null?'N/A':(x.avance | percent:'1.2-2')}}</td><td>{{x.participacion | percent:'1.2-2'}}</td></tr></tbody></table></div>
+        <div class="grafico"><div class="barras"><div class="grupo" *ngFor="let x of b.filas"><div class="par"><div class="azul" [style.height.%]="altura(x.referencia,b)" [title]="x.grupo + ': ' + x.referencia"></div><div class="verde" [style.height.%]="altura(x.valor,b)" [title]="x.grupo + ': ' + x.valor"></div></div><small>{{x.grupo}}</small></div></div><div class="leyenda">🔵 Referencia período &nbsp; 🟢 Cancelación</div></div>
+      </div>
+    </section>
+  </ng-container>
+</section>

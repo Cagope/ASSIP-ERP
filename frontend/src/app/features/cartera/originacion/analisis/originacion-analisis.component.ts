@@ -4,7 +4,8 @@ import {
 
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -49,6 +50,7 @@ import {
   templateUrl:
     './originacion-analisis.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './originacion-analisis.component.scss'
 })

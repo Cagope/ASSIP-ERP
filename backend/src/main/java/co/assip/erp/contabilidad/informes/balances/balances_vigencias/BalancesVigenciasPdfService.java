@@ -1,6 +1,7 @@
 package co.assip.erp.contabilidad.informes.balances.balances_vigencias;
 
 import co.assip.erp.contabilidad.informes.balances.balances_vigencias.dto.BalancesVigenciasRespuestaDTO;
+import co.assip.erp.shared.pdf.AssipPdf;
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -15,13 +16,9 @@ import com.lowagie.text.pdf.PdfPageEventHelper;
 import com.lowagie.text.pdf.PdfWriter;
 import org.springframework.stereotype.Service;
 
-import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import java.util.Locale;
 
 /** Genera un informe PDF paginado, independiente de la pantalla Angular. */
 @Service
@@ -122,19 +119,11 @@ public class BalancesVigenciasPdfService {
     }
 
     private void celda(PdfPTable tabla, String texto, boolean negrita, boolean numero) {
-        PdfPCell c = new PdfPCell(new Phrase(texto == null ? "" : texto,
-                negrita ? NEGRITA : NORMAL));
-        c.setPadding(4);
-        c.setHorizontalAlignment(numero ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT);
-        c.setBorderColor(new Color(220, 225, 230));
-        tabla.addCell(c);
+        AssipPdf.celda(tabla, texto, negrita, numero, NORMAL, NEGRITA);
     }
 
     private String dinero(BigDecimal valor) {
-        DecimalFormatSymbols simbolos = new DecimalFormatSymbols(Locale.forLanguageTag("es-CO"));
-        simbolos.setGroupingSeparator('.');
-        simbolos.setDecimalSeparator(',');
-        return new DecimalFormat("#,##0.00;(#,##0.00)", simbolos).format(valor);
+        return AssipPdf.dinero(valor);
     }
 
     private static final class PiePagina extends PdfPageEventHelper {

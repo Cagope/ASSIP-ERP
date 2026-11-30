@@ -4,7 +4,8 @@ import {
 
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -55,6 +56,7 @@ type FiltroComportamiento =
   templateUrl:
     './vector-comportamiento-corte.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './vector-comportamiento-corte.component.scss'
   ]
@@ -70,6 +72,69 @@ implements OnInit {
     string[] = [];
 
   fechaCorteSeleccionada = '';
+
+  anioSeleccionado = '';
+
+  mesSeleccionado = '';
+
+  readonly nombresMeses = [
+    'ENERO', 'FEBRERO', 'MARZO', 'ABRIL',
+    'MAYO', 'JUNIO', 'JULIO', 'AGOSTO',
+    'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
+  ];
+
+  get aniosDisponibles(): string[] {
+    return [...new Set(
+      this.fechasCorte
+        .filter(fecha => /^\d{4}-\d{2}-\d{2}$/.test(fecha))
+        .map(fecha => fecha.substring(0, 4))
+    )].sort((a, b) => b.localeCompare(a));
+  }
+
+  get mesesDisponibles(): { valor: string; nombre: string }[] {
+    if (!this.anioSeleccionado) {
+      return [];
+    }
+
+    const meses = [...new Set(
+      this.fechasCorte
+        .filter(fecha => fecha.startsWith(`${this.anioSeleccionado}-`))
+        .map(fecha => fecha.substring(5, 7))
+        .filter(mes => Number(mes) >= 1 && Number(mes) <= 12)
+    )].sort((a, b) => b.localeCompare(a));
+
+    return meses.map(mes => ({
+      valor: mes,
+      nombre: this.nombresMeses[Number(mes) - 1]
+    }));
+  }
+
+  cambiarAnio(): void {
+    this.mesSeleccionado = '';
+    this.fechaCorteSeleccionada = '';
+    this.limpiarResultadoPorCambioCorte();
+  }
+
+  cambiarMes(): void {
+    const coincidencias = this.fechasCorte
+      .filter(fecha =>
+        fecha.startsWith(`${this.anioSeleccionado}-${this.mesSeleccionado}-`)
+      )
+      .sort((a, b) => b.localeCompare(a));
+
+    // Si hay varios cortes en un mes, utilizar el último disponible.
+    this.fechaCorteSeleccionada = coincidencias[0] ?? '';
+    this.limpiarResultadoPorCambioCorte();
+  }
+
+  private limpiarResultadoPorCambioCorte(): void {
+    this.resumen = [];
+    this.creditoSeleccionado = null;
+    this.detalle = [];
+    this.errorDetalle = null;
+    this.error = null;
+    this.pagina = 1;
+  }
 
 
   // =========================================================
@@ -185,6 +250,8 @@ implements OnInit {
 
           this.fechaCorteSeleccionada =
             '';
+          this.anioSeleccionado = '';
+          this.mesSeleccionado = '';
 
           this.resumen = [];
 
@@ -216,6 +283,8 @@ implements OnInit {
 
           this.fechaCorteSeleccionada =
             '';
+          this.anioSeleccionado = '';
+          this.mesSeleccionado = '';
 
           this.resumen = [];
 

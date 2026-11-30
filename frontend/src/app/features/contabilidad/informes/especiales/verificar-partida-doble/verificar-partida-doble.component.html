@@ -11,24 +11,26 @@
         <div class="campo agencia">
           <label for="idAgencia">Agencia</label>
           <select id="idAgencia" name="idAgencia" [(ngModel)]="filtros.idAgencia"
-                  (ngModelChange)="cambiarFiltros()" [disabled]="cargando" required>
+            (ngModelChange)="cambiarFiltros()" [disabled]="cargando" required>
             <option [ngValue]="0">Seleccione una agencia</option>
-            <option *ngFor="let agencia of agencias" [ngValue]="agencia.idAgencia">
-              {{ agencia.codigoAgencia }} - {{ agencia.nombreAgencia }}
-            </option>
+            @for (agencia of agencias; track agencia) {
+              <option [ngValue]="agencia.idAgencia">
+                {{ agencia.codigoAgencia }} - {{ agencia.nombreAgencia }}
+              </option>
+            }
           </select>
         </div>
         <div class="campo">
           <label for="fechaInicial">Fecha inicial</label>
           <input id="fechaInicial" name="fechaInicial" type="date"
-                 [(ngModel)]="filtros.fechaInicial" (ngModelChange)="cambiarFiltros()"
-                 [disabled]="cargando" required />
+            [(ngModel)]="filtros.fechaInicial" (ngModelChange)="cambiarFiltros()"
+            [disabled]="cargando" required />
         </div>
         <div class="campo">
           <label for="fechaFinal">Fecha final</label>
           <input id="fechaFinal" name="fechaFinal" type="date"
-                 [(ngModel)]="filtros.fechaFinal" (ngModelChange)="cambiarFiltros()"
-                 [disabled]="cargando" required />
+            [(ngModel)]="filtros.fechaFinal" (ngModelChange)="cambiarFiltros()"
+            [disabled]="cargando" required />
         </div>
       </div>
       <div class="acciones">
@@ -36,21 +38,26 @@
           {{ cargando ? 'Consultando...' : 'Consultar' }}
         </button>
         <button class="btn-consultar" type="button" (click)="exportarExcel()"
-                [disabled]="cargando || !resultadoVigente || !informe?.filas?.length">
+          [disabled]="cargando || !resultadoVigente || !informe?.filas?.length">
           Exportar Excel
         </button>
       </div>
     </form>
   </section>
 
-  <div *ngIf="mensajeError" class="mensaje-error" role="alert">{{ mensajeError }}</div>
-  <div *ngIf="cargando" class="mensaje-estado">Verificando comprobantes contables...</div>
+  @if (mensajeError) {
+    <div class="mensaje-error" role="alert">{{ mensajeError }}</div>
+  }
+  @if (cargando) {
+    <div class="mensaje-estado">Verificando comprobantes contables...</div>
+  }
 
-  <section *ngIf="resultadoVigente && informe as resultado" class="panel">
-    <h3>Resultado de la verificación</h3>
-    <p><strong>Agencia:</strong> {{ nombreAgenciaInforme }}</p>
-    <p><strong>Período:</strong> {{ resultado.fechaInicial | date:'dd/MM/yyyy':'UTC' }}
-      al {{ resultado.fechaFinal | date:'dd/MM/yyyy':'UTC' }}</p>
+  @if (resultadoVigente && informe; as resultado) {
+    <section class="panel">
+      <h3>Resultado de la verificación</h3>
+      <p><strong>Agencia:</strong> {{ nombreAgenciaInforme }}</p>
+      <p><strong>Período:</strong> {{ resultado.fechaInicial | date:'dd/MM/yyyy':'UTC' }}
+    al {{ resultado.fechaFinal | date:'dd/MM/yyyy':'UTC' }}</p>
     <div class="indicadores">
       <div><span>Comprobantes</span><strong>{{ resultado.cantidadComprobantes }}</strong></div>
       <div><span>Cuadrados</span><strong>{{ resultado.cantidadCuadrados }}</strong></div>
@@ -58,35 +65,42 @@
         <span>Descuadrados</span><strong>{{ resultado.cantidadDescuadrados }}</strong>
       </div>
     </div>
-    <div *ngIf="resultado.filas.length; else sinMovimientos" class="tabla-contenedor">
-      <table>
-        <thead><tr>
-          <th>Fecha</th><th>Tipo</th><th>Nombre tipo</th><th>Número comprobante</th>
-          <th class="numero">Débitos</th><th class="numero">Créditos</th>
-          <th class="numero">Diferencia</th><th>Estado</th>
-        </tr></thead>
-        <tbody>
-          <tr *ngFor="let fila of resultado.filas" [class.descuadrado]="fila.descuadrado"
-              [title]="fila.descuadrado ? 'El comprobante no cumple la partida doble.' : 'Comprobante cuadrado.'">
-            <td>{{ fila.fecha | date:'dd/MM/yyyy':'UTC' }}</td>
-            <td>{{ fila.tipoComprobante }}</td>
-            <td>{{ fila.nombreTipoComprobante }}</td>
-            <td class="codigo">{{ fila.numeroComprobante }}</td>
-            <td class="numero">{{ fila.totalDebitos | number:'1.2-2':'es-CO' }}</td>
-            <td class="numero">{{ fila.totalCreditos | number:'1.2-2':'es-CO' }}</td>
-            <td class="numero">{{ fila.diferencia | number:'1.2-2':'es-CO' }}</td>
-            <td>{{ fila.descuadrado ? 'DESCUADRADO' : 'Cuadrado' }}</td>
-          </tr>
-        </tbody>
-        <tfoot><tr>
-          <td colspan="4"><strong>TOTALES GENERALES</strong></td>
-          <td class="numero">{{ resultado.totalDebitos | number:'1.2-2':'es-CO' }}</td>
-          <td class="numero">{{ resultado.totalCreditos | number:'1.2-2':'es-CO' }}</td>
-          <td class="numero">{{ resultado.diferencia | number:'1.2-2':'es-CO' }}</td>
-          <td></td>
-        </tr></tfoot>
-      </table>
-    </div>
-    <ng-template #sinMovimientos><div class="mensaje-estado">No hay comprobantes en el período consultado.</div></ng-template>
+    @if (resultado.filas.length) {
+      <div class="tabla-contenedor">
+        <table>
+          <thead><tr>
+            <th>Agencia</th><th>Fecha</th><th>Tipo</th><th>Nombre tipo</th><th>Número comprobante</th>
+            <th class="numero">Débitos</th><th class="numero">Créditos</th>
+            <th class="numero">Diferencia</th><th>Estado</th>
+          </tr></thead>
+          <tbody>
+            @for (fila of resultado.filas; track fila) {
+              <tr [class.descuadrado]="fila.descuadrado"
+                [title]="fila.descuadrado ? 'El comprobante no cumple la partida doble.' : 'Comprobante cuadrado.'">
+                <td>{{ fila.codigoAgencia }}</td>
+                <td>{{ fila.fecha | date:'dd/MM/yyyy':'UTC' }}</td>
+                <td>{{ fila.tipoComprobante }}</td>
+                <td>{{ fila.nombreTipoComprobante }}</td>
+                <td class="codigo">{{ fila.numeroComprobante }}</td>
+                <td class="numero">{{ fila.totalDebitos | number:'1.2-2':'es-CO' }}</td>
+                <td class="numero">{{ fila.totalCreditos | number:'1.2-2':'es-CO' }}</td>
+                <td class="numero">{{ fila.diferencia | number:'1.2-2':'es-CO' }}</td>
+                <td>{{ fila.descuadrado ? 'DESCUADRADO' : 'Cuadrado' }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot><tr>
+            <td colspan="5"><strong>TOTALES GENERALES</strong></td>
+            <td class="numero">{{ resultado.totalDebitos | number:'1.2-2':'es-CO' }}</td>
+            <td class="numero">{{ resultado.totalCreditos | number:'1.2-2':'es-CO' }}</td>
+            <td class="numero">{{ resultado.diferencia | number:'1.2-2':'es-CO' }}</td>
+            <td></td>
+          </tr></tfoot>
+        </table>
+      </div>
+    } @else {
+      <div class="mensaje-estado">No hay comprobantes en el período consultado.</div>
+    }
   </section>
+}
 </div>

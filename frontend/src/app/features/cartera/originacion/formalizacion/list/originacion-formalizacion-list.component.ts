@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -32,6 +33,7 @@ import {
   templateUrl:
     './originacion-formalizacion-list.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './originacion-formalizacion-list.component.scss'
 })

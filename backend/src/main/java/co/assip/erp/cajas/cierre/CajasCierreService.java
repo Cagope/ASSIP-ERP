@@ -12,6 +12,8 @@ import co.assip.erp.cajas.provisiones.CajasUsuariosService;
 import co.assip.erp.cajas.provisiones.dto.CajaUsuarioDTO;
 import co.assip.erp.cajas.provisiones.dto.CajasProvisionListDTO;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +39,7 @@ public class CajasCierreService {
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
     private final UsuarioService usuarioService;
+    private final LogEventoService logEventoService;
 
     // =========================================================
     // PREPARAR CIERRE POR FECHA CONTABLE
@@ -238,7 +241,8 @@ public class CajasCierreService {
 
     @Transactional
     public CajaCierreResumenDTO confirmar(
-            CajaCierreConfirmarDTO dto
+            CajaCierreConfirmarDTO dto,
+            HttpServletRequest request
     ) {
 
         if (dto == null) {
@@ -423,9 +427,44 @@ public class CajasCierreService {
                 resumen
         );
 
-        return calcularResumen(
+        CajaCierreResumenDTO cierreConfirmado = calcularResumen(
                 dto.getIdProvision()
         );
+
+        // Una única auditoría funcional por cierre confirmado.
+        // Se guarda en la misma transacción que el cierre.
+        String descripcionAuditoria = String.format(
+                Locale.ROOT,
+                "Agencia: %s; caja: %s - %s; tipo: %s; fecha contable: %s; "
+                        + "provisión: %s; usuario: %s; efectivo inicial: %s; "
+                        + "efectivo calculado: %s; efectivo contado: %s; "
+                        + "diferencia: %s; cheques finales: %s; "
+                        + "ingresos: %s; egresos: %s",
+                resumen.getIdAgencia(),
+                resumen.getCodigoCaja(),
+                resumen.getDescripcionCaja(),
+                resumen.getTipoCaja(),
+                resumen.getFechaContable(),
+                resumen.getIdProvision(),
+                idUsuario,
+                resumen.getEfectivoInicio(),
+                resumen.getEfectivoFinCalculado(),
+                efectivoContado,
+                diferencia,
+                resumen.getChequesFinCalculado(),
+                resumen.getMovimientos().getTotalIngresos(),
+                resumen.getMovimientos().getTotalEgresos()
+        );
+
+        logEventoService.registrarEvento(
+                idUsuario,
+                "CAJAS",
+                "CERRAR CAJA",
+                descripcionAuditoria,
+                request
+        );
+
+        return cierreConfirmado;
     }
 
     // =========================================================

@@ -16,6 +16,10 @@ export interface EmpleadoContratoListDTO {
   // =========================
   idEmpleado: number;
   idDatosPersonal?: number | null;
+  idAgencia?: number | null;
+  nombresEmpleado?: string | null;
+  primerApellidoEmpleado?: string | null;
+  segundoApellidoEmpleado?: string | null;
   documentoEmpleado?: string | null;
   nombreEmpleado?: string | null;
 

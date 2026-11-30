@@ -7,6 +7,9 @@ import co.assip.erp.cartera.prorrogas_v1.dto.ProrrogasV1ResponseDTO;
 import co.assip.erp.contabilidad.auxiliares_contables.dto.MovimientoContableDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.transaction.annotation.Transactional;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import java.time.LocalDate;
 import java.math.BigDecimal;
@@ -31,6 +34,7 @@ public class ProrrogasV1Controller {
     private static final String EXECUTE = "CARTERA_PAGO_CUOTAS_EXECUTE";
     private final ProrrogasV1LiquidacionService liquidacionService;
     private final ProrrogasV1Service service;
+    private final LogEventoService logEventoService;
     private final UsuarioSesionService sesion;
     private final AccessValidator accessValidator;
     private final JdbcTemplate jdbc;
@@ -98,12 +102,60 @@ public class ProrrogasV1Controller {
 
     /** Aplica la prórroga y el recaudo en la transacción definida por el servicio. */
     @PostMapping("/confirmar")
+    @Transactional
     public ProrrogasV1ResponseDTO confirmar(
             @RequestBody ProrrogasV1RequestDTO solicitud,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaContable) {
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaContable,
+            HttpServletRequest peticionHttp) {
         permiso(EXECUTE);
         validarCxcSolicitud(solicitud);
-        return service.ejecutarProrroga(solicitud, fechaContable);
+
+        // La auditoría participa en la misma transacción de la ejecución financiera.
+        var credito = pagoCuotasV1Service.consultarCredito(solicitud.idCarteraCredito());
+        ProrrogasV1ResponseDTO resultado = service.ejecutarProrroga(solicitud, fechaContable);
+
+        StringBuilder medios = new StringBuilder();
+        if (solicitud.mediosRecaudo() != null) {
+            for (var medio : solicitud.mediosRecaudo()) {
+                if (medio == null) continue;
+                if (!medios.isEmpty()) medios.append(", ");
+                medios.append(medio.tipoMedio()).append("=").append(medio.valor());
+                if (medio.idCaja() != null) {
+                    medios.append(" (id caja=").append(medio.idCaja()).append(")");
+                }
+                if (medio.idCuentaAhorro() != null) {
+                    medios.append(" (id cuenta ahorro=").append(medio.idCuentaAhorro()).append(")");
+                }
+                if (medio.idCuentaPorPagar() != null) {
+                    medios.append(" (id cuenta por pagar=").append(medio.idCuentaPorPagar()).append(")");
+                }
+            }
+        }
+
+        String accion = "EJECUTAR PRORROGA DE CREDITO";
+        String descripcion = accion
+                + ": pagaré=" + credito.pagareCartera()
+                + "; id crédito=" + resultado.idCarteraCredito()
+                + "; id prórroga=" + resultado.idCreditoProrroga()
+                + "; número prórroga=" + resultado.numeroProrroga()
+                + "; agencia=" + credito.idAgencia()
+                + "; meses prórroga=" + resultado.mesesProrroga()
+                + "; días prórroga=" + resultado.diasProrroga()
+                + "; valor capital=" + resultado.valorCapital()
+                + "; intereses corrientes=" + resultado.valorInteresCorriente()
+                + "; intereses mora=" + resultado.valorInteresMora()
+                + "; seguros=" + resultado.valorSeguro()
+                + "; alivios=" + resultado.valorAlivios()
+                + "; costas judiciales=" + resultado.valorCostasJudiciales()
+                + "; valor total=" + resultado.valorTotalPagado()
+                + "; medios=" + medios
+                + "; comprobante=" + resultado.tipoComprobante() + "-" + resultado.numeroComprobante()
+                + "; fecha contable=" + resultado.fechaComprobante()
+                + "; estado prórroga=" + resultado.estadoProrroga() + ".";
+
+        logEventoService.registrarEvento(
+                sesion.idUsuario(), "CARTERA", accion, descripcion, peticionHttp);
+        return resultado;
     }
 
     /** Impide sustituir la cuenta CxC parametrizada por un identificador arbitrario. */

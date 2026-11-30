@@ -1,0 +1,60 @@
+.pagina { padding: 16px; font-family: 'Segoe UI', sans-serif; color: #1f2937; }
+h2 { font-size: 19px; margin: 0 0 16px; color: #14532d; }
+fieldset, .bloque { border: 1px solid #d1d5db; border-radius: 8px; padding: 12px; margin: 0 0 12px; background: #fff; }
+legend, h3 { font-size: 13px; font-weight: 700; color: #14532d; }
+.filtros { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+input, select, button { box-sizing: border-box; height: 36px; border: 1px solid #cbd5e1; border-radius: 5px; padding: 0 10px; font: inherit; }
+input, select { max-width: 300px; background: white; }
+button { background: #14532d; color: white; cursor: pointer; font-size: 12px; font-weight: 600; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.acciones, .hallazgo { margin-top: 10px; }
+.alerta { color: #991b1b; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { border-bottom: 1px solid #e5e7eb; padding: 8px; text-align: left; }
+th:last-child, td:last-child { text-align: right; }
+
+.asociado-seleccionado { color: #14532d; font-size: 13px; margin: 10px 0 0; }
+.aviso { font-size: 12px; color: #475569; margin: 10px 0 0; }
+
+/* Resultados: relación única de conceptos, sin membrete institucional. */
+.resultado-certificado {
+  min-width: 0;
+}
+.datos-certificado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin-bottom: 16px;
+}
+.datos-certificado > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.datos-certificado span {
+  color: #475569;
+  font-size: 12px;
+}
+.tabla-certificado {
+  width: 100%;
+  max-width: 900px;
+  border-top: 1px solid #94a3b8;
+  border-bottom: 1px solid #94a3b8;
+}
+.tabla-certificado th {
+  background: #f0fdf4;
+  color: #14532d;
+  font-weight: 600;
+}
+.tabla-certificado td:last-child {
+  width: 25%;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tabla-certificado .sin-resultados {
+  text-align: left;
+  white-space: normal;
+  color: #475569;
+}

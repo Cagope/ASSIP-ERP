@@ -1,8 +1,8 @@
 <div class="page">
 
   <!-- =====================================================
-       ENCABEZADO
-       ===================================================== -->
+  ENCABEZADO
+  ===================================================== -->
   <header class="page-header">
 
     <div>
@@ -14,20 +14,20 @@
       </p>
     </div>
 
-    <div
-      class="corte"
-      *ngIf="filtros.fechaCorte">
-
-      Corte {{ filtros.fechaCorte }}
-
-    </div>
+    @if (filtros.fechaCorte) {
+      <div
+        class="corte"
+        >
+        Corte {{ filtros.fechaCorte }}
+      </div>
+    }
 
   </header>
 
 
   <!-- =====================================================
-       FILTROS
-       ===================================================== -->
+  FILTROS
+  ===================================================== -->
   <section class="card filtros">
 
     <div class="f-row">
@@ -40,16 +40,14 @@
         [(ngModel)]="filtros.fechaCorte"
         (change)="cambiarCorte()">
 
-        <option
-          *ngFor="
-            let corte of cortes;
-            trackBy: trackByCorte
-          "
-          [value]="corte">
-
-          {{ corte }}
-
-        </option>
+        @for (
+          corte of cortes; track trackByCorte($index,
+          corte)) {
+          <option
+            [value]="corte">
+            {{ corte }}
+          </option>
+        }
 
       </select>
 
@@ -69,16 +67,14 @@
           Todas
         </option>
 
-        <option
-          *ngFor="
-            let agencia of agencias;
-            trackBy: trackByAgencia
-          "
-          [ngValue]="agencia.idAgencia">
-
-          {{ agencia.nombreAgencia }}
-
-        </option>
+        @for (
+          agencia of agencias; track trackByAgencia($index,
+          agencia)) {
+          <option
+            [ngValue]="agencia.idAgencia">
+            {{ agencia.nombreAgencia }}
+          </option>
+        }
 
       </select>
 
@@ -93,18 +89,18 @@
         [disabled]="cargando"
         (click)="consultar()">
 
-        Consultar
+        CONSULTAR
 
       </button>
 
 
       <button
         type="button"
-        class="btn btn--secondary"
+        class="btn btn--secondary btn--clear"
         [disabled]="cargando"
         (click)="limpiar()">
 
-        Limpiar
+        LIMPIAR
 
       </button>
 
@@ -119,7 +115,7 @@
         "
         (click)="exportarInforme()">
 
-        Exportar Excel
+        EXPORTAR EXCEL
 
       </button>
 
@@ -129,52 +125,45 @@
 
 
   <!-- =====================================================
-       ESTADOS
-       ===================================================== -->
-  <div
-    class="estado"
-    *ngIf="cargando">
+  ESTADOS
+  ===================================================== -->
+  @if (cargando) {
+    <div
+      class="estado"
+      >
+      Cargando análisis de concentración...
+    </div>
+  }
 
-    Cargando análisis de concentración...
 
-  </div>
-
-
-  <div
-    class="estado estado--error"
-    *ngIf="error">
-
-    {{ error }}
-
-  </div>
+  @if (error) {
+    <div
+      class="estado estado--error"
+      >
+      {{ error }}
+    </div>
+  }
 
 
   <!-- =====================================================
-       RESULTADOS
-       ===================================================== -->
-  <ng-container
-    *ngIf="
-      !cargando
-      && resumen
-    ">
-
-
+  RESULTADOS
+  ===================================================== -->
+  @if (
+    !cargando
+    && resumen
+    ) {
     <!-- ===================================================
-         RESUMEN PRINCIPAL
-         =================================================== -->
+    RESUMEN PRINCIPAL
+    =================================================== -->
     <section class="resumen-grid">
-
       <article
         class="indicador indicador--principal">
-
         <span>
           Saldo captado
         </span>
-
         <strong>
           {{ moneda(resumen.saldoTotal) }}
         </strong>
-
         <small>
           {{
           resumen.totalCdats
@@ -182,37 +171,26 @@
           }}
           CDAT activos
         </small>
-
       </article>
-
-
       <article class="indicador">
-
         <span>
           Depositantes
         </span>
-
         <strong>
           {{
           resumen.totalDepositantes
           | number:'1.0-0'
           }}
         </strong>
-
         <small>
           Saldo promedio
           {{ moneda(resumen.saldoPromedio) }}
         </small>
-
       </article>
-
-
       <article class="indicador">
-
         <span>
           Tasa ponderada
         </span>
-
         <strong>
           {{
           decimal(
@@ -221,20 +199,14 @@
           }}
           %
         </strong>
-
         <small>
           Ponderada por saldo
         </small>
-
       </article>
-
-
       <article class="indicador">
-
         <span>
           Plazo ponderado
         </span>
-
         <strong>
           {{
           decimal(
@@ -243,47 +215,31 @@
           }}
           meses
         </strong>
-
         <small>
           Ponderado por saldo
         </small>
-
       </article>
-
     </section>
-
-
     <!-- ===================================================
-         INDICADORES DE CONCENTRACIÓN
-         =================================================== -->
+    INDICADORES DE CONCENTRACIÓN
+    =================================================== -->
     <section class="card">
-
       <div class="section-header">
-
         <div>
-
           <h3>
             Indicadores de concentración
           </h3>
-
           <p>
             Participación acumulada de los principales
             depositantes.
           </p>
-
         </div>
-
       </div>
-
-
       <div class="concentracion-grid">
-
         <article class="concentracion-card">
-
           <span>
             Top 10
           </span>
-
           <strong>
             {{
             porcentaje(
@@ -291,16 +247,11 @@
             )
             }}
           </strong>
-
         </article>
-
-
         <article class="concentracion-card">
-
           <span>
             Top 20
           </span>
-
           <strong>
             {{
             porcentaje(
@@ -308,16 +259,11 @@
             )
             }}
           </strong>
-
         </article>
-
-
         <article class="concentracion-card">
-
           <span>
             Top 50
           </span>
-
           <strong>
             {{
             porcentaje(
@@ -325,664 +271,454 @@
             )
             }}
           </strong>
-
         </article>
-
-
         <article class="concentracion-card">
-
           <span>
             HHI
           </span>
-
           <strong>
             {{
             resumen.hhi
             | number:'1.2-2'
             }}
           </strong>
-
           <small>
             Índice de concentración
           </small>
-
         </article>
-
-
         <article class="concentracion-card">
-
           <span>
             50% de captaciones
           </span>
-
           <strong>
             {{
             resumen.depositantesConcentran50
             | number:'1.0-0'
             }}
           </strong>
-
           <small>
             depositantes
           </small>
-
         </article>
-
-
         <article class="concentracion-card">
-
           <span>
             80% de captaciones
           </span>
-
           <strong>
             {{
             resumen.depositantesConcentran80
             | number:'1.0-0'
             }}
           </strong>
-
           <small>
             depositantes
           </small>
-
         </article>
-
       </div>
-
     </section>
-
-
     <!-- ===================================================
-         RANKING DE DEPOSITANTES
-         =================================================== -->
+    RANKING DE DEPOSITANTES
+    =================================================== -->
     <section class="card">
-
       <div class="section-header">
-
         <div>
-
           <h3>
             Ranking de depositantes
           </h3>
-
           <p>
             Saldo consolidado de todos los CDAT activos
             del depositante.
           </p>
-
         </div>
-
         <span class="cantidad-registros">
           {{
-            ranking.length
-            | number:'1.0-0'
+          ranking.length
+          | number:'1.0-0'
           }}
           depositantes
         </span>
-
       </div>
-
-
       <div class="table-wrap">
-
         <table class="table">
-
           <thead>
-
-          <tr>
-
-            <th class="text-center">
-              #
-            </th>
-
-            <th>
-              Documento
-            </th>
-
-            <th>
-              Depositante
-            </th>
-
-            <th class="text-right">
-              CDAT
-            </th>
-
-            <th class="text-right">
-              Saldo
-            </th>
-
-            <th class="text-right">
-              %
-            </th>
-
-            <th class="text-right">
-              % acumulado
-            </th>
-
-            <th class="text-right">
-              Tasa pond.
-            </th>
-
-            <th class="text-right">
-              Plazo pond.
-            </th>
-
-            <th class="text-center">
-              Detalle
-            </th>
-
-          </tr>
-
+            <tr>
+              <th class="text-center">
+                #
+              </th>
+              <th>
+                Documento
+              </th>
+              <th>
+                Depositante
+              </th>
+              <th class="text-right">
+                CDAT
+              </th>
+              <th class="text-right">
+                Saldo
+              </th>
+              <th class="text-right">
+                %
+              </th>
+              <th class="text-right">
+                % acumulado
+              </th>
+              <th class="text-right">
+                Tasa pond.
+              </th>
+              <th class="text-right">
+                Plazo pond.
+              </th>
+              <th class="text-center">
+                Detalle
+              </th>
+            </tr>
           </thead>
-
-
           <tbody>
-
-          <tr
-            *ngFor="
-                let depositante of rankingPagina;
-                trackBy: trackByDepositante
-              "
+            @for (
+              depositante of rankingPagina; track trackByDepositante($index,
+              depositante)) {
+              <tr
             [class.row-selected]="
                 depositanteSeleccionado?.idDatosPersonal
                 === depositante.idDatosPersonal
               ">
-
-            <td class="text-center">
-              {{ depositante.posicion }}
-            </td>
-
-
-            <td>
-              {{ depositante.documento }}
-            </td>
-
-
-            <td>
-
-              <strong>
-                {{ depositante.nombreCompleto }}
-              </strong>
-
-            </td>
-
-
-            <td class="text-right">
-
-              {{
-              depositante.cantidadCdats
-              | number:'1.0-0'
-              }}
-
-            </td>
-
-
-            <td class="text-right">
-
-              <strong>
-                {{
-                moneda(
-                depositante.saldoTotal
-                )
-                }}
-              </strong>
-
-            </td>
-
-
-            <td class="text-right">
-
-              {{
-              porcentaje(
-              depositante.participacion
-              )
-              }}
-
-            </td>
-
-
-            <td class="text-right">
-
-              {{
-              porcentaje(
-              depositante.participacionAcumulada
-              )
-              }}
-
-            </td>
-
-
-            <td class="text-right">
-
-              {{
-              decimal(
-              depositante.tasaPonderada
-              )
-              }}
-              %
-
-            </td>
-
-
-            <td class="text-right">
-
-              {{
-              decimal(
-              depositante.plazoPonderadoMeses
-              )
-              }}
-
-            </td>
-
-
-            <td class="text-center">
-
-              <button
-                type="button"
-                class="btn-detail"
-                (click)="verDetalle(depositante)">
-
-                Ver
-
-              </button>
-
-            </td>
-
-          </tr>
-
-
-          <tr
-            *ngIf="ranking.length === 0">
-
-            <td
-              colspan="10"
-              class="empty">
-
-              No existen CDAT para los filtros
-              seleccionados.
-
-            </td>
-
-          </tr>
-
+                <td class="text-center">
+                  {{ depositante.posicion }}
+                </td>
+                <td>
+                  {{ depositante.documento }}
+                </td>
+                <td>
+                  <strong>
+                    {{ depositante.nombreCompleto }}
+                  </strong>
+                </td>
+                <td class="text-right">
+                  {{
+                  depositante.cantidadCdats
+                  | number:'1.0-0'
+                  }}
+                </td>
+                <td class="text-right">
+                  <strong>
+                    {{
+                    moneda(
+                    depositante.saldoTotal
+                    )
+                    }}
+                  </strong>
+                </td>
+                <td class="text-right">
+                  {{
+                  porcentaje(
+                  depositante.participacion
+                  )
+                  }}
+                </td>
+                <td class="text-right">
+                  {{
+                  porcentaje(
+                  depositante.participacionAcumulada
+                  )
+                  }}
+                </td>
+                <td class="text-right">
+                  {{
+                  decimal(
+                  depositante.tasaPonderada
+                  )
+                  }}
+                  %
+                </td>
+                <td class="text-right">
+                  {{
+                  decimal(
+                  depositante.plazoPonderadoMeses
+                  )
+                  }}
+                </td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn-detail"
+                    (click)="verDetalle(depositante)">
+                    Ver
+                  </button>
+                </td>
+              </tr>
+            }
+            @if (ranking.length === 0) {
+              <tr
+                >
+                <td
+                  colspan="10"
+                  class="empty">
+                  No existen CDAT para los filtros
+                  seleccionados.
+                </td>
+              </tr>
+            }
           </tbody>
-
         </table>
-
       </div>
-
-
       <!-- =================================================
-           PAGINACIÓN
-           ================================================= -->
-      <div
-        class="paginacion"
-        *ngIf="ranking.length > porPagina">
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          [disabled]="pagina <= 1"
-          (click)="anteriorPagina()">
-
-          Anterior
-
-        </button>
-
-
-        <span>
-
-          Página
-          {{ pagina }}
-          de
-          {{ totalPaginas }}
-
-        </span>
-
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          [disabled]="pagina >= totalPaginas"
-          (click)="siguientePagina()">
-
-          Siguiente
-
-        </button>
-
-      </div>
-
-    </section>
-
-
-    <!-- ===================================================
-         DETALLE DEL DEPOSITANTE
-         =================================================== -->
-    <section
-      class="card detalle-card"
-      *ngIf="depositanteSeleccionado">
-
-      <div class="section-header">
-
-        <div>
-
-          <h3>
-            Detalle de CDAT
-          </h3>
-
-          <p>
-
-            {{
-            depositanteSeleccionado.documento
-            }}
-
-            -
-
-            {{
-            depositanteSeleccionado.nombreCompleto
-            }}
-
-          </p>
-
-        </div>
-
-
-        <div class="detalle-actions">
-
+      PAGINACIÓN
+      ================================================= -->
+      @if (ranking.length > porPagina) {
+        <div
+          class="paginacion"
+          >
           <button
             type="button"
             class="btn btn--secondary"
+            [disabled]="pagina <= 1"
+            (click)="anteriorPagina()">
+            Anterior
+          </button>
+          <span>
+            Página
+            {{ pagina }}
+            de
+            {{ totalPaginas }}
+          </span>
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [disabled]="pagina >= totalPaginas"
+            (click)="siguientePagina()">
+            Siguiente
+          </button>
+        </div>
+      }
+    </section>
+    <!-- ===================================================
+    DETALLE DEL DEPOSITANTE
+    =================================================== -->
+    @if (depositanteSeleccionado) {
+      <section
+        class="card detalle-card"
+        >
+        <div class="section-header">
+          <div>
+            <h3>
+              Detalle de CDAT
+            </h3>
+            <p>
+              {{
+              depositanteSeleccionado.documento
+              }}
+              -
+              {{
+              depositanteSeleccionado.nombreCompleto
+              }}
+            </p>
+          </div>
+          <div class="detalle-actions">
+            <button
+              type="button"
+              class="btn btn--secondary"
             [disabled]="
               cargandoDetalle
               || detalle.length === 0
             "
-            (click)="exportarDetalle()">
-
-            Exportar detalle
-
-          </button>
-
-
-          <button
-            type="button"
-            class="btn btn--secondary"
-            (click)="limpiarDetalle()">
-
-            Cerrar
-
-          </button>
-
+              (click)="exportarDetalle()">
+              Exportar detalle
+            </button>
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="limpiarDetalle()">
+              Cerrar
+            </button>
+          </div>
         </div>
-
-      </div>
-
-
-      <!-- =================================================
-           RESUMEN DEPOSITANTE
-           ================================================= -->
-      <div class="detalle-resumen">
-
-        <div>
-
-          <span>
-            CDAT
-          </span>
-
-          <strong>
-            {{
-            depositanteSeleccionado.cantidadCdats
-            | number:'1.0-0'
-            }}
-          </strong>
-
-        </div>
-
-
-        <div>
-
-          <span>
-            Saldo consolidado
-          </span>
-
-          <strong>
-            {{
-            moneda(
-            depositanteSeleccionado.saldoTotal
-            )
-            }}
-          </strong>
-
-        </div>
-
-
-        <div>
-
-          <span>
-            Participación
-          </span>
-
-          <strong>
-            {{
-            porcentaje(
-            depositanteSeleccionado.participacion
-            )
-            }}
-          </strong>
-
-        </div>
-
-
-        <div>
-
-          <span>
-            Tasa ponderada
-          </span>
-
-          <strong>
-            {{
-            decimal(
-            depositanteSeleccionado.tasaPonderada
-            )
-            }}
-            %
-          </strong>
-
-        </div>
-
-      </div>
-
-
-      <!-- =================================================
-           ESTADOS DETALLE
-           ================================================= -->
-      <div
-        class="estado"
-        *ngIf="cargandoDetalle">
-
-        Cargando detalle...
-
-      </div>
-
-
-      <div
-        class="estado estado--error"
-        *ngIf="errorDetalle">
-
-        {{ errorDetalle }}
-
-      </div>
-
-
-      <!-- =================================================
-           TABLA DETALLE
-           ================================================= -->
-      <div
-        class="table-wrap"
-        *ngIf="
-          !cargandoDetalle
-          && detalle.length > 0
-        ">
-
-        <table class="table">
-
-          <thead>
-
-          <tr>
-
-            <th>
+        <!-- =================================================
+        RESUMEN DEPOSITANTE
+        ================================================= -->
+        <div class="detalle-resumen">
+          <div>
+            <span>
               CDAT
-            </th>
-
-            <th>
-              Agencia
-            </th>
-
-            <th>
-              Apertura
-            </th>
-
-            <th>
-              Vencimiento
-            </th>
-
-            <th class="text-right">
-              Plazo meses
-            </th>
-
-            <th class="text-right">
-              Plazo días
-            </th>
-
-            <th class="text-right">
-              Tasa N.A.
-            </th>
-
-            <th class="text-right">
-              Valor apertura
-            </th>
-
-            <th class="text-right">
-              Saldo
-            </th>
-
-            <th class="text-right">
-              % depositante
-            </th>
-
-          </tr>
-
-          </thead>
-
-
-          <tbody>
-
-          <tr
-            *ngFor="
-                let item of detalle;
-                trackBy: trackByDetalle
-              ">
-
-            <td>
-
-              <strong>
-                {{ item.codigoCdat }}
-              </strong>
-
-            </td>
-
-
-            <td>
-              {{ item.nombreAgencia }}
-            </td>
-
-
-            <td>
-              {{ item.fechaApertura }}
-            </td>
-
-
-            <td>
-              {{ item.fechaVencimiento }}
-            </td>
-
-
-            <td class="text-right">
-
+            </span>
+            <strong>
               {{
-              item.plazoMeses
-              ?? '-'
+              depositanteSeleccionado.cantidadCdats
+              | number:'1.0-0'
               }}
-
-            </td>
-
-
-            <td class="text-right">
-
+            </strong>
+          </div>
+          <div>
+            <span>
+              Saldo consolidado
+            </span>
+            <strong>
               {{
-              item.plazoDias
-              ?? '-'
+              moneda(
+              depositanteSeleccionado.saldoTotal
+              )
               }}
-
-            </td>
-
-
-            <td class="text-right">
-
+            </strong>
+          </div>
+          <div>
+            <span>
+              Participación
+            </span>
+            <strong>
+              {{
+              porcentaje(
+              depositanteSeleccionado.participacion
+              )
+              }}
+            </strong>
+          </div>
+          <div>
+            <span>
+              Tasa ponderada
+            </span>
+            <strong>
               {{
               decimal(
-              item.tasaNominalAnual
+              depositanteSeleccionado.tasaPonderada
               )
               }}
               %
-
-            </td>
-
-
-            <td class="text-right">
-
-              {{
-              moneda(
-              item.valorApertura
-              )
-              }}
-
-            </td>
-
-
-            <td class="text-right">
-
-              <strong>
-                {{
-                moneda(
-                item.saldoActual
-                )
-                }}
-              </strong>
-
-            </td>
-
-
-            <td class="text-right">
-
-              {{
-              porcentaje(
-              item.participacionDepositante
-              )
-              }}
-
-            </td>
-
-          </tr>
-
-          </tbody>
-
-        </table>
-
-      </div>
-
-    </section>
-
-  </ng-container>
+            </strong>
+          </div>
+        </div>
+        <!-- =================================================
+        ESTADOS DETALLE
+        ================================================= -->
+        @if (cargandoDetalle) {
+          <div
+            class="estado"
+            >
+            Cargando detalle...
+          </div>
+        }
+        @if (errorDetalle) {
+          <div
+            class="estado estado--error"
+            >
+            {{ errorDetalle }}
+          </div>
+        }
+        <!-- =================================================
+        TABLA DETALLE
+        ================================================= -->
+        @if (
+          !cargandoDetalle
+          && detalle.length > 0
+          ) {
+          <div
+            class="table-wrap"
+            >
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>
+                    CDAT
+                  </th>
+                  <th>
+                    Agencia
+                  </th>
+                  <th>
+                    Apertura
+                  </th>
+                  <th>
+                    Vencimiento
+                  </th>
+                  <th class="text-right">
+                    Plazo meses
+                  </th>
+                  <th class="text-right">
+                    Plazo días
+                  </th>
+                  <th class="text-right">
+                    Tasa N.A.
+                  </th>
+                  <th class="text-right">
+                    Valor apertura
+                  </th>
+                  <th class="text-right">
+                    Saldo
+                  </th>
+                  <th class="text-right">
+                    % depositante
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (
+                  item of detalle; track trackByDetalle($index,
+                  item)) {
+                  <tr
+                    >
+                    <td>
+                      <strong>
+                        {{ item.codigoCdat }}
+                      </strong>
+                    </td>
+                    <td>
+                      {{ item.nombreAgencia }}
+                    </td>
+                    <td>
+                      {{ item.fechaApertura }}
+                    </td>
+                    <td>
+                      {{ item.fechaVencimiento }}
+                    </td>
+                    <td class="text-right">
+                      {{
+                      item.plazoMeses
+                      ?? '-'
+                      }}
+                    </td>
+                    <td class="text-right">
+                      {{
+                      item.plazoDias
+                      ?? '-'
+                      }}
+                    </td>
+                    <td class="text-right">
+                      {{
+                      decimal(
+                      item.tasaNominalAnual
+                      )
+                      }}
+                      %
+                    </td>
+                    <td class="text-right">
+                      {{
+                      moneda(
+                      item.valorApertura
+                      )
+                      }}
+                    </td>
+                    <td class="text-right">
+                      <strong>
+                        {{
+                        moneda(
+                        item.saldoActual
+                        )
+                        }}
+                      </strong>
+                    </td>
+                    <td class="text-right">
+                      {{
+                      porcentaje(
+                      item.participacionDepositante
+                      )
+                      }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  }
 
 </div>

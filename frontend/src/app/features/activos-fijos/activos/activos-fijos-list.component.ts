@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 
@@ -18,6 +18,7 @@ import {
     HeaderActionsComponent
   ],
   templateUrl: './activos-fijos-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./activos-fijos-list.component.scss']
 })
 export class ActivosFijosListComponent implements OnInit {

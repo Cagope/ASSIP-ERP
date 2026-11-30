@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ProrrogasNumericFormatDirective } from '../../prorrogas_v1/prorrogas-numeric-format.directive';
 import { Subject, takeUntil } from 'rxjs';
@@ -22,6 +22,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, ConsultaCreditosBuscadorComponent, ProrrogasNumericFormatDirective],
   templateUrl: './causacion-extraordinaria-seguros.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./causacion-extraordinaria-seguros.component.scss']
 })
 export class CausacionExtraordinariaSegurosComponent implements OnDestroy {

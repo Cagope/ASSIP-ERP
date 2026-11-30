@@ -1,3 +1,4 @@
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
 import {
   Component,
   Input,
@@ -6,10 +7,11 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 
 import { BeneficiarioDTO } from '../../../shared/models/beneficiario.model';
@@ -20,11 +22,14 @@ import { SessionService } from '../../../core/auth/session.service';
 @Component({
   selector: 'app-beneficiarios',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './beneficiarios.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./beneficiarios.component.scss']
 })
 export class BeneficiariosComponent implements OnChanges, OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(CuentasAhorroApi);
   private readonly catalogosApi = inject(CatalogosApi);
@@ -138,7 +143,7 @@ export class BeneficiariosComponent implements OnChanges, OnInit {
 
   agregar(): void {
     if (!this.idCuentaAhorro) {
-      alert('No hay cuenta seleccionada.');
+      this.mensajesUi.informar('No hay cuenta seleccionada.');
       return;
     }
 
@@ -172,11 +177,11 @@ export class BeneficiariosComponent implements OnChanges, OnInit {
             this.cancelarEdicion();
             this.cargar();
           } else {
-            alert(res?.mensaje ?? 'No se pudo actualizar el beneficiario.');
+            this.mensajesUi.informar(res?.mensaje ?? 'No se pudo actualizar el beneficiario.');
           }
         },
         error: () => {
-          alert('Error actualizando beneficiario.');
+          this.mensajesUi.informar('Error actualizando beneficiario.');
         }
       });
 
@@ -193,11 +198,11 @@ export class BeneficiariosComponent implements OnChanges, OnInit {
           this.errores = {};
           this.cargar();
         } else {
-          alert(res?.mensaje ?? 'No se pudo agregar el beneficiario.');
+          this.mensajesUi.informar(res?.mensaje ?? 'No se pudo agregar el beneficiario.');
         }
       },
       error: () => {
-        alert('Error agregando beneficiario.');
+        this.mensajesUi.informar('Error agregando beneficiario.');
       }
     });
   }
@@ -250,11 +255,11 @@ export class BeneficiariosComponent implements OnChanges, OnInit {
     const item = this.beneficiarios[i];
 
     if (!item?.idBeneficiario) {
-      alert('No se encontró el identificador del beneficiario.');
+      this.mensajesUi.informar('No se encontró el identificador del beneficiario.');
       return;
     }
 
-    if (!confirm('¿Eliminar este beneficiario?')) {
+    if (!this.mensajesUi.confirmar('¿Eliminar este beneficiario?')) {
       return;
     }
 
@@ -266,11 +271,11 @@ export class BeneficiariosComponent implements OnChanges, OnInit {
         if (res?.ok) {
           this.cargar();
         } else {
-          alert(res?.mensaje ?? 'No se pudo eliminar el beneficiario.');
+          this.mensajesUi.informar(res?.mensaje ?? 'No se pudo eliminar el beneficiario.');
         }
       },
       error: () => {
-        alert('Error eliminando beneficiario.');
+        this.mensajesUi.informar('Error eliminando beneficiario.');
       }
     });
   }

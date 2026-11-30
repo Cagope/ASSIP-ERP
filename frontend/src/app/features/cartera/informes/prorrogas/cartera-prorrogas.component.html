@@ -1,0 +1,68 @@
+<section class="informe-general">
+  <header class="encabezado">
+    <h2>PRÓRROGAS DE CARTERA</h2>
+  </header>
+  <form class="filtros" (ngSubmit)="consultar()">
+    <fieldset class="campos-filtro" [disabled]="ocupado || cargando || exportando">
+      <label class="campo-amplio" for="agencia">AGENCIA
+        <select id="agencia" name="agencia" [(ngModel)]="agencia" (ngModelChange)="invalidar()">
+          <option [ngValue]="null">{{ cargando ? 'Cargando agencias...' : 'Seleccione' }}</option>
+          <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+        </select>
+      </label>
+      <label class="campo-amplio" for="modalidad">MODALIDAD
+        <select id="modalidad" name="modalidad" [(ngModel)]="modalidad" (ngModelChange)="invalidar()">
+          <option value="REALIZADAS">PRÓRROGAS REALIZADAS</option>
+          <option value="CREDITOS">CRÉDITOS CON PRÓRROGAS</option>
+        </select>
+      </label>
+      <label *ngIf="!actual">DESDE<input type="date" name="desde" [(ngModel)]="desde" (ngModelChange)="invalidar()"></label>
+      <label *ngIf="!actual">HASTA<input type="date" name="hasta" [(ngModel)]="hasta" (ngModelChange)="invalidar()"></label>
+      <label *ngIf="!actual">ESTADO<select name="estado" [(ngModel)]="estado" (ngModelChange)="invalidar()"><option value="">TODOS</option><option>A</option><option>C</option><option>R</option></select></label>
+      <label *ngIf="actual">CANTIDAD DE PRÓRROGAS (0 = TODAS)<input type="number" min="0" name="cantidad" [(ngModel)]="cantidad" (ngModelChange)="invalidar()"></label>
+      <label>CLASIFICACIÓN<select name="clasificacion" [(ngModel)]="clasificacion" (ngModelChange)="invalidar()"><option value="">TODAS</option><option *ngFor="let o of clasificaciones" [value]="o.codigo">{{o.descripcion}}</option></select></label>
+      <label>LÍNEA<select name="linea" [(ngModel)]="linea" (ngModelChange)="invalidar()"><option value="">TODAS</option><option *ngFor="let o of lineas" [value]="o.codigo">{{o.codigo}} - {{o.descripcion}}</option></select></label>
+      <label>TIPO GARANTÍA<select name="garantia" [(ngModel)]="garantia" (ngModelChange)="invalidar()"><option value="">TODOS</option><option value="P">PERSONAL</option><option value="R">REAL</option></select></label>
+      <label>ZONA<select name="zona" [(ngModel)]="zona" (ngModelChange)="cambiarZona()"><option value="">TODAS</option><option *ngFor="let o of zonas" [value]="o.codigo">{{o.codigo}} - {{o.descripcion}}</option></select></label>
+    </fieldset>
+    <div class="acciones">
+      <button type="submit" class="btn-consultar" [disabled]="cargando || ocupado || exportando || agencia === null || (!actual && (!desde || !hasta || desde > hasta))">{{ ocupado ? 'CONSULTANDO...' : 'CONSULTAR' }}</button>
+      <button type="button" class="btn-limpiar" (click)="limpiar()" [disabled]="cargando || ocupado || exportando">LIMPIAR</button>
+      <button type="button" class="btn-exportar" (click)="excel()" [disabled]="cargando || ocupado || exportando || !resultado || (!resultado.detalle.length && !resultado.universo.length)">{{ exportando ? 'EXPORTANDO...' : 'EXPORTAR EXCEL' }}</button>
+      <button *ngIf="!cargando && !ocupado && !exportando && !agencias.length" type="button" class="btn-limpiar" (click)="cargarFiltros()">REINTENTAR</button>
+    </div>
+  </form>
+  <div class="vacio" role="status" *ngIf="cargando">Cargando agencias y filtros disponibles...</div>
+  <div class="vacio" role="status" *ngIf="ocupado">Consultando prórrogas de cartera...</div>
+  <div class="vacio" role="status" *ngIf="exportando">Generando archivo Excel...</div>
+  <p class="error" role="alert" *ngIf="error">{{ error }}</p>
+  <ng-container *ngIf="resultado">
+    <p>Fecha de referencia: {{resultado.fecha}}</p>
+    <ng-container *ngIf="actual; else realizadasResumen">
+      <div class="resumen">
+        <div>Total créditos con saldo<strong>{{comparacion.creditos | number}}</strong></div>
+        <div>Créditos con prórrogas<strong>{{comparacion.con | number}}</strong><span>{{comparacion.porcentaje | percent:'1.2-2'}}</span></div>
+        <div>Saldo total cartera<strong>{{comparacion.saldo | number:'1.0-0'}}</strong></div>
+        <div>Saldo con prórrogas<strong>{{comparacion.saldoCon | number:'1.0-0'}}</strong><span>{{comparacion.porcentajeSaldo | percent:'1.2-2'}}</span></div>
+      </div>
+      <p>Comparación sobre toda la cartera activa con saldo y los filtros de agencia, clasificación, línea, garantía y zona. La cantidad de prórrogas solo filtra el detalle y la recurrencia.</p>
+      <article class="panel-resumen" *ngFor="let b of comparativos">
+        <h3>{{b.titulo}}</h3>
+        <div class="tabla-contenedor"><table><thead><tr><th>Grupo</th><th>Total créditos</th><th>Con prórrogas</th><th>Sin prórrogas</th><th>% con prórrogas</th><th>Saldo total</th><th>Saldo con prórrogas</th><th>Saldo sin prórrogas</th><th>% saldo con prórrogas</th></tr></thead>
+          <tbody><tr *ngFor="let r of b.filas"><td>{{r.nombre}}</td><td>{{r.creditos | number}}</td><td>{{r.con | number}}</td><td>{{r.sin | number}}</td><td>{{r.porcentaje | percent:'1.2-2'}}</td><td>{{r.saldo | number:'1.0-0'}}</td><td>{{r.saldoCon | number:'1.0-0'}}</td><td>{{r.saldoSin | number:'1.0-0'}}</td><td>{{r.porcentajeSaldo | percent:'1.2-2'}}</td></tr></tbody></table></div>
+        <div class="graficos-comparativos">
+          <div class="grafico" *ngFor="let capital of [false,true]">
+            <h4>{{capital ? 'Participación del saldo de capital' : 'Participación de créditos'}}</h4>
+            <div class="columnas"><div class="grupo" *ngFor="let r of b.filas">
+              <div class="barras"><div class="azul" [style.height.%]="(capital ? r.porcentajeSaldo : r.porcentaje)*100" [title]="(capital ? r.saldoCon : r.con) | number"></div><div class="verde" [style.height.%]="(1-(capital ? r.porcentajeSaldo : r.porcentaje))*100" [title]="(capital ? r.saldoSin : r.sin) | number"></div></div>
+              <small>{{r.nombre.replace('COOPVALLE AGENCIA ','')}}</small><div>{{(capital ? r.porcentajeSaldo : r.porcentaje) | percent:'1.2-2'}}</div>
+            </div></div><div class="leyenda">🔵 Con prórrogas　🟢 Sin prórrogas</div>
+          </div>
+        </div>
+      </article>
+    </ng-container>
+    <ng-template #realizadasResumen><div class="resumen"><div>Créditos<strong>{{global.creditos}}</strong></div><div>Asociados<strong>{{global.asociados}}</strong></div><div>Prórrogas<strong>{{global.prorrogas}}</strong></div></div></ng-template>
+    <article class="panel-resumen" *ngFor="let b of bloques"><h3>{{b.titulo}}</h3><div class="panel-cuerpo"><div class="tabla-contenedor"><table><thead><tr><th>Grupo</th><th>Créditos</th><th>Asociados</th><th>Prórrogas</th><th *ngIf="actual">Saldo</th><th *ngIf="actual">B–E</th><th *ngIf="actual">Índice</th><th>Total registrado</th></tr></thead><tbody><tr *ngFor="let r of b.filas"><td>{{r.nombre}}</td><td>{{r.creditos}}</td><td>{{r.asociados}}</td><td>{{r.prorrogas}}</td><td *ngIf="actual">{{r.saldo|number:'1.0-0'}}</td><td *ngIf="actual">{{r.mora|number:'1.0-0'}}</td><td *ngIf="actual">{{r.indice|percent:'1.2-2'}}</td><td>{{r.pagado|number:'1.0-0'}}</td></tr></tbody></table></div><div class="grafico"><div class="columnas"><div class="grupo" *ngFor="let r of b.filas"><div class="barras"><div class="azul" [style.height.%]="altura(r.creditos,b.filas)"></div><div class="verde" [style.height.%]="altura(r.prorrogas,b.filas)"></div></div><small>{{r.nombre}}</small></div></div><div class="leyenda">🔵 Créditos　🟢 Prórrogas</div></div></div></article>
+    <article class="panel-resumen"><h3>DETALLE GENERAL</h3><div class="tabla-contenedor"><table><thead><tr><th>Agencia</th><th>Pagaré</th><th>Documento</th><th>Asociado</th><th *ngIf="actual">Cantidad</th><th *ngIf="actual">Saldo</th><th>Fecha última / operación</th><th *ngIf="!actual">Estado</th><th>Total registrado</th></tr></thead><tbody><tr *ngFor="let f of resultado.detalle"><td>{{f['codigo_agencia']}}</td><td>{{f['pagare']}}</td><td>{{f['documento']}}</td><td>{{f['asociado']}}</td><td *ngIf="actual">{{f['cantidad_prorrogas']}}</td><td *ngIf="actual">{{$any(f['saldo_actual'])|number:'1.0-0'}}</td><td>{{f['fecha_prorroga']}}</td><td *ngIf="!actual">{{f['estado_prorroga']}}</td><td>{{$any(f['valor_total_pagado'])|number:'1.0-0'}}</td></tr></tbody></table></div></article>
+  </ng-container>
+</section>

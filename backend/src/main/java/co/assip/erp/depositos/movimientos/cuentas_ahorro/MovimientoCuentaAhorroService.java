@@ -11,6 +11,8 @@ import co.assip.erp.sarlaft.evaluacion.SarlaftAlertaService;
 import co.assip.erp.sarlaft.evaluacion.dto.EvaluacionResultado;
 import co.assip.erp.sarlaft.evaluacion.dto.ReglasInput;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +31,7 @@ public class MovimientoCuentaAhorroService {
     private final DepositosMovimientoService depositosMovimientoService;
     private final SarlaftAlertaService sarlaftAlertaService;
     private final UsuarioSesionService usuarioSesionService;
+    private final LogEventoService logEventoService;
 
     public List<CuentaMovimientoDTO> buscarCuentas(
             Integer idAgencia,
@@ -116,7 +119,10 @@ public class MovimientoCuentaAhorroService {
     }
 
     @Transactional
-    public MovimientoCuentaResponseDTO aplicar(MovimientoCuentaRequestDTO request) {
+    public MovimientoCuentaResponseDTO aplicar(
+            MovimientoCuentaRequestDTO request,
+            HttpServletRequest httpRequest
+    ) {
         validarRequestAplicar(request);
 
         MovimientoCuentaPreviewDTO preview = preview(request);
@@ -172,6 +178,30 @@ public class MovimientoCuentaAhorroService {
 
             depositosMovimientoService.registrarDebito(dto, idUsuario);
         }
+
+        // Auditoría funcional en la misma transacción del movimiento financiero.
+        String accionAuditada = esEntrada(preview.getAccionMovimiento())
+                ? "APLICAR CREDITO CUENTA AHORRO"
+                : "APLICAR DEBITO CUENTA AHORRO";
+
+        String descripcionAuditoria = accionAuditada
+                + " en cuenta " + trim(preview.getCodigoCuenta())
+                + ", agencia " + cuenta.getIdAgencia()
+                + ", titular documento " + trim(preview.getDocumento())
+                + ", tipo movimiento " + trim(preview.getTipoMovimiento())
+                + " (" + trim(preview.getDescripcionMovimiento()) + ")"
+                + ", valor " + preview.getValorMovimiento().toPlainString()
+                + ", fecha " + preview.getFechaMovimiento()
+                + ", comprobante " + trim(request.getTipoComprobante())
+                + " " + trim(request.getNumeroComprobante()) + ".";
+
+        logEventoService.registrarEvento(
+                idUsuario,
+                "DEPOSITOS",
+                accionAuditada,
+                descripcionAuditoria,
+                httpRequest
+        );
 
         return MovimientoCuentaResponseDTO.builder()
                 .idCuentaAhorro(preview.getIdCuentaAhorro())

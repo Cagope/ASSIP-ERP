@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
@@ -30,11 +30,14 @@ import {
   PeriodoNominaListDTO
 } from '../periodos-nomina/periodos-nomina.api';
 
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
+
 @Component({
   standalone: true,
   selector: 'app-novedades-nomina-upsert',
   templateUrl: './novedades-nomina-upsert.component.html',
   styleUrls: ['./novedades-nomina-upsert.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     FormsModule,
@@ -43,6 +46,8 @@ import {
   ],
 })
 export class NovedadesNominaUpsertComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(NovedadesNominaApi);
   private readonly route = inject(ActivatedRoute);
@@ -287,32 +292,32 @@ export class NovedadesNominaUpsertComponent implements OnInit {
     }
 
     if (!this.formularioValido) {
-      alert('Complete los datos obligatorios de la novedad.');
+      this.mensajesUi.informar('Complete los datos obligatorios de la novedad.');
       return;
     }
 
     if (!this.form.idEmpleado) {
-      alert('Debe seleccionar un empleado.');
+      this.mensajesUi.informar('Debe seleccionar un empleado.');
       return;
     }
 
     if (!this.form.codigoConcepto) {
-      alert('Debe seleccionar un concepto.');
+      this.mensajesUi.informar('Debe seleccionar un concepto.');
       return;
     }
 
     if (this.requiereCantidad && (!this.form.cantidad || this.form.cantidad <= 0)) {
-      alert('Debe ingresar una cantidad válida.');
+      this.mensajesUi.informar('Debe ingresar una cantidad válida.');
       return;
     }
 
     if (this.requiereFechas && (!this.form.fechaInicial || !this.form.fechaFinal)) {
-      alert('Debe ingresar fecha inicial y final.');
+      this.mensajesUi.informar('Debe ingresar fecha inicial y final.');
       return;
     }
 
     if (!this.form.observacion || !this.form.observacion.trim()) {
-      alert('La observación es obligatoria.');
+      this.mensajesUi.informar('La observación es obligatoria.');
       return;
     }
 
@@ -327,7 +332,7 @@ export class NovedadesNominaUpsertComponent implements OnInit {
         },
         error: () => {
           this.guardando = false;
-          alert('No se pudo actualizar la novedad.');
+          this.mensajesUi.informar('No se pudo actualizar la novedad.');
         }
       });
 
@@ -340,7 +345,7 @@ export class NovedadesNominaUpsertComponent implements OnInit {
         },
         error: () => {
           this.guardando = false;
-          alert('No se pudo crear la novedad.');
+          this.mensajesUi.informar('No se pudo crear la novedad.');
         }
       });
 
@@ -400,7 +405,7 @@ export class NovedadesNominaUpsertComponent implements OnInit {
         next: (contratos: EmpleadoContratoListDTO[]) => {
 
           if (!contratos || contratos.length === 0) {
-            alert('El empleado no tiene contrato.');
+            this.mensajesUi.informar('El empleado no tiene contrato.');
             return;
           }
 
@@ -441,7 +446,7 @@ export class NovedadesNominaUpsertComponent implements OnInit {
           }
         },
         error: () => {
-          alert('No se pudo cargar el contrato.');
+          this.mensajesUi.informar('No se pudo cargar el contrato.');
           this.form.idContrato = null;
           this.contratoActivo = null;
           this.contratosEmpleado = [];

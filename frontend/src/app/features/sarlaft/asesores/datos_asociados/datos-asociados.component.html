@@ -1,0 +1,56 @@
+<div class="page">
+  <app-header-actions
+    titulo="Datos asociados — Informes asesores"
+    [mostrarNuevo]="false"
+    [mostrarImprimir]="false"
+    [mostrarExportar]="false">
+  </app-header-actions>
+
+  <section class="card">
+    <form class="filtros" (ngSubmit)="exportar()">
+      <div class="f-row">
+        <label for="fechaCorte">FECHA DE CORTE</label>
+        <input
+          id="fechaCorte"
+          type="date"
+          name="fechaCorte"
+          [(ngModel)]="fecha"
+          (ngModelChange)="alCambiarFecha()"
+          [max]="fechaMaxima"
+          />
+      </div>
+
+      <div class="f-row f-row-agencia">
+        <label for="agencia">AGENCIA</label>
+        <select
+          id="agencia"
+          name="agencia"
+          [(ngModel)]="idAgencia"
+          [disabled]="!fechaValida">
+          <option [ngValue]="null">TODAS LAS AUTORIZADAS</option>
+          @for (agencia of agencias; track agencia.idAgencia) {
+            <option [ngValue]="agencia.idAgencia">
+              {{ agencia.codigoAgencia }} — {{ agencia.nombreAgencia }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn btn--excel"
+          [disabled]="!fechaValida || exportando || cargandoAgencias || !agenciasCargadas || agencias.length === 0">
+          {{ exportando ? 'GENERANDO EXCEL...' : 'EXPORTAR EXCEL' }}
+        </button>
+        <button type="button" class="btn btn--secondary" (click)="limpiar()">
+          LIMPIAR
+        </button>
+      </div>
+    </form>
+  </section>
+
+  @if (error) {
+    <div class="error" role="alert">{{ error }}</div>
+  }
+</div>

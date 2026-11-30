@@ -186,3 +186,42 @@
   }
 
 }
+
+
+/* Estandarización exclusiva de botones de la Regla 002. */
+.form-actions {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-actions .btn {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.form-actions .btn--primary {
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  color: #fff;
+}
+
+.form-actions .btn--primary:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.form-actions .btn--secondary {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+}
+
+.form-actions .btn--secondary:hover:not(:disabled) {
+  background: #f8fafc;
+}

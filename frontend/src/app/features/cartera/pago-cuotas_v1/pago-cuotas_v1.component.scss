@@ -597,14 +597,9 @@
 // extensos. Se permite el ajuste de texto sin alterar la grilla.
 
 .datos-credito-grid--detalle {
-  .dato-financiero {
-    min-width: 0;
-
-    strong {
-      line-height: 1.4;
-      overflow-wrap: anywhere;
-      word-break: normal;
-    }
+  .dato-financiero strong {
+    line-height: 1.4;
+    word-break: normal;
   }
 }
 
@@ -646,9 +641,7 @@
   min-width: 0;
   max-width: 100%;
 
-  .captura-fila,
-  .captura-cuenta,
-  .captura-cxp {
+  :is(.captura-fila, .captura-cuenta, .captura-cxp) {
     box-sizing: border-box;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 175px 82px;
@@ -692,8 +685,6 @@
 
     input,
     select {
-      box-sizing: border-box;
-      width: 100%;
       min-width: 0;
       min-height: 38px;
     }
@@ -705,14 +696,12 @@
   }
 
   // Los tres importes se alinean en la segunda columna.
-  .captura-fila > .campo-formulario:nth-child(2),
-  .captura-cuenta > .campo-formulario:nth-child(2),
+  :is(.captura-fila, .captura-cuenta) > .campo-formulario:nth-child(2),
   .captura-cxp > .campo-formulario {
     grid-column: 2;
   }
 
-  .captura-fila > .campo-formulario:first-child,
-  .captura-cuenta > .campo-formulario:first-child,
+  :is(.captura-fila, .captura-cuenta) > .campo-formulario:first-child,
   .captura-cxp > .captura-cxp-descripcion {
     grid-column: 1;
     min-width: 0;
@@ -721,9 +710,6 @@
   .captura-espacio-accion,
   .captura-cuenta > .btn {
     grid-column: 3;
-  }
-
-  .captura-espacio-accion {
     width: 82px;
   }
 
@@ -747,7 +733,6 @@
 
   .captura-cuenta > .btn {
     min-height: 38px;
-    width: 82px;
     padding: .4rem;
   }
 
@@ -768,9 +753,9 @@
   .captura-resumen--error {
     border-color: #fecaca;
     background: #fef2f2;
-    color: #991b1b;
   }
 
+  .captura-resumen--error,
   .captura-error {
     color: #991b1b;
   }
@@ -784,9 +769,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .captura-fila > .campo-formulario,
-    .captura-cuenta > .campo-formulario,
-    .captura-cxp > .campo-formulario,
+    :is(.captura-fila, .captura-cuenta, .captura-cxp) > .campo-formulario,
     .captura-cxp > .captura-cxp-descripcion,
     .captura-cuenta > .btn {
       grid-column: 1;
@@ -813,8 +796,9 @@
   .recaudo-total strong { font-size: 1.2rem; color: #1f2937; }
   .recaudo-seccion { padding: .7rem 0; border-top: 1px solid #e2e8f0; }
   .recaudo-seccion-titulo { font-size: .86rem; font-weight: 700; color: #334155; }
-  .recaudo-seccion-cabecera { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; }
-  .recaudo-cxc { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .recaudo-seccion-cabecera, .recaudo-cxc { display: flex; align-items: center; }
+  .recaudo-seccion-cabecera { gap: .75rem; margin-bottom: .5rem; }
+  .recaudo-cxc { justify-content: space-between; gap: 1rem; }
   .recaudo-importe { font-size: 1.05rem; color: #334155; }
   .captura-fila { margin-top: .4rem; }
   .captura-cuenta { margin-top: .45rem; }

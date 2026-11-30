@@ -1,18 +1,81 @@
 @use '../informes-base';
 
-/* =========================================
-   FILTROS
-========================================= */
-
+/* Filtros de consulta: estándar institucional de 36 px. */
 .filtros {
-  grid-template-columns:
-    160px
-    minmax(190px, 1fr)
-    minmax(210px, 1fr)
-    130px
-    150px
-    150px
-    auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+
+  .f-row {
+    flex: 0 0 auto;
+    min-width: 0;
+
+    &:nth-child(1) { width: 140px; }
+    &:nth-child(2),
+    &:nth-child(3) { width: 195px; }
+    &:nth-child(4) { width: 130px; }
+    &:nth-child(5) { width: 150px; }
+    &:nth-child(6) { width: 150px; }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    input,
+    select {
+      box-sizing: border-box;
+      width: 100%;
+      height: 36px;
+      min-height: 36px;
+      padding: 0 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #fff;
+      color: #0f172a;
+      font-size: 12px;
+    }
+
+    .input-number { text-align: right; }
+  }
+
+  .form-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 8px;
+    width: auto;
+    margin: 0;
+
+    .btn {
+      box-sizing: border-box;
+      height: 36px;
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #fff;
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .btn--primary {
+      border-color: #1d4ed8;
+      background: #1d4ed8;
+      color: #fff;
+    }
+
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  }
 }
 
 /* =========================================
@@ -116,27 +179,15 @@
   font-weight: 700;
 }
 
-/* =========================================
-   RESPONSIVE
-========================================= */
-
-@media (max-width: 1400px) {
-
-  .filtros {
-    grid-template-columns: repeat(3, 1fr);
-
-    .form-actions {
-      grid-column: 1 / -1;
-    }
-  }
-
+/* Diseño adaptable. */
+@media (max-width: 1200px) {
+  .resumen .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 700px) {
-
-  .filtros,
-  .resumen .cards {
-    grid-template-columns: 1fr;
+  .filtros {
+    .f-row { flex: 1 1 100%; width: 100%; }
+    .form-actions { width: 100%; justify-content: flex-start; }
   }
-
+  .resumen .cards { grid-template-columns: 1fr; }
 }

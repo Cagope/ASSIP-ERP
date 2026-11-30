@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { inject } from '@angular/core';
@@ -25,6 +25,7 @@ import { CdatLiquidacionDiariaExporterService } from './cdat-liquidacion-diaria-
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './cdat-liquidacion-diaria.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cdat-liquidacion-diaria.component.scss']
 })
 export class CdatLiquidacionDiariaComponent {

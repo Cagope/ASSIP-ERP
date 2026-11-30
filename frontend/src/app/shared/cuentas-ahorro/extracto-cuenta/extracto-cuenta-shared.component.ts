@@ -5,7 +5,8 @@ import {
   Input,
   OnInit,
   Output,
-  ViewChild
+  ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -36,6 +37,7 @@ import {
     FormsModule
   ],
   templateUrl: './extracto-cuenta-shared.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./extracto-cuenta-shared.component.scss']
 })
 export class ExtractoCuentaSharedComponent implements OnInit {

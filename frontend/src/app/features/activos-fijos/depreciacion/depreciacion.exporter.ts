@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import { Workbook } from 'exceljs';
 import { DepreciacionPreviewDTO } from './depreciacion.api';
 
 /**
@@ -43,24 +43,29 @@ export class DepreciacionExporter {
       'Valor período': d.valorPeriodo
     }));
 
-    const ws = XLSX.utils.aoa_to_sheet(header);
+    const workbook = new Workbook();
+    const worksheet = workbook.addWorksheet('Listado');
 
-    XLSX.utils.sheet_add_json(
-      ws,
-      rows,
-      { origin: 'A8' }
-    );
+    header.forEach(fila => worksheet.addRow(fila));
 
-    const wb = XLSX.utils.book_new();
+    const columnas = [
+      '#',
+      'Placa',
+      'Activo',
+      'Valor mensual',
+      'Depreciado',
+      'Saldo pendiente',
+      'Valor período'
+    ];
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      ws,
-      'Listado'
-    );
+    worksheet.addRow(columnas);
 
-    XLSX.writeFile(
-      wb,
+    rows.forEach(fila => {
+      worksheet.addRow(columnas.map(columna => fila[columna as keyof typeof fila]));
+    });
+
+    void this.guardarExcel(
+      workbook,
       `depreciacion_listado_${params.fechaPeriodo}.xlsx`
     );
   }
@@ -197,26 +202,54 @@ export class DepreciacionExporter {
       'valor_base'
     ];
 
-    const ws = XLSX.utils.json_to_sheet(
-      rows,
-      { header: columns }
-    );
+    const workbook = new Workbook();
+    const worksheet = workbook.addWorksheet('auxiliares_contables');
 
-    const wb = XLSX.utils.book_new();
+    worksheet.addRow(columns);
 
-    XLSX.utils.book_append_sheet(
-      wb,
-      ws,
-      'auxiliares_contables'
-    );
+    rows.forEach(fila => {
+      worksheet.addRow(columns.map(columna => fila[columna]));
+    });
 
     const filename =
       `auxiliares_contables_depreciacion_${params.fechaAuxiliar}.xlsx`;
 
-    XLSX.writeFile(
-      wb,
-      filename
-    );
+    void this.guardarExcel(workbook, filename);
+  }
+
+
+  // =========================================================
+  // GENERACIÓN Y DESCARGA DEL ARCHIVO EXCEL
+  // =========================================================
+  private static async guardarExcel(
+    workbook: Workbook,
+    filename: string
+  ): Promise<void> {
+    try {
+      const contenido = await workbook.xlsx.writeBuffer();
+      const blob = new Blob(
+        [new Uint8Array(contenido)],
+        {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        }
+      );
+
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = filename;
+      document.body.appendChild(enlace);
+
+      try {
+        enlace.click();
+      } finally {
+        enlace.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch (error) {
+      console.error('No fue posible generar el archivo Excel de depreciación.', error);
+      alert('No fue posible generar el archivo Excel de depreciación.');
+    }
   }
 
 }

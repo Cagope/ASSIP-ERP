@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -65,6 +66,7 @@ import {
   templateUrl:
     './evaluacion-cartera-resultados.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './evaluacion-cartera-resultados.component.scss'
 })
@@ -1096,17 +1098,22 @@ implements OnInit {
 
         try {
 
-          this.excelService.exportar(
+          void this.excelService.exportar(
             this.evaluacion!,
             this.resultados,
             detalleExcel,
             fotoHojaVidaExcel,
             morosidadExtractoExcel
-          );
-
-
-          this.imprimiendo =
-            false;
+          ).then(() => {
+            this.imprimiendo = false;
+          }).catch((error: unknown) => {
+            console.error('Error generando el archivo Excel de evaluación:', error);
+            this.error = this.obtenerMensajeError(
+              error,
+              'No fue posible generar el archivo Excel.'
+            );
+            this.imprimiendo = false;
+          });
 
         } catch (error) {
 

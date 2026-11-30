@@ -17,7 +17,7 @@ public class AuxiliarExportacionRepository {
     }
 
     public List<Map<String, Object>> consultar(int agencia, LocalDate inicial,
-                                                LocalDate fin, boolean resumido) {
+                                                LocalDate fin, boolean resumido, boolean consolidado) {
         String tercero = String.join(", ",
                 "dp.tipo_persona AS tipo_persona",
                 "dp.tipo_documento AS tipo_documento",
@@ -32,7 +32,7 @@ public class AuxiliarExportacionRepository {
                 "c.codigo_ciudad AS municipio",
                 "u.id_ubicacion AS id_ubicacion",
                 "cc.codigo_cuenta AS cuenta",
-                "cc.nombre_cuenta AS nombre_cuenta",
+                (consolidado && resumido ? "STRING_AGG(DISTINCT cc.nombre_cuenta, ' | ' ORDER BY cc.nombre_cuenta) AS nombre_cuenta" : "cc.nombre_cuenta AS nombre_cuenta"),
                 "cc.naturaleza_cuenta AS naturaleza"
         );
 
@@ -48,7 +48,8 @@ public class AuxiliarExportacionRepository {
                 "LEFT JOIN catalogos.paises p ON p.id_pais = u.id_pais",
                 "LEFT JOIN catalogos.departamentos d ON d.id_departamento = u.id_departamento",
                 "LEFT JOIN catalogos.ciudades c ON c.id_ciudad = u.id_ciudad",
-                "WHERE ac.id_agencia = :agencia",
+                "JOIN general.datos_agencias ga ON ga.id_agencia = ac.id_agencia",
+                "WHERE ((:consolidado AND TRIM(ga.codigo_agencia) <> '00') OR (NOT :consolidado AND ac.id_agencia = :agencia))",
                 "AND ac.fecha_auxiliar BETWEEN :inicial AND :final",
                 "AND ac.estado_movimiento in ('A', 'C') "
         );
@@ -63,10 +64,12 @@ public class AuxiliarExportacionRepository {
                     + " dp.digito_verificacion, dp.nombres, dp.primer_apellido,"
                     + " dp.segundo_apellido, u.direccion, p.codigo_pais,"
                     + " d.codigo_departamento, c.codigo_ciudad, u.id_ubicacion,"
-                    + " cc.codigo_cuenta, cc.nombre_cuenta, cc.naturaleza_cuenta"
+                    + " cc.codigo_cuenta, cc.naturaleza_cuenta"
+                    + (consolidado ? "" : ", cc.nombre_cuenta")
                     + " ORDER BY cc.codigo_cuenta, dp.documento";
         } else {
             sql = "SELECT " + tercero
+                    + ", ga.codigo_agencia AS agencia"
                     + ", ac.fecha_auxiliar AS fecha"
                     + ", ac.tipo_comprobante AS tipo_comprobante"
                     + ", ac.numero_comprobante AS numero_comprobante"
@@ -80,6 +83,7 @@ public class AuxiliarExportacionRepository {
 
         MapSqlParameterSource parametros = new MapSqlParameterSource()
                 .addValue("agencia", agencia)
+                .addValue("consolidado", consolidado)
                 .addValue("inicial", inicial)
                 .addValue("final", fin);
         return jdbc.queryForList(sql, parametros);

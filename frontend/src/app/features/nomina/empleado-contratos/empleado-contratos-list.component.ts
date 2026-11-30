@@ -1,8 +1,8 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { SessionService } from '../../../core/auth/session.service';
+import { AgenciaSesion, SessionService } from '../../../core/auth/session.service';
 
 import { HeaderActionsComponent } from '../../../shared/header-actions/header-actions.component';
 import { EmpleadoContratosApi, EmpleadoContratoListDTO } from './empleado-contratos.api';
@@ -15,6 +15,7 @@ import { EmpleadoContratosExporterService } from './empleado-contratos-exporter.
   selector: 'app-empleado-contratos-list',
   templateUrl: './empleado-contratos-list.component.html',
   styleUrls: ['./empleado-contratos-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, RouterModule, FormsModule, HeaderActionsComponent],
 })
 export class EmpleadoContratosListComponent implements OnInit {
@@ -29,7 +30,30 @@ export class EmpleadoContratosListComponent implements OnInit {
   contratos: EmpleadoContratoListDTO[] = [];
   loading = false;
 
-  q = '';
+  // Filtros editables y filtros aplicados: BUSCAR no modifica el listado hasta confirmar.
+  filtros = this.vacios();
+  aplicados = this.vacios();
+
+  get agencias(): AgenciaSesion[] {
+    return this.session.getAgencias().filter(a => a.idAgencia != null);
+  }
+
+  private vacios() {
+    return { agencia: '', documento: '', nombres: '', primerApellido: '', segundoApellido: '', periodo: '' };
+  }
+
+  buscar(): void {
+    this.aplicados = { ...this.filtros };
+  }
+
+  limpiar(): void {
+    this.filtros = this.vacios();
+    this.aplicados = this.vacios();
+  }
+
+  private coincide(valor: string | null | undefined, filtro: string): boolean {
+    return !filtro.trim() || (valor ?? '').toLocaleLowerCase().includes(filtro.trim().toLocaleLowerCase());
+  }
 
   get puedeEditar(): boolean {
     return this.session.tienePermiso('NOMINA_EMPLEADOS_EDIT');
@@ -79,20 +103,18 @@ export class EmpleadoContratosListComponent implements OnInit {
   // =========================
 
   get filtrados(): EmpleadoContratoListDTO[] {
-
-    const q = (this.q ?? '').trim().toLowerCase();
-    if (!q) return this.contratos;
-
-    return this.contratos.filter(x => {
-
-      const doc = (x.documentoEmpleado ?? '').toLowerCase();
-      const nom = (x.nombreEmpleado ?? '').toLowerCase();
-      const per = (x.periodoPago ?? '').toLowerCase();
-
-      return doc.includes(q) || nom.includes(q) || per.includes(q);
-    });
+    const f = this.aplicados;
+    const autorizadas = new Set(this.agencias.map(a => a.idAgencia));
+    return this.contratos.filter(c =>
+      c.idAgencia != null && autorizadas.has(c.idAgencia) &&
+      (!f.agencia || c.idAgencia === Number(f.agencia)) &&
+      this.coincide(c.documentoEmpleado, f.documento) &&
+      this.coincide(c.nombresEmpleado, f.nombres) &&
+      this.coincide(c.primerApellidoEmpleado, f.primerApellido) &&
+      this.coincide(c.segundoApellidoEmpleado, f.segundoApellido) &&
+      this.coincide(c.periodoPago, f.periodo)
+    );
   }
-
   // =========================
   // HEADER
   // =========================

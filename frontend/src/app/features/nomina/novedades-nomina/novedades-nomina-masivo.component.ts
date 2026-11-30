@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -17,16 +17,21 @@ import {
   ConceptoNominaListDTO
 } from '../conceptos-nomina/conceptos-nomina.api';
 
-import * as XLSX from 'xlsx';
+import { Workbook } from 'exceljs';
+
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
 
 @Component({
   standalone: true,
   selector: 'app-novedades-nomina-masivo',
   templateUrl: './novedades-nomina-masivo.component.html',
   styleUrls: ['./novedades-nomina-masivo.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, RouterModule, HeaderActionsComponent]
 })
 export class NovedadesNominaMasivoComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(NovedadesNominaApi);
   private readonly conceptosApi = inject(ConceptosNominaApi);
@@ -167,22 +172,22 @@ export class NovedadesNominaMasivoComponent implements OnInit {
   previewMasivo(): void {
 
     if (!this.form.codigoConcepto) {
-      alert('Debe seleccionar un concepto.');
+      this.mensajesUi.informar('Debe seleccionar un concepto.');
       return;
     }
 
     if (this.requiereCantidad && (!this.form.cantidad || this.form.cantidad <= 0)) {
-      alert('Debe ingresar una cantidad válida.');
+      this.mensajesUi.informar('Debe ingresar una cantidad válida.');
       return;
     }
 
     if (this.valorEditable && (!this.form.valor || this.form.valor <= 0)) {
-      alert('Debe ingresar un valor válido.');
+      this.mensajesUi.informar('Debe ingresar un valor válido.');
       return;
     }
 
     if (!this.form.observacion || !this.form.observacion.trim()) {
-      alert('La observación es obligatoria.');
+      this.mensajesUi.informar('La observación es obligatoria.');
       return;
     }
 
@@ -206,7 +211,7 @@ export class NovedadesNominaMasivoComponent implements OnInit {
 
       error: () => {
         this.procesando = false;
-        alert('No se pudo generar el preview.');
+        this.mensajesUi.informar('No se pudo generar el preview.');
       }
     });
   }
@@ -238,16 +243,16 @@ export class NovedadesNominaMasivoComponent implements OnInit {
     }
 
     if (!this.preview || this.preview.length === 0) {
-      alert('Primero debe ejecutar Preview.');
+      this.mensajesUi.informar('Primero debe ejecutar Preview.');
       return;
     }
 
     if (!this.form.observacion || !this.form.observacion.trim()) {
-      alert('La observación es obligatoria.');
+      this.mensajesUi.informar('La observación es obligatoria.');
       return;
     }
 
-    const ok = confirm(
+    const ok = this.mensajesUi.confirmar(
       `¿Aplicar novedad masiva?\n\n` +
       `Concepto: ${this.form.codigoConcepto}\n` +
       `Nuevos: ${this.totalNuevos}\n` +
@@ -273,7 +278,7 @@ export class NovedadesNominaMasivoComponent implements OnInit {
       },
       error: () => {
         this.procesando = false;
-        alert('No se pudo aplicar la novedad masiva.');
+        this.mensajesUi.informar('No se pudo aplicar la novedad masiva.');
       }
     });
   }
@@ -301,10 +306,10 @@ export class NovedadesNominaMasivoComponent implements OnInit {
     this.router.navigate(['/nomina/novedades']);
   }
 
-  exportarPreview(): void {
+  async exportarPreview(): Promise<void> {
 
     if (!this.preview || this.preview.length === 0) {
-      alert('No hay información para exportar.');
+      this.mensajesUi.informar('No hay información para exportar.');
       return;
     }
 
@@ -314,7 +319,7 @@ export class NovedadesNominaMasivoComponent implements OnInit {
     const nuevos = this.preview.filter(x => !x.ya_existe);
 
     if (nuevos.length === 0) {
-      alert('No hay registros NUEVOS para exportar.');
+      this.mensajesUi.informar('No hay registros NUEVOS para exportar.');
       return;
     }
 
@@ -330,27 +335,20 @@ export class NovedadesNominaMasivoComponent implements OnInit {
       Estado: 'Nuevo'
     }));
 
-    // ==================================================
-    // CREAR HOJA
-    // ==================================================
-    const worksheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet(data);
-
-    worksheet['!cols'] = [
-      { wch: 15 }, // Documento
-      { wch: 35 }, // Empleado
-      { wch: 12 }, // Cantidad
-      { wch: 18 }, // Salario Base
-      { wch: 18 }, // Valor Calculado
-      { wch: 12 }  // Estado
+    // Hoja de novedades nuevas, con los tipos numéricos originales.
+    const workbook = new Workbook();
+    const worksheet = workbook.addWorksheet('Nuevos');
+    worksheet.columns = [
+      { header: 'Documento', key: 'Documento', width: 15 },
+      { header: 'Empleado', key: 'Empleado', width: 35 },
+      { header: 'Cantidad', key: 'Cantidad', width: 12 },
+      { header: 'Salario Base', key: 'Salario Base', width: 18 },
+      { header: 'Valor Calculado', key: 'Valor Calculado', width: 18 },
+      { header: 'Estado', key: 'Estado', width: 12 }
     ];
-
-    // ==================================================
-    // CREAR LIBRO
-    // ==================================================
-    const workbook: XLSX.WorkBook = {
-      Sheets: { 'Nuevos': worksheet },
-      SheetNames: ['Nuevos']
-    };
+    for (const fila of data) {
+      worksheet.addRow(fila);
+    }
 
     // ==================================================
     // NOMBRE DEL ARCHIVO
@@ -372,7 +370,21 @@ export class NovedadesNominaMasivoComponent implements OnInit {
     const fileName =
       `preview_novedades_NUEVOS_${nombreSeguro}_${fecha}.xlsx`;
 
-    XLSX.writeFile(workbook, fileName);
+    const contenido = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([new Uint8Array(contenido)], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = fileName;
+    document.body.appendChild(enlace);
+    try {
+      enlace.click();
+    } finally {
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
   }
 
   private limpiarFormulario(): void {

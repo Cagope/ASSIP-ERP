@@ -9,6 +9,12 @@ export class ComprobanteResumenService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/contabilidad/informes/especiales/comprobante-resumen`;
 
+  auditoriaExcel(filtro: ComprobanteResumenFiltro): Observable<void> {
+    const params = new HttpParams().set('idAgencia', filtro.idAgencia)
+      .set('fechaInicial', filtro.fechaInicial).set('fechaFinal', filtro.fechaFinal);
+    return this.http.post<void>(`${this.url}/auditoria-excel`, null, { params });
+  }
+
   /** Consulta el resumen consolidado de la agencia y período seleccionados. */
   consultar(filtro: ComprobanteResumenFiltro): Observable<ComprobanteResumenResponse> {
     const params = new HttpParams()

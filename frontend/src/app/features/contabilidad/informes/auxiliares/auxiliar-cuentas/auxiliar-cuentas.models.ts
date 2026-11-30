@@ -17,6 +17,7 @@ export interface AuxiliarCuentasFiltro {
  */
 export interface AuxiliarCuentaMovimiento {
   idAuxiliarContable: number;
+  codigoAgencia: string | null;
   fechaAuxiliar: string;
   tipoComprobante: string | null;
   numeroComprobante: string | null;

@@ -132,3 +132,55 @@
   }
 
 }
+
+/* Buscador de asociados: estándar visual aprobado. */
+.filtros-card .f-row input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #1e293b;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 13px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.filtros-card .f-row input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+/* Acciones del buscador: BUSCAR primero y LIMPIAR después. */
+.filtros-card .actions {
+  justify-content: flex-end;
+}
+
+.filtros-card .actions .btn {
+  box-sizing: border-box;
+  min-height: 36px;
+  border-radius: 6px;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 13px;
+}
+
+.filtros-card .actions .btn-primary {
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  color: #fff;
+}
+
+.filtros-card .actions .btn-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.filtros-card .actions .btn-secondary {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+}

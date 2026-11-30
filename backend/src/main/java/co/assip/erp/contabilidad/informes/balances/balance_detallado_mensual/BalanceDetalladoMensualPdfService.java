@@ -1,6 +1,7 @@
 
 package co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual;
 
+import co.assip.erp.shared.pdf.AssipPdf;
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualFilaDTO;
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualRespuestaDTO;
 import com.lowagie.text.Document;
@@ -20,8 +21,6 @@ import org.springframework.stereotype.Service;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
@@ -554,26 +553,12 @@ public class BalanceDetalladoMensualPdfService {
 
     /** Formatea importes con separadores colombianos. */
     private String moneda(BigDecimal valor) {
-        if (valor == null) {
-            return "—";
-        }
-
-        DecimalFormatSymbols simbolos =
-                new DecimalFormatSymbols(COLOMBIA);
-        simbolos.setGroupingSeparator('.');
-        simbolos.setDecimalSeparator(',');
-
-        DecimalFormat formato = new DecimalFormat(
-                "#,##0.00;(#,##0.00)",
-                simbolos
-        );
-
-        return formato.format(valor);
+        return AssipPdf.moneda(valor);
     }
 
     /** Formatea las variaciones porcentuales. */
     private String porcentaje(BigDecimal valor) {
-        return valor == null ? "N/A" : moneda(valor) + " %";
+        return AssipPdf.porcentaje(valor);
     }
 
     /** Agrega fecha de generación y numeración de páginas. */

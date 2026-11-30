@@ -1,4 +1,10 @@
+import { AHORROS_SIN_APORTES_ROUTES } from './informes/ahorros-sin-aportes/ahorros-sin-aportes.routes';
+import { ASOCIADOS_ZONA_ESTADO_ROUTES } from './informes/asociados-zona-estado/asociados-zona-estado.routes';
+import { ESTADO_APORTES_AHORROS_ROUTES } from './informes/estado-aportes-ahorros/estado-aportes-ahorros.routes';
+import { VALORES_CANJE_ROUTES } from './informes/valores-canje/valores-canje.routes';
+import { DATOS_BASICOS_ASOCIADOS_ROUTES } from './informes/datos-basicos-asociados/datos-basicos-asociados.routes';
 import { Routes } from '@angular/router';
+import { APERTURA_CUENTAS_ROUTES } from './apertura-cuentas/apertura-cuentas.routes';
 
 // Consulta Cuentas de Ahorro (ANTES cuentas-ahorro)
 import { CONSULTA_CUENTAS_AHORRO_ROUTES } from './informes/consulta-cuentas-ahorro/consulta-cuentas-ahorro.routes';
@@ -73,6 +79,48 @@ import { dashboardDepositosRoutes }
   from './analisis/dashboard-depositos/dashboard-depositos.routes';
 
 export const DEPOSITOS_ROUTES: Routes = [
+  {
+    path: 'informes/tac/saldos',
+    canActivate: [permisoGuard],
+    data: { permiso: 'DEPOSITOS_TAC_SALDOS' },
+    loadComponent: () => import('./informes/tac/saldos/saldos-tac.component').then(m => m.SaldosTacComponent)
+  },
+
+  {
+    path: 'informes/tac/verificacion',
+    canActivate: [permisoGuard],
+    data: { permiso: 'DEPOSITOS_TAC_VERIFICACION' },
+    loadComponent: () => import('./informes/tac/verificacion/verificacion-tac.component').then(m => m.VerificacionTacComponent)
+  },
+  {
+    path: 'informes/tac/novedades-titulos',
+    canActivate: [permisoGuard],
+    data: { permiso: 'DEPOSITOS_TAC_NOVEDADES_TITULOS' },
+    loadComponent: () => import('./informes/tac/novedades-titulos/novedades-titulos-tac.component').then(m => m.NovedadesTitulosTacComponent)
+  },
+  {
+    path: 'informes/tac/estadisticas',
+    canActivate: [permisoGuard],
+    data: { permiso: 'DEPOSITOS_TAC_ESTADISTICAS' },
+    loadComponent: () => import('./informes/tac/estadisticas/estadisticas-tac.component').then(m => m.EstadisticasTacComponent)
+  },
+  {
+    path: 'informes/certificado-saldos',
+    canActivate: [permisoGuard],
+    data: { permiso: 'DEPOSITOS_CERTIFICADO_SALDOS' },
+    loadComponent: () => import('./informes/certificado-saldos/certificado-saldos.component').then(m => m.CertificadoSaldosComponent)
+  },
+  { path: 'informes/ahorros-sin-aportes', children: AHORROS_SIN_APORTES_ROUTES },
+  {
+    path: 'informes/valores-canje',
+    children: VALORES_CANJE_ROUTES
+  },
+
+  // Apertura de cuentas: mismo componente accesible desde Depósitos y Hoja de Vida.
+  {
+    path: 'apertura-cuentas',
+    children: APERTURA_CUENTAS_ROUTES
+  },
 
   //CONSULTA CUENTAS DE AHORRO
 
@@ -229,6 +277,19 @@ export const DEPOSITOS_ROUTES: Routes = [
   {
     path: 'informes/saldos-rangos-edad',
     children: SALDOS_RANGOS_EDAD_ROUTES
+  },
+
+  {
+    path: 'informes/asociados-zona-estado',
+    children: ASOCIADOS_ZONA_ESTADO_ROUTES
+  },
+  {
+    path: 'informes/estado-aportes-ahorros',
+    children: ESTADO_APORTES_AHORROS_ROUTES
+  },
+  {
+    path: 'informes/datos-basicos-asociados',
+    children: DATOS_BASICOS_ASOCIADOS_ROUTES
   },
 
   {

@@ -1,10 +1,11 @@
 
-import { CommonModule } from '@angular/common';
+
 import {
   Component,
   EventEmitter,
   Input,
-  Output
+  Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 /** Movimiento de una cuenta contable, independiente del informe que abre la ventana. */
@@ -38,8 +39,9 @@ export interface MovimientosCuentaModalPagina {
 @Component({
   selector: 'app-movimientos-cuenta-modal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './movimientos-cuenta-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './movimientos-cuenta-modal.component.scss'
 })
 export class MovimientosCuentaModalComponent {

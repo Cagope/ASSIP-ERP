@@ -1,9 +1,10 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
+import { NumericFormatDirective } from '../../../../shared/utils/numeric-format.directive';
 
 // 🔹 API habilidad asociado
 import { HabilidadAsociadoApi } from './habilidad-asociado.api';
@@ -18,8 +19,9 @@ import { HabilidadAsociadoPrintService } from './habilidad-asociado-print.servic
 @Component({
   selector: 'app-habilidad-asociado-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, HeaderActionsComponent],
+  imports: [CommonModule, FormsModule, HeaderActionsComponent, NumericFormatDirective],
   templateUrl: './habilidad-asociado-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./habilidad-asociado-list.component.scss']
 })
 export class HabilidadAsociadoListComponent implements OnInit {
@@ -42,6 +44,7 @@ export class HabilidadAsociadoListComponent implements OnInit {
   };
 
   cargando = false;
+  ejecutando = false;
   error = '';
   resultados: any[] = [];
 
@@ -129,6 +132,10 @@ export class HabilidadAsociadoListComponent implements OnInit {
   // ⚙️ EJECUTAR PROCESO
   // ==========================================================
   async ejecutar(): Promise<void> {
+    if (this.ejecutando) {
+      return;
+    }
+
     this.error = '';
 
     if (!this.filtros.fechaInicio) {
@@ -144,7 +151,7 @@ export class HabilidadAsociadoListComponent implements OnInit {
       return;
     }
 
-    this.cargando = true;
+    this.ejecutando = true;
     this.resultados = [];
 
     try {
@@ -174,7 +181,7 @@ export class HabilidadAsociadoListComponent implements OnInit {
 
       this.error = texto || 'No se pudo ejecutar el proceso.';
     } finally {
-      this.cargando = false;
+      this.ejecutando = false;
     }
   }
 
@@ -182,6 +189,9 @@ export class HabilidadAsociadoListComponent implements OnInit {
   // 🧹 LIMPIAR FORMULARIO
   // ==========================================================
   limpiar(): void {
+    if (this.ejecutando) {
+      return;
+    }
     this.filtros = {
       agenciaId: '0',
       fechaInicio: '',

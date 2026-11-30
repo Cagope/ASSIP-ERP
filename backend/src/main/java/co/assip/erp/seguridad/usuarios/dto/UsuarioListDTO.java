@@ -33,6 +33,12 @@ public class UsuarioListDTO {
 
     private String nombreCompleto;
 
+    // Identificación procedente de hoja_vida.datos_personales (solo lectura).
+    private String documento;
+    private String nombres;
+    private String primerApellido;
+    private String segundoApellido;
+
     private String email;
 
     private Boolean activo;

@@ -4,7 +4,8 @@
 
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -117,6 +118,7 @@ interface CuentaAhorroDisponible {
   templateUrl:
     './originacion-desembolso.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './originacion-desembolso.component.scss'
 })

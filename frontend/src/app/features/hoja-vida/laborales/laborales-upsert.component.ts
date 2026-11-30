@@ -1,5 +1,6 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CONTACTO_VALIDATORS } from '../../../shared/validators/contacto.validators';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -10,6 +11,7 @@ import { Laboral } from '../../../shared/models/laboral.model';
 import { CatalogosApi, CodigoNombreDTO, Departamento, Ciudad } from '../../../shared/catalogos/catalogos.api';
 import { Output, EventEmitter, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { SessionService } from '../../../core/auth/session.service';
+import { DatosPersonales, DatosPersonalesApi } from '../datos-personales/datos-personales.api';
 
 /**
  * 💼 Componente Upsert (Crear / Editar) — Laborales
@@ -23,8 +25,9 @@ import { SessionService } from '../../../core/auth/session.service';
 @Component({
   selector: 'app-laborales-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './laborales-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./laborales-upsert.component.scss']
 })
 export class LaboralesUpsertComponent implements OnInit, OnChanges {
@@ -39,6 +42,36 @@ export class LaboralesUpsertComponent implements OnInit, OnChanges {
   private readonly api = inject(LaboralesApi);
   private readonly catalogos = inject(CatalogosApi);
   private readonly session = inject(SessionService);
+  private readonly personasApi = inject(DatosPersonalesApi);
+
+  titular: DatosPersonales | null = null;
+  errorTitular = '';
+  eliminando = false;
+
+  get nombreTitular(): string {
+    if (!this.titular) return '';
+    return [this.titular.nombres, this.titular.primerApellido, this.titular.segundoApellido]
+      .filter(Boolean).join(' ').trim();
+  }
+
+  private cargarTitular(id: number): void {
+    this.titular = null;
+    this.errorTitular = '';
+    if (!Number.isInteger(id) || id <= 0) {
+      this.errorTitular = 'No se identificó al asociado seleccionado.';
+      return;
+    }
+    this.personasApi.obtener(id).subscribe({
+      next: persona => {
+        if (Number(persona.idDatosPersonal) !== id) {
+          this.errorTitular = 'No fue posible verificar al asociado seleccionado.';
+          return;
+        }
+        this.titular = persona;
+      },
+      error: () => this.errorTitular = 'No fue posible consultar los datos del asociado.'
+    });
+  }
 
   // ================================================================
   // 📋 Propiedades
@@ -77,6 +110,7 @@ export class LaboralesUpsertComponent implements OnInit, OnChanges {
           this.api.obtener(+id).subscribe({
             next: (data) => {
               this.form.patchValue(data);
+              this.cargarTitular(Number(data.idDatosPersonal));
               // ✅ Emitir validez tras cargar datos
               queueMicrotask(() => {
                 this.formularioValido.emit(this.form.valid);
@@ -91,6 +125,7 @@ export class LaboralesUpsertComponent implements OnInit, OnChanges {
             : this.idDatosPersonal;
 
           if (idDatosPersonal) {
+            this.cargarTitular(Number(idDatosPersonal));
             this.form.get('idDatosPersonal')?.setValue(idDatosPersonal);
             this.form.get('idDatosPersonal')?.disable({ emitEvent: false });
             this.form.updateValueAndValidity({ emitEvent: true }); // 🔹 nueva línea
@@ -128,7 +163,8 @@ export class LaboralesUpsertComponent implements OnInit, OnChanges {
   // 🔗 Detectar cambios en el ID recibido desde el wizard
   // ================================================================
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['idDatosPersonal'] && this.idDatosPersonal) {
+    if (changes['idDatosPersonal'] && this.idDatosPersonal && this.form) {
+      this.cargarTitular(Number(this.idDatosPersonal));
       console.log('🔗 Recibido idDatosPersonal desde wizard:', this.idDatosPersonal);
       this.form.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
       this.form.updateValueAndValidity();
@@ -153,8 +189,8 @@ export class LaboralesUpsertComponent implements OnInit, OnChanges {
       idCiudad: [null, Validators.required],
 
       // --- Contacto ---
-      telefonoEmpresa: ['', Validators.pattern(/^[0-9]{7}$/)],
-      celularEmpresa: ['', Validators.pattern(/^[0-9]{10}$/)],
+      telefonoEmpresa: ['', CONTACTO_VALIDATORS.telefonoFijo],
+      celularEmpresa: ['', CONTACTO_VALIDATORS.celular],
       correoEmpresa: ['', Validators.email],
 
       // --- Contrato y tipo ---
@@ -165,7 +201,7 @@ export class LaboralesUpsertComponent implements OnInit, OnChanges {
 
       // --- Persona de contacto ---
       nombreContacto: ['', Validators.maxLength(100)],
-      celularContacto: ['', Validators.pattern(/^[0-9]{10}$/)],
+      celularContacto: ['', CONTACTO_VALIDATORS.celular],
 
       // --- Fechas y seguridad ---
       fechaVinculacion: [null],
@@ -208,6 +244,11 @@ export class LaboralesUpsertComponent implements OnInit, OnChanges {
       return;
     }
 
+    if (!this.titular || Number(this.titular.idDatosPersonal) !== Number(this.form.get('idDatosPersonal')?.value)) {
+      alert('No fue posible verificar al asociado seleccionado.');
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       alert('⚠️ Complete los campos obligatorios o revise los formatos.');
@@ -245,6 +286,33 @@ export class LaboralesUpsertComponent implements OnInit, OnChanges {
         }
       },
       error: (err) => console.error('❌ Error al guardar información laboral:', err)
+    });
+  }
+
+  // Eliminar únicamente el registro laboral seleccionado, no la persona.
+  eliminar(): void {
+    if (!this.editando || !this.puedeEditar || this.eliminando) return;
+    const id = Number(this.form.get('idLaboral')?.value);
+    if (!Number.isInteger(id) || id <= 0) return;
+    if (!this.titular || Number(this.titular.idDatosPersonal) !== Number(this.form.get('idDatosPersonal')?.value)) {
+      alert('No fue posible verificar al asociado seleccionado.');
+      return;
+    }
+    const empresa = String(this.form.get('nombreEmpresa')?.value || '').trim();
+    const mensaje = `¿Confirma que desea eliminar la información laboral${empresa ? ' de ' + empresa : ''} del asociado ${this.nombreTitular} (${this.titular.documento})?\nEsta operación no se puede deshacer.`;
+    if (!window.confirm(mensaje)) return;
+    this.eliminando = true;
+    this.api.eliminar(id).subscribe({
+      next: () => {
+        this.eliminando = false;
+        alert('La información laboral fue eliminada correctamente.');
+        this.volver();
+      },
+      error: err => {
+        this.eliminando = false;
+        console.error('Error al eliminar información laboral:', err);
+        alert('No fue posible eliminar la información laboral. Verifique si existen registros relacionados.');
+      }
     });
   }
 

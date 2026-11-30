@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -33,6 +34,7 @@ import {
     CommonModule
   ],
   templateUrl: './pagare-en-blanco.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './pagare-en-blanco.component.scss'
 })
 export class PagareEnBlancoComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormArray,
@@ -26,6 +26,7 @@ import { NumericFormatDirective } from '../../../../shared/utils/numeric-format.
     NumericFormatDirective
   ],
   templateUrl: './rangos-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./rangos-list.component.scss']
 })
 export class RangosListComponent implements OnInit {

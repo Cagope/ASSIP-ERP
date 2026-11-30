@@ -29,196 +29,179 @@
           name="filtroDocumento"
           [(ngModel)]="filtros.documento"
           placeholder="Documento"
-          autocomplete="off">
-      </div>
+          autocomplete="on">
+        </div>
 
-      <div class="f-row">
-        <label for="filtroNombres">
-          Nombres
-        </label>
+        <div class="f-row">
+          <label for="filtroNombres">
+            Nombres
+          </label>
 
-        <input
-          id="filtroNombres"
-          type="text"
-          name="filtroNombres"
-          [(ngModel)]="filtros.nombres"
-          placeholder="Nombres"
-          autocomplete="off">
-      </div>
+          <input
+            id="filtroNombres"
+            type="text"
+            name="filtroNombres"
+            [(ngModel)]="filtros.nombres"
+            placeholder="Nombres"
+            autocomplete="off">
+          </div>
 
-      <div class="f-row">
-        <label for="filtroPrimerApellido">
-          Primer apellido
-        </label>
+          <div class="f-row">
+            <label for="filtroPrimerApellido">
+              Primer apellido
+            </label>
 
-        <input
-          id="filtroPrimerApellido"
-          type="text"
-          name="filtroPrimerApellido"
-          [(ngModel)]="filtros.primerApellido"
-          placeholder="Primer apellido"
-          autocomplete="off">
-      </div>
+            <input
+              id="filtroPrimerApellido"
+              type="text"
+              name="filtroPrimerApellido"
+              [(ngModel)]="filtros.primerApellido"
+              placeholder="Primer apellido"
+              autocomplete="off">
+            </div>
 
-      <div class="f-row">
-        <label for="filtroSegundoApellido">
-          Segundo apellido
-        </label>
+            <div class="f-row">
+              <label for="filtroSegundoApellido">
+                Segundo apellido
+              </label>
 
-        <input
-          id="filtroSegundoApellido"
-          type="text"
-          name="filtroSegundoApellido"
-          [(ngModel)]="filtros.segundoApellido"
-          placeholder="Segundo apellido"
-          autocomplete="off">
-      </div>
+              <input
+                id="filtroSegundoApellido"
+                type="text"
+                name="filtroSegundoApellido"
+                [(ngModel)]="filtros.segundoApellido"
+                placeholder="Segundo apellido"
+                autocomplete="off">
+              </div>
 
-      <div class="f-buttons">
-        <button
-          type="submit"
-          class="btn btn--primary">
-          Buscar
-        </button>
+              <div class="f-buttons">
+                <button
+                  type="submit"
+                  class="btn btn--primary">
+                  Buscar
+                </button>
 
-        <button
-          type="button"
-          class="btn btn--cancel"
-          (click)="limpiar()">
-          Limpiar
-        </button>
-      </div>
+                <button
+                  type="button"
+                  class="btn btn--cancel"
+                  (click)="limpiar()">
+                  Limpiar
+                </button>
+              </div>
 
-    </div>
+            </div>
 
-  </form>
+          </form>
 
-  <!-- ESTADOS -->
-  <div
-    *ngIf="cargando"
-    class="msg info">
-    Cargando registros…
-  </div>
+          <!-- ESTADOS -->
+          @if (cargando) {
+            <div
+              class="msg info">
+              Cargando registros…
+            </div>
+          }
 
-  <div
-    *ngIf="error && !cargando"
-    class="msg err">
-    {{ error }}
-  </div>
+          @if (error && !cargando) {
+            <div
+              class="msg err">
+              {{ error }}
+            </div>
+          }
 
-  <!-- TABLA -->
-  <div
-    *ngIf="!cargando && filtradas.length > 0"
-    class="tabla-card">
+          <!-- TABLA -->
+          @if (!cargando && filtradas.length > 0) {
+            <div
+              class="tabla-card">
+              <div class="tabla-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Documento</th>
+                      <th>Nombre completo</th>
+                      <th>Fecha actualización</th>
+                      <th class="col-acciones">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (
+                      persona of paginadas; track
+                      persona; let i = $index) {
+                      <tr
+                        >
+                        <td>
+                          {{
+                          (pagina - 1)
+                          * tamanoPagina
+                          + i
+                          + 1
+                          }}
+                        </td>
+                        <td>
+                          {{ persona.documento }}
+                        </td>
+                        <td>
+                          {{ persona.nombres }}
+                          {{ persona.primerApellido }}
+                          {{ persona.segundoApellido || '' }}
+                        </td>
+                        <td>
+                          {{
+                          persona.fechaActualizacion
+                          | date:'dd/MM/yyyy'
+                          }}
+                        </td>
+                        <td class="col-acciones">
+                          <button
+                            type="button"
+                            class="btn-action-print btn-gestionar"
+                            (click)="abrirMenu($event, persona)"
+                            title="Seleccionar formato de impresión">
+                            Imprimir
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <!-- PAGINACIÓN -->
+              @if (filtradas.length > tamanoPagina) {
+                <div
+                  class="pagination-controls no-print"
+                  >
+                  <button
+                    type="button"
+                    class="btn btn--secondary"
+                    (click)="cambiarPagina(pagina - 1)"
+                    [disabled]="pagina === 1">
+                    Anterior
+                  </button>
+                  <span class="pagination-info">
+                    Página {{ pagina }} de {{ totalPaginas() }}
+                  </span>
+                  <button
+                    type="button"
+                    class="btn btn--secondary"
+                    (click)="cambiarPagina(pagina + 1)"
+                    [disabled]="pagina >= totalPaginas()">
+                    Siguiente
+                  </button>
+                </div>
+              }
+            </div>
+          }
 
-    <div class="tabla-responsive">
+          <!-- SIN RESULTADOS -->
+          @if (
+            !cargando
+            && filtradas.length === 0
+            && !error
+            ) {
+            <div
+              class="empty">
+              No se encontraron afiliaciones registradas.
+            </div>
+          }
 
-      <table class="data-table">
-
-        <thead>
-        <tr>
-          <th>#</th>
-          <th>Documento</th>
-          <th>Nombre completo</th>
-          <th>Fecha actualización</th>
-          <th class="col-acciones">Acción</th>
-        </tr>
-        </thead>
-
-        <tbody>
-
-        <tr
-          *ngFor="
-              let persona of paginadas;
-              let i = index
-            ">
-
-          <td>
-            {{
-            (pagina - 1)
-            * tamanoPagina
-            + i
-            + 1
-            }}
-          </td>
-
-          <td>
-            {{ persona.documento }}
-          </td>
-
-          <td>
-            {{ persona.nombres }}
-            {{ persona.primerApellido }}
-            {{ persona.segundoApellido || '' }}
-          </td>
-
-          <td>
-            {{
-            persona.fechaActualizacion
-            | date:'dd/MM/yyyy'
-            }}
-          </td>
-
-          <td class="col-acciones">
-
-            <button
-              type="button"
-              class="btn-action-print btn-gestionar"
-              (click)="abrirMenu($event, persona)"
-              title="Seleccionar formato de impresión">
-              Imprimir
-            </button>
-
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-    <!-- PAGINACIÓN -->
-    <div
-      class="pagination-controls no-print"
-      *ngIf="filtradas.length > tamanoPagina">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="cambiarPagina(pagina - 1)"
-        [disabled]="pagina === 1">
-        Anterior
-      </button>
-
-      <span class="pagination-info">
-        Página {{ pagina }} de {{ totalPaginas() }}
-      </span>
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="cambiarPagina(pagina + 1)"
-        [disabled]="pagina >= totalPaginas()">
-        Siguiente
-      </button>
-
-    </div>
-
-  </div>
-
-  <!-- SIN RESULTADOS -->
-  <div
-    *ngIf="
-      !cargando
-      && filtradas.length === 0
-      && !error
-    "
-    class="empty">
-
-    No se encontraron afiliaciones registradas.
-
-  </div>
-
-</div>
+        </div>

@@ -4,12 +4,14 @@ import {
   Component,
   OnInit,
   inject,
-  signal
+  signal,
+  computed,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+
+
+import { FormsModule } from '@angular/forms';
 
 import {
   Router
@@ -31,10 +33,11 @@ import {
   selector: 'app-usuarios-list',
   standalone: true,
   imports: [
-    CommonModule,
-    HeaderActionsComponent
-  ],
+    HeaderActionsComponent,
+    FormsModule
+],
   templateUrl: './usuarios-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./usuarios-list.component.scss'],
 })
 export class UsuariosListComponent implements OnInit {
@@ -50,6 +53,61 @@ export class UsuariosListComponent implements OnInit {
 
   cargando =
     signal<boolean>(false);
+
+  // Filtros editables del formulario.
+  filtroUsuario = '';
+  filtroDocumento = '';
+  filtroNombres = '';
+  filtroPrimerApellido = '';
+  filtroSegundoApellido = '';
+
+  // Criterios aplicados únicamente al pulsar BUSCAR.
+  private readonly criterios = signal({
+    usuario: '',
+    documento: '',
+    nombres: '',
+    primerApellido: '',
+    segundoApellido: ''
+  });
+
+  private normalizar(valor: string | null | undefined): string {
+    return (valor ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLocaleLowerCase('es-CO')
+      .trim();
+  }
+
+  readonly usuariosFiltrados = computed(() => {
+    const filtros = this.criterios();
+    return this.usuarios().filter(usuario =>
+      this.normalizar(usuario.username).includes(filtros.usuario) &&
+      this.normalizar(usuario.documento).includes(filtros.documento) &&
+      this.normalizar(usuario.nombres).includes(filtros.nombres) &&
+      this.normalizar(usuario.primerApellido).includes(filtros.primerApellido) &&
+      this.normalizar(usuario.segundoApellido).includes(filtros.segundoApellido)
+    );
+  });
+
+  buscar(): void {
+    this.criterios.set({
+      usuario: this.normalizar(this.filtroUsuario),
+      documento: this.normalizar(this.filtroDocumento),
+      nombres: this.normalizar(this.filtroNombres),
+      primerApellido: this.normalizar(this.filtroPrimerApellido),
+      segundoApellido: this.normalizar(this.filtroSegundoApellido)
+    });
+  }
+
+  limpiar(): void {
+    this.filtroUsuario = '';
+    this.filtroDocumento = '';
+    this.filtroNombres = '';
+    this.filtroPrimerApellido = '';
+    this.filtroSegundoApellido = '';
+    this.buscar();
+  }
+
 
   ngOnInit(): void {
     this.cargar();

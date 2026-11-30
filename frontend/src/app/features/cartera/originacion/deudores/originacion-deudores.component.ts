@@ -1,11 +1,10 @@
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   FormsModule
@@ -62,15 +61,15 @@ import {
   standalone: true,
 
   imports: [
-    CommonModule,
     FormsModule,
     HeaderActionsComponent,
     OriginacionContextoComponent
-  ],
+],
 
   templateUrl:
     './originacion-deudores.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './originacion-deudores.component.scss'
   ]

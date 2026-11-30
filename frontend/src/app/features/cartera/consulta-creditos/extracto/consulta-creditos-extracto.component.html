@@ -54,19 +54,17 @@
   <!-- ERROR PDF                                               -->
   <!-- ======================================================= -->
 
-  <div
-    *ngIf="errorPdf"
-    class="alert alert--danger">
-
-    <strong>
-      No fue posible generar el PDF
-    </strong>
-
-    <span>
-      {{ errorPdf }}
-    </span>
-
-  </div>
+  @if (errorPdf) {
+    <div
+      class="alert alert--danger">
+      <strong>
+        No fue posible generar el PDF
+      </strong>
+      <span>
+        {{ errorPdf }}
+      </span>
+    </div>
+  }
 
 
   <!-- ======================================================= -->
@@ -229,25 +227,24 @@
 
         <span>
           {{
-            tieneSaldosCausados
-              ? 'Saldos obtenidos de la última causación registrada.'
-              : 'No existen causaciones registradas; el capital corresponde al saldo actual del crédito.'
+          tieneSaldosCausados
+          ? 'Saldos obtenidos de la última causación registrada.'
+          : 'No existen causaciones registradas; el capital corresponde al saldo actual del crédito.'
           }}
         </span>
 
       </div>
 
-      <span
-        *ngIf="ultimaCausacion?.fechaProceso"
-        class="fecha-corte">
-
-        Corte:
-        {{
-          ultimaCausacion?.fechaProceso
+      @if (ultimaCausacion?.fechaProceso) {
+        <span
+          class="fecha-corte">
+          Corte:
+          {{
+          $safeNavigationMigration(ultimaCausacion?.fechaProceso)
           | date:'dd/MM/yyyy'
-        }}
-
-      </span>
+          }}
+        </span>
+      }
 
     </div>
 
@@ -377,250 +374,173 @@
   <!-- SIN MOVIMIENTOS                                         -->
   <!-- ======================================================= -->
 
-  <div
-    *ngIf="!tieneMovimientos"
-    class="estado-vacio">
-
-    <strong>
-      El crédito no tiene movimientos registrados
-    </strong>
-
-    <span>
-      Cuando se registren pagos o aplicaciones al crédito,
-      aparecerán en este extracto.
-    </span>
-
-  </div>
+  @if (!tieneMovimientos) {
+    <div
+      class="estado-vacio">
+      <strong>
+        El crédito no tiene movimientos registrados
+      </strong>
+      <span>
+        Cuando se registren pagos o aplicaciones al crédito,
+        aparecerán en este extracto.
+      </span>
+    </div>
+  }
 
 
   <!-- ======================================================= -->
   <!-- TABLA                                                   -->
   <!-- ======================================================= -->
 
-  <div
-    *ngIf="tieneMovimientos"
-    class="extracto-seccion">
-
-    <div class="extracto-seccion__titulo">
-      Detalle de movimientos
-    </div>
-
-    <div class="tabla-contenedor">
-
-      <table class="tabla-extracto">
-
-        <thead>
-
-        <tr>
-
-          <th>
-            Fecha
-          </th>
-
-          <th>
-            Comprobante
-          </th>
-
-          <th>
-            Medio pago
-          </th>
-
-          <th class="columna-numero">
-            Capital
-          </th>
-
-          <th class="columna-numero">
-            Intereses
-          </th>
-
-          <th class="columna-numero">
-            Mora
-          </th>
-
-          <th class="columna-numero">
-            Seguro
-          </th>
-
-          <th class="columna-numero">
-            Fondo
-          </th>
-
-          <th class="columna-numero">
-            Otros
-          </th>
-
-          <th class="columna-numero">
-            Total
-          </th>
-
-          <th class="center">
-            Días mora
-          </th>
-
-          <th>
-            Estado
-          </th>
-
-        </tr>
-
-        </thead>
-
-
-        <tbody>
-
-        <tr
-          *ngFor="
-            let movimiento of movimientos;
-            trackBy: trackByMovimiento
-          "
+  @if (tieneMovimientos) {
+    <div
+      class="extracto-seccion">
+      <div class="extracto-seccion__titulo">
+        Detalle de movimientos
+      </div>
+      <div class="tabla-contenedor">
+        <table class="tabla-extracto">
+          <thead>
+            <tr>
+              <th>
+                Fecha
+              </th>
+              <th>
+                Comprobante
+              </th>
+              <th>
+                Medio pago
+              </th>
+              <th class="columna-numero">
+                Capital
+              </th>
+              <th class="columna-numero">
+                Intereses
+              </th>
+              <th class="columna-numero">
+                Mora
+              </th>
+              <th class="columna-numero">
+                Seguro
+              </th>
+              <th class="columna-numero">
+                Fondo
+              </th>
+              <th class="columna-numero">
+                Otros
+              </th>
+              <th class="columna-numero">
+                Total
+              </th>
+              <th class="center">
+                Días mora
+              </th>
+              <th>
+                Estado
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (
+              movimiento of movimientos; track trackByMovimiento($index,
+              movimiento)) {
+              <tr
           [class.fila-inactiva]="
             esMovimientoInactivo(movimiento)
           "
           [class.fila-con-mora]="
             tieneMora(movimiento)
           ">
-
-          <td>
-
-            {{
-            movimiento.fechaPago
-            ? (
-            movimiento.fechaPago
-            | date:'dd/MM/yyyy'
-            )
-            : ''
-            }}
-
-          </td>
-
-
-          <td>
-
-            {{ comprobante(movimiento) }}
-
-          </td>
-
-
-          <td>
-
-            {{
-            movimiento.medioPagoPrincipal
-            || ''
-            }}
-
-          </td>
-
-
-          <td class="columna-numero">
-
-            {{
-            movimiento.valorCapital
-            | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-            }}
-
-          </td>
-
-
-          <td class="columna-numero">
-
-            {{
-            movimiento.totalInteresesRegistrados
-            | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-            }}
-
-          </td>
-
-
-          <td
-            class="columna-numero"
+                <td>
+                  {{
+                  movimiento.fechaPago
+                  ? (
+                  movimiento.fechaPago
+                  | date:'dd/MM/yyyy'
+                  )
+                  : ''
+                  }}
+                </td>
+                <td>
+                  {{ comprobante(movimiento) }}
+                </td>
+                <td>
+                  {{
+                  movimiento.medioPagoPrincipal
+                  || ''
+                  }}
+                </td>
+                <td class="columna-numero">
+                  {{
+                  movimiento.valorCapital
+                  | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
+                  }}
+                </td>
+                <td class="columna-numero">
+                  {{
+                  movimiento.totalInteresesRegistrados
+                  | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
+                  }}
+                </td>
+                <td
+                  class="columna-numero"
             [class.valor-alerta]="
               tieneMora(movimiento)
             ">
-
-            {{
-            movimiento.valorInteresMora
-            | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-            }}
-
-          </td>
-
-
-          <td class="columna-numero">
-
-            {{
-            movimiento.valorSeguro
-            | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-            }}
-
-          </td>
-
-
-          <td class="columna-numero">
-
-            {{
-            movimiento.valorFondoGarantia
-            | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-            }}
-
-          </td>
-
-
-          <td class="columna-numero">
-
-            {{
-            movimiento.totalOtrosConceptos
-            | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-            }}
-
-          </td>
-
-
-          <td class="columna-numero columna-total">
-
-            {{
-            movimiento.totalComponentesRegistrados
-            | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
-            }}
-
-          </td>
-
-
-          <td
-            class="center"
+                  {{
+                  movimiento.valorInteresMora
+                  | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
+                  }}
+                </td>
+                <td class="columna-numero">
+                  {{
+                  movimiento.valorSeguro
+                  | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
+                  }}
+                </td>
+                <td class="columna-numero">
+                  {{
+                  movimiento.valorFondoGarantia
+                  | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
+                  }}
+                </td>
+                <td class="columna-numero">
+                  {{
+                  movimiento.totalOtrosConceptos
+                  | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
+                  }}
+                </td>
+                <td class="columna-numero columna-total">
+                  {{
+                  movimiento.totalComponentesRegistrados
+                  | currency:'COP':'symbol-narrow':'1.0-0':'es-CO'
+                  }}
+                </td>
+                <td
+                  class="center"
             [class.valor-alerta]="
               tieneMora(movimiento)
             ">
-
-            {{ movimiento.diasMora ?? 0 }}
-
-          </td>
-
-
-          <td>
-
-            <span
-              class="estado-badge"
+                  {{ movimiento.diasMora ?? 0 }}
+                </td>
+                <td>
+                  <span
+                    class="estado-badge"
               [class.estado-badge--activo]="
                 esMovimientoActivo(movimiento)
               "
               [class.estado-badge--saldado]="
                 esMovimientoInactivo(movimiento)
               ">
-
-              {{ estadoMovimiento(movimiento) }}
-
-            </span>
-
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
+                    {{ estadoMovimiento(movimiento) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
-
-  </div>
+  }
 
 </section>

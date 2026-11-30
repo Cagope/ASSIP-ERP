@@ -3,6 +3,10 @@ package co.assip.erp.hojavida.permisosespeciales;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.hojavida.datos_personales.DatosPersonales;
+import co.assip.erp.hojavida.datos_personales.DatosPersonalesRepository;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,15 +38,21 @@ public class PermisosEspecialesController {
     private final PermisosEspecialesRepository repository;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final DatosPersonalesRepository datosPersonalesRepository;
 
     public PermisosEspecialesController(
             PermisosEspecialesRepository repository,
             UsuarioSesionService usuarioSesionService,
-            AccessValidator accessValidator
+            AccessValidator accessValidator,
+            LogEventoService logEventoService,
+            DatosPersonalesRepository datosPersonalesRepository
     ) {
         this.repository = repository;
         this.usuarioSesionService = usuarioSesionService;
         this.accessValidator = accessValidator;
+        this.logEventoService = logEventoService;
+        this.datosPersonalesRepository = datosPersonalesRepository;
     }
 
     // ==========================================================
@@ -102,7 +112,8 @@ public class PermisosEspecialesController {
 
     @PostMapping
     public ResponseEntity<PermisosEspeciales> crear(
-            @RequestBody PermisosEspeciales permiso
+            @RequestBody PermisosEspeciales permiso,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
@@ -153,6 +164,7 @@ public class PermisosEspecialesController {
         PermisosEspeciales nuevo =
                 repository.save(permiso);
 
+        registrarAuditoria("CREAR PERMISOS ESPECIALES", nuevo.getIdDatosPersonal(), request);
         return ResponseEntity.ok(nuevo);
     }
 
@@ -163,7 +175,8 @@ public class PermisosEspecialesController {
     @PutMapping("/{id}")
     public ResponseEntity<PermisosEspeciales> actualizar(
             @PathVariable Integer id,
-            @RequestBody PermisosEspeciales permiso
+            @RequestBody PermisosEspeciales permiso,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
@@ -257,9 +270,9 @@ public class PermisosEspecialesController {
                             existente.getFechaCreacion()
                     );
 
-                    return ResponseEntity.ok(
-                            repository.save(permiso)
-                    );
+                    PermisosEspeciales guardado = repository.save(permiso);
+                    registrarAuditoria("MODIFICAR PERMISOS ESPECIALES", guardado.getIdDatosPersonal(), request);
+                    return ResponseEntity.ok(guardado);
                 })
                 .orElse(
                         ResponseEntity.notFound().build()
@@ -272,7 +285,8 @@ public class PermisosEspecialesController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable Integer id
+            @PathVariable Integer id,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
@@ -281,7 +295,11 @@ public class PermisosEspecialesController {
             return ResponseEntity.notFound().build();
         }
 
+        Integer idDatosPersonal = repository.findById(id)
+                .map(PermisosEspeciales::getIdDatosPersonal)
+                .orElse(null);
         repository.deleteById(id);
+        registrarAuditoria("ELIMINAR PERMISOS ESPECIALES", idDatosPersonal, request);
 
         return ResponseEntity.noContent().build();
     }
@@ -289,6 +307,36 @@ public class PermisosEspecialesController {
     // ==========================================================
     // SEGURIDAD
     // ==========================================================
+
+    // Auditoría funcional: identifica al titular, sin registrar sus preferencias de comunicación.
+    private void registrarAuditoria(String accion, Integer idDatosPersonal, HttpServletRequest request) {
+        String titular = idDatosPersonal == null
+                ? "persona no identificada"
+                : datosPersonalesRepository.findById(idDatosPersonal)
+                        .map(this::identificarTitular)
+                        .orElse("persona con identificador " + idDatosPersonal);
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "HOJA_VIDA",
+                accion,
+                accion + " del titular " + titular + ".",
+                request
+        );
+    }
+
+    private String identificarTitular(DatosPersonales persona) {
+        String nombre = String.join(" ",
+                valor(persona.getNombres()),
+                valor(persona.getPrimerApellido()),
+                valor(persona.getSegundoApellido())
+        ).trim();
+        return nombre + ", documento " + valor(persona.getDocumento());
+    }
+
+    private static String valor(String texto) {
+        return texto == null ? "" : texto.trim();
+    }
 
     private void validarAcceso(String permiso) {
 

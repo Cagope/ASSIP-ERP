@@ -1,21 +1,22 @@
-
 package co.assip.erp.contabilidad.informes.pyg.sin_formato;
 
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository;
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualRespuestaDTO.FirmasDTO;
-import co.assip.erp.seguridad.sesion.SecurityUtils;
+import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.usuarios.UsuarioRepository;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.Objects;
 
 /**
@@ -34,20 +35,27 @@ public class PyGSinFormatoController {
     private final PyGSinFormatoPdfService pdfService;
     private final PyGSinFormatoExcelService excelService;
     private final BalanceDetalladoMensualRepository balanceRepository;
+    private final UsuarioSesionService sesion;
+    private final UsuarioRepository usuarioRepository;
+    private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     /**
      * Consulta el resultado contable del mes solicitado.
      * Solo permite agencias incluidas en la sesión autenticada.
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('CONTABILIDAD_VIEW')")
     public ResponseEntity<PyGSinFormatoService.ResultadoPyG> consultar(
             @RequestParam Integer idAgencia,
             @RequestParam Integer ano,
-            @RequestParam Integer mes
+            @RequestParam Integer mes,
+            HttpServletRequest request
     ) {
         validarAgencia(idAgencia);
-        return ResponseEntity.ok(service.consultar(idAgencia, ano, mes));
+        var agencia = consultarAgencia(idAgencia);
+        var resultado = service.consultar(idAgencia, ano, mes);
+        registrarAuditoria(agencia, resultado, "CONSULTAR EXCEDENTES O PERDIDAS SIN FORMATO", "", request);
+        return ResponseEntity.ok(resultado);
     }
 
     /**
@@ -55,12 +63,12 @@ public class PyGSinFormatoController {
      * Conserva los mismos filtros utilizados por la consulta.
      */
     @GetMapping(value = "/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
-    @PreAuthorize("hasAuthority('CONTABILIDAD_VIEW')")
     public ResponseEntity<byte[]> exportarPdf(
             @RequestParam Integer idAgencia,
             @RequestParam Integer ano,
             @RequestParam Integer mes,
-            @RequestParam(defaultValue = "true") boolean incluirFirmas
+            @RequestParam(defaultValue = "true") boolean incluirFirmas,
+            HttpServletRequest request
     ) {
         validarAgencia(idAgencia);
 
@@ -82,6 +90,10 @@ public class PyGSinFormatoController {
                 "pdf", agencia.codigo(), resultado.ano(), resultado.mes()
         );
 
+        registrarAuditoria(agencia, resultado, "EXPORTAR EXCEDENTES O PERDIDAS SIN FORMATO",
+                " | Incluir firmas=" + (incluirFirmas ? "SI" : "NO")
+                        + " | Formato=PDF | Archivo=" + nombreArchivo, request);
+
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(
@@ -97,12 +109,12 @@ public class PyGSinFormatoController {
      * Reutiliza los cálculos contables y la parametrización de Balances.
      */
     @GetMapping(value = "/excel", produces = EXCEL_MEDIA_TYPE)
-    @PreAuthorize("hasAuthority('CONTABILIDAD_VIEW')")
     public ResponseEntity<byte[]> exportarExcel(
             @RequestParam Integer idAgencia,
             @RequestParam Integer ano,
             @RequestParam Integer mes,
-            @RequestParam(defaultValue = "true") boolean incluirFirmas
+            @RequestParam(defaultValue = "true") boolean incluirFirmas,
+            HttpServletRequest request
     ) {
         validarAgencia(idAgencia);
 
@@ -124,6 +136,10 @@ public class PyGSinFormatoController {
                 "xlsx", agencia.codigo(), resultado.ano(), resultado.mes()
         );
 
+        registrarAuditoria(agencia, resultado, "EXPORTAR EXCEDENTES O PERDIDAS SIN FORMATO",
+                " | Incluir firmas=" + (incluirFirmas ? "SI" : "NO")
+                        + " | Formato=EXCEL | Archivo=" + nombreArchivo, request);
+
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(EXCEL_MEDIA_TYPE))
                 .header(
@@ -132,6 +148,24 @@ public class PyGSinFormatoController {
                 )
                 .contentLength(documento.length)
                 .body(documento);
+    }
+
+    /** Registra una única operación funcional después de obtener el resultado. */
+    private void registrarAuditoria(
+            BalanceDetalladoMensualRepository.Agencia agencia,
+            PyGSinFormatoService.ResultadoPyG resultado,
+            String accion,
+            String detalle,
+            HttpServletRequest request
+    ) {
+        String descripcion = "Agencia=" + agencia.codigo() + " - " + agencia.nombre()
+                + " | Periodo=" + String.format("%04d-%02d", resultado.ano(), resultado.mes())
+                + " | Cuentas=" + resultado.cuentas().size()
+                + " | Ingresos=" + resultado.totalIngresos().toPlainString()
+                + " | Costos y gastos=" + resultado.totalCostosGastos().toPlainString()
+                + " | Excedente o perdida=" + resultado.excedentePerdida().toPlainString();
+        logEventoService.registrarEvento(sesion.idUsuario(), "CONTABILIDAD",
+                accion, descripcion + detalle, request);
     }
 
     /**
@@ -145,14 +179,20 @@ public class PyGSinFormatoController {
             );
         }
 
-        List<Integer> agenciasPermitidas = SecurityUtils.getAgencias();
+        var usuario = usuarioRepository.findById(sesion.idUsuario())
+                .filter(u -> Boolean.TRUE.equals(u.getActivo()))
+                .orElseThrow(() -> new AccessDeniedException("El usuario autenticado no está activo."));
 
-        if (agenciasPermitidas == null
-                || !agenciasPermitidas.contains(idAgencia)) {
-            throw new AccessDeniedException(
-                    "No tiene autorización para consultar la agencia seleccionada."
-            );
+        accessValidator.validarAcceso(usuario, "CONTABILIDAD_VIEW");
+        accessValidator.validarAcceso(usuario, "CONTABILIDAD_EXCEDENTES_PERDIDAS_VIEW");
+
+        if ("00".equals(consultarAgencia(idAgencia).codigo())) {
+            accessValidator.validarAcceso(usuario,
+                    "CONTABILIDAD_EXCEDENTES_PERDIDAS_CONSOLIDADO_VIEW");
+            return;
         }
+
+        sesion.validarAgencia(idAgencia);
     }
 
     /**
@@ -167,6 +207,9 @@ public class PyGSinFormatoController {
                 .filter(agencia ->
                         Objects.equals(agencia.idAgencia(), idAgencia)
                 )
+                .map(a -> "00".equals(a.codigo())
+                        ? new BalanceDetalladoMensualRepository.Agencia(a.idAgencia(), "00", "CONSOLIDADO INSTITUCIONAL")
+                        : a)
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
                         "La agencia seleccionada no existe."

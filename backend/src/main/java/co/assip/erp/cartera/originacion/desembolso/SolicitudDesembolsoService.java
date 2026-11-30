@@ -4,6 +4,8 @@ import co.assip.erp.depositos.movimientos.DepositosMovimientoService;
 import co.assip.erp.depositos.movimientos.dto.DepositosMovimientoDTO;
 
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,7 @@ public class SolicitudDesembolsoService {
             new BigDecimal("100");
 
     private final SolicitudDesembolsoRepository repository;
+    private final LogEventoService logEventoService;
     private final UsuarioSesionService usuarioSesionService;
 
     private final SolicitudDesembolsoContabilizacionService
@@ -63,6 +66,7 @@ public class SolicitudDesembolsoService {
 
     public SolicitudDesembolsoService(
             SolicitudDesembolsoRepository repository,
+            LogEventoService logEventoService,
             UsuarioSesionService usuarioSesionService,
             SolicitudDesembolsoContabilizacionService contabilizacionService,
             DepositosMovimientoService depositosMovimientoService,
@@ -70,6 +74,7 @@ public class SolicitudDesembolsoService {
             TesoreriaOperacionesPendientesService tesoreriaOperacionesPendientesService
     ) {
         this.repository = repository;
+        this.logEventoService = logEventoService;
         this.usuarioSesionService = usuarioSesionService;
         this.contabilizacionService = contabilizacionService;
         this.depositosMovimientoService = depositosMovimientoService;
@@ -1435,7 +1440,8 @@ public class SolicitudDesembolsoService {
             Integer cantidadCentral,
             BigDecimal valorEfectivo,
             List<DepositoDistribucion> depositos,
-            BigDecimal valorCuentaPorPagar
+            BigDecimal valorCuentaPorPagar,
+            HttpServletRequest peticionHttp
     ) {
 
         validarIdCarteraCredito(idCarteraCredito);
@@ -1837,6 +1843,48 @@ public class SolicitudDesembolsoService {
                             + "."
             );
         }
+
+        // Auditoría funcional: participa en la misma transacción del desembolso.
+        // Si falla el registro, se revierte también la operación financiera.
+        String numeroSolicitud = repository.obtenerNumeroSolicitud(
+                credito.idSolicitudCredito()
+        );
+        BigDecimal totalDepositos = depositosNormalizados.stream()
+                .map(item -> normalizar(item.valor()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        String descripcionAuditoria =
+                "EJECUTAR DESEMBOLSO DE CREDITO: solicitud=" + numeroSolicitud
+                + "; cédula titular=" + credito.documento()
+                + "; nombre titular=" + credito.nombreCompleto()
+                + "; agencia=" + credito.idAgencia()
+                + "; pagaré=" + credito.pagareCartera()
+                + "; valor crédito=" + liquidacion.valorCredito().toPlainString()
+                + "; valor a distribuir=" + liquidacion.valorDistribuir().toPlainString()
+                + "; efectivo=" + normalizar(valorEfectivo).toPlainString()
+                + "; depósitos=" + totalDepositos.toPlainString()
+                + "; cantidad cuentas depósito=" + depositosNormalizados.size()
+                + "; cuenta por pagar=" + normalizar(valorCuentaPorPagar).toPlainString()
+                + "; cobros=" + liquidacion.totalComprobante2().toPlainString()
+                + "; comprobante desembolso="
+                + contabilizacion.tipoComprobanteDesembolso() + "-"
+                + contabilizacion.numeroComprobanteDesembolso()
+                + "; comprobante cobros="
+                + (contabilizacion.numeroComprobanteCobros() == null
+                    ? "(no aplica)"
+                    : contabilizacion.tipoComprobanteCobros() + "-"
+                        + contabilizacion.numeroComprobanteCobros())
+                + "; fecha contable=" + fechaContable
+                + "; fecha desembolso=" + fechaDesembolso
+                + "; estado crédito=ACTIVADO.";
+
+        logEventoService.registrarEvento(
+                idUsuario,
+                "CARTERA",
+                "EJECUTAR DESEMBOLSO DE CREDITO",
+                descripcionAuditoria,
+                peticionHttp
+        );
 
         // =====================================================
         // RESULTADO

@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -16,6 +17,7 @@ import { PoderesComponent } from './poderes.component';
   selector: 'app-cuentas-ahorro',
   templateUrl: './cuentas-ahorro.component.html',
   styleUrls: ['./cuentas-ahorro.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     FormsModule,
@@ -28,6 +30,8 @@ import { PoderesComponent } from './poderes.component';
 
 })
 export class CuentasAhorroComponent {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(CuentasAhorroApi);
   private readonly session = inject(SessionService);
@@ -232,6 +236,66 @@ export class CuentasAhorroComponent {
     this.errorBusqueda = '';
   }
 
+  eliminandoCuenta = false;
+
+  // El saldo se valida también en el backend. Esta comprobación evita
+  // ofrecer una eliminación que ya sabemos que está prohibida.
+  tieneSaldoCuenta(c: any): boolean {
+    const saldo = Number(c.saldo_actual_cuenta ?? c.saldoActualCuenta ?? 0);
+    const inicial = Number(c.saldo_inicial_cuenta ?? c.saldoInicialCuenta ?? 0);
+    return !Number.isFinite(saldo) || !Number.isFinite(inicial) || saldo !== 0 || inicial !== 0;
+  }
+
+  eliminarCuenta(c: any): void {
+    if (!this.puedeEditar || this.eliminandoCuenta) return;
+
+    const idCuenta = Number(c.id_cuenta_ahorro ?? c.idCuentaAhorro);
+    if (!Number.isInteger(idCuenta) || idCuenta <= 0) return;
+
+    const codigo = String(c.codigo_cuenta ?? '').trim();
+    const forma = String(c.nombre_forma_ahorro ?? '').trim();
+    const titular = String(c.nombre_completo ?? '').trim();
+    const documento = String(c.documento ?? '').trim();
+    const saldo = Number(c.saldo_actual_cuenta ?? c.saldoActualCuenta ?? 0);
+    const saldoTexto = Number.isFinite(saldo)
+      ? saldo.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+      : 'NO DISPONIBLE';
+
+    if (this.tieneSaldoCuenta(c)) {
+      this.mensajesUi.informar(
+        'NO SE PUEDE ELIMINAR LA CUENTA\n\n' +
+        `Forma de ahorro: ${forma}\n` +
+        `Cuenta: ${codigo}\n` +
+        `Saldo actual: $${saldoTexto}\n\n` +
+        'La cuenta presenta saldo inicial o actual distinto de cero, o no se pudo validar el saldo.'
+      );
+      return;
+    }
+
+    if (!this.mensajesUi.confirmar(
+      '¿CONFIRMA LA ELIMINACIÓN DEFINITIVA DE ESTA CUENTA?\n\n' +
+      `Forma de ahorro: ${forma}\n` +
+      `Número de cuenta: ${codigo}\n` +
+      `Titular: ${titular}\n` +
+      `Documento: ${documento}\n` +
+      `Saldo actual: $${saldoTexto}\n\n` +
+      'Esta acción no se puede deshacer. Solo se permitirá si la cuenta no tiene saldos ni historia operativa.'
+    )) return;
+
+    this.eliminandoCuenta = true;
+    this.api.eliminarCuenta(idCuenta).subscribe({
+      next: (res) => {
+        this.eliminandoCuenta = false;
+        this.mensajesUi.informar(res.mensaje ?? (res.ok ? 'Cuenta eliminada.' : 'No se pudo eliminar la cuenta.'));
+        if (res.ok) this.buscar();
+      },
+      error: (err) => {
+        this.eliminandoCuenta = false;
+        this.mensajesUi.informar(err?.error?.message ?? 'No fue posible eliminar la cuenta.');
+      }
+    });
+  }
+
   seleccionarPersona(c: any) {
     const idCuenta = c.id_cuenta_ahorro ?? c.idCuentaAhorro;
 
@@ -276,7 +340,7 @@ export class CuentasAhorroComponent {
         this.calcularFechaFinal();
         this.paso = 2;
       },
-      error: () => alert('No se pudo cargar el detalle.'),
+      error: () => this.mensajesUi.informar('No se pudo cargar el detalle.'),
       complete: () => this.cargando = false
     });
   }
@@ -317,7 +381,7 @@ export class CuentasAhorroComponent {
 
   validar() {
     if (!this.nuevo.idFormaAhorro || this.nuevo.idFormaAhorro === 0) {
-      alert('Seleccione la forma de ahorro.');
+      this.mensajesUi.informar('Seleccione la forma de ahorro.');
       return;
     }
 
@@ -326,7 +390,7 @@ export class CuentasAhorroComponent {
     this.api.validar(this.nuevo).subscribe(
       (res: any) => {
         this.validacion = res;
-        res.ok ? alert('Validación exitosa') : alert(res.mensaje);
+        res.ok ? this.mensajesUi.informar('Validación exitosa') : this.mensajesUi.informar(res.mensaje);
       },
       null,
       () => this.cargando = false
@@ -335,7 +399,7 @@ export class CuentasAhorroComponent {
 
   crear() {
     if (!this.validacion?.ok) {
-      return alert('Debe validar antes de crear');
+      return this.mensajesUi.informar('Debe validar antes de crear');
     }
 
     this.cargando = true;
@@ -345,7 +409,7 @@ export class CuentasAhorroComponent {
         if (res.ok) {
           this.cargarDetalle(res.idCuentaAhorro);
         } else {
-          alert(res.mensaje);
+          this.mensajesUi.informar(res.mensaje);
         }
       },
       null,
@@ -497,7 +561,7 @@ export class CuentasAhorroComponent {
         this.detalleCuenta = det;
         this.paso = 3;
       },
-      error: () => alert('No se pudo cargar el detalle de la cuenta.'),
+      error: () => this.mensajesUi.informar('No se pudo cargar el detalle de la cuenta.'),
       complete: () => this.cargando = false
     });
   }

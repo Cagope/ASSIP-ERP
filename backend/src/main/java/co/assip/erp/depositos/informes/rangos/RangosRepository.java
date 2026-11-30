@@ -19,101 +19,99 @@ public class RangosRepository {
     }
 
     private static final String BASE_SQL = """
-        WITH mov AS (
+        WITH cuentas_filtradas AS (
+            SELECT
+                c.id_cuenta_ahorro,
+                c.codigo_cuenta,
+                c.id_agencia,
+                c.id_forma_ahorro,
+                c.id_datos_personal,
+                c.estado_cuenta_cuenta,
+                c.fecha_apertura_cuenta
+            FROM depositos.cuentas_ahorro c
+            JOIN depositos.formas_ahorro f
+                ON f.id_forma_ahorro = c.id_forma_ahorro
+            WHERE (:idAgencia = 0 OR c.id_agencia = :idAgencia)
+              AND (
+                    :codigoForma = '0'
+                 OR LPAD(f.codigo_forma::text, 2, '0') = LPAD(:codigoForma, 2, '0')
+              )
+        ),
+        mov AS (
             SELECT
                 e.id_cuenta_ahorro,
-                SUM(COALESCE(e.valor_debito, 0))  AS total_debitos,
+                SUM(COALESCE(e.valor_debito, 0)) AS total_debitos,
                 SUM(COALESCE(e.valor_credito, 0)) AS total_creditos
             FROM depositos.extractos_cuentas_ahorros e
+            JOIN cuentas_filtradas cf
+                ON cf.id_cuenta_ahorro = e.id_cuenta_ahorro
             WHERE e.fecha_movimiento <= CAST(:fechaCorte AS DATE)
             GROUP BY e.id_cuenta_ahorro
-        ),
-        hv_unica AS (
-            SELECT *
-            FROM (
-                SELECT
-                    h.*,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY h.id_datos_personal
-                        ORDER BY h.id_datos_personal
-                    ) AS rn
-                FROM reporting.vw_hoja_vida_general_total_reciente h
-            ) x
-            WHERE x.rn = 1
         ),
         base AS (
             SELECT
                 c.id_cuenta_ahorro,
                 c.codigo_cuenta,
-
                 c.id_agencia,
                 a.codigo_agencia,
                 a.nombre_agencia,
-
                 c.id_forma_ahorro,
                 LPAD(f.codigo_forma::text, 2, '0') AS codigo_forma_str,
                 f.nombre_forma,
-
                 c.estado_cuenta_cuenta AS estado_cuenta_codigo,
                 ea.descripcion_estado_ahorro AS estado_cuenta_nombre,
-
-                hv.documento,
-                CONCAT_WS(' ', hv.primer_apellido, hv.segundo_apellido, hv.nombres) AS nombre_completo,
-                hv.fecha_nacimiento,
-                hv.nombre_genero,
-                hv.nombre_estado_civil,
-                hv.tipo_persona,
-
-                hv.nombre_zona,
-                hv.nombre_sub_zona,
-                hv.ciudad_residencia AS nombre_ciudad,
-                hv.departamento_residencia AS nombre_departamento,
-                hv.pais_residencia AS nombre_pais,
-
-                hv.telefono,
-                hv.celular_uno AS celular,
-                hv.correo_personal AS correo,
-
+                dp.documento,
+                CONCAT_WS(' ', dp.primer_apellido, dp.segundo_apellido, dp.nombres) AS nombre_completo,
+                dp.fecha_nacimiento,
+                g.nombre_genero,
+                ec.nombre_estado_civil,
+                dp.tipo_persona,
+                z.nombre_zona,
+                sz.nombre_sub_zona,
+                ci.nombre_ciudad,
+                de.nombre_departamento,
+                pa.nombre_pais,
+                ub.telefono,
+                ub.celular_uno AS celular,
+                ub.correo,
                 c.fecha_apertura_cuenta,
-
+                (COALESCE(m.total_creditos, 0) - COALESCE(m.total_debitos, 0)) AS saldo,
+                EXTRACT(YEAR FROM age(CAST(:fechaCorte AS DATE), dp.fecha_nacimiento))::int AS edad_anios,
                 (
-                    COALESCE(m.total_creditos, 0)
-                    -
-                    COALESCE(m.total_debitos, 0)
-                ) AS saldo,
-
-                EXTRACT(YEAR FROM age(CAST(:fechaCorte AS DATE), hv.fecha_nacimiento))::int AS edad_anios,
-
-                (
-                    EXTRACT(YEAR FROM age(CAST(:fechaCorte AS DATE), c.fecha_apertura_cuenta)) * 12 +
-                    EXTRACT(MONTH FROM age(CAST(:fechaCorte AS DATE), c.fecha_apertura_cuenta))
+                    EXTRACT(YEAR FROM age(CAST(:fechaCorte AS DATE), c.fecha_apertura_cuenta)) * 12
+                    + EXTRACT(MONTH FROM age(CAST(:fechaCorte AS DATE), c.fecha_apertura_cuenta))
                 )::int AS antiguedad_meses
-
-            FROM depositos.cuentas_ahorro c
-
+            FROM cuentas_filtradas c
             JOIN general.datos_agencias a
                 ON a.id_agencia = c.id_agencia
-
             JOIN depositos.formas_ahorro f
                 ON f.id_forma_ahorro = c.id_forma_ahorro
-
             LEFT JOIN depositos.estados_ahorros ea
                 ON ea.codigo_estado_ahorro = c.estado_cuenta_cuenta
-
-            LEFT JOIN hv_unica hv
-                ON hv.id_datos_personal = c.id_datos_personal
-
+            LEFT JOIN hoja_vida.datos_personales dp
+                ON dp.id_datos_personal = c.id_datos_personal
+            LEFT JOIN catalogos.generos g
+                ON dp.codigo_genero::text = g.codigo_genero::text
+            LEFT JOIN catalogos.estados_civiles ec
+                ON dp.codigo_estado_civil::text = ec.codigo_estado_civil::text
+            LEFT JOIN hoja_vida.ubicaciones ub
+                ON ub.id_datos_personal = c.id_datos_personal
+            LEFT JOIN catalogos.ciudades ci
+                ON ub.id_ciudad = ci.id_ciudad
+            LEFT JOIN catalogos.departamentos de
+                ON ub.id_departamento = de.id_departamento
+            LEFT JOIN catalogos.paises pa
+                ON ub.id_pais = pa.id_pais
+            LEFT JOIN general.sub_zonas sz
+                ON ub.id_sub_zona = sz.id_sub_zona
+            LEFT JOIN general.zonas z
+                ON sz.id_zona = z.id_zona
             LEFT JOIN mov m
                 ON m.id_cuenta_ahorro = c.id_cuenta_ahorro
         )
         SELECT *
         FROM base
         WHERE saldo > 0
-          AND (:idAgencia = 0 OR id_agencia = :idAgencia)
-          AND (
-                :codigoForma = '0'
-             OR codigo_forma_str = LPAD(:codigoForma, 2, '0')
-          )
         """;
 
     public List<RangosItemDTO> consultarPorEdad(RangosRequestDTO req) {

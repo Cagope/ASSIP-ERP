@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { HeaderActionsComponent }
@@ -27,6 +27,7 @@ import { DocumentosSoporteExporterService }
     HeaderActionsComponent
   ],
   templateUrl: './documentos-soporte.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./documentos-soporte.component.scss']
 })
 export class DocumentosSoporteComponent implements OnInit {
@@ -215,9 +216,9 @@ export class DocumentosSoporteComponent implements OnInit {
 
     if (
       (this.accion === 'INCLUIR' || this.accion === 'CAMBIAR') &&
-      !/^\d{1,10}$/.test(this.numeroInicial)
+      !/^\d{1,7}$/.test(this.numeroInicial)
     ) {
-      this.error = 'El número inicial debe ser numérico y máximo de 10 dígitos.';
+      this.error = 'El número inicial debe ser numérico y máximo de 7 dígitos.';
       return;
     }
 
@@ -320,7 +321,8 @@ export class DocumentosSoporteComponent implements OnInit {
 
     this.numeroInicial =
       (this.numeroInicial || '')
-        .replace(/[^0-9]/g, '');
+        .replace(/[^0-9]/g, '')
+        .slice(0, 7);
 
   }
 

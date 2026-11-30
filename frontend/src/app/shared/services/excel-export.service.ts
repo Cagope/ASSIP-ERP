@@ -1,8 +1,9 @@
+
 import { Injectable } from '@angular/core';
-import * as XLSX from 'xlsx';
+import { Workbook, Worksheet } from 'exceljs';
 
 export type ExcelValor =
-  string
+  | string
   | number
   | boolean
   | Date
@@ -32,17 +33,16 @@ export interface ExcelExportOptions {
 })
 export class ExcelExportService {
 
-  exportar(
+  async exportar(
     options: ExcelExportOptions
-  ): void {
+  ): Promise<void> {
 
     if (!options.hojas || options.hojas.length === 0) {
       alert('No hay hojas para exportar.');
       return;
     }
 
-    const workbook =
-      XLSX.utils.book_new();
+    const workbook = new Workbook();
 
     for (const hoja of options.hojas) {
 
@@ -50,33 +50,88 @@ export class ExcelExportService {
         continue;
       }
 
-      const datos =
-        this.construirDatosHoja(hoja);
+      const datos = this.construirDatosHoja(hoja);
 
-      const worksheet =
-        XLSX.utils.aoa_to_sheet(datos);
-
-      worksheet['!cols'] =
-        hoja.anchos
-          ? hoja.anchos.map(wch => ({ wch }))
-          : this.calcularAnchos(datos);
-
-      XLSX.utils.book_append_sheet(
-        workbook,
-        worksheet,
+      const worksheet = workbook.addWorksheet(
         this.nombreHoja(hoja.nombreHoja)
+      );
+
+      this.agregarDatos(worksheet, datos);
+
+      this.configurarAnchos(
+        worksheet,
+        hoja.anchos
+          ? hoja.anchos
+          : this.calcularAnchos(datos)
       );
     }
 
-    if (workbook.SheetNames.length === 0) {
+    if (workbook.worksheets.length === 0) {
       alert('No hay datos para exportar.');
       return;
     }
 
-    XLSX.writeFile(
-      workbook,
+    const contenido = await workbook.xlsx.writeBuffer();
+
+    const blob = new Blob(
+      [new Uint8Array(contenido)],
+      {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }
+    );
+
+    this.descargarArchivo(
+      blob,
       this.nombreArchivo(options.nombreArchivo)
     );
+  }
+
+  private agregarDatos(
+    worksheet: Worksheet,
+    datos: ExcelFila[]
+  ): void {
+
+    for (const fila of datos) {
+
+      if (fila.length === 0) {
+        worksheet.addRow([]);
+        continue;
+      }
+
+      worksheet.addRow(
+        fila.map(valor => this.valorCelda(valor))
+      );
+    }
+  }
+
+  private valorCelda(
+    valor: ExcelValor
+  ): ExcelValor {
+
+    if (valor === null || valor === undefined) {
+      return null;
+    }
+
+    if (
+      typeof valor === 'string' ||
+      typeof valor === 'number' ||
+      typeof valor === 'boolean' ||
+      valor instanceof Date
+    ) {
+      return valor;
+    }
+
+    return String(valor);
+  }
+
+  private configurarAnchos(
+    worksheet: Worksheet,
+    anchos: number[]
+  ): void {
+
+    anchos.forEach((ancho, index) => {
+      worksheet.getColumn(index + 1).width = ancho;
+    });
   }
 
   private construirDatosHoja(
@@ -117,40 +172,61 @@ export class ExcelExportService {
 
   private calcularAnchos(
     datos: ExcelFila[]
-  ): XLSX.ColInfo[] {
+  ): number[] {
 
-    const totalColumnas =
-      Math.max(
-        ...datos.map(fila => fila.length),
-        1
-      );
+    const totalColumnas = Math.max(
+      ...datos.map(fila => fila.length),
+      1
+    );
 
-    return Array.from({
-      length: totalColumnas
-    }).map((_, index) => {
+    return Array.from(
+      { length: totalColumnas },
+      (_, index) => {
 
-      const max =
-        Math.max(
+        const max = Math.max(
           ...datos.map(fila =>
             String(fila[index] ?? '').length
           ),
           10
         );
 
-      return {
-        wch: Math.min(max + 2, 50)
-      };
-    });
+        return Math.min(max + 2, 50);
+      }
+    );
+  }
+
+  private descargarArchivo(
+    blob: Blob,
+    nombreArchivo: string
+  ): void {
+
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+
+    enlace.href = url;
+    enlace.download = nombreArchivo;
+
+    document.body.appendChild(enlace);
+
+    try {
+      enlace.click();
+    } finally {
+      enlace.remove();
+
+      // Se libera la URL temporal después de iniciar la descarga.
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 1000);
+    }
   }
 
   private nombreArchivo(
     value: string
   ): string {
 
-    const limpio =
-      (value || 'reporte')
-        .trim()
-        .replace(/[\\/:*?"<>|]/g, '-');
+    const limpio = (value || 'reporte')
+      .trim()
+      .replace(/[\\/:*?"<>|]/g, '-');
 
     return limpio.toLowerCase().endsWith('.xlsx')
       ? limpio
@@ -161,11 +237,10 @@ export class ExcelExportService {
     value: string
   ): string {
 
-    const limpio =
-      (value || 'Reporte')
-        .trim()
-        .replace(/[\\/?*[\]:]/g, '')
-        .substring(0, 31);
+    const limpio = (value || 'Reporte')
+      .trim()
+      .replace(/[\\/?*[\]:]/g, '')
+      .substring(0, 31);
 
     return limpio || 'Reporte';
   }

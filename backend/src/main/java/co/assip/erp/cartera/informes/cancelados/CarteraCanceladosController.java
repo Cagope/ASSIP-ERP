@@ -1,0 +1,87 @@
+package co.assip.erp.cartera.informes.cancelados;
+
+import co.assip.erp.cartera.informes.cancelados.dto.CarteraCanceladosResponseDTO;
+import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.usuarios.Usuario;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequiredArgsConstructor
+@Slf4j
+@RequestMapping("/cartera/informes/cancelados")
+public class CarteraCanceladosController {
+
+    private final CarteraCanceladosRepository repository;
+    private final CarteraCanceladosService service;
+    private final UsuarioSesionService sesion;
+    private final AccessValidator accessValidator;
+    private final LogEventoService auditoria;
+
+    private static final String PERMISO_CONSOLIDADO = "CARTERA_INFORMES_GENERALES_CONSOLIDADO_VIEW";
+
+    private Usuario usuarioActual() {
+        Usuario usuario = new Usuario();
+        usuario.setIdUsuario(sesion.idUsuario());
+        return usuario;
+    }
+
+    private void validar() {
+        Usuario usuario = new Usuario();
+        usuario.setIdUsuario(sesion.idUsuario());
+        accessValidator.validarAcceso(usuario, "CARTERA_INFORMES_GENERALES_VIEW");
+    }
+
+    @GetMapping("/agencias")
+    public List<Map<String, Object>> agencias() {
+        validar();
+        boolean consolidado = accessValidator.tienePermiso(usuarioActual(), PERMISO_CONSOLIDADO);
+        boolean accesoTotal = sesion.tieneAccesoTotal();
+        List<Integer> autorizadas = sesion.agencias();
+        return repository.agencias().stream()
+                .filter(a -> "00".equals(a.get("codigo_agencia"))
+                        ? consolidado : accesoTotal || autorizadas.contains(a.get("id_agencia")))
+                .toList();
+    }
+
+    @GetMapping
+    public CarteraCanceladosResponseDTO consultar(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @RequestParam Integer idAgencia,
+            @RequestParam(defaultValue = "") String clasificacion,
+            @RequestParam(defaultValue = "") String linea,
+            @RequestParam(defaultValue = "") String garantia,
+            HttpServletRequest request) {
+        validar();
+        var agencia = repository.agencias().stream()
+                .filter(a -> idAgencia.equals(a.get("id_agencia")))
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("Seleccione una agencia autorizada."));
+        boolean consolidado = "00".equals(agencia.get("codigo_agencia"));
+        if (consolidado) accessValidator.validarAcceso(usuarioActual(), PERMISO_CONSOLIDADO);
+        else sesion.validarAgencia(idAgencia);
+        var resultado = service.consultar(desde, hasta, idAgencia, consolidado, clasificacion, linea, garantia);
+        auditoria.registrarEvento(sesion.idUsuario(), "CARTERA", "CONSULTAR CREDITOS CANCELADOS",
+                "Agencia=" + agencia.get("codigo_agencia") + " - " + agencia.get("nombre_agencia")
+                + " | Desde=" + desde + " | Hasta=" + hasta + " | Créditos=" + resultado.detalle().size()
+                + " | Clasificación=" + (clasificacion.isBlank() ? "TODAS" : clasificacion)
+                + " | Línea=" + (linea.isBlank() ? "TODAS" : linea)
+                + " | Tipo garantía=" + (garantia.isBlank() ? "TODOS" : garantia), request);
+        return resultado;
+    }
+
+    @GetMapping("/filtros")
+    public Map<String, List<Map<String, Object>>> filtros() {
+        validar();
+        return repository.filtros();
+    }
+}

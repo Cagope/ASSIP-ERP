@@ -12,6 +12,10 @@ export interface EmpleadoListDTO {
   idAgencia: number;
   idDatosPersonal: number;
   activo: boolean;
+  documento?: string;
+  nombres?: string;
+  primerApellido?: string;
+  segundoApellido?: string;
 }
 
 export interface EmpleadoFormDTO {

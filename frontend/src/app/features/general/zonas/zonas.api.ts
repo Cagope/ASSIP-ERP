@@ -20,6 +20,10 @@ export class ZonasApi {
     return this.http.get<Zona[]>(this.base);
   }
 
+  auditarListado(operacion: 'CONSULTA' | 'EXCEL' | 'IMPRESION', codigo: string, nombre: string, registros: number): Observable<void> {
+    return this.http.post<void>(`${this.base}/auditoria-listado`, { operacion, codigo, nombre, registros });
+  }
+
   obtener(id: number): Observable<Zona> {
     return this.http.get<Zona>(`${this.base}/${id}`);
   }

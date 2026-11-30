@@ -1,390 +1,135 @@
-<div class="form-container">
-
-  <h3>
-    {{
-    editando
-    ? 'Editar Condiciones de Protección'
-    : 'Nuevas Condiciones de Protección'
-    }}
-  </h3>
-
-  <form
-    [formGroup]="form"
-    (ngSubmit)="guardar()"
-    autocomplete="off">
-
-    <!-- ===================================================== -->
-    <!-- CONDICIONES DE PROTECCIÓN -->
-    <!-- ===================================================== -->
-
-    <fieldset>
-
-      <legend>
-        Condiciones Especiales de Protección
-      </legend>
-
-      <!-- Recursos públicos -->
-      <div class="form-row">
-
-        <div class="form-group">
-
-          <label>
-            ¿Administra recursos públicos?
-          </label>
-
-          <div class="radio-group">
-            <label>
-              <input
-                type="radio"
-                formControlName="administraRecursosPublicos"
-                [value]="true">
-              Sí
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                formControlName="administraRecursosPublicos"
-                [value]="false">
-              No
-            </label>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- Grupo protección especial -->
-      <div class="form-row">
-
-        <div class="form-group">
-
-          <label>
-            ¿Pertenece a un grupo de protección especial constitucional?
-          </label>
-
-          <div class="radio-group">
-            <label>
-              <input
-                type="radio"
-                formControlName="grupoProteccionEspecialConstitucional"
-                [value]="true">
-              Sí
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                formControlName="grupoProteccionEspecialConstitucional"
-                [value]="false">
-              No
-            </label>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- Mayor de 60 -->
-      <div class="form-row">
-
-        <div class="form-group">
-
-          <label>
-            ¿Es una persona mayor de 60 años?
-          </label>
-
-          <div class="radio-group">
-            <label>
-              <input
-                type="radio"
-                formControlName="personaMayor60Anos"
-                [value]="true">
-              Sí
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                formControlName="personaMayor60Anos"
-                [value]="false">
-              No
-            </label>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- Discapacidad -->
-      <div class="form-row">
-
-        <div class="form-group">
-
-          <label>
-            ¿Presenta discapacidad física?
-          </label>
-
-          <div class="radio-group">
-            <label>
-              <input
-                type="radio"
-                formControlName="discapacidadFisica"
-                [value]="true">
-              Sí
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                formControlName="discapacidadFisica"
-                [value]="false">
-              No
-            </label>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- Conflicto -->
-      <div class="form-row">
-
-        <div class="form-group">
-
-          <label>
-            ¿Es víctima del conflicto armado?
-          </label>
-
-          <div class="radio-group">
-            <label>
-              <input
-                type="radio"
-                formControlName="victimaConflictoArmado"
-                [value]="true">
-              Sí
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                formControlName="victimaConflictoArmado"
-                [value]="false">
-              No
-            </label>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- Pobreza -->
-      <div class="form-row">
-
-        <div class="form-group">
-
-          <label>
-            ¿Se encuentra en condición de pobreza extrema?
-          </label>
-
-          <div class="radio-group">
-            <label>
-              <input
-                type="radio"
-                formControlName="pobrezaExtrema"
-                [value]="true">
-              Sí
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                formControlName="pobrezaExtrema"
-                [value]="false">
-              No
-            </label>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- Indígena -->
-      <div class="form-row">
-
-        <div class="form-group">
-
-          <label>
-            ¿Pertenece a población indígena?
-          </label>
-
-          <div class="radio-group">
-            <label>
-              <input
-                type="radio"
-                formControlName="poblacionIndigena"
-                [value]="true">
-              Sí
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                formControlName="poblacionIndigena"
-                [value]="false">
-              No
-            </label>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- Afro -->
-      <div class="form-row">
-
-        <div class="form-group">
-
-          <label>
-            ¿Pertenece a población afrodescendiente?
-          </label>
-
-          <div class="radio-group">
-            <label>
-              <input
-                type="radio"
-                formControlName="poblacionAfrodescendiente"
-                [value]="true">
-              Sí
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                formControlName="poblacionAfrodescendiente"
-                [value]="false">
-              No
-            </label>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- LGBTIQ -->
-      <div class="form-row">
-
-        <div class="form-group">
-
-          <label>
-            ¿Pertenece a la población LGBTIQ+?
-          </label>
-
-          <div class="radio-group">
-            <label>
-              <input
-                type="radio"
-                formControlName="poblacionLgbtiqMas"
-                [value]="true">
-              Sí
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                formControlName="poblacionLgbtiqMas"
-                [value]="false">
-              No
-            </label>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- Protección constitucional -->
-      <div class="form-row">
-
-        <div class="form-group">
-
-          <label>
-            ¿Pertenece al grupo de protección constitucional?
-          </label>
-
-          <div class="radio-group">
-            <label>
-              <input
-                type="radio"
-                formControlName="perteneceGrupoProteccionConstitucional"
-                [value]="true">
-              Sí
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                formControlName="perteneceGrupoProteccionConstitucional"
-                [value]="false">
-              No
-            </label>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- Observaciones -->
-      <div class="form-row">
-
-        <div class="form-group full">
-
-          <label>
-            Observaciones
-          </label>
-
-          <textarea
-            rows="4"
-            maxlength="500"
-            formControlName="observaciones"
-            placeholder="Observaciones generales (opcional)">
-          </textarea>
-
-        </div>
-
-      </div>
-
-    </fieldset>
-
-    <!-- ===================================================== -->
-    <!-- ACCIONES -->
-    <!-- ===================================================== -->
-
-    <div class="form-actions full">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="volver()">
-
-        Cancelar
-
-      </button>
-
-      <button
-        type="submit"
-        class="btn btn--primary"
-        [disabled]="!puedeGuardar() || !puedeEditar">
-
-        {{
-        editando
-        ? 'Actualizar'
-        : 'Guardar'
-        }}
-
-      </button>
-
+<section class="proteccion-page">
+  <header class="proteccion-header">
+    <div>
+      <h2>{{ editando ? 'EDITAR CONDICIONES DE PROTECCIÓN' : 'NUEVAS CONDICIONES DE PROTECCIÓN' }}</h2>
+      <p>Seleccione una respuesta para cada condición y registre las observaciones cuando corresponda.</p>
     </div>
+  </header>
 
+  <section class="titular-card" aria-label="Titular seleccionado">
+    <div class="titular-cabecera">ASOCIADO SELECCIONADO</div>
+    @if (titularNombre && titularDocumento) {
+      <div class="titular-datos">
+        <div><span>NOMBRE COMPLETO</span><strong>{{ titularNombre }}</strong></div>
+        <div><span>DOCUMENTO</span><strong>{{ titularDocumento }}</strong></div>
+      </div>
+    } @else if (cargandoTitular) {
+      <p>Consultando información del asociado...</p>
+    } @else {
+      <p class="titular-error">{{ errorTitular || 'No se ha podido identificar al asociado seleccionado.' }}</p>
+    }
+  </section>
+
+  <form [formGroup]="form" (ngSubmit)="guardar()" autocomplete="off">
+    <section class="proteccion-card" aria-label="Información institucional">
+      <h3>Información institucional</h3>
+      <div class="preguntas-grid">
+        <div class="pregunta">
+          <span class="pregunta-label" id="label-administraRecursosPublicos">¿Administra recursos públicos?</span>
+          <div class="opciones" role="group" aria-labelledby="label-administraRecursosPublicos">
+            <label><input type="radio" formControlName="administraRecursosPublicos" [value]="true" /> Sí</label>
+            <label><input type="radio" formControlName="administraRecursosPublicos" [value]="false" /> No</label>
+          </div>
+        </div>
+        <div class="pregunta">
+          <span class="pregunta-label" id="label-grupoProteccionEspecialConstitucional">¿Pertenece a un grupo de protección especial constitucional?</span>
+          <div class="opciones" role="group" aria-labelledby="label-grupoProteccionEspecialConstitucional">
+            <label><input type="radio" formControlName="grupoProteccionEspecialConstitucional" [value]="true" /> Sí</label>
+            <label><input type="radio" formControlName="grupoProteccionEspecialConstitucional" [value]="false" /> No</label>
+          </div>
+        </div>
+        <div class="pregunta">
+          <span class="pregunta-label" id="label-personaMayor60Anos">¿Es una persona mayor de 60 años?</span>
+          <div class="opciones" role="group" aria-labelledby="label-personaMayor60Anos">
+            <label><input type="radio" formControlName="personaMayor60Anos" [value]="true" /> Sí</label>
+            <label><input type="radio" formControlName="personaMayor60Anos" [value]="false" /> No</label>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="proteccion-card" aria-label="Condiciones de protección">
+      <h3>Condiciones de protección</h3>
+      <div class="preguntas-grid">
+        <div class="pregunta">
+          <span class="pregunta-label" id="label-discapacidadFisica">¿Presenta discapacidad física?</span>
+          <div class="opciones" role="group" aria-labelledby="label-discapacidadFisica">
+            <label><input type="radio" formControlName="discapacidadFisica" [value]="true" /> Sí</label>
+            <label><input type="radio" formControlName="discapacidadFisica" [value]="false" /> No</label>
+          </div>
+        </div>
+        <div class="pregunta">
+          <span class="pregunta-label" id="label-victimaConflictoArmado">¿Es víctima del conflicto armado?</span>
+          <div class="opciones" role="group" aria-labelledby="label-victimaConflictoArmado">
+            <label><input type="radio" formControlName="victimaConflictoArmado" [value]="true" /> Sí</label>
+            <label><input type="radio" formControlName="victimaConflictoArmado" [value]="false" /> No</label>
+          </div>
+        </div>
+        <div class="pregunta">
+          <span class="pregunta-label" id="label-pobrezaExtrema">¿Se encuentra en condición de pobreza extrema?</span>
+          <div class="opciones" role="group" aria-labelledby="label-pobrezaExtrema">
+            <label><input type="radio" formControlName="pobrezaExtrema" [value]="true" /> Sí</label>
+            <label><input type="radio" formControlName="pobrezaExtrema" [value]="false" /> No</label>
+          </div>
+        </div>
+        <div class="pregunta">
+          <span class="pregunta-label" id="label-perteneceGrupoProteccionConstitucional">¿Pertenece al grupo de protección constitucional?</span>
+          <div class="opciones" role="group" aria-labelledby="label-perteneceGrupoProteccionConstitucional">
+            <label><input type="radio" formControlName="perteneceGrupoProteccionConstitucional" [value]="true" /> Sí</label>
+            <label><input type="radio" formControlName="perteneceGrupoProteccionConstitucional" [value]="false" /> No</label>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="proteccion-card" aria-label="Poblaciones y pertenencia">
+      <h3>Poblaciones y pertenencia</h3>
+      <div class="preguntas-grid">
+        <div class="pregunta">
+          <span class="pregunta-label" id="label-poblacionIndigena">¿Pertenece a población indígena?</span>
+          <div class="opciones" role="group" aria-labelledby="label-poblacionIndigena">
+            <label><input type="radio" formControlName="poblacionIndigena" [value]="true" /> Sí</label>
+            <label><input type="radio" formControlName="poblacionIndigena" [value]="false" /> No</label>
+          </div>
+        </div>
+        <div class="pregunta">
+          <span class="pregunta-label" id="label-poblacionAfrodescendiente">¿Pertenece a población afrodescendiente?</span>
+          <div class="opciones" role="group" aria-labelledby="label-poblacionAfrodescendiente">
+            <label><input type="radio" formControlName="poblacionAfrodescendiente" [value]="true" /> Sí</label>
+            <label><input type="radio" formControlName="poblacionAfrodescendiente" [value]="false" /> No</label>
+          </div>
+        </div>
+        <div class="pregunta">
+          <span class="pregunta-label" id="label-poblacionLgbtiqMas">¿Pertenece a la población LGBTIQ+?</span>
+          <div class="opciones" role="group" aria-labelledby="label-poblacionLgbtiqMas">
+            <label><input type="radio" formControlName="poblacionLgbtiqMas" [value]="true" /> Sí</label>
+            <label><input type="radio" formControlName="poblacionLgbtiqMas" [value]="false" /> No</label>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="proteccion-card" aria-label="Observaciones">
+      <h3>Observaciones</h3>
+      <label class="observaciones-label" for="observaciones-proteccion">Observaciones generales (opcional)</label>
+      <textarea id="observaciones-proteccion" formControlName="observaciones" rows="3" maxlength="500" placeholder="Escriba las observaciones necesarias"></textarea>
+    </section>
+
+    @if (error) {
+      <p class="error-mensaje" role="alert">{{ error }}</p>
+    }
+
+    <footer class="acciones">
+      <button type="button" class="btn-cancelar" (click)="volver()">CANCELAR</button>
+      @if (editando && puedeEditar) {
+        <button
+          type="button"
+          class="btn-eliminar"
+          (click)="eliminar()"
+          [disabled]="guardando || cargando || eliminando || !titularNombre || !titularDocumento">
+          {{ eliminando ? 'ELIMINANDO...' : 'ELIMINAR' }}
+        </button>
+      }
+      <button type="submit" class="btn-guardar" [disabled]="!puedeGuardar() || !puedeEditar || !titularNombre || !titularDocumento">
+        {{ guardando ? 'GUARDANDO...' : (editando ? 'ACTUALIZAR' : 'GUARDAR') }}
+      </button>
+    </footer>
   </form>
-
-</div>
+</section>

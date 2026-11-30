@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +19,7 @@ import { SessionService } from '../../../core/auth/session.service';
   selector: 'app-novedades-nomina-list',
   templateUrl: './novedades-nomina-list.component.html',
   styleUrls: ['./novedades-nomina-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     RouterModule,
@@ -41,7 +42,36 @@ export class NovedadesNominaListComponent implements OnInit {
   idAgencia: number | null = null;
 
   // filtros
-  q = '';
+  filtros = {
+    documento: '',
+    nombres: '',
+    primerApellido: '',
+    segundoApellido: '',
+    concepto: '',
+    estado: '',
+    observacion: ''
+  };
+  filtrosAplicados = { ...this.filtros };
+
+  get conceptosDisponibles(): string[] {
+    return [...new Set(this.items.map(x => x.codigoConcepto).filter(Boolean))].sort();
+  }
+
+  get estadosDisponibles(): string[] {
+    return [...new Set(this.items.map(x => x.estado).filter(Boolean))].sort();
+  }
+
+  buscar(): void {
+    this.filtrosAplicados = { ...this.filtros };
+  }
+
+  limpiar(): void {
+    this.filtros = {
+      documento: '', nombres: '', primerApellido: '', segundoApellido: '',
+      concepto: '', estado: '', observacion: ''
+    };
+    this.buscar();
+  }
 
   get puedeEditar(): boolean {
     return this.session.tienePermiso('NOMINA_NOVEDADES_EDIT');
@@ -96,23 +126,19 @@ export class NovedadesNominaListComponent implements OnInit {
   }
 
   get filtrados(): NovedadNominaListDTO[] {
+    const f = this.filtrosAplicados;
+    const contiene = (valor: string | undefined | null, filtro: string): boolean =>
+      !filtro.trim() || (valor ?? '').toLocaleLowerCase().includes(filtro.trim().toLocaleLowerCase());
 
-    const q = this.q.trim().toLowerCase();
-
-    if (!q) return this.items;
-
-    return this.items.filter(x => {
-
-      const texto = `
-        ${x.codigoConcepto}
-        ${x.observacion}
-        ${x.estado}
-        ${x.documentoEmpleado ?? ''}
-        ${x.nombreEmpleado ?? ''}
-      `.toLowerCase();
-
-      return texto.includes(q);
-    });
+    return this.items.filter(x =>
+      contiene(x.documentoEmpleado, f.documento) &&
+      contiene(x.nombresEmpleado, f.nombres) &&
+      contiene(x.primerApellidoEmpleado, f.primerApellido) &&
+      contiene(x.segundoApellidoEmpleado, f.segundoApellido) &&
+      (!f.concepto || x.codigoConcepto === f.concepto) &&
+      (!f.estado || x.estado === f.estado) &&
+      contiene(x.observacion, f.observacion)
+    );
   }
 
   nuevo(): void {

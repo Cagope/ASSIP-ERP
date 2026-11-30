@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -19,12 +19,12 @@ import { CajaCompensacionExporterService } from './caja-compensacion-exporter.se
   selector: 'app-caja-compensacion-list',
   templateUrl: './caja-compensacion-list.component.html',
   styleUrls: ['./caja-compensacion-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     RouterModule,
     FormsModule,
     HeaderActionsComponent
-  ],
+],
 })
 export class CajaCompensacionListComponent implements OnInit {
 
@@ -38,7 +38,28 @@ export class CajaCompensacionListComponent implements OnInit {
   cajas: CajaCompensacionListDTO[] = [];
   loading = false;
 
-  q = '';
+  filtroNombre = '';
+  filtroDocumento = '';
+  filtroEstado = '';
+
+  private nombreAplicado = '';
+  private documentoAplicado = '';
+  private estadoAplicado = '';
+
+  buscar(): void {
+    this.nombreAplicado = this.filtroNombre.trim().toLocaleLowerCase();
+    this.documentoAplicado = this.filtroDocumento.trim().toLocaleLowerCase();
+    this.estadoAplicado = this.filtroEstado;
+  }
+
+  limpiar(): void {
+    this.filtroNombre = '';
+    this.filtroDocumento = '';
+    this.filtroEstado = '';
+    this.buscar();
+  }
+
+
 
   // =========================================================
   // PERMISOS
@@ -69,16 +90,15 @@ export class CajaCompensacionListComponent implements OnInit {
   }
 
   get cajasFiltradas(): CajaCompensacionListDTO[] {
-    const q = (this.q ?? '').trim().toLowerCase();
-
-    if (!q) {
-      return this.cajas;
-    }
-
-    return this.cajas.filter(x =>
-      (x.nombreCaja ?? '').toLowerCase().includes(q) ||
-      (x.documento ?? '').toLowerCase().includes(q)
-    );
+    return this.cajas.filter(x => {
+      const nombre = (x.nombreCaja ?? '').toLocaleLowerCase();
+      const documento = (x.documento ?? '').toLocaleLowerCase();
+      const coincideNombre = !this.nombreAplicado || nombre.includes(this.nombreAplicado);
+      const coincideDocumento = !this.documentoAplicado || documento.includes(this.documentoAplicado);
+      const coincideEstado = !this.estadoAplicado ||
+        (this.estadoAplicado === 'ACTIVO' ? x.activo === true : x.activo === false);
+      return coincideNombre && coincideDocumento && coincideEstado;
+    });
   }
 
   // =========================================================

@@ -6,20 +6,24 @@ import {
   inject,
   OnChanges,
   SimpleChanges,
-  HostListener
+  HostListener,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ReportingService } from '../../../../shared/reporting/reporting.service';
+import { ExtractoCuentaApi, ExtractoCuentaResponse, ExtractoCuentaRequest } from '../extracto-cuenta/extracto-cuenta.api';
+import { ExtractoCuentaExporterService } from '../extracto-cuenta/extracto-cuenta-exporter.service';
 
 @Component({
   selector: 'app-extracto-modal',
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './extracto-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./consulta-extracto-modal.component.scss']
 })
 export class ExtractoModalComponent implements OnChanges {
+  @Input() idCuentaAhorro!: number;
   @Input() idAgencia!: number;
   @Input() formaAhorro!: number;
   @Input() codigoCuenta!: string;
@@ -27,7 +31,10 @@ export class ExtractoModalComponent implements OnChanges {
   @Input() visible = false;
   @Output() cerrar = new EventEmitter<void>();
 
-  private readonly reporting = inject(ReportingService);
+  private readonly api = inject(ExtractoCuentaApi);
+  private readonly exporter = inject(ExtractoCuentaExporterService);
+  private resultado: ExtractoCuentaResponse | null = null;
+  private solicitud: ExtractoCuentaRequest | null = null;
 
   fechaInicial = '';
   fechaFinal = '';
@@ -43,6 +50,10 @@ export class ExtractoModalComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true) {
+      this.movimientos = [];
+      this.resumen = null;
+      this.resultado = null;
+      this.solicitud = null;
       const hoy = new Date();
       const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
       this.fechaInicial = this.toISODate(inicioMes);
@@ -56,9 +67,9 @@ export class ExtractoModalComponent implements OnChanges {
   }
 
   async consultar(): Promise<void> {
-    if (!this.idAgencia || !this.formaAhorro || !this.codigoCuenta) {
+    if (!this.idCuentaAhorro) {
       console.warn('⚠️ Faltan parámetros clave para consultar el extracto.');
-      alert('Faltan datos de agencia, forma de ahorro o cuenta.');
+      alert('No se identificó la cuenta seleccionada.');
       return;
     }
 
@@ -77,75 +88,31 @@ export class ExtractoModalComponent implements OnChanges {
     this.resumen = null;
 
     try {
-      const res = await this.reporting.obtenerExtractoCuentaAvanzado(
-        this.idAgencia,
-        this.formaAhorro,
-        this.codigoCuenta,
-        this.fechaInicial,
-        this.fechaFinal
-      );
-
-      const rows = this.normalizeRows(res);
-      this.movimientos = rows;
-      this.calcularResumen();
+      const solicitud = {
+        idCuentaAhorro: Number(this.idCuentaAhorro),
+        fechaInicial: this.fechaInicial,
+        fechaFinal: this.fechaFinal
+      };
+      const res = await this.api.consultar(solicitud);
+      this.resultado = res;
+      this.solicitud = solicitud;
+      this.resumen = res.resumen;
+      this.movimientos = (res.movimientos || []).map(m => ({
+        fecha_movimiento: m.fechaMovimiento,
+        tipo_movimiento: m.tipoMovimiento,
+        descripcion_movimiento: m.descripcionMovimiento,
+        tipo_comprobante: m.tipoComprobante,
+        numero_comprobante: m.numeroComprobante,
+        valor_debito: m.debito,
+        valor_credito: m.credito,
+        saldo_resultante: m.saldo
+      }));
     } catch (err) {
       console.error('❌ Error al consultar extracto:', err);
       alert('No se pudo obtener el extracto.');
     } finally {
       this.cargando = false;
     }
-  }
-
-  private calcularResumen(): void {
-    if (!this.movimientos.length) {
-      this.resumen = null;
-      return;
-    }
-
-    const totalDebitos = this.movimientos.reduce(
-      (s, m) => s + (Number(m.valor_debito) || 0),
-      0
-    );
-
-    const totalCreditos = this.movimientos.reduce(
-      (s, m) => s + (Number(m.valor_credito) || 0),
-      0
-    );
-
-    const saldoInicial =
-      this.movimientos[0]?.saldo_inicial ??
-      this.movimientos[0]?.saldo_resultante ??
-      0;
-
-    const saldoFinal =
-      this.movimientos[this.movimientos.length - 1]?.saldo_resultante ?? 0;
-
-    this.resumen = {
-      saldoInicial,
-      totalDebitos,
-      totalCreditos,
-      saldoFinal
-    };
-  }
-
-  private normalizeRows(res: any): any[] {
-    const base = Array.isArray(res)
-      ? res
-      : res?.data ?? res?.rows ?? res?.result ?? res?.items ?? [];
-
-    return (base as any[]).map((r: any) => ({
-      fecha_movimiento:
-        r.fecha_movimiento ?? r.fechaMovimiento ?? r.fecha ?? r.fecha_mov,
-      tipo_movimiento:
-        r.tipo_movimiento ?? r.tipoMovimiento ?? r.movimiento,
-      numero_comprobante:
-        r.numero_comprobante ?? r.comprobante ?? r.numeroComprobante,
-      valor_debito: r.valor_debito ?? r.debito ?? r.valorDebito ?? 0,
-      valor_credito: r.valor_credito ?? r.credito ?? r.valorCredito ?? 0,
-      saldo_resultante:
-        r.saldo_resultante ?? r.saldo ?? r.saldoResultante ?? 0,
-      saldo_inicial: r.saldo_inicial ?? r.saldoInicial ?? null
-    }));
   }
 
   private toISODate(d: Date): string {
@@ -155,37 +122,36 @@ export class ExtractoModalComponent implements OnChanges {
     return `${yyyy}-${mm}-${dd}`;
   }
 
-  onImprimir(): void {
-    const printContent = document.getElementById('extracto-print-area')?.innerHTML;
-    if (!printContent) return;
+  generandoPdf = false;
 
-    const ventana = window.open('', '_blank', 'width=900,height=700');
-    ventana?.document.write(`
-      <html>
-        <head>
-          <title>Extracto ${this.codigoCuenta}</title>
-          <style>
-            body { font-family: Arial, sans-serif; margin: 25px; }
-            h2, h3 { margin: 0; text-align: center; }
-            header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #000; margin-bottom: 10px; }
-            header .logo img { width: 90px; }
-            header .info { text-align: center; flex: 1; }
-            header .fecha-emision { font-size: 12px; text-align: right; }
-            .datos-cuenta { margin-top: 10px; font-size: 13px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
-            th, td { border: 1px solid #ccc; padding: 6px; }
-            th { background-color: #f4f4f4; }
-            .num { text-align: right; }
-            .resumen { margin-top: 10px; font-weight: bold; }
-            footer { margin-top: 15px; text-align: center; font-size: 11px; border-top: 1px solid #ccc; padding-top: 5px; }
-            @media print { .no-print { display: none; } }
-          </style>
-        </head>
-        <body onload="window.print();window.close()">
-          ${printContent}
-        </body>
-      </html>
-    `);
-    ventana?.document.close();
+  get consultaVigente(): boolean {
+    return !!this.solicitud && this.solicitud.idCuentaAhorro === Number(this.idCuentaAhorro)
+      && this.solicitud.fechaInicial === this.fechaInicial
+      && this.solicitud.fechaFinal === this.fechaFinal;
+  }
+
+  exportar(): void {
+    if (!this.consultaVigente || !this.resultado || !this.solicitud) return;
+    this.exporter.exportarExcel(this.resultado.resumen, this.resultado.movimientos,
+      this.solicitud.fechaInicial, this.solicitud.fechaFinal);
+  }
+
+  async generarPdf(): Promise<void> {
+    if (!this.consultaVigente || !this.solicitud || this.generandoPdf || this.cargando) return;
+    this.generandoPdf = true;
+    try {
+      const pdf = await this.api.generarPdf(this.solicitud);
+      const url = URL.createObjectURL(pdf);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = `extracto-cuenta-${this.codigoCuenta.trim()}.pdf`;
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error) {
+      console.error('Error al generar PDF:', error);
+      alert('No se pudo generar el extracto PDF.');
+    } finally {
+      this.generandoPdf = false;
+    }
   }
 }

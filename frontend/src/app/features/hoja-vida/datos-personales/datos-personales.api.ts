@@ -34,6 +34,7 @@ export interface DatosPersonales {
   estratoSocial?: number;
   codigoTipoVivienda?: string;
   numeroHijos?: number;
+  personasACargo?: number | null;
   codigoOcupacion?: string;
   codigoSectorEconomico?: string;
   codigoActividadSes?: string;

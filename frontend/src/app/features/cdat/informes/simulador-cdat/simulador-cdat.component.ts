@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -24,6 +24,7 @@ import { SimuladorCdatExporterService } from './simulador-cdat-exporter.service'
     NumericFormatDirective
   ],
   templateUrl: './simulador-cdat.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./simulador-cdat.component.scss']
 })
 export class SimuladorCdatComponent {

@@ -558,3 +558,57 @@ tfoot {
   }
 
 }
+
+
+// =========================================================
+// BOTONES DE ANÁLISIS — ESTÁNDAR CARTERA
+// =========================================================
+
+.campo-accion {
+  align-items: flex-start;
+}
+
+.acciones-matriz {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.acciones-matriz .btn {
+  width: auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.acciones-matriz .btn-calcular-matriz {
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  color: #fff;
+  box-shadow: 0 2px 5px rgba(37, 99, 235, 0.16);
+}
+
+.acciones-matriz .btn-calcular-matriz:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.acciones-matriz .btn-exportar-matriz {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+}
+
+.acciones-matriz .btn-exportar-matriz:hover:not(:disabled) {
+  background: #f8fafc;
+}
+
+.acciones-matriz .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

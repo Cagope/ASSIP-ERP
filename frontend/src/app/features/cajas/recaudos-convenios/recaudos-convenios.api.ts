@@ -16,6 +16,8 @@ export interface RecaudoConvenioConvenio {
 
   idCuentaAhorro: number;
   codigoCuenta: string;
+  codigoFormaAhorro: string;
+  nombreFormaAhorro: string;
 
   documentoTitular: string;
   nombreTitular: string;
@@ -36,7 +38,10 @@ export interface RecaudoConvenio {
   idCuentaAhorro: number;
   codigoCuenta: string;
 
-  documentoSoporte: string;
+  documentoSoporte?: string;
+  numeroFactura: string;
+  tipoComprobante?: string;
+  numeroComprobante?: string;
   valorRecaudo: number;
 
   estadoRecaudo: string;
@@ -45,7 +50,10 @@ export interface RecaudoConvenio {
 export interface RecaudoConvenioRequest {
   idProvision: number;
   idConvenio: number;
-  documentoSoporte: string;
+  documentoSoporte?: string;
+  numeroFactura: string;
+  tipoComprobante?: string;
+  numeroComprobante?: string;
   valorRecaudo: number;
 }
 

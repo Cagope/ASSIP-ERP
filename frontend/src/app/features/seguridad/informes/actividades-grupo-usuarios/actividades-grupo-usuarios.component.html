@@ -1,0 +1,89 @@
+<section class="informe">
+  <header class="encabezado">
+    <h1>ACTIVIDADES POR GRUPO DE USUARIOS</h1>
+    <p>Seguridad · Consulta cronológica de actuaciones registradas</p>
+  </header>
+
+  <div class="seleccion-usuarios">
+    <label for="buscar-usuario">FUNCIONARIOS (SELECCIONE DOS O MÁS)</label>
+    <input id="buscar-usuario" type="search" placeholder="BUSCAR POR USUARIO O NOMBRE"
+      [ngModel]="filtroUsuario()" (ngModelChange)="filtroUsuario.set($event)" />
+    <div class="lista-usuarios">
+      @for (usuario of usuariosFiltrados(); track usuario.idUsuario) {
+        <label class="opcion-usuario">
+          <input type="checkbox" [checked]="seleccionados().includes(usuario.idUsuario)"
+            (change)="alternarUsuario(usuario.idUsuario, $any($event.target).checked)" />
+          <span class="usuario-datos">
+            <strong>{{ usuario.username }}</strong>
+            <span>{{ usuario.nombreCompleto || 'SIN NOMBRE COMPLETO' }}</span>
+          </span>
+        </label>
+      } @empty {
+        <span>NO SE ENCONTRARON FUNCIONARIOS.</span>
+      }
+    </div>
+    <small>SELECCIONADOS: {{ seleccionados().length }}</small>
+    @if (errorUsuarios()) { <div class="mensaje-error">{{ errorUsuarios() }}</div> }
+  </div>
+
+  <div class="filtros">
+    <div class="campo fecha">
+      <label for="desde">FECHA INICIAL</label>
+      <input id="desde" type="date" [ngModel]="desde()" (ngModelChange)="desde.set($event); consultado.set(false)" />
+    </div>
+    <div class="campo fecha">
+      <label for="hasta">FECHA FINAL</label>
+      <input id="hasta" type="date" [ngModel]="hasta()" (ngModelChange)="hasta.set($event); consultado.set(false)" />
+    </div>
+    <button class="primario" type="button" [disabled]="cargando()" (click)="consultar()">
+      {{ cargando() ? 'CONSULTANDO...' : 'CONSULTAR' }}
+    </button>
+    <button type="button" [disabled]="!consultado() || descargando()" (click)="exportar('excel')">EXPORTAR EXCEL</button>
+    <button type="button" [disabled]="!consultado() || descargando()" (click)="exportar('pdf')">GENERAR PDF</button>
+  </div>
+
+  @if (error()) { <div class="mensaje-error" role="alert">{{ error() }}</div> }
+
+  @if (consultado()) {
+    <div class="resumen">
+      <div><span>ACTIVIDADES REGISTRADAS</span><strong>{{ actividades().length }}</strong></div>
+    </div>
+    <div class="tabla-contenedor">
+      <table>
+        <thead>
+          <tr>
+            <th>FECHA Y HORA</th>
+            <th>USUARIO</th>
+            <th>MÓDULO</th>
+            <th>ACTIVIDAD</th>
+            <th>DESCRIPCIÓN</th>
+            <th>RESULTADO</th>
+            <th>IP ORIGEN</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (actividad of visibles(); track actividad.fuente + '-' + actividad.idRegistro) {
+            <tr>
+              <td class="sin-corte">{{ actividad.fechaHora | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+              <td>{{ actividad.usuario }}</td>
+              <td>{{ actividad.modulo }}</td>
+              <td>{{ actividad.accion.replaceAll('_', ' ') }}</td>
+              <td>{{ actividad.descripcion }}</td>
+              <td>{{ actividad.resultado || 'NO DISPONIBLE' }}</td>
+              <td>{{ actividad.ipOrigen || 'NO DISPONIBLE' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="vacio">NO SE ENCONTRARON ACTIVIDADES EN EL PERÍODO.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (actividades().length > porPagina) {
+      <div class="paginacion">
+        <span>PÁGINA {{ pagina() }} DE {{ paginas() }}</span>
+        <button type="button" [disabled]="pagina() === 1" (click)="pagina.set(pagina() - 1)">ANTERIOR</button>
+        <button type="button" [disabled]="pagina() === paginas()" (click)="pagina.set(pagina() + 1)">SIGUIENTE</button>
+      </div>
+    }
+  }
+</section>

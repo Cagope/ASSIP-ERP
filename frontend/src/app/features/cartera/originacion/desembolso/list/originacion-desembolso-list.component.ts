@@ -1,11 +1,10 @@
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   Router
@@ -32,13 +31,12 @@ import {
   selector: 'app-originacion-desembolso-list',
   standalone: true,
 
-  imports: [
-    CommonModule
-  ],
+  imports: [],
 
   templateUrl:
     './originacion-desembolso-list.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './originacion-desembolso-list.component.scss'
   ]

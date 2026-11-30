@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ParametrosApi } from './parametros.api';
@@ -8,8 +8,9 @@ import { AgenciasApi, Agencia } from '../agencias/agencia.api';
 @Component({
   selector: 'app-parametro-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './parametro-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./parametro-upsert.component.scss']
 })
 export class ParametroUpsertComponent implements OnInit {
@@ -71,7 +72,6 @@ export class ParametroUpsertComponent implements OnInit {
 
   guardar(): void {
     if (this.form.invalid) {
-      console.warn('⚠️ Formulario inválido:', this.form.value);
       return;
     }
 
@@ -84,7 +84,6 @@ export class ParametroUpsertComponent implements OnInit {
       tipoValor: value.tipoValor ?? false
     };
 
-    console.log('📦 Payload enviado:', payload);
 
     const id = this.route.snapshot.paramMap.get('id');
     const request = id

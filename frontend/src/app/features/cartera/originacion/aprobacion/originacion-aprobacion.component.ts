@@ -5,7 +5,8 @@ import {
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -60,6 +61,7 @@ import { AprobacionAnalisisComponent } from './expediente/analisis/aprobacion-an
   templateUrl:
     './originacion-aprobacion.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './originacion-aprobacion.component.scss'
 })

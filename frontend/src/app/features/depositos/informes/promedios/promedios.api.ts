@@ -32,6 +32,8 @@ export interface PromediosForma {
 }
 
 export interface PromediosItem {
+  codigoAgencia: string;
+  nombreAgencia: string;
   codigoForma: string;
   nombreForma: string;
 

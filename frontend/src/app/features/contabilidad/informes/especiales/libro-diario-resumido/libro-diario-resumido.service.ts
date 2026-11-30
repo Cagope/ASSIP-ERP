@@ -44,4 +44,12 @@ export class LibroDiarioResumidoService {
       { params }
     );
   }
+  auditoriaExcel(filtros: LibroDiarioResumidoFiltro): Observable<void> {
+    const params = new HttpParams()
+      .set('idAgencia', filtros.idAgencia.toString())
+      .set('fechaInicial', filtros.fechaInicial)
+      .set('fechaFinal', filtros.fechaFinal)
+      .set('modalidad', filtros.modalidad);
+    return this.http.post<void>(`${this.apiUrl}/auditoria-excel`, null, { params });
+  }
 }

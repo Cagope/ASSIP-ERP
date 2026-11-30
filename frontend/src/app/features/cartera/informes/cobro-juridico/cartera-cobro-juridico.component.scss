@@ -1,0 +1,20 @@
+ .informe-juridico { padding: 16px; }
+.filtros-juridico, .indicadores-juridico {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  border: 1px solid #dbe2ea;
+  padding: 16px;
+  border-radius: 8px;
+}
+label { display: flex; flex-direction: column; gap: 4px; }
+select, input, button { padding: 8px; border: 1px solid #cbd5e1; border-radius: 5px; background: white; }
+.acciones-juridico { display: flex; gap: 8px; justify-content: flex-end; grid-column: 1 / -1; }
+.principal { background: #2563eb; color: white; }
+button:disabled { opacity: .5; }
+.indicadores-juridico { margin-top: 16px; }
+.indicadores-juridico strong { display: block; font-size: 1.3rem; }
+.tabla-juridico { overflow: auto; max-height: 480px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 8px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; text-align: left; }
+th { background: #f1f5f9; position: sticky; top: 0; }

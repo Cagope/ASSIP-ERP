@@ -2,6 +2,7 @@
 package co.assip.erp.contabilidad.informes.pyg.sin_formato;
 
 import lombok.RequiredArgsConstructor;
+import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -9,8 +10,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Calcula el Estado de Excedentes o Pérdidas sin formato.
@@ -21,6 +20,7 @@ import java.util.stream.Collectors;
 public class PyGSinFormatoService {
 
     private final PyGSinFormatoRepository repository;
+    private final BalanceDetalladoMensualRepository balanceRepository;
 
     public record CuentaPyG(
             String codigoCuenta,
@@ -58,8 +58,17 @@ public class PyGSinFormatoService {
             throw new IllegalArgumentException("El mes debe estar entre 1 y 12.");
         }
 
+        boolean consolidado = balanceRepository.listarAgencias().stream()
+                .anyMatch(a -> a.idAgencia().equals(idAgencia) && "00".equals(a.codigo()));
+        List<Integer> agencias = consolidado
+                ? balanceRepository.listarAgenciasOperativas().stream()
+                    .map(BalanceDetalladoMensualRepository.Agencia::idAgencia).toList()
+                : List.of(idAgencia);
+        if (agencias.isEmpty()) {
+            throw new IllegalArgumentException("No existen agencias operativas para consolidar.");
+        }
         List<PyGSinFormatoRepository.CuentaResultado> registros =
-                repository.consultarCuentas(List.of(idAgencia), ano, mes);
+                repository.consultarCuentas(agencias, ano, mes);
 
         List<CuentaPyG> cuentas = new ArrayList<>();
 

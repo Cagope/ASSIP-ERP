@@ -5,6 +5,10 @@ import co.assip.erp.cartera.calculosprevios.dto.ResumenAportesGarantiasDTO;
 import co.assip.erp.cartera.calculosprevios.dto.ResumenControlesCalculosDTO;
 import co.assip.erp.cartera.calculosprevios.dto.ResumenEdadMoraDTO;
 import co.assip.erp.cartera.cierremensual.dto.CierreMensualDTO;
+import co.assip.erp.cartera.cierremensual.CierreMensualService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.transaction.annotation.Transactional;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
@@ -34,6 +38,8 @@ public class CalculosPreviosController {
     // =========================================================
 
     private final CalculosPreviosService service;
+    private final CierreMensualService cierreMensualService;
+    private final LogEventoService logEventoService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
 
@@ -71,17 +77,17 @@ public class CalculosPreviosController {
     // =========================================================
 
     @PostMapping("/{idCierreCartera}/ejecutar")
+    @Transactional
     public ResponseEntity<Integer> ejecutar(
-            @PathVariable Integer idCierreCartera
+            @PathVariable Integer idCierreCartera,
+            HttpServletRequest request
     ) {
 
         validarEjecucion();
 
-        return ResponseEntity.ok(
-                service.ejecutar(
-                        idCierreCartera
-                )
-        );
+        Integer resultado = service.ejecutar(idCierreCartera);
+        auditar(request, "EJECUTAR CALCULOS PREVIOS DE CARTERA", idCierreCartera, resultado, cierreMensualService.buscarPorId(idCierreCartera));
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -106,17 +112,17 @@ public class CalculosPreviosController {
     // =========================================================
 
     @PostMapping("/{idCierreCartera}/cerrar")
+    @Transactional
     public ResponseEntity<CierreMensualDTO> cerrarCalculos(
-            @PathVariable Integer idCierreCartera
+            @PathVariable Integer idCierreCartera,
+            HttpServletRequest request
     ) {
 
         validarEjecucion();
 
-        return ResponseEntity.ok(
-                service.cerrarCalculos(
-                        idCierreCartera
-                )
-        );
+        CierreMensualDTO resultado = service.cerrarCalculos(idCierreCartera);
+        auditar(request, "CERRAR CALCULOS PREVIOS DE CARTERA", idCierreCartera, null, resultado);
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -129,17 +135,17 @@ public class CalculosPreviosController {
     // =========================================================
 
     @PostMapping("/{idCierreCartera}/mora")
+    @Transactional
     public ResponseEntity<Integer> calcularMora(
-            @PathVariable Integer idCierreCartera
+            @PathVariable Integer idCierreCartera,
+            HttpServletRequest request
     ) {
 
         validarEjecucion();
 
-        return ResponseEntity.ok(
-                service.calcularMora(
-                        idCierreCartera
-                )
-        );
+        Integer resultado = service.calcularMora(idCierreCartera);
+        auditar(request, "CALCULAR MORA DE CIERRE DE CARTERA", idCierreCartera, resultado, cierreMensualService.buscarPorId(idCierreCartera));
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -153,17 +159,17 @@ public class CalculosPreviosController {
     // =========================================================
 
     @PostMapping("/{idCierreCartera}/aportes")
+    @Transactional
     public ResponseEntity<Integer> calcularProrrateoAportes(
-            @PathVariable Integer idCierreCartera
+            @PathVariable Integer idCierreCartera,
+            HttpServletRequest request
     ) {
 
         validarEjecucion();
 
-        return ResponseEntity.ok(
-                service.calcularProrrateoAportes(
-                        idCierreCartera
-                )
-        );
+        Integer resultado = service.calcularProrrateoAportes(idCierreCartera);
+        auditar(request, "CALCULAR PRORRATEO DE APORTES DE CARTERA", idCierreCartera, resultado, cierreMensualService.buscarPorId(idCierreCartera));
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -302,4 +308,34 @@ public class CalculosPreviosController {
 
         return usuarioActual;
     }
+    // Auditoría funcional: se registra únicamente después de completar la operación.
+    private void auditar(
+            HttpServletRequest request,
+            String accion,
+            Integer idCierreSolicitado,
+            Integer cantidadProcesada,
+            CierreMensualDTO cierre
+    ) {
+        String descripcion = accion
+                + ": id cierre solicitado=" + idCierreSolicitado
+                + "; id cierre=" + cierre.getIdCierreCartera()
+                + "; agencia=" + cierre.getIdAgencia()
+                + "; fecha corte=" + cierre.getFechaCorte()
+                + "; estado cierre=" + cierre.getEstadoCierre()
+                + "; estado fotografia=" + cierre.getEstadoFotografia()
+                + "; estado calculos=" + cierre.getEstadoCalculos()
+                + "; cantidad creditos=" + cierre.getCantidadCreditos()
+                + (cantidadProcesada != null
+                    ? "; registros procesados=" + cantidadProcesada
+                    : "");
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                accion,
+                descripcion,
+                request
+        );
+    }
+
 }

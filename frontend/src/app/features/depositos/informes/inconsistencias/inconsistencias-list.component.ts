@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -17,6 +17,7 @@ import { InconsistenciasExporterService } from './inconsistencias-exporter.servi
     HeaderActionsComponent
   ],
   templateUrl: './inconsistencias-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./inconsistencias-list.component.scss']
 })
 export class InconsistenciasListComponent implements OnInit {

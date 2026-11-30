@@ -2,7 +2,8 @@ import {
   Component,
   DestroyRef,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -43,6 +44,7 @@ import {
     NumericFormatDirective
   ],
   templateUrl: './movimientos-fondos.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './movimientos-fondos.scss'
 })
 export class MovimientosFondosComponent implements OnInit {

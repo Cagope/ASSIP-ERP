@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormBuilder,
@@ -37,6 +37,7 @@ import {
     HeaderActionsComponent
   ],
   templateUrl: './liquidacion-preview.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./liquidacion-preview.component.scss']
 })
 export class LiquidacionPreviewComponent implements OnInit {

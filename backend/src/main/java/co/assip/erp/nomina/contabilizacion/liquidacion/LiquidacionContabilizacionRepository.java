@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.*;
 import org.springframework.stereotype.Repository;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -173,9 +172,7 @@ public class LiquidacionContabilizacionRepository {
                 .addValue("idUsuario", idUsuario));
     }
 
-    private BigDecimal nullSafe(BigDecimal value) {
-        return value == null ? BigDecimal.ZERO : value;
-    }
+
 
     // =========================================================
     // SQL BASE PREVIEW

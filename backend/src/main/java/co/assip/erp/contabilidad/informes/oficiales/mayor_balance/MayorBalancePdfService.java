@@ -1,15 +1,13 @@
 package co.assip.erp.contabilidad.informes.oficiales.mayor_balance;
 
 import com.lowagie.text.*;
+import co.assip.erp.shared.pdf.AssipPdf;
 import com.lowagie.text.pdf.*;
 import org.springframework.stereotype.Service;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 
 /** Carta horizontal; el formato oficial reserva espacio para el encabezado preimpreso. */
 @Service
@@ -17,21 +15,14 @@ public class MayorBalancePdfService {
     private static final Font NORMAL = new Font(Font.HELVETICA, 7);
     private static final Font NEGRITA = new Font(Font.HELVETICA, 7, Font.BOLD);
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static String numero(BigDecimal n) {
-        var s = new DecimalFormatSymbols(Locale.forLanguageTag("es-CO"));
-        s.setGroupingSeparator('.'); s.setDecimalSeparator(',');
-        return new DecimalFormat("#,##0.00;(#,##0.00)", s).format(n);
-    }
-    private static PdfPCell celda(String texto, boolean bold, int alineacion) {
-        PdfPCell c = new PdfPCell(new Phrase(texto, bold ? NEGRITA : NORMAL));
-        c.setHorizontalAlignment(alineacion); c.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        c.setPadding(4); c.setBorder(Rectangle.BOTTOM); c.setBorderColor(new Color(216,224,233));
-        return c;
+    private static PdfPCell celda(String texto, boolean negrita, int alineacion) {
+        return AssipPdf.celdaBordeInferior(texto, negrita ? NEGRITA : NORMAL,
+                alineacion, 4, new Color(216, 224, 233), true);
     }
     private static void renglon(PdfPTable t, String codigo, String nombre, BigDecimal[] valores, boolean bold) {
         t.addCell(celda(codigo,bold,Element.ALIGN_LEFT));
         t.addCell(celda(nombre,bold,Element.ALIGN_LEFT));
-        for (var v : valores) t.addCell(celda(numero(v),bold,Element.ALIGN_RIGHT));
+        for (var v : valores) t.addCell(celda(AssipPdf.dinero(v),bold,Element.ALIGN_RIGHT));
     }
     public byte[] generar(MayorBalanceService.Resultado r, String formato) {
         boolean oficial = "OFICIAL".equalsIgnoreCase(formato);

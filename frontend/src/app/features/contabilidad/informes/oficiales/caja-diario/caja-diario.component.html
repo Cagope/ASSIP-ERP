@@ -32,17 +32,18 @@
             name="agencia"
             [(ngModel)]="idAgencia"
             (ngModelChange)="limpiar()"
-          >
+            >
             <option [ngValue]="null">
               Seleccione una agencia
             </option>
 
-            <option
-              *ngFor="let a of agencias"
-              [ngValue]="a.idAgencia"
-            >
-              {{ a.codigoAgencia }} - {{ a.nombreAgencia }}
-            </option>
+            @for (a of agencias; track a) {
+              <option
+                [ngValue]="a.idAgencia"
+                >
+                {{ a.codigoAgencia }} - {{ a.nombreAgencia }}
+              </option>
+            }
           </select>
         </label>
 
@@ -58,7 +59,7 @@
             max="9999"
             [(ngModel)]="ano"
             (ngModelChange)="limpiar()"
-          >
+            >
         </label>
 
         <!-- Mes -->
@@ -71,13 +72,14 @@
             [disabled]="acumuladoAnual"
             [(ngModel)]="mes"
             (ngModelChange)="limpiar()"
-          >
-            <option
-              *ngFor="let nombre of meses; let i = index"
-              [ngValue]="i + 1"
             >
-              {{ nombre }}
-            </option>
+            @for (nombre of meses; track nombre; let i = $index) {
+              <option
+                [ngValue]="i + 1"
+                >
+                {{ nombre }}
+              </option>
+            }
           </select>
         </label>
 
@@ -90,13 +92,14 @@
             name="nivel"
             [(ngModel)]="nivel"
             (ngModelChange)="limpiar()"
-          >
-            <option
-              *ngFor="let n of niveles"
-              [ngValue]="n"
             >
-              Nivel {{ n }}
-            </option>
+            @for (n of niveles; track n) {
+              <option
+                [ngValue]="n"
+                >
+                Nivel {{ n }}
+              </option>
+            }
           </select>
         </label>
 
@@ -115,7 +118,7 @@
             name="acumuladoAnual"
             [(ngModel)]="acumuladoAnual"
             (ngModelChange)="limpiar()"
-          >
+            >
 
           <span class="opcion-texto">
 
@@ -123,13 +126,17 @@
               {{ acumuladoAnual ? 'Informe anual' : 'Informe mensual' }}
             </strong>
 
-            <small *ngIf="acumuladoAnual">
-              Del 1 de enero al 31 de diciembre
-            </small>
+            @if (acumuladoAnual) {
+              <small>
+                Del 1 de enero al 31 de diciembre
+              </small>
+            }
 
-            <small *ngIf="!acumuladoAnual">
-              Mes seleccionado
-            </small>
+            @if (!acumuladoAnual) {
+              <small>
+                Mes seleccionado
+              </small>
+            }
 
           </span>
 
@@ -143,23 +150,27 @@
             name="impresionOficial"
             [ngModel]="formato === 'OFICIAL'"
             (ngModelChange)="formato = $event ? 'OFICIAL' : 'INTERNO'"
-          >
+            >
 
           <span class="opcion-texto">
 
             <strong>
               {{ formato === 'OFICIAL'
-                ? 'Impresión oficial'
-                : 'Impresión interna' }}
+              ? 'Impresión oficial'
+              : 'Impresión interna' }}
             </strong>
 
-            <small *ngIf="formato === 'OFICIAL'">
-              Papel preimpreso y foliado
-            </small>
+            @if (formato === 'OFICIAL') {
+              <small>
+                Papel preimpreso y foliado
+              </small>
+            }
 
-            <small *ngIf="formato !== 'OFICIAL'">
-              Con encabezado institucional
-            </small>
+            @if (formato !== 'OFICIAL') {
+              <small>
+                Con encabezado institucional
+              </small>
+            }
 
           </span>
 
@@ -175,7 +186,7 @@
         <button
           type="submit"
           [disabled]="!puedeConsultar"
-        >
+          >
           {{ consultando ? 'Consultando…' : 'Consultar' }}
         </button>
 
@@ -184,7 +195,7 @@
           class="secundario"
           [disabled]="!puedeExportar"
           (click)="exportar('pdf')"
-        >
+          >
           {{ exportando === 'pdf' ? 'Generando…' : 'PDF' }}
         </button>
 
@@ -193,7 +204,7 @@
           class="secundario"
           [disabled]="!puedeExportar"
           (click)="exportar('excel')"
-        >
+          >
           {{ exportando === 'excel' ? 'Generando…' : 'Excel' }}
         </button>
 
@@ -206,277 +217,212 @@
   <!-- ===================================================== -->
   <!-- MENSAJES DE ERROR                                    -->
   <!-- ===================================================== -->
-  <p
-    class="error"
-    *ngIf="error"
-    role="alert"
-  >
-    {{ error }}
-  </p>
+  @if (error) {
+    <p
+      class="error"
+      role="alert"
+      >
+      {{ error }}
+    </p>
+  }
 
-  <p
-    class="error"
-    *ngIf="!tienePermiso"
-    role="alert"
-  >
-    No tiene permiso para consultar libros contables.
-  </p>
+  @if (!tienePermiso) {
+    <p
+      class="error"
+      role="alert"
+      >
+      No tiene permiso para consultar libros contables.
+    </p>
+  }
 
   <!-- ===================================================== -->
   <!-- RESULTADO DEL INFORME                                -->
   <!-- ===================================================== -->
-  <section
-    class="resultado"
-    *ngIf="resultado as r"
-  >
-
-    <h3>Libro Caja – Diario</h3>
-
-    <p>
-      {{ r.codigoAgencia }} - {{ r.nombreAgencia }}
-      · {{ r.desde }} a {{ r.hasta }}
-      · Nivel {{ r.nivel }}
-    </p>
-
-    <!-- =============================================== -->
-    <!-- DETALLE DIARIO CON CORTES POR FECHA             -->
-    <!-- =============================================== -->
-    <div class="tabla-scroll">
-
-      <table>
-
-        <thead>
-        <tr>
-          <th>Fecha</th>
-          <th>Código</th>
-          <th>Cuenta</th>
-          <th class="valor">Débito</th>
-          <th class="valor">Crédito</th>
-        </tr>
-        </thead>
-
-        <tbody>
-
-        <ng-container
-          *ngFor="let x of r.diario; let i = index"
-        >
-
-          <!-- Encabezado de cada fecha -->
-          <tr
-            class="grupo-fecha"
-            *ngIf="
+  @if (resultado; as r) {
+    <section
+      class="resultado"
+      >
+      <h3>Libro Caja – Diario</h3>
+      <p>
+        {{ r.codigoAgencia }} - {{ r.nombreAgencia }}
+        · {{ r.desde }} a {{ r.hasta }}
+        · Nivel {{ r.nivel }}
+      </p>
+      <!-- =============================================== -->
+      <!-- DETALLE DIARIO CON CORTES POR FECHA             -->
+      <!-- =============================================== -->
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Código</th>
+              <th>Cuenta</th>
+              <th class="valor">Débito</th>
+              <th class="valor">Crédito</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (x of r.diario; track x; let i = $index) {
+              <!-- Encabezado de cada fecha -->
+              @if (
                 i === 0 ||
                 r.diario[i - 1].fecha !== x.fecha
-              "
-          >
-            <td colspan="5">
-              FECHA: {{ x.fecha }}
-            </td>
-          </tr>
-
-          <!-- Movimiento contable -->
-          <tr>
-
-            <td>
-              {{ x.fecha }}
-            </td>
-
-            <td>
-              {{ x.codigo }}
-            </td>
-
-            <td>
-              {{ x.nombre }}
-            </td>
-
-            <td class="valor">
-              {{ numero(x.debito) }}
-            </td>
-
-            <td class="valor">
-              {{ numero(x.credito) }}
-            </td>
-
-          </tr>
-
-          <!-- Subtotal al finalizar cada fecha -->
-          <ng-container
-            *ngIf="
+                ) {
+                <tr
+                  class="grupo-fecha"
+                  >
+                  <td colspan="5">
+                    FECHA: {{ x.fecha }}
+                  </td>
+                </tr>
+              }
+              <!-- Movimiento contable -->
+              <tr>
+                <td>
+                  {{ x.fecha }}
+                </td>
+                <td>
+                  {{ x.codigo }}
+                </td>
+                <td>
+                  {{ x.nombre }}
+                </td>
+                <td class="valor">
+                  {{ numero(x.debito) }}
+                </td>
+                <td class="valor">
+                  {{ numero(x.credito) }}
+                </td>
+              </tr>
+              <!-- Subtotal al finalizar cada fecha -->
+              @if (
                 i === r.diario.length - 1 ||
                 r.diario[i + 1].fecha !== x.fecha
-              "
-          >
-
-            <ng-container
-              *ngFor="let total of r.totalesDias"
-            >
-
-              <tr
-                class="subtotal-fecha"
-                *ngIf="total.fecha === x.fecha"
-              >
-
-                <td colspan="3">
-                  TOTAL DEL DÍA {{ x.fecha }}
+                ) {
+                @for (total of r.totalesDias; track total) {
+                  @if (total.fecha === x.fecha) {
+                    <tr
+                      class="subtotal-fecha"
+                      >
+                      <td colspan="3">
+                        TOTAL DEL DÍA {{ x.fecha }}
+                      </td>
+                      <td class="valor">
+                        {{ numero(total.debito) }}
+                      </td>
+                      <td class="valor">
+                        {{ numero(total.credito) }}
+                      </td>
+                    </tr>
+                  }
+                }
+              }
+            }
+            <!-- Total general del informe -->
+            <tr class="total">
+              <td colspan="3">
+                Total del informe
+              </td>
+              <td class="valor">
+                {{ numero(r.totalDebito) }}
+              </td>
+              <td class="valor">
+                {{ numero(r.totalCredito) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- =============================================== -->
+      <!-- TOTALES POR FECHA                               -->
+      <!-- =============================================== -->
+      <h3>Totales por fecha</h3>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th class="valor">Débito</th>
+              <th class="valor">Crédito</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (x of r.totalesDias; track x) {
+              <tr>
+                <td>
+                  {{ x.fecha }}
                 </td>
-
                 <td class="valor">
-                  {{ numero(total.debito) }}
+                  {{ numero(x.debito) }}
                 </td>
-
                 <td class="valor">
-                  {{ numero(total.credito) }}
+                  {{ numero(x.credito) }}
                 </td>
-
               </tr>
-
-            </ng-container>
-
-          </ng-container>
-
-        </ng-container>
-
-        <!-- Total general del informe -->
-        <tr class="total">
-
-          <td colspan="3">
-            Total del informe
-          </td>
-
-          <td class="valor">
-            {{ numero(r.totalDebito) }}
-          </td>
-
-          <td class="valor">
-            {{ numero(r.totalCredito) }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-    <!-- =============================================== -->
-    <!-- TOTALES POR FECHA                               -->
-    <!-- =============================================== -->
-    <h3>Totales por fecha</h3>
-
-    <div class="tabla-scroll">
-
-      <table>
-
-        <thead>
-        <tr>
-          <th>Fecha</th>
-          <th class="valor">Débito</th>
-          <th class="valor">Crédito</th>
-        </tr>
-        </thead>
-
-        <tbody>
-
-        <tr *ngFor="let x of r.totalesDias">
-
-          <td>
-            {{ x.fecha }}
-          </td>
-
-          <td class="valor">
-            {{ numero(x.debito) }}
-          </td>
-
-          <td class="valor">
-            {{ numero(x.credito) }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-    <!-- =============================================== -->
-    <!-- RESUMEN POR CUENTA                              -->
-    <!-- =============================================== -->
-    <h3>Resumen por cuenta</h3>
-
-    <div class="tabla-scroll">
-
-      <table>
-
-        <thead>
-        <tr>
-          <th>Código</th>
-          <th>Cuenta</th>
-          <th class="valor">Débito</th>
-          <th class="valor">Crédito</th>
-        </tr>
-        </thead>
-
-        <tbody>
-
-        <tr *ngFor="let x of r.resumen">
-
-          <td>
-            {{ x.codigo }}
-          </td>
-
-          <td>
-            {{ x.nombre }}
-          </td>
-
-          <td class="valor">
-            {{ numero(x.debito) }}
-          </td>
-
-          <td class="valor">
-            {{ numero(x.credito) }}
-          </td>
-
-        </tr>
-
-        <!-- Total general del resumen -->
-        <tr class="total">
-
-          <td colspan="2">
-            Total del informe
-          </td>
-
-          <td class="valor">
-            {{ numero(r.totalDebito) }}
-          </td>
-
-          <td class="valor">
-            {{ numero(r.totalCredito) }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-    <!-- =============================================== -->
-    <!-- VALIDACIÓN DE CUADRE CONTABLE                   -->
-    <!-- =============================================== -->
-    <p
-      class="cuadre"
-      [class.alerta]="r.diferencia !== 0"
-    >
-      Diferencia débito - crédito:
-
-      <strong>
-        {{ numero(r.diferencia) }}
-      </strong>
-    </p>
-
-  </section>
+            }
+          </tbody>
+        </table>
+      </div>
+      <!-- =============================================== -->
+      <!-- RESUMEN POR CUENTA                              -->
+      <!-- =============================================== -->
+      <h3>Resumen por cuenta</h3>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Cuenta</th>
+              <th class="valor">Débito</th>
+              <th class="valor">Crédito</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (x of r.resumen; track x) {
+              <tr>
+                <td>
+                  {{ x.codigo }}
+                </td>
+                <td>
+                  {{ x.nombre }}
+                </td>
+                <td class="valor">
+                  {{ numero(x.debito) }}
+                </td>
+                <td class="valor">
+                  {{ numero(x.credito) }}
+                </td>
+              </tr>
+            }
+            <!-- Total general del resumen -->
+            <tr class="total">
+              <td colspan="2">
+                Total del informe
+              </td>
+              <td class="valor">
+                {{ numero(r.totalDebito) }}
+              </td>
+              <td class="valor">
+                {{ numero(r.totalCredito) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- =============================================== -->
+      <!-- VALIDACIÓN DE CUADRE CONTABLE                   -->
+      <!-- =============================================== -->
+      <p
+        class="cuadre"
+        [class.alerta]="r.diferencia !== 0"
+        >
+        Diferencia débito - crédito:
+        <strong>
+          {{ numero(r.diferencia) }}
+        </strong>
+      </p>
+    </section>
+  }
 
 </section>

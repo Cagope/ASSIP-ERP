@@ -1,0 +1,65 @@
+<section class="pagina">
+  <h2>CDAT nuevos o a vencer</h2>
+  <fieldset [disabled]="ocupado">
+    <legend>Filtros</legend>
+    <div class="filtros">
+      <label>Agencia<select [(ngModel)]="filtros.idAgencia" (ngModelChange)="invalidar()"><option [ngValue]="null">TODAS AUTORIZADAS</option><option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{a.codigo_agencia}} - {{a.nombre_agencia}}</option></select></label>
+      <label>Tipo de informe<select [(ngModel)]="filtros.tipo" (ngModelChange)="invalidar()"><option *ngFor="let t of tipos" [value]="t[0]">{{t[1]}}</option></select></label>
+      <label>Desde<input type="date" [(ngModel)]="filtros.desde" (ngModelChange)="invalidar()"></label>
+      <label>Hasta<input type="date" [(ngModel)]="filtros.hasta" (ngModelChange)="invalidar()"></label>
+      <label class="opcion"><input type="checkbox" [(ngModel)]="filtros.comparar" (ngModelChange)="invalidar()" [disabled]="!comparable"><span class="opcion-texto"><strong>Comparativo anual</strong><small>{{comparable ? 'Comparar con el año anterior' : 'Sin fuente histórica comparable'}}</small></span></label>
+    </div>
+    <div class="acciones">
+      <button class="btn-consultar" (click)="consultar()" [disabled]="ocupado || !agencias.length">CONSULTAR</button>
+      <button (click)="limpiar()">LIMPIAR</button>
+      <button (click)="excel()" [disabled]="!resultado || ocupado">EXPORTAR EXCEL</button>
+      <button (click)="pdf()" [disabled]="!resultado || ocupado">GENERAR PDF</button>
+    </div>
+  </fieldset>
+  <p *ngIf="ocupado">Procesando...</p><p class="error" *ngIf="error">{{error}}</p>
+  <ng-container *ngIf="resultado as r">
+    <div class="indicadores">
+      <div>CDAT<strong>{{r.resumen.cantidad | number}}</strong></div>
+      <div>Titulares<strong>{{r.resumen.titulares | number}}</strong></div>
+      <div>Valor<strong>{{r.resumen.valor | number:'1.2-2'}}</strong></div>
+      <div>Valor promedio<strong>{{r.resumen.valorPromedio | number:'1.2-2'}}</strong></div>
+      <div>TNA ponderada (%)<strong>{{r.resumen.tasaPonderada | number:'1.2-6'}}</strong></div>
+    </div>
+    <p *ngIf="r.avisoComparativo">{{r.avisoComparativo}}</p>
+    <section class="bloque" *ngIf="r.resumenAnterior as a">
+      <h3>Comparativo anual</h3>
+      <div class="panel-cuerpo"><div class="tabla"><table><thead><tr><th>Concepto</th><th>Año anterior</th><th>Consultado</th><th>Variación</th></tr></thead><tbody><tr><td>CDAT</td><td>{{a.cantidad}}</td><td>{{r.resumen.cantidad}}</td><td>{{r.resumen.cantidad-a.cantidad}}</td></tr><tr><td>Valor</td><td>{{a.valor | number:'1.2-2'}}</td><td>{{r.resumen.valor | number:'1.2-2'}}</td><td>{{r.resumen.valor-a.valor | number:'1.2-2'}}</td></tr></tbody></table></div>
+      <div class="grafico"><div class="barras"><div class="azul" [style.height.%]="altura(a.valor,maximo(a.valor,r.resumen.valor))" [title]="a.valor | number:'1.2-2'"></div><div class="verde" [style.height.%]="altura(r.resumen.valor,maximo(a.valor,r.resumen.valor))" [title]="r.resumen.valor | number:'1.2-2'"></div></div><p class="leyenda">Azul: año anterior · Verde: consultado</p></div></div>
+    </section>
+    <section class="bloque" *ngFor="let p of paneles">
+      <h3>{{p.titulo}}</h3>
+      <div class="panel-cuerpo">
+        <div class="tabla"><table><thead><tr><th>Concepto</th><th>CDAT</th><th>Valor</th><th>Participación %</th></tr></thead><tbody><tr *ngFor="let g of p.grupos"><td>{{g.nombre}}</td><td>{{g.cantidad}}</td><td>{{g.valor | number:'1.2-2'}}</td><td>{{g.participacion | number:'1.2-2'}}</td></tr></tbody><tfoot><tr><td>TOTAL</td><td>{{r.resumen.cantidad}}</td><td>{{r.resumen.valor | number:'1.2-2'}}</td><td>{{r.resumen.valor ? 100 : 0}}</td></tr></tfoot></table></div>
+        <div class="grafico"><div class="columnas"><div class="grupo" *ngFor="let g of p.grupos"><div class="barras"><div class="verde" [style.height.%]="altura(g.valor,p.maximo)" [title]="g.valor | number:'1.2-2'"></div></div><small>{{g.nombre}}</small></div></div><p class="leyenda">Valor por concepto</p></div>
+      </div>
+    </section>
+    <section class="bloque"><h3>Detalle general</h3><p *ngIf="!r.detalle.length">No se encontraron registros.</p><div class="tabla detalle"><table><thead><tr><th>Agencia</th><th>CDAT</th><th>Documento</th><th>Titular</th><th>Estado</th><th>Fecha referencia</th><th>Apertura</th><th>Vencimiento</th><th>Cancelación</th><th>Plazo meses</th><th>Plazo días</th><th>Amortización</th><th>TNA %</th><th>Valor apertura</th><th>Saldo actual</th><th>Valor informe</th>
+          <th>Departamento</th>
+          <th>Municipio</th>
+          <th>Zona</th>
+          <th>Subzona</th>
+          <th>Barrio</th>
+          <th>Dirección</th>
+          <th>Teléfono</th>
+          <th>Celular 1</th>
+          <th>Celular 2</th>
+          <th>Correo electrónico</th>
+</tr></thead><tbody><tr *ngFor="let f of r.detalle"><td>{{f.codigo_agencia}}</td><td>{{f.codigo_cdat}}</td><td>{{f.documento}}</td><td>{{f.titular}}</td><td>{{f.descripcion_estado_cdat}}</td><td>{{f.fecha_referencia}}</td><td>{{f.fecha_apertura_cdat}}</td><td>{{f.fecha_vencimiento_cdat}}</td><td>{{f.fecha_cancelacion_cdat}}</td><td>{{f.plazo_meses}}</td><td>{{f.plazo_dias}}</td><td>{{f.nombre_amortizacion}}</td><td>{{f.tasa_nominal_anual | number:'1.2-6'}}</td><td>{{f.valor_apertura_cdat | number:'1.2-2'}}</td><td>{{f.saldo_actual_cdat | number:'1.2-2'}}</td><td>{{f.valor_informe | number:'1.2-2'}}</td>
+          <td>{{f.departamento_residencia}}</td>
+          <td>{{f.ciudad_residencia}}</td>
+          <td>{{f.nombre_zona}}</td>
+          <td>{{f.nombre_sub_zona}}</td>
+          <td>{{f.barrio}}</td>
+          <td>{{f.direccion_residencia}}</td>
+          <td>{{f.telefono}}</td>
+          <td>{{f.celular_uno}}</td>
+          <td>{{f.celular_dos}}</td>
+          <td>{{f.correo_personal}}</td>
+</tr></tbody><tfoot><tr><td colspan="15">TOTAL VALOR INFORME</td><td>{{r.resumen.valor | number:'1.2-2'}}</td><td colspan="10"></td></tr></tfoot></table></div></section>
+  </ng-container>
+</section>

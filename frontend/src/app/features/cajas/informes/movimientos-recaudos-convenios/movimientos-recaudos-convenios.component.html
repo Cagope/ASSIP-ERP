@@ -1,0 +1,103 @@
+<div class="page">
+  <div class="page-header">
+    <h2>Caja — Movimientos de recaudos de convenios</h2>
+    <p>Informe de recaudos por agencia y período. No genera movimientos financieros.</p>
+  </div>
+
+  @if (error) {
+    <div class="alert alert--error">{{ error }}</div>
+  }
+  @if (mensaje) {
+    <div class="alert alert--success">{{ mensaje }}</div>
+  }
+
+  <section class="card">
+    <h3>Filtros de consulta</h3>
+    <div class="filters-grid">
+      <div class="form-field">
+        <label>Agencia</label>
+        <select name="idAgencia" [(ngModel)]="idAgencia" (ngModelChange)="cambiarAgencia()">
+          <option [ngValue]="null">Seleccione agencia</option>
+          @for (agencia of agencias; track agencia.idAgencia) {
+            <option [ngValue]="agencia.idAgencia">{{ agencia.codigoAgencia }} - {{ agencia.nombreAgencia }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Fecha desde</label>
+        <input type="date" name="fechaDesde" [(ngModel)]="fechaDesde">
+      </div>
+      <div class="form-field">
+        <label>Fecha hasta</label>
+        <input type="date" name="fechaHasta" [(ngModel)]="fechaHasta">
+      </div>
+      <div class="form-field">
+        <label>Convenio</label>
+        <select name="idConvenio" [(ngModel)]="idConvenio">
+          <option [ngValue]="null">Todos los convenios</option>
+          @for (convenio of convenios; track convenio.idConvenio) {
+            <option [ngValue]="convenio.idConvenio">{{ convenio.codigoConvenio }} - {{ convenio.nombreConvenio }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn--primary" (click)="consultar()"
+                [disabled]="cargando || consultando || idAgencia == null">CONSULTAR</button>
+      </div>
+    </div>
+  </section>
+
+  @if (resultado) {
+    <section class="card">
+      <div class="section-title-row">
+        <div>
+          <h3>MOVIMIENTOS DE RECAUDOS</h3>
+          <p>Detalle de los recaudos del período seleccionado</p>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn--primary" (click)="exportarExcel()"
+                  [disabled]="exportando || consultando || !resultado.items.length">
+            {{ exportando ? 'EXPORTANDO...' : 'EXPORTAR EXCEL' }}
+          </button>
+        </div>
+        <div class="total-box">
+          <span>TOTAL RECAUDADO</span>
+          <strong>{{ totalPreview() | number:'1.2-2' }}</strong>
+        </div>
+      </div>
+      <div class="preview-grid">
+        <div><span>Cantidad de recaudos</span><strong>{{ resultado.cantidadRecaudos }}</strong></div>
+        <div><span>Procesados</span><strong>{{ resultado.cantidadProcesados }} — {{ resultado.valorProcesado | number:'1.2-2' }}</strong></div>
+        <div><span>Recibidos</span><strong>{{ resultado.cantidadRecibidos }} — {{ resultado.valorRecibido | number:'1.2-2' }}</strong></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Convenio</th>
+              <th>Cuenta</th>
+              <th>NÚMERO DE FACTURA</th>
+              <th>RC</th>
+              <th>ESTADO</th>
+              <th class="right">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of resultado.items; track item.idRecaudoConvenio) {
+              <tr>
+                <td>{{ item.fechaRecaudo }}</td>
+                <td>{{ item.codigoConvenio }} - {{ item.nombreConvenio }}</td>
+                <td>{{ item.codigoCuenta }}</td>
+                <td>{{ item.numeroFactura }}</td>
+                <td>{{ item.numeroComprobante || '—' }}</td>
+                <td>{{ item.estadoRecaudo }}</td>
+                <td class="right">{{ item.valorRecaudo | number:'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -14,6 +14,7 @@ import { ConsultaCdatsDetalleComponent } from './consulta-cdats-detalle.componen
     ConsultaCdatsDetalleComponent
   ],
   templateUrl: './consulta-cdats-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./consulta-cdats-list.component.scss']
 })
 export class ConsultaCdatsListComponent {

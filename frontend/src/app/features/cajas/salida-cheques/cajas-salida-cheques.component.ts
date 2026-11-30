@@ -3,10 +3,11 @@ import {
   Component,
   DestroyRef,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -35,10 +36,10 @@ import {
   selector: 'app-cajas-salida-cheques',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule
-  ],
+],
   templateUrl: './cajas-salida-cheques.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cajas-salida-cheques.component.scss']
 })
 export class CajasSalidaChequesComponent implements OnInit {

@@ -28,3 +28,32 @@
   }
 
 }
+
+/* Ancho y titular: estándar de Hoja de Vida. */
+.form-container {
+  width: min(100%, 1160px);
+  max-width: 1160px;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+.titular-panel {
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.titular-panel h4 { margin: 0 0 12px; font-size: 12px; color: #14532d; font-weight: 700; }
+.titular-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.titular-grid > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.titular-grid span { color: #64748b; font-size: 12px; }
+.titular-grid strong { color: #0f172a; font-size: 13px; overflow-wrap: anywhere; }
+.titular-error { color: #b91c1c; }
+.titular-ayuda { color: #64748b; }
+.btn--danger { background: #b91c1c; color: #fff; border: 1px solid #b91c1c; }
+.btn--danger:hover:not(:disabled) { background: #991b1b; }
+@media (max-width: 768px) {
+  .titular-grid { grid-template-columns: 1fr; }
+  .form-container { max-width: none; }
+}

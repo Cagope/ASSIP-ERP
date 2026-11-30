@@ -6,21 +6,20 @@
     placeholder="Buscar por documento o nombre..."
     [(ngModel)]="q"
     (input)="buscar()"
-  />
+    />
 
-  <ul
-    class="autocomplete-list"
-    *ngIf="resultados.length">
+    @if (resultados.length) {
+      <ul
+        class="autocomplete-list"
+        >
+        @for (x of resultados; track x) {
+          <li
+            (click)="seleccionar(x)">
+            <strong>{{ x.documento }}</strong>
+            — {{ x.nombreCompleto }}
+          </li>
+        }
+      </ul>
+    }
 
-    <li
-      *ngFor="let x of resultados"
-      (click)="seleccionar(x)">
-
-      <strong>{{ x.documento }}</strong>
-      — {{ x.nombreCompleto }}
-
-    </li>
-
-  </ul>
-
-</div>
+  </div>

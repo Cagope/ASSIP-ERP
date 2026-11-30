@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -75,6 +76,7 @@ export type ResidenciaFiscalInforme =
   ],
   templateUrl:
     './residencia-fiscal-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './residencia-fiscal-list.component.scss'
   ]

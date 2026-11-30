@@ -14,9 +14,11 @@
         <label>Agencia</label>
         <select [(ngModel)]="filtros.agenciaId" name="agenciaId">
           <option value="0">Todas</option>
-          <option *ngFor="let a of agencias" [value]="a.idAgencia">
-            {{ a.nombreAgencia }}
-          </option>
+          @for (a of agencias; track a) {
+            <option [value]="a.idAgencia">
+              {{ a.nombreAgencia }}
+            </option>
+          }
         </select>
       </div>
 
@@ -35,109 +37,115 @@
         <input
           type="text"
           numericFormat
+          [numericFormatDecimals]="0"
           [(ngModel)]="filtros.valorMenores"
           name="valorMenores"
-          placeholder="Ej: 72.000" />
+          placeholder="Ej: 72.000"
+          style="text-align: right;" />
+        </div>
+
+        <div class="f-row">
+          <label>Aportes mínimos (Mayores)</label>
+          <input
+            type="text"
+            numericFormat
+            [numericFormatDecimals]="0"
+            [(ngModel)]="filtros.valorMayores"
+            name="valorMayores"
+            placeholder="Ej: 100.000"
+            style="text-align: right;" />
+          </div>
+
+          <div class="f-row">
+            <label>Aportes mínimos (Jurídicas)</label>
+            <input
+              type="text"
+              numericFormat
+              [numericFormatDecimals]="0"
+              [(ngModel)]="filtros.valorJuridicas"
+              name="valorJuridicas"
+              placeholder="Ej: 150.000"
+              style="text-align: right;" />
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn--secondary" (click)="limpiar()" [disabled]="ejecutando">
+                Limpiar
+              </button>
+
+              <button type="submit" class="btn btn--primary" [disabled]="ejecutando || cargando">
+                {{ ejecutando ? 'EJECUTANDO PROCESO...' : 'EJECUTAR PROCESO' }}
+              </button>
+            </div>
+
+          </form>
+        </div>
+
+        @if (ejecutando) {
+          <div class="loading" role="status" aria-live="polite">
+            Estamos evaluando la habilidad de los asociados. Espere la confirmación antes de continuar.
+          </div>
+        }
+        @if (error) {
+          <div class="error">{{ error }}</div>
+        }
+
+        @if (resultados.length > 0) {
+          <div class="card resultados">
+            <h3 class="mt-3">Resultados del proceso</h3>
+            <div class="header-actions">
+              <div class="actions">
+                <button
+                  class="btn btn--secondary"
+                  type="button"
+                  (click)="exportar()"
+                  [disabled]="resultados.length === 0">
+                  Exportar Excel
+                </button>
+                <button
+                  class="btn btn--secondary"
+                  type="button"
+                  (click)="imprimir()"
+                  [disabled]="resultados.length === 0">
+                  Imprimir
+                </button>
+              </div>
+            </div>
+            <table class="tabla-resumen">
+              <thead>
+                <tr>
+                  <th>Descripción</th>
+                  <th class="right">Cantidad</th>
+                  <th class="right">Total aportes</th>
+                  <th class="right">%</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>HÁBILES</td>
+                  <td class="right">{{ resumen.habiles | number:'1.0-0' }}</td>
+                  <td class="right">{{ resumen.totalHabilesAportes | number:'1.0-0' }}</td>
+                  <td class="right">{{ resumen.porcentajeHabiles | number:'1.2-2' }}%</td>
+                </tr>
+                <tr>
+                  <td>INHÁBILES</td>
+                  <td class="right">{{ resumen.inhabiles | number:'1.0-0' }}</td>
+                  <td class="right">{{ resumen.totalInhabilesAportes | number:'1.0-0' }}</td>
+                  <td class="right">{{ resumen.porcentajeInhabiles | number:'1.2-2' }}%</td>
+                </tr>
+                <tr class="total-row">
+                  <td><strong>TOTAL GENERAL</strong></td>
+                  <td class="right"><strong>{{ resumen.total | number:'1.0-0' }}</strong></td>
+                  <td class="right">
+                    <strong>
+                      {{ (resumen.totalHabilesAportes + resumen.totalInhabilesAportes) | number:'1.0-0' }}
+                    </strong>
+                  </td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        }
+
       </div>
-
-      <div class="f-row">
-        <label>Aportes mínimos (Mayores)</label>
-        <input
-          type="text"
-          numericFormat
-          [(ngModel)]="filtros.valorMayores"
-          name="valorMayores"
-          placeholder="Ej: 100.000" />
-      </div>
-
-      <div class="f-row">
-        <label>Aportes mínimos (Jurídicas)</label>
-        <input
-          type="text"
-          numericFormat
-          [(ngModel)]="filtros.valorJuridicas"
-          name="valorJuridicas"
-          placeholder="Ej: 150.000" />
-      </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn--secondary" (click)="limpiar()">
-          Limpiar
-        </button>
-
-        <button type="submit" class="btn btn--primary">
-          Ejecutar proceso
-        </button>
-      </div>
-
-    </form>
-  </div>
-
-  <div *ngIf="cargando" class="loading">Procesando...</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
-
-  <div *ngIf="resultados.length > 0" class="card resultados">
-
-    <h3 class="mt-3">Resultados del proceso</h3>
-
-    <div class="header-actions">
-      <div class="actions">
-        <button
-          class="btn btn--secondary"
-          type="button"
-          (click)="exportar()"
-          [disabled]="resultados.length === 0">
-          Exportar Excel
-        </button>
-
-        <button
-          class="btn btn--secondary"
-          type="button"
-          (click)="imprimir()"
-          [disabled]="resultados.length === 0">
-          Imprimir
-        </button>
-      </div>
-    </div>
-
-    <table class="tabla-resumen">
-      <thead>
-      <tr>
-        <th>Descripción</th>
-        <th class="right">Cantidad</th>
-        <th class="right">Total aportes</th>
-        <th class="right">%</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr>
-        <td>HÁBILES</td>
-        <td class="right">{{ resumen.habiles | number:'1.0-0' }}</td>
-        <td class="right">{{ resumen.totalHabilesAportes | number:'1.0-0' }}</td>
-        <td class="right">{{ resumen.porcentajeHabiles | number:'1.2-2' }}%</td>
-      </tr>
-
-      <tr>
-        <td>INHÁBILES</td>
-        <td class="right">{{ resumen.inhabiles | number:'1.0-0' }}</td>
-        <td class="right">{{ resumen.totalInhabilesAportes | number:'1.0-0' }}</td>
-        <td class="right">{{ resumen.porcentajeInhabiles | number:'1.2-2' }}%</td>
-      </tr>
-
-      <tr class="total-row">
-        <td><strong>TOTAL GENERAL</strong></td>
-        <td class="right"><strong>{{ resumen.total | number:'1.0-0' }}</strong></td>
-        <td class="right">
-          <strong>
-            {{ (resumen.totalHabilesAportes + resumen.totalInhabilesAportes) | number:'1.0-0' }}
-          </strong>
-        </td>
-        <td></td>
-      </tr>
-      </tbody>
-    </table>
-
-  </div>
-
-</div>

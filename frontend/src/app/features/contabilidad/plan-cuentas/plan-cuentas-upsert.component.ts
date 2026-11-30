@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -9,8 +9,9 @@ import { AgenciasApi, Agencia } from '../../general/agencias/agencia.api';
 @Component({
   selector: 'app-plan-cuentas-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './plan-cuentas-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./plan-cuentas-upsert.component.scss']
 })
 export class PlanCuentasUpsertComponent implements OnInit {
@@ -115,7 +116,9 @@ export class PlanCuentasUpsertComponent implements OnInit {
       : this.api.crear(payload);
 
     request.subscribe({
-      next: () => this.router.navigate(['/contabilidad/plan-cuentas']),
+      next: () => this.router.navigate(['/contabilidad/plan-cuentas'], {
+        state: { recargaPlanCuentas: true }
+      }),
       error: (err) => {
         console.error('❌ Error al guardar cuenta:', err);
         alert('Error al guardar la cuenta contable.');

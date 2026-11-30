@@ -100,3 +100,26 @@
     align-items: stretch;
   }
 }
+
+/* Presentación compacta de los parámetros; no modifica resultados ni operaciones. */
+.filtros-causacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.filtros-causacion .f-row { flex: 0 0 145px; min-width: 0; }
+.filtros-causacion .f-row:first-child { flex-basis: 225px; }
+.filtros-causacion .filtro-anio { flex-basis: 105px; }
+.filtros-causacion .filtro-mes { flex-basis: 145px; }
+.filtros-causacion .f-row:nth-child(5) { flex-basis: 195px; }
+.filtros-causacion .f-row:last-child { flex-basis: 145px; }
+.filtros-causacion input,
+.filtros-causacion select { width: 100%; height: 36px; box-sizing: border-box; }
+.acciones-filtros { justify-content: flex-start; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.acciones-filtros .btn { min-height: 36px; text-transform: uppercase; }
+.acciones-filtros .btn--primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.acciones-filtros .btn--secondary { background: #fff; color: #111827; border: 1px solid #cbd5e1; }
+@media (max-width: 1000px) {
+  .acciones-filtros { flex-direction: row; align-items: center; }
+}

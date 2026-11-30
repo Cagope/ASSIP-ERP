@@ -5,6 +5,7 @@ import co.assip.erp.contabilidad.informes.balances.balance_comprobacion.dto.Bala
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
+import static co.assip.erp.contabilidad.informes.compartido.EstilosExcelContable.estilo;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -218,23 +219,7 @@ public class BalanceComprobacionExcelService {
     }
 
     /** Crea estilos reutilizables; conserva importes como números y no como cadenas formateadas. */
-    private CellStyle estilo(Workbook libro, boolean negrita, short tamano, Short fondo, boolean numerico) {
-        CellStyle estilo = libro.createCellStyle();
-        Font fuente = libro.createFont();
-        fuente.setBold(negrita);
-        fuente.setFontHeightInPoints(tamano);
-        if (fondo != null && fondo == VERDE) fuente.setColor(IndexedColors.WHITE.getIndex());
-        estilo.setFont(fuente);
-        if (fondo != null) {
-            estilo.setFillForegroundColor(fondo);
-            estilo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-        }
-        if (numerico) {
-            estilo.setDataFormat(libro.createDataFormat().getFormat("#,##0.00;[Red](#,##0.00)"));
-            estilo.setAlignment(HorizontalAlignment.RIGHT);
-        }
-        return estilo;
-    }
+
 
     /** Inserta un renglón institucional de ancho completo. */
     private int titulo(Sheet hoja, int indice, String valor, CellStyle estilo) {

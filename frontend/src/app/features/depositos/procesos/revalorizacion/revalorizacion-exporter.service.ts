@@ -24,8 +24,7 @@ export class RevalorizacionExporterService {
       return;
     }
 
-    const fecha =
-      `${filtros.fechaInicio}_al_${filtros.fechaFin}`;
+    const fecha = String(filtros.fechaLiquidacion || '').replace(/-/g, '');
 
     const codigoAgencia =
       filtros.codigoAgencia ?? '00';
@@ -33,10 +32,21 @@ export class RevalorizacionExporterService {
     const codigoForma =
       filtros.codigoForma ?? 'XX';
 
+    const nombreForma = String(filtros.nombreForma || codigoForma)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').toUpperCase();
+
+    const total = items.reduce(
+      (acumulado: number, x: any) => acumulado + Number(x.valorRevalorizacion || 0), 0
+    );
+
+    const resumenContable = Array.isArray(filtros.resumenContable)
+      ? filtros.resumenContable : [];
+
     this.excelExport.exportar({
 
       nombreArchivo:
-        `revalorizacion_aportes_${fecha}_${codigoAgencia}_${codigoForma}.xlsx`,
+        `REVALORIZACION_APORTES_${fecha}_AG${codigoAgencia}_${nombreForma}.xlsx`,
 
       hojas: [
 
@@ -51,7 +61,12 @@ export class RevalorizacionExporterService {
             ['Fecha inicio', filtros.fechaInicio || ''],
             ['Fecha fin', filtros.fechaFin || ''],
             ['Agencia', codigoAgencia],
-            ['Forma', codigoForma]
+            ['Forma', `${codigoForma} - ${filtros.nombreForma || ''}`],
+            ['Fecha contable', filtros.fechaProceso || ''],
+            ['Fecha liquidación', filtros.fechaLiquidacion || ''],
+            ['Tasa revalorización (%)', filtros.tasa || ''],
+            ['Cuentas procesadas', items.length],
+            ['Total revalorización', total]
           ],
 
           columnas: [
@@ -92,6 +107,34 @@ export class RevalorizacionExporterService {
             18,
             18
           ]
+        },
+        {
+          nombreHoja: 'Comprobante Contable',
+          titulo: 'REVALORIZACIÓN DE APORTES - CONTABILIZACIÓN PROYECTADA',
+          filtros: [
+            ['Agencia', `${codigoAgencia} - ${filtros.nombreAgencia || ''}`],
+            ['Forma', `${codigoForma} - ${filtros.nombreForma || ''}`],
+            ['Fecha contable', filtros.fechaProceso || ''],
+            ['Fecha liquidación', filtros.fechaLiquidacion || ''],
+            ['Comprobante proyectado', `${filtros.tipoComprobante || ''} ${filtros.numeroComprobante || ''}`],
+            ['Cuentas procesadas', items.length],
+            ['Valor revalorización', total]
+          ],
+          columnas: ['Código cuenta', 'Nombre cuenta', 'Débito', 'Crédito'],
+          filas: [
+            ...resumenContable.map((r: any) => [
+              String(r.cuenta || ''),
+              String(r.nombre || ''),
+              Number(r.debito || 0),
+              Number(r.credito || 0)
+            ]),
+            [
+              'TOTALES', '',
+              resumenContable.reduce((sum: number, r: any) => sum + Number(r.debito || 0), 0),
+              resumenContable.reduce((sum: number, r: any) => sum + Number(r.credito || 0), 0)
+            ]
+          ],
+          anchos: [20, 52, 22, 22]
         }
 
       ]

@@ -1,29 +1,71 @@
 @use '../../../../../styles/informes-base';
 
 /* ============================================================
-   FILTROS
+   FILTROS — ESTÁNDAR DE INFORMES ASSIP ERP
 ============================================================ */
-.filtros {
-
-  grid-template-columns:
-    minmax(280px, 1fr)
-    170px
-    170px
-    auto;
-
-}
-
-.filtros .form-actions {
-
-  width: auto;
-  margin-top: 0;
-
-  display: flex;
-  flex-direction: row;
+.filtros.filtros-ajustados {
+  display: grid;
+  grid-template-columns: 220px 180px 170px 170px auto;
+  justify-content: start;
   align-items: end;
-  justify-content: flex-end;
   gap: 10px;
 
+  .f-row {
+    min-width: 0;
+
+    label {
+      margin-bottom: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    input,
+    select {
+      box-sizing: border-box;
+      width: 100%;
+      height: 36px;
+      min-height: 36px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #fff;
+      font-size: 13px;
+    }
+  }
+
+  .form-actions.form-actions-top {
+    display: flex;
+    flex-direction: row;
+    align-items: end;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    width: auto;
+    margin: 0;
+    gap: 8px;
+
+    .btn {
+      box-sizing: border-box;
+      height: 36px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .btn--primary {
+      background: #1d4ed8;
+      border: 1px solid #1d4ed8;
+      color: #fff;
+    }
+
+    .btn--secondary {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+    }
+  }
 }
 
 /* ============================================================
@@ -143,33 +185,24 @@
 /* ============================================================
    RESPONSIVE
 ============================================================ */
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
+  .filtros.filtros-ajustados {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 
-  .filtros {
-
-    grid-template-columns:
-      1fr
-      170px
-      170px
-      auto;
-
+    .form-actions.form-actions-top {
+      grid-column: 1 / -1;
+    }
   }
-
 }
 
 @media (max-width: 700px) {
-
-  .filtros,
+  .filtros.filtros-ajustados,
   .resumen .cards {
-
     grid-template-columns: 1fr;
-
   }
 
-  .filtros .form-actions {
-
+  .filtros.filtros-ajustados .form-actions.form-actions-top {
+    grid-column: auto;
     justify-content: flex-start;
-
   }
-
 }

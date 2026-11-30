@@ -5,7 +5,8 @@ import {
   Input,
   OnChanges,
   OnInit,
-  Output
+  Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -33,6 +34,7 @@ import { LavadoActivosPrintComponent } from './lavado-activos-print.component';
     LavadoActivosPrintComponent
   ],
   templateUrl: './lavado-activos-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './lavado-activos-modal.component.scss'
 })
 export class LavadoActivosModalComponent implements OnInit, OnChanges {

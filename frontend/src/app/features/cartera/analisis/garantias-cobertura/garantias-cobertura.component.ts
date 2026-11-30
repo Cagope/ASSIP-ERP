@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
-import * as XLSX from 'xlsx';
+import type { Worksheet } from 'exceljs';
 
 import {
   GarantiasCoberturaBien,
@@ -21,6 +21,7 @@ import { GarantiasCoberturaService } from './garantias-cobertura.service';
     FormsModule
   ],
   templateUrl: './garantias-cobertura.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./garantias-cobertura.component.scss']
 })
 export class GarantiasCoberturaComponent implements OnInit {
@@ -359,13 +360,17 @@ export class GarantiasCoberturaComponent implements OnInit {
       )
       .subscribe({
 
-        next: detalleCompleto => {
+        next: async detalleCompleto => {
 
           try {
 
-            this.generarArchivoExcel(
+            await this.generarArchivoExcel(
               detalleCompleto ?? []
             );
+
+          } catch (err) {
+
+            this.manejarError(err);
 
           } finally {
 
@@ -390,16 +395,16 @@ export class GarantiasCoberturaComponent implements OnInit {
   // CONSTRUIR LIBRO EXCEL
   // =========================================================
 
-  private generarArchivoExcel(
+  private async generarArchivoExcel(
     detalleCompleto: GarantiasCoberturaDetalle[]
-  ): void {
+  ): Promise<void> {
 
     if (!this.resumen) {
       return;
     }
 
-    const workbook =
-      XLSX.utils.book_new();
+    const { Workbook } = await import('exceljs');
+    const workbook = new Workbook();
 
     // =====================================================
     // HOJA 1 - RESUMEN
@@ -539,21 +544,13 @@ export class GarantiasCoberturaComponent implements OnInit {
 
     ];
 
-    const wsResumen =
-      XLSX.utils.aoa_to_sheet(
-        filasResumen
-      );
+    const wsResumen = workbook.addWorksheet('Resumen');
+    wsResumen.addRows(filasResumen);
 
-    wsResumen['!cols'] = [
+    this.configurarAnchos(wsResumen, [
       { wch: 42 },
       { wch: 24 }
-    ];
-
-    XLSX.utils.book_append_sheet(
-      workbook,
-      wsResumen,
-      'Resumen'
-    );
+    ]);
 
     // =====================================================
     // HOJA 2 - BIENES
@@ -621,12 +618,10 @@ export class GarantiasCoberturaComponent implements OnInit {
         })
       );
 
-    const wsBienes =
-      XLSX.utils.json_to_sheet(
-        filasBienes
-      );
+    const wsBienes = workbook.addWorksheet('Bienes');
+    this.agregarFilasObjeto(wsBienes, filasBienes);
 
-    wsBienes['!cols'] = [
+    this.configurarAnchos(wsBienes, [
       { wch: 10 },
       { wch: 18 },
       { wch: 16 },
@@ -640,13 +635,7 @@ export class GarantiasCoberturaComponent implements OnInit {
       { wch: 20 },
       { wch: 20 },
       { wch: 16 }
-    ];
-
-    XLSX.utils.book_append_sheet(
-      workbook,
-      wsBienes,
-      'Bienes'
-    );
+    ]);
 
     // =====================================================
     // HOJA 3 - CRÉDITOS INSUFICIENTES
@@ -745,12 +734,10 @@ export class GarantiasCoberturaComponent implements OnInit {
         })
       );
 
-    const wsInsuficientes =
-      XLSX.utils.json_to_sheet(
-        filasInsuficientes
-      );
+    const wsInsuficientes = workbook.addWorksheet('Creditos insuficientes');
+    this.agregarFilasObjeto(wsInsuficientes, filasInsuficientes);
 
-    wsInsuficientes['!cols'] = [
+    this.configurarAnchos(wsInsuficientes, [
       { wch: 12 },
       { wch: 14 },
       { wch: 18 },
@@ -771,13 +758,7 @@ export class GarantiasCoberturaComponent implements OnInit {
       { wch: 18 },
       { wch: 24 },
       { wch: 22 }
-    ];
-
-    XLSX.utils.book_append_sheet(
-      workbook,
-      wsInsuficientes,
-      'Creditos insuficientes'
-    );
+    ]);
 
     // =====================================================
     // HOJA 4 - DETALLE AUDITABLE
@@ -921,12 +902,10 @@ export class GarantiasCoberturaComponent implements OnInit {
         })
       );
 
-    const wsDetalle =
-      XLSX.utils.json_to_sheet(
-        filasDetalle
-      );
+    const wsDetalle = workbook.addWorksheet('Detalle auditable');
+    this.agregarFilasObjeto(wsDetalle, filasDetalle);
 
-    wsDetalle['!cols'] = [
+    this.configurarAnchos(wsDetalle, [
       { wch: 14 },
       { wch: 10 },
       { wch: 20 },
@@ -960,22 +939,76 @@ export class GarantiasCoberturaComponent implements OnInit {
       { wch: 24 },
       { wch: 22 },
       { wch: 42 }
-    ];
-
-    XLSX.utils.book_append_sheet(
-      workbook,
-      wsDetalle,
-      'Detalle auditable'
-    );
+    ]);
 
     // =====================================================
     // GENERAR ARCHIVO
     // =====================================================
 
-    XLSX.writeFile(
-      workbook,
-      `garantias-cobertura-${this.fechaCorte}.xlsx`
+    const contenido = await workbook.xlsx.writeBuffer();
+    const blob = new Blob(
+      [new Uint8Array(contenido)],
+      { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
     );
+
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = `garantias-cobertura-${this.fechaCorte}.xlsx`;
+    document.body.appendChild(enlace);
+
+    try {
+      enlace.click();
+    } finally {
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
+
+
+  // Convierte objetos en filas, conservando el orden original de sus propiedades.
+  private agregarFilasObjeto(
+    hoja: Worksheet,
+    filas: Record<string, unknown>[]
+  ): void {
+    if (filas.length === 0) {
+      return;
+    }
+
+    const columnas = Array.from(
+      new Set(filas.flatMap(fila => Object.keys(fila)))
+    );
+
+    hoja.addRow(columnas);
+
+    for (const fila of filas) {
+      hoja.addRow(
+        columnas.map(columna => {
+          const valor = fila[columna];
+          if (valor === null || valor === undefined) {
+            return null;
+          }
+          if (
+            typeof valor === 'string' ||
+            typeof valor === 'number' ||
+            typeof valor === 'boolean' ||
+            valor instanceof Date
+          ) {
+            return valor;
+          }
+          return String(valor);
+        })
+      );
+    }
+  }
+
+  private configurarAnchos(
+    hoja: Worksheet,
+    anchos: { wch: number }[]
+  ): void {
+    anchos.forEach((columna, indice) => {
+      hoja.getColumn(indice + 1).width = columna.wch;
+    });
   }
 
   // =========================================================

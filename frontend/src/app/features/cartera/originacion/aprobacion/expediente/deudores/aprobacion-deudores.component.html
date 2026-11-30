@@ -11,196 +11,152 @@
   <!-- SIN DEUDORES                                          -->
   <!-- ===================================================== -->
 
-  <div
-    class="empty"
-    *ngIf="!items.length">
-
-    No hay deudores registrados en esta fotografía.
-
-  </div>
+  @if (!items.length) {
+    <div
+      class="empty"
+      >
+      No hay deudores registrados en esta fotografía.
+    </div>
+  }
 
 
   <!-- ===================================================== -->
   <!-- DEUDORES                                              -->
   <!-- ===================================================== -->
 
-  <section
-    class="person"
-    *ngFor="
-      let p of items;
-      let i = index
-    ">
-
-    <div class="person-head">
-
-      <strong>
-        {{
-        valor(
-        p,
-        'nombre_completo'
-        )
-        }}
-      </strong>
-
-      <span class="tag">
-        {{
-        rol(p)
-        }}
-        ·
-        {{ i + 1 }}
-      </span>
-
-    </div>
-
-
-    <div class="body grid">
-
-      <!-- ================================================= -->
-      <!-- IDENTIFICACIÓN                                    -->
-      <!-- ================================================= -->
-
-      <div class="datum">
-
-        <span>
-          Identificación
-        </span>
-
+  @for (
+    p of items; track
+    p; let i = $index) {
+    <section
+      class="person"
+      >
+      <div class="person-head">
         <strong>
           {{
           valor(
           p,
-          'tipo_documento'
-          )
-          }}
-          {{
-          valor(
-          p,
-          'documento'
+          'nombre_completo'
           )
           }}
         </strong>
-
-      </div>
-
-
-      <!-- ================================================= -->
-      <!-- SITUACIÓN AL INICIO                               -->
-      <!-- ================================================= -->
-
-      <div class="datum">
-
-        <span>
-          Saldo de cartera al inicio
+        <span class="tag">
+          {{
+          rol(p)
+          }}
+          ·
+          {{ i + 1 }}
         </span>
-
-        <strong>
-          {{
-          dinero(
-          p,
-          'saldo_cartera_inicio'
-          )
-          }}
-        </strong>
-
       </div>
-
-
-      <div class="datum">
-
-        <span>
-          Días de mora al inicio
-        </span>
-
-        <strong>
-          {{
-          valor(
-          p,
-          'dias_mora_inicio'
-          )
-          }}
-        </strong>
-
+      <div class="body grid">
+        <!-- ================================================= -->
+        <!-- IDENTIFICACIÓN                                    -->
+        <!-- ================================================= -->
+        <div class="datum">
+          <span>
+            Identificación
+          </span>
+          <strong>
+            {{
+            valor(
+            p,
+            'tipo_documento'
+            )
+            }}
+            {{
+            valor(
+            p,
+            'documento'
+            )
+            }}
+          </strong>
+        </div>
+        <!-- ================================================= -->
+        <!-- SITUACIÓN AL INICIO                               -->
+        <!-- ================================================= -->
+        <div class="datum">
+          <span>
+            Saldo de cartera al inicio
+          </span>
+          <strong>
+            {{
+            dinero(
+            p,
+            'saldo_cartera_inicio'
+            )
+            }}
+          </strong>
+        </div>
+        <div class="datum">
+          <span>
+            Días de mora al inicio
+          </span>
+          <strong>
+            {{
+            valor(
+            p,
+            'dias_mora_inicio'
+            )
+            }}
+          </strong>
+        </div>
+        <div class="datum">
+          <span>
+            Validación de mora al inicio
+          </span>
+          <strong>
+            {{
+            estado(
+            p,
+            'cumple_mora_inicio'
+            )
+            }}
+          </strong>
+        </div>
+        <!-- ================================================= -->
+        <!-- SITUACIÓN EN VALIDACIÓN                           -->
+        <!-- ================================================= -->
+        <div class="datum">
+          <span>
+            Saldo de cartera en validación
+          </span>
+          <strong>
+            {{
+            dinero(
+            p,
+            'saldo_cartera_validacion'
+            )
+            }}
+          </strong>
+        </div>
+        <div class="datum">
+          <span>
+            Días de mora en validación
+          </span>
+          <strong>
+            {{
+            valor(
+            p,
+            'dias_mora_validacion'
+            )
+            }}
+          </strong>
+        </div>
+        <div class="datum">
+          <span>
+            Validación de mora posterior
+          </span>
+          <strong>
+            {{
+            estado(
+            p,
+            'cumple_mora_validacion'
+            )
+            }}
+          </strong>
+        </div>
       </div>
-
-
-      <div class="datum">
-
-        <span>
-          Validación de mora al inicio
-        </span>
-
-        <strong>
-          {{
-          estado(
-          p,
-          'cumple_mora_inicio'
-          )
-          }}
-        </strong>
-
-      </div>
-
-
-      <!-- ================================================= -->
-      <!-- SITUACIÓN EN VALIDACIÓN                           -->
-      <!-- ================================================= -->
-
-      <div class="datum">
-
-        <span>
-          Saldo de cartera en validación
-        </span>
-
-        <strong>
-          {{
-          dinero(
-          p,
-          'saldo_cartera_validacion'
-          )
-          }}
-        </strong>
-
-      </div>
-
-
-      <div class="datum">
-
-        <span>
-          Días de mora en validación
-        </span>
-
-        <strong>
-          {{
-          valor(
-          p,
-          'dias_mora_validacion'
-          )
-          }}
-        </strong>
-
-      </div>
-
-
-      <div class="datum">
-
-        <span>
-          Validación de mora posterior
-        </span>
-
-        <strong>
-          {{
-          estado(
-          p,
-          'cumple_mora_validacion'
-          )
-          }}
-        </strong>
-
-      </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 
   <!-- ===================================================== -->

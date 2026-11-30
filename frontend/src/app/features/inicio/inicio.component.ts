@@ -1,22 +1,22 @@
 
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
 import {
-  LucideAngularModule,
-  UserRound,
-  Landmark,
-  Calculator,
-  Building2,
-  Users,
-  ShieldCheck,
-  FileText,
-  Settings,
-  LockKeyhole,
-  PiggyBank,
-  Wallet,
-  HandCoins,
-  Search
-} from 'lucide-angular';
+  lucideUserRound,
+  lucideLandmark,
+  lucideCalculator,
+  lucideBuilding2,
+  lucideUsers,
+  lucideShieldCheck,
+  lucideFileText,
+  lucideSettings,
+  lucideLockKeyhole,
+  lucidePiggyBank,
+  lucideWallet,
+  lucideHandCoins,
+  lucideSearch
+} from '@ng-icons/lucide';
 
 import { SessionService } from '../../core/auth/session.service';
 import { MENU_REGISTRY } from '../../layout/menu-registry';
@@ -50,27 +50,28 @@ interface TarjetaModulo {
 @Component({
   standalone: true,
   selector: 'app-inicio',
-  imports: [CommonModule, LucideAngularModule],
+  imports: [NgIcon],
   templateUrl: './inicio.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./inicio.component.scss']
 })
 export class InicioComponent {
 
   readonly icons: Record<string, any> = {
-    hojaVida: UserRound,
-    depositos: Landmark,
-    cartera: HandCoins,
-    contabilidad: Calculator,
-    activos: Building2,
-    nomina: Users,
-    sarlaf: ShieldCheck,
-    superintendencia: FileText,
-    general: Settings,
-    seguridad: LockKeyhole,
-    cdat: PiggyBank,
-    cajas: Wallet,
-    tesoreria: Landmark,
-    consultas: Search
+    hojaVida: lucideUserRound,
+    depositos: lucideLandmark,
+    cartera: lucideHandCoins,
+    contabilidad: lucideCalculator,
+    activos: lucideBuilding2,
+    nomina: lucideUsers,
+    sarlaf: lucideShieldCheck,
+    superintendencia: lucideFileText,
+    general: lucideSettings,
+    seguridad: lucideLockKeyhole,
+    cdat: lucidePiggyBank,
+    cajas: lucideWallet,
+    tesoreria: lucideLandmark,
+    consultas: lucideSearch
   };
 
   /* Descripciones institucionales de los módulos. */

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   ReactiveFormsModule,
@@ -41,6 +41,7 @@ import { DepreciacionExporter } from './depreciacion.exporter';
   selector: 'app-depreciacion',
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './depreciacion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./depreciacion.component.scss']
 })
 export class DepreciacionComponent implements OnInit {

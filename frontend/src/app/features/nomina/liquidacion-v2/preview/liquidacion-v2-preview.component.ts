@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -30,6 +30,7 @@ interface PeriodoAutomaticoDTO {
     HeaderActionsComponent
   ],
   templateUrl: './liquidacion-v2-preview.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./liquidacion-v2-preview.component.scss']
 })
 export class LiquidacionV2PreviewComponent implements OnInit {

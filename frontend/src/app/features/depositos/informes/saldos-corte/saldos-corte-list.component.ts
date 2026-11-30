@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -13,6 +13,7 @@ import { SaldosCortePrintService } from './saldos-corte-print.service';
   standalone: true,
   imports: [CommonModule, FormsModule, HeaderActionsComponent],
   templateUrl: './saldos-corte-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./saldos-corte-list.component.scss']
 })
 export class SaldosCorteListComponent implements OnInit {
@@ -23,9 +24,12 @@ export class SaldosCorteListComponent implements OnInit {
   private readonly printService = inject(SaldosCortePrintService);
 
   agencias: any[] = [];
+  formas: any[] = [];
+  fechaConsultada = '';
 
   filtros = {
     agencia: 0,
+      codigoForma: '0',
     fechaCorte: new Date()
       .toISOString()
       .split('T')[0]
@@ -46,7 +50,7 @@ export class SaldosCorteListComponent implements OnInit {
     const grupos: any = {};
 
     for (const item of data) {
-      const id = item.idAgencia;
+      const id = item.codigoAgencia;
 
       if (!grupos[id]) {
         grupos[id] = {
@@ -80,6 +84,8 @@ export class SaldosCorteListComponent implements OnInit {
     try {
       const data = await this.generalApi.listarAgencias().toPromise();
       this.agencias = data ?? [];
+      const formas = await this.api.listarFormasAhorro();
+      this.formas = Array.from(new Map((formas || []).map(f => [String(f.codigoForma).padStart(2, '0'), f])).values());
     } catch (e) {
       console.error('Error cargando agencias:', e);
       this.agencias = [];
@@ -90,6 +96,10 @@ export class SaldosCorteListComponent implements OnInit {
   // 🔍 Buscar
   // ============================================================
   async buscar() {
+    if (this.cargando) return;
+    this.items = [];
+    this.resumen = null;
+    this.resumenAgencias = [];
 
     this.error = '';
 
@@ -112,6 +122,7 @@ export class SaldosCorteListComponent implements OnInit {
       const res =
         await this.api.consultar({
           agencia: this.filtros.agencia,
+          codigoForma: this.filtros.codigoForma,
           fechaCorte: this.filtros.fechaCorte
         });
 
@@ -124,11 +135,8 @@ export class SaldosCorteListComponent implements OnInit {
       // ============================================================
       // 📊 RESUMEN EJECUTIVO POR AGENCIA / FORMA
       // ============================================================
-      const resumenData =
-        await this.api.resumenPorAgencia(
-          this.filtros.fechaCorte,
-          this.filtros.agencia
-        ) || [];
+      const resumenData = res.resumenAgencias || [];
+      this.fechaConsultada = this.filtros.fechaCorte;
 
       this.resumenAgencias =
         this.agruparResumen(resumenData);
@@ -175,6 +183,7 @@ export class SaldosCorteListComponent implements OnInit {
   limpiar() {
     this.filtros = {
       agencia: 0,
+      codigoForma: '0',
       fechaCorte: new Date()
         .toISOString()
         .split('T')[0]
@@ -195,7 +204,7 @@ export class SaldosCorteListComponent implements OnInit {
     }
     this.exporter.exportarExcel(
       this.items,
-      this.filtros.fechaCorte
+      this.fechaConsultada
     );
   }
 
@@ -210,7 +219,7 @@ export class SaldosCorteListComponent implements OnInit {
 
     this.printService.imprimir(
       this.resumenAgencias,
-      this.filtros.fechaCorte
+      this.fechaConsultada
     );
   }
 }

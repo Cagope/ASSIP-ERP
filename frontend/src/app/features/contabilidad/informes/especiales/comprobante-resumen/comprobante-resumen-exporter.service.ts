@@ -7,7 +7,7 @@ export class ComprobanteResumenExporterService {
   private readonly excel = inject(ExcelExportService);
 
   /** Exporta el mismo consolidado consultado, con totales y período. */
-  exportar(informe: ComprobanteResumenResponse, agencia: string): void {
+  async exportar(informe: ComprobanteResumenResponse, agencia: string): Promise<void> {
     if (!informe.filas.length) { return; }
     const filas: ExcelFila[] = informe.filas.map(fila => [
       fila.codigoCuenta, fila.nombreCuenta, Number(fila.totalDebitos), Number(fila.totalCreditos)
@@ -26,7 +26,7 @@ export class ComprobanteResumenExporterService {
       filas,
       anchos: [20, 56, 24, 24]
     };
-    this.excel.exportar({
+    await this.excel.exportar({
       nombreArchivo: `Comprobante_Resumen_${informe.fechaInicial}_${informe.fechaFinal}.xlsx`,
       hojas: [hoja]
     });

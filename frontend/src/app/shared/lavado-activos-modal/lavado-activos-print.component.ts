@@ -5,7 +5,8 @@ import {
   Input,
   OnChanges,
   Output,
-  ViewEncapsulation
+  ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -21,6 +22,7 @@ import {
   ],
   templateUrl: './lavado-activos-print.component.html',
   styleUrl: './lavado-activos-print.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None
 })
 export class LavadoActivosPrintComponent implements OnChanges {

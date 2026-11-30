@@ -1,3 +1,4 @@
+import { mesesConNumero } from '../../../shared/constants/meses.constants';
 
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -5,11 +6,12 @@ import {
   Component,
   DestroyRef,
   inject,
-  signal
+  signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { finalize, switchMap } from 'rxjs';
+import { finalize, switchMap, firstValueFrom } from 'rxjs';
 
 import { SessionService } from '../../../core/auth/session.service';
 
@@ -44,6 +46,7 @@ interface EstadisticaAsociados {
     FormsModule
   ],
   templateUrl: './formato9999.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './formato9999.component.scss'
 })
 export class Formato9999Component {
@@ -59,20 +62,7 @@ export class Formato9999Component {
   readonly mensajeError = signal('');
   readonly mensajeExito = signal('');
 
-  readonly meses: MesContable[] = [
-    { numero: 1, nombre: 'Enero' },
-    { numero: 2, nombre: 'Febrero' },
-    { numero: 3, nombre: 'Marzo' },
-    { numero: 4, nombre: 'Abril' },
-    { numero: 5, nombre: 'Mayo' },
-    { numero: 6, nombre: 'Junio' },
-    { numero: 7, nombre: 'Julio' },
-    { numero: 8, nombre: 'Agosto' },
-    { numero: 9, nombre: 'Septiembre' },
-    { numero: 10, nombre: 'Octubre' },
-    { numero: 11, nombre: 'Noviembre' },
-    { numero: 12, nombre: 'Diciembre' }
-  ];
+  readonly meses: MesContable[] = mesesConNumero();
 
   anoSeleccionado: number;
   mesSeleccionado: number;
@@ -207,7 +197,7 @@ export class Formato9999Component {
 
     this.generando.set(true);
 
-    this.api.consultar(fechaCorte)
+    this.api.consultar(fechaCorte, false)
       .pipe(
         switchMap((respuesta: AsociadoSES[]) => {
           this.items = respuesta ?? [];
@@ -229,7 +219,7 @@ export class Formato9999Component {
       )
       .subscribe({
         next: (formato: FormatoAsociadosSES) => {
-          this.ejecutarExportacion(
+          void this.ejecutarExportacion(
             tipo,
             formato.codigoFormato
           );
@@ -255,7 +245,7 @@ export class Formato9999Component {
       )
       .subscribe({
         next: (formato: FormatoAsociadosSES) => {
-          this.ejecutarExportacion(
+          void this.ejecutarExportacion(
             tipo,
             formato.codigoFormato
           );
@@ -269,10 +259,10 @@ export class Formato9999Component {
   /**
    * Entrega los datos al exportador correspondiente.
    */
-  private ejecutarExportacion(
+  private async ejecutarExportacion(
     tipo: 'plano' | 'excel',
     codigoFormato: string
-  ): void {
+  ): Promise<void> {
     if (this.items.length === 0) {
       this.mensajeError.set(
         'No existen asociados para el período seleccionado.'
@@ -287,6 +277,8 @@ export class Formato9999Component {
       return;
     }
 
+    const fechaCorte = this.fechaConsultada;
+    const registros = this.items.length;
     try {
       if (tipo === 'plano') {
         this.exporter.exportarPlano(
@@ -298,7 +290,7 @@ export class Formato9999Component {
           'Archivo plano generado correctamente.'
         );
       } else {
-        this.exporter.exportar(
+        await this.exporter.exportar(
           this.items,
           this.estadistica,
           codigoFormato
@@ -307,6 +299,11 @@ export class Formato9999Component {
         this.mensajeExito.set(
           'Archivo Excel generado correctamente.'
         );
+      }
+      try {
+        await firstValueFrom(this.api.auditarExportacion(fechaCorte, registros, tipo === 'plano' ? 'TXT' : 'EXCEL'));
+      } catch {
+        this.mensajeError.set('Archivo generado, pero no fue posible registrar la auditoría.');
       }
     } catch (error: unknown) {
       this.mostrarErrorExportacion(error);

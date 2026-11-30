@@ -7,12 +7,11 @@ import {
   EventEmitter,
   SimpleChanges,
   computed,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   ReactiveFormsModule,
@@ -34,16 +33,17 @@ import {
 import {
   SessionService
 } from '../../../core/auth/session.service';
+import { DatosPersonalesApi } from '../datos-personales/datos-personales.api';
 
 @Component({
   selector: 'app-residencia-fiscal-upsert',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule
-  ],
+],
   templateUrl:
     './residencia-fiscal-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './residencia-fiscal-upsert.component.scss'
   ]
@@ -72,6 +72,13 @@ export class ResidenciaFiscalUpsertComponent
 
   private readonly session =
     inject(SessionService);
+
+  private readonly datosPersonalesApi = inject(DatosPersonalesApi);
+
+  titularNombre = '';
+  titularDocumento = '';
+  titularVerificado = false;
+  eliminando = false;
 
   form!: FormGroup;
 
@@ -113,6 +120,7 @@ export class ResidenciaFiscalUpsertComponent
           next: data => {
 
             this.form.patchValue(data);
+            this.cargarTitular(data.idDatosPersonal);
 
             this.configurarReglasFormulario();
 
@@ -144,6 +152,7 @@ export class ResidenciaFiscalUpsertComponent
         this.form
           .get('idDatosPersonal')
           ?.setValue(idPersona);
+        this.cargarTitular(idPersona);
 
       }
 
@@ -181,11 +190,14 @@ export class ResidenciaFiscalUpsertComponent
     if (
       changes['idDatosPersonal']
       && this.idDatosPersonal
+      && this.form
     ) {
 
       this.form
         .get('idDatosPersonal')
         ?.setValue(this.idDatosPersonal);
+
+      this.cargarTitular(this.idDatosPersonal);
 
       this.formularioValido.emit(
         this.form.valid
@@ -379,7 +391,8 @@ export class ResidenciaFiscalUpsertComponent
 
   guardar(): void {
 
-    if (!this.puedeEditar) {
+    if (!this.puedeEditar || !this.titularVerificado) {
+      alert('Debe verificarse el titular antes de guardar.');
       return;
     }
 
@@ -450,6 +463,68 @@ export class ResidenciaFiscalUpsertComponent
 
     });
 
+  }
+
+  // ============================================================
+  // TITULAR DEL REGISTRO
+  // ============================================================
+
+  private cargarTitular(idDatosPersonal: number): void {
+    this.titularVerificado = false;
+    this.titularNombre = '';
+    this.titularDocumento = '';
+
+    if (!idDatosPersonal) return;
+
+    this.datosPersonalesApi.obtener(idDatosPersonal).subscribe({
+      next: persona => {
+        // Evita mostrar datos de una consulta anterior si cambió el titular.
+        if (Number(this.form.get('idDatosPersonal')?.value) !== Number(idDatosPersonal)) return;
+        this.titularNombre = [persona.nombres, persona.primerApellido, persona.segundoApellido]
+          .filter(Boolean).join(' ').trim();
+        this.titularDocumento = persona.documento ?? '';
+        this.titularVerificado = !!this.titularDocumento;
+      },
+      error: () => {
+        this.titularVerificado = false;
+        alert('No fue posible verificar el asociado de esta residencia fiscal.');
+      }
+    });
+  }
+
+  // ============================================================
+  // ELIMINAR
+  // ============================================================
+
+  eliminar(): void {
+    if (!this.editando || !this.puedeEditar || this.eliminando || !this.titularVerificado) return;
+
+    const id = Number(this.form.get('idResidenciaFiscal')?.value);
+    if (!id) return;
+
+    const confirmado = window.confirm(
+      `¿Confirma la eliminación de la residencia fiscal de ${this.titularNombre}, ` +
+      `documento ${this.titularDocumento}?\n\n` +
+      'Esta operación no eliminará los Datos Personales del asociado.'
+    );
+    if (!confirmado) return;
+
+    this.eliminando = true;
+    this.api.eliminar(id).subscribe({
+      next: () => {
+        this.eliminando = false;
+        alert('Residencia fiscal eliminada correctamente.');
+        this.router.navigate(['/hoja-vida/residencia-fiscal']);
+      },
+      error: err => {
+        this.eliminando = false;
+        if (err.status === 409 || err.status === 400) {
+          alert('No se puede eliminar el registro. Verifique sus dependencias.');
+        } else {
+          alert('No se pudo eliminar la residencia fiscal.');
+        }
+      }
+    });
   }
 
   // ============================================================

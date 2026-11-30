@@ -51,6 +51,11 @@
   flex: 0 0 auto;
 }
 
+.filtros-panel .filtros-acciones {
+  justify-content: flex-start;
+  margin-top: 0.75rem;
+}
+
 .filtros-panel .filtro-grid {
   display: grid;
   grid-template-columns:
@@ -101,13 +106,15 @@
 }
 
 .btn {
+  height: 36px;
   min-height: 36px;
-  padding: 0.45rem 0.85rem;
+  padding: 0 0.85rem;
   border: 1px solid transparent;
   border-radius: 0.45rem;
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 600;
+  text-transform: uppercase;
 
   &:disabled {
     cursor: default;
@@ -116,8 +123,12 @@
 }
 
 .btn--primary {
-  background: #1f4e79;
+  background: #2563eb;
   color: #fff;
+
+  &:not(:disabled):hover {
+    background: #1d4ed8;
+  }
 }
 
 .btn--secondary {
@@ -393,7 +404,7 @@
 
   .filtros-panel .acciones {
     display: flex;
-    justify-content: flex-end;
+    justify-content: flex-start;
   }
 
   .filtros-panel .filtro-grid,

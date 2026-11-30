@@ -64,24 +64,11 @@ public class AperturaCuentasService {
     // ============================================================
     // 🔹 1. LISTAR FORMAS (solo para llenar combo, no valida)
     // ============================================================
-    public List<AperturaCuentaItemDTO> listarFormas(Integer idPersona) {
-
+    public List<AperturaCuentaItemDTO> listarFormas(Integer idPersona, Integer idAgencia) {
+        usuarioSesionService.validarAgencia(idAgencia);
         boolean tieneAportesActivos = repo.tieneAportesActivos(idPersona);
-
-        var agenciasUsuario =
-                usuarioSesionService.agencias();
-        Integer agenciaFiltrar = null;
-
-        if (agenciasUsuario != null && agenciasUsuario.size() == 1) {
-            agenciaFiltrar = agenciasUsuario.get(0);
-        }
-
-        var lista = repo.listarFormasDisponibles(idPersona, agenciaFiltrar);
-
-        if (agenciaFiltrar != null) {
-            final Integer agenciaFinal = agenciaFiltrar;
-            lista.removeIf(x -> !x.getIdAgencia().equals(agenciaFinal));
-        }
+        var lista = repo.listarFormasDisponibles(idPersona, idAgencia);
+        lista.removeIf(x -> !idAgencia.equals(x.getIdAgencia()));
 
         if (tieneAportesActivos) {
             lista.stream()
@@ -103,31 +90,33 @@ public class AperturaCuentasService {
         Integer idUsuario =
                 usuarioSesionService.idUsuario();
 
-        System.out.println("➡️ INICIANDO PROCESO DE CREACIÓN DE 2 CUENTAS");
-
         if (dto.getIdDatosPersonal() == null || dto.getIdDatosPersonal() <= 0) {
             res.setOk(false);
             res.setMensaje("Asociado no válido.");
             return res;
         }
 
-        var agencias =
-                usuarioSesionService.agencias();
-
-        Integer idAgencia = (agencias != null && agencias.size() == 1)
-                ? agencias.get(0)
-                : null;
-
-        if (idAgencia == null) {
+        Integer idAgencia = dto.getIdAgenciaUsuario();
+        if (idAgencia == null || idAgencia <= 0) {
             res.setOk(false);
-            res.setMensaje("No se pudo determinar la agencia del usuario.");
+            res.setMensaje("Seleccione una agencia de apertura.");
             return res;
         }
-
-        dto.setIdAgenciaUsuario(idAgencia);
+        usuarioSesionService.validarAgencia(idAgencia);
 
         Integer idPersona = dto.getIdDatosPersonal();
         Integer idFormaAhorroSeleccionada = dto.getIdFormaAhorro();
+
+        var formasAgencia = repo.listarFormasDisponibles(idPersona, idAgencia);
+        boolean aportesConfigurados = formasAgencia.stream().anyMatch(f ->
+                idAgencia.equals(f.getIdAgencia()) && "01".equals(f.getCodigoForma()));
+        boolean formaValida = idFormaAhorroSeleccionada != null && formasAgencia.stream().anyMatch(f ->
+                idAgencia.equals(f.getIdAgencia()) && idFormaAhorroSeleccionada.equals(f.getIdFormaAhorro()));
+        if (!aportesConfigurados || !formaValida) {
+            res.setOk(false);
+            res.setMensaje("Las formas de ahorro no corresponden a la agencia seleccionada.");
+            return res;
+        }
 
         // 🔥 CUENTA 1 — APORTES
         Integer consecutivoAportes =
@@ -192,6 +181,7 @@ public class AperturaCuentasService {
         res.setOk(true);
         res.setIdCuentaAhorro(idCuentaAhorro);
         res.setCodigoCuenta(codigoAhorro);
+        res.setCodigoCuentaAportes(codigoAportes);
         res.setMensaje("✔ Se crearon las dos cuentas correctamente.");
 
         return res;

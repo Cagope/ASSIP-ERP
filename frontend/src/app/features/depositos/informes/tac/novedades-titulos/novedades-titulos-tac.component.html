@@ -1,0 +1,76 @@
+<section class="pagina">
+  <h2>T.A.C. - NOVEDADES DE TÍTULOS</h2>
+  <div class="filtros bloque">
+    <label>AGENCIA
+      <select [(ngModel)]="agencia" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option [ngValue]="null">Seleccione</option>
+        <option *ngIf="agencias.length > 1" [ngValue]="0">TODAS LAS AGENCIAS AUTORIZADAS</option>
+        <option *ngFor="let a of agencias" [ngValue]="a.id">{{a.codigo}} - {{a.nombre}}</option>
+      </select>
+    </label>
+    <label>TIPO DE INFORME
+      <select [(ngModel)]="tipo" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option>NUEVOS</option>
+        <option>A VENCER</option>
+        <option>RETIRADOS</option>
+      </select>
+    </label>
+    <label>FECHA INICIAL
+      <input type="date" [(ngModel)]="fechaInicial" (ngModelChange)="invalidar()" [disabled]="ocupado">
+    </label>
+    <label>FECHA FINAL
+      <input type="date" [(ngModel)]="fechaFinal" (ngModelChange)="invalidar()" [disabled]="ocupado">
+    </label>
+    <button (click)="consultar()" [disabled]="ocupado || !valido">CONSULTAR</button>
+    <button class="secundario" (click)="limpiar()" [disabled]="ocupado">LIMPIAR</button>
+    <button class="secundario" (click)="excel()" [disabled]="ocupado || !resultado">EXCEL</button>
+  </div>
+  <p *ngIf="ocupado">Procesando...</p>
+  <p class="error" *ngIf="error">{{error}}</p>
+  <ng-container *ngIf="resultado as r">
+    <div class="resumen">
+      <div class="bloque"><span>CORTO PLAZO</span><strong>$ {{moneda(r.resumen.saldoCorto)}}</strong><span>CUENTAS: {{r.resumen.cuentasCorto}}</span></div>
+      <div class="bloque"><span>LARGO PLAZO</span><strong>$ {{moneda(r.resumen.saldoLargo)}}</strong><span>CUENTAS: {{r.resumen.cuentasLargo}}</span></div>
+      <div class="bloque"><span>TOTAL T.A.C.</span><strong>$ {{moneda(r.resumen.saldoTotal)}}</strong><span>CUENTAS: {{r.resumen.totalCuentas}}</span></div>
+    </div>
+    <div class="bloque tabla">
+      <h3>RESUMEN POR AGENCIAS</h3>
+      <table>
+        <thead><tr><th>AGENCIA</th><th>CTAS. CORTO</th><th>CORTO PLAZO</th><th>CTAS. LARGO</th><th>LARGO PLAZO</th><th>TOTAL CTAS.</th><th>SALDO TOTAL</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let g of r.grupos">
+            <td>{{g.agencia.codigo}} - {{g.agencia.nombre}}</td>
+            <td class="numero">{{g.resumen.cuentasCorto}}</td>
+            <td class="numero">{{moneda(g.resumen.saldoCorto)}}</td>
+            <td class="numero">{{g.resumen.cuentasLargo}}</td>
+            <td class="numero">{{moneda(g.resumen.saldoLargo)}}</td>
+            <td class="numero">{{g.resumen.totalCuentas}}</td>
+            <td class="numero">{{moneda(g.resumen.saldoTotal)}}</td>
+          </tr>
+        </tbody>
+        <tfoot><tr><th>TOTAL GENERAL</th><th class="numero">{{r.resumen.cuentasCorto}}</th><th class="numero">{{moneda(r.resumen.saldoCorto)}}</th><th class="numero">{{r.resumen.cuentasLargo}}</th><th class="numero">{{moneda(r.resumen.saldoLargo)}}</th><th class="numero">{{r.resumen.totalCuentas}}</th><th class="numero">{{moneda(r.resumen.saldoTotal)}}</th></tr></tfoot>
+      </table>
+    </div>
+    <p>Saldo actual del maestro de cuentas, no saldo histórico.</p>
+    <div class="bloque tabla" *ngFor="let g of r.grupos">
+      <h3>DETALLE — {{g.agencia.codigo}} - {{g.agencia.nombre}}</h3>
+      <table>
+        <thead>
+          <tr><th>CUENTA</th><th>DOCUMENTO</th><th>TITULAR</th><th>ESTADO</th><th>PLAZO</th><th>FECHA APERTURA</th><th>FECHA VENCIMIENTO</th><th>FECHA RETIRO</th><th>SALDO ACTUAL</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let d of g.detalle">
+            <td>{{d.cuenta}}</td><td>{{d.documento}}</td><td>{{d.titular}}</td>
+            <td>{{d.estado}}</td><td>{{d.plazo}}</td>
+            <td>{{d.fechaInicial | date:'dd/MM/yyyy'}}</td>
+            <td>{{d.fechaFinal | date:'dd/MM/yyyy'}}</td>
+            <td>{{d.fechaRetiro | date:'dd/MM/yyyy'}}</td>
+            <td class="numero">{{moneda(d.corto + d.largo)}}</td>
+          </tr>
+          <tr *ngIf="!g.detalle.length"><td colspan="9">No hay títulos para los filtros seleccionados.</td></tr>
+        </tbody>
+        <tfoot><tr><th colspan="8">SUBTOTAL — {{g.resumen.totalCuentas}} CUENTAS</th><th class="numero">{{moneda(g.resumen.saldoTotal)}}</th></tr></tfoot>
+      </table>
+    </div>
+  </ng-container>
+</section>

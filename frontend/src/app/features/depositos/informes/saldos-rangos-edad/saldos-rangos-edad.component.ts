@@ -3,7 +3,8 @@ import {
   AfterViewInit,
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -52,6 +53,7 @@ Chart.register(
     NumericFormatDirective
   ],
   templateUrl: './saldos-rangos-edad.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./saldos-rangos-edad.component.scss']
 })
 export class SaldosRangosEdadComponent
@@ -124,7 +126,10 @@ export class SaldosRangosEdadComponent
         await this.generalApi.listarAgencias().toPromise();
 
       this.agencias =
-        agencias || [];
+        (agencias || []).filter((a: any) =>
+          String(a.codigoAgencia ?? '').trim().padStart(2, '0') !== '00' &&
+          Number(a.idAgencia) !== 0
+        );
 
     } catch (e) {
 
@@ -145,8 +150,8 @@ export class SaldosRangosEdadComponent
       return;
     }
 
-    if (!this.filtros.idAgencia || Number(this.filtros.idAgencia) === 0) {
-      this.error = 'Debe seleccionar una agencia.';
+    if (this.filtros.idAgencia === null || this.filtros.idAgencia === undefined || Number(this.filtros.idAgencia) < 0) {
+      this.error = 'La agencia seleccionada no es válida.';
       return;
     }
 
@@ -378,10 +383,6 @@ export class SaldosRangosEdadComponent
       this.filtros.fechaCorte
     );
 
-  }
-
-  imprimir(): void {
-    window.print();
   }
 
   private fechaHoy(): string {

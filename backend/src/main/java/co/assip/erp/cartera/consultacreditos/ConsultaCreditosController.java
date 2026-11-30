@@ -11,7 +11,11 @@ import co.assip.erp.cartera.consultacreditos.dto.ConsultaCreditoResumenDTO;
 import co.assip.erp.cartera.consultacreditos.dto.ConsultaCreditoResultadoMensualDTO;
 import co.assip.erp.cartera.consultacreditos.dto.ConsultaCreditoSeguroDTO;
 import co.assip.erp.cartera.consultacreditos.pdf.ConsultaCreditoExtractoPdfService;
+import co.assip.erp.hojavida.datos_personales.DatosPersonales;
+import co.assip.erp.hojavida.datos_personales.DatosPersonalesRepository;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -63,6 +67,8 @@ public class ConsultaCreditosController {
 
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final DatosPersonalesRepository datosPersonalesRepository;
 
 
     // =========================================================
@@ -85,16 +91,41 @@ public class ConsultaCreditosController {
     public ResponseEntity<List<ConsultaCreditoResumenDTO>>
     listarPorPersona(
             @PathVariable
-            Integer idDatosPersonal
+            Integer idDatosPersonal,
+            HttpServletRequest httpRequest
     ) {
 
         validarConsulta();
 
-        return ResponseEntity.ok(
-                service.listarPorPersona(
-                        idDatosPersonal
-                )
+        List<ConsultaCreditoResumenDTO> creditos =
+                service.listarPorPersona(idDatosPersonal);
+
+        DatosPersonales asociado = datosPersonalesRepository.findById(idDatosPersonal)
+                .orElse(null);
+
+        String documento = asociado == null ? "NO DISPONIBLE"
+                : textoSeguro(asociado.getDocumento());
+        String nombre = asociado == null ? "NO DISPONIBLE"
+                : textoSeguro(String.join(" ",
+                        textoSeguro(asociado.getNombres()),
+                        textoSeguro(asociado.getPrimerApellido()),
+                        textoSeguro(asociado.getSegundoApellido())).trim());
+
+        String accion = "CONSULTAR CREDITOS DEL ASOCIADO";
+        String descripcion = accion
+                + ": cédula=" + documento
+                + "; nombre=" + nombre
+                + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                accion,
+                descripcion,
+                httpRequest
         );
+
+        return ResponseEntity.ok(creditos);
     }
 
 
@@ -108,17 +139,42 @@ public class ConsultaCreditosController {
     @GetMapping("/{idCarteraCredito}")
     public ResponseEntity<ConsultaCreditoDetalleDTO>
     buscarPorId(
-            @PathVariable
-            Integer idCarteraCredito
+            @PathVariable Integer idCarteraCredito,
+            HttpServletRequest httpRequest
     ) {
 
         validarConsulta();
 
-        return ResponseEntity.ok(
-                service.buscarPorId(
-                        idCarteraCredito
-                )
+        ConsultaCreditoDetalleDTO credito = service.buscarPorId(idCarteraCredito);
+        DatosPersonales asociado = credito.getIdDatosPersonal() == null
+                ? null
+                : datosPersonalesRepository.findById(credito.getIdDatosPersonal()).orElse(null);
+
+        String documento = asociado == null ? "NO DISPONIBLE"
+                : textoSeguro(asociado.getDocumento());
+        String nombre = asociado == null ? "NO DISPONIBLE"
+                : textoSeguro(String.join(" ",
+                        textoSeguro(asociado.getNombres()),
+                        textoSeguro(asociado.getPrimerApellido()),
+                        textoSeguro(asociado.getSegundoApellido())).trim());
+
+        String accion = "CONSULTAR CREDITO";
+        String descripcion = accion
+                + ": pagaré=" + textoSeguro(credito.getPagareCartera())
+                + "; línea=" + textoSeguro(credito.getNombreLineaCredito())
+                + "; cédula=" + documento
+                + "; nombre=" + nombre
+                + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                accion,
+                descripcion,
+                httpRequest
         );
+
+        return ResponseEntity.ok(credito);
     }
 
 
@@ -369,17 +425,46 @@ public class ConsultaCreditosController {
     @GetMapping("/{idCarteraCredito}/integral")
     public ResponseEntity<ConsultaCreditoIntegralDTO>
     consultarIntegral(
-            @PathVariable
-            Integer idCarteraCredito
+            @PathVariable Integer idCarteraCredito,
+            HttpServletRequest httpRequest
     ) {
 
         validarConsulta();
 
-        return ResponseEntity.ok(
-                service.consultarIntegral(
-                        idCarteraCredito
-                )
-        );
+        ConsultaCreditoIntegralDTO integral = service.consultarIntegral(idCarteraCredito);
+        ConsultaCreditoDetalleDTO credito = integral.getCredito();
+
+        if (credito != null) {
+            DatosPersonales asociado = credito.getIdDatosPersonal() == null
+                    ? null
+                    : datosPersonalesRepository.findById(credito.getIdDatosPersonal()).orElse(null);
+
+            String documento = asociado == null ? "NO DISPONIBLE"
+                    : textoSeguro(asociado.getDocumento());
+            String nombre = asociado == null ? "NO DISPONIBLE"
+                    : textoSeguro(String.join(" ",
+                            textoSeguro(asociado.getNombres()),
+                            textoSeguro(asociado.getPrimerApellido()),
+                            textoSeguro(asociado.getSegundoApellido())).trim());
+
+            String accion = "CONSULTAR CREDITO";
+            String descripcion = accion
+                    + ": pagaré=" + textoSeguro(credito.getPagareCartera())
+                    + "; línea=" + textoSeguro(credito.getNombreLineaCredito())
+                    + "; cédula=" + documento
+                    + "; nombre=" + nombre
+                    + ".";
+
+            logEventoService.registrarEvento(
+                    usuarioSesionService.idUsuario(),
+                    "CARTERA",
+                    accion,
+                    descripcion,
+                    httpRequest
+            );
+        }
+
+        return ResponseEntity.ok(integral);
     }
 
 
@@ -406,6 +491,13 @@ public class ConsultaCreditosController {
         );
     }
 
+
+    private static String textoSeguro(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return "NO DISPONIBLE";
+        }
+        return valor.trim().replaceAll("[\r\n;|]", " ");
+    }
 
     // =========================================================
     // SEGURIDAD

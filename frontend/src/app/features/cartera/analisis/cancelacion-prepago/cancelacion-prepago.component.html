@@ -5,10 +5,10 @@
       <p>Permanencia, salidas definitivas, prepagos y velocidad observada de amortización de la cartera.</p>
     </div>
     <div class="cabecera-acciones">
-      <span class="corte" *ngIf="fechaCorte">Corte {{ fechaCorte }}</span>
-      <button class="btn" type="button" (click)="exportarExcel()" [disabled]="!resumen || exportando">
-        {{ exportando ? 'Generando...' : 'Exportar Excel' }}
-      </button>
+      @if (fechaCorte) {
+        <span class="corte">Corte {{ fechaCorte }}</span>
+      }
+
     </div>
   </header>
 
@@ -16,20 +16,26 @@
     <div class="filtro">
       <label>Corte</label>
       <select [(ngModel)]="fechaCorte" (change)="cambiarCorte()">
-        <option *ngFor="let x of cortes" [value]="x">{{ x }}</option>
+        @for (x of cortes; track x) {
+          <option [value]="x">{{ x }}</option>
+        }
       </select>
     </div>
     <div class="filtro">
       <label>Línea de crédito</label>
       <select [(ngModel)]="idLineaCredito">
         <option [ngValue]="null">Todas</option>
-        <option *ngFor="let x of lineas" [ngValue]="x.idLineaCredito">{{ x.codigoLineaCredito }} - {{ x.nombreLineaCredito }}</option>
+        @for (x of lineas; track x) {
+          <option [ngValue]="x.idLineaCredito">{{ x.codigoLineaCredito }} - {{ x.nombreLineaCredito }}</option>
+        }
       </select>
     </div>
     <div class="filtro">
       <label>Resultado</label>
       <select [(ngModel)]="clasificacion">
-        <option *ngFor="let x of clasificaciones" [value]="x.codigo">{{ x.descripcion }}</option>
+        @for (x of clasificaciones; track x) {
+          <option [value]="x.codigo">{{ x.descripcion }}</option>
+        }
       </select>
     </div>
     <div class="filtro filtro-busqueda">
@@ -37,16 +43,25 @@
       <input type="text" [(ngModel)]="textoBusqueda" (ngModelChange)="pagina=1" placeholder="Documento, nombre o pagaré">
     </div>
     <div class="acciones">
-      <button class="btn primary" type="button" (click)="aplicarFiltros()" [disabled]="cargandoDetalle">Aplicar</button>
-      <button class="btn" type="button" (click)="limpiarFiltros()" [disabled]="cargandoDetalle">Limpiar</button>
+      <button class="btn primary" type="button" (click)="aplicarFiltros()" [disabled]="cargandoDetalle">APLICAR</button>
+      <button class="btn" type="button" (click)="limpiarFiltros()" [disabled]="cargandoDetalle">LIMPIAR</button>
+      <button class="btn" type="button" (click)="exportarExcel()" [disabled]="!resumen || exportando">
+        {{ exportando ? 'GENERANDO...' : 'EXPORTAR EXCEL' }}
+      </button>
     </div>
   </section>
 
-  <div class="estado-carga" *ngIf="cargando">Cargando análisis...</div>
-  <div class="estado-carga" *ngIf="cargandoDetalle">Actualizando detalle...</div>
-  <div class="error" *ngIf="error">{{ error }}</div>
+  @if (cargando) {
+    <div class="estado-carga">Cargando análisis...</div>
+  }
+  @if (cargandoDetalle) {
+    <div class="estado-carga">Actualizando detalle...</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
 
-  <ng-container *ngIf="!cargando && resumen">
+  @if (!cargando && resumen) {
     <section class="kpis">
       <article>
         <span>Saldo expuesto</span>
@@ -79,7 +94,6 @@
         <small>{{ resumen.amortizacionesAceleradas | number:'1.0-0' }} períodos</small>
       </article>
     </section>
-
     <section class="panel salida-panel">
       <div class="titulo-seccion">
         <div>
@@ -96,7 +110,6 @@
         <div><b>Anticipación prepago</b><span>{{ diasComoMeses(resumen.anticipacionPromedioPrepagoDias) }}</span><small>Promedio antes de fecha final</small></div>
       </div>
     </section>
-
     <section class="panel">
       <div class="titulo-seccion">
         <div>
@@ -113,7 +126,6 @@
         <div><span>Más de 5 años</span><strong>{{ resumen.prepagosMas5Anios | number:'1.0-0' }}</strong></div>
       </div>
     </section>
-
     <section class="panel">
       <div class="titulo-seccion">
         <div>
@@ -129,25 +141,26 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let x of lineas" [class.fila-seleccionada]="idLineaCredito===x.idLineaCredito">
-              <td><b>{{ x.codigoLineaCredito }}</b><br><small>{{ x.nombreLineaCredito }}</small></td>
-              <td class="num">{{ x.creditosExpuestos | number:'1.0-0' }}</td>
-              <td class="num">{{ moneda(x.saldoExpuesto) }}</td>
-              <td class="num">{{ pct(x.tasaPermanencia) }}</td>
-              <td class="num">{{ x.prepagos | number:'1.0-0' }}</td>
-              <td class="num">{{ pct(x.tasaPrepagoPoblacion) }}</td>
-              <td class="num">{{ x.salidasDefinitivas | number:'1.0-0' }}</td>
-              <td class="num">{{ pct(x.participacionPrepagoCancelaciones) }}</td>
-              <td class="num">{{ pct(x.velocidadAmortizacionPromedio) }}</td>
-              <td class="num">{{ pct(x.porcentajeVidaConsumidaPromedio) }}</td>
-              <td class="num">{{ diasComoMeses(x.anticipacionPromedioPrepagoDias) }}</td>
-              <td><button class="btn sm" type="button" (click)="seleccionarLinea(x)">Detalle</button></td>
-            </tr>
+            @for (x of lineas; track x) {
+              <tr [class.fila-seleccionada]="idLineaCredito===x.idLineaCredito">
+                <td><b>{{ x.codigoLineaCredito }}</b><br><small>{{ x.nombreLineaCredito }}</small></td>
+                <td class="num">{{ x.creditosExpuestos | number:'1.0-0' }}</td>
+                <td class="num">{{ moneda(x.saldoExpuesto) }}</td>
+                <td class="num">{{ pct(x.tasaPermanencia) }}</td>
+                <td class="num">{{ x.prepagos | number:'1.0-0' }}</td>
+                <td class="num">{{ pct(x.tasaPrepagoPoblacion) }}</td>
+                <td class="num">{{ x.salidasDefinitivas | number:'1.0-0' }}</td>
+                <td class="num">{{ pct(x.participacionPrepagoCancelaciones) }}</td>
+                <td class="num">{{ pct(x.velocidadAmortizacionPromedio) }}</td>
+                <td class="num">{{ pct(x.porcentajeVidaConsumidaPromedio) }}</td>
+                <td class="num">{{ diasComoMeses(x.anticipacionPromedioPrepagoDias) }}</td>
+                <td><button class="btn sm" type="button" (click)="seleccionarLinea(x)">Detalle</button></td>
+              </tr>
+            }
           </tbody>
         </table>
       </div>
     </section>
-
     <section class="panel">
       <div class="titulo-tabla">
         <div>
@@ -169,68 +182,78 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let x of detallePagina">
-              <td><b>{{ x.documento }}</b><br>{{ x.nombreCompleto }}</td>
-              <td>{{ x.pagareCartera }}</td>
-              <td><b>{{ x.codigoLineaCredito }}</b><br><small>{{ x.nombreLineaCredito }}</small></td>
-              <td class="num">{{ moneda(x.saldoCorteAnterior) }}</td>
-              <td class="num">{{ x.saldoCorteSiguiente == null ? '—' : moneda(x.saldoCorteSiguiente) }}</td>
-              <td class="num">
-                <span [class]="claseAmortizacion(x.comportamientoAmortizacion)">{{ x.porcentajeReduccionSaldo == null ? '—' : pct(x.porcentajeReduccionSaldo) }}</span>
-                <small *ngIf="x.comportamientoAmortizacion">{{ x.comportamientoAmortizacion }}</small>
-              </td>
-              <td><span [class]="claseSalida(x.clasificacionSalida)">{{ x.clasificacionSalida }}</span></td>
-              <td>{{ x.diasAnticipacion == null ? '—' : (x.diasAnticipacion | number:'1.0-0') + ' días' }}<br><small>{{ x.rangoAnticipacion || '' }}</small></td>
-              <td class="num">{{ x.porcentajeVidaConsumida == null ? '—' : pct(x.porcentajeVidaConsumida) }}</td>
-              <td class="num">{{ x.diasMora | number:'1.0-0' }}</td>
-              <td class="centro">{{ x.edadContableResultado }}</td>
-              <td class="num">{{ moneda(x.deterioroTotal) }}</td>
-              <td><button class="btn sm" type="button" (click)="verHistoria(x)">Historia</button></td>
-            </tr>
-            <tr *ngIf="detalleFiltrado.length===0"><td colspan="13" class="sin-datos">No hay registros para los filtros seleccionados.</td></tr>
+            @for (x of detallePagina; track x) {
+              <tr>
+                <td><b>{{ x.documento }}</b><br>{{ x.nombreCompleto }}</td>
+                <td>{{ x.pagareCartera }}</td>
+                <td><b>{{ x.codigoLineaCredito }}</b><br><small>{{ x.nombreLineaCredito }}</small></td>
+                <td class="num">{{ moneda(x.saldoCorteAnterior) }}</td>
+                <td class="num">{{ x.saldoCorteSiguiente == null ? '—' : moneda(x.saldoCorteSiguiente) }}</td>
+                <td class="num">
+                  <span [class]="claseAmortizacion(x.comportamientoAmortizacion)">{{ x.porcentajeReduccionSaldo == null ? '—' : pct(x.porcentajeReduccionSaldo) }}</span>
+                  @if (x.comportamientoAmortizacion) {
+                    <small>{{ x.comportamientoAmortizacion }}</small>
+                  }
+                </td>
+                <td><span [class]="claseSalida(x.clasificacionSalida)">{{ x.clasificacionSalida }}</span></td>
+                <td>{{ x.diasAnticipacion == null ? '—' : (x.diasAnticipacion | number:'1.0-0') + ' días' }}<br><small>{{ x.rangoAnticipacion || '' }}</small></td>
+                <td class="num">{{ x.porcentajeVidaConsumida == null ? '—' : pct(x.porcentajeVidaConsumida) }}</td>
+                <td class="num">{{ x.diasMora | number:'1.0-0' }}</td>
+                <td class="centro">{{ x.edadContableResultado }}</td>
+                <td class="num">{{ moneda(x.deterioroTotal) }}</td>
+                <td><button class="btn sm" type="button" (click)="verHistoria(x)">Historia</button></td>
+              </tr>
+            }
+            @if (detalleFiltrado.length===0) {
+              <tr><td colspan="13" class="sin-datos">No hay registros para los filtros seleccionados.</td></tr>
+            }
           </tbody>
         </table>
       </div>
-      <div class="paginador" *ngIf="detalleFiltrado.length">
-        <button class="btn sm" type="button" [disabled]="pagina<=1" (click)="pagina=pagina-1">Anterior</button>
-        <span>Página {{ pagina }} de {{ totalPaginas }}</span>
-        <button class="btn sm" type="button" [disabled]="pagina>=totalPaginas" (click)="pagina=pagina+1">Siguiente</button>
-      </div>
-    </section>
-
-    <div class="estado-carga" *ngIf="cargandoHistoria">Cargando historia del crédito...</div>
-
-    <section id="historia-credito" class="panel historia-panel" *ngIf="mostrarHistoria && creditoSeleccionado">
-      <div class="titulo-historia">
-        <div>
-          <h2>Historia del crédito {{ creditoSeleccionado.pagareCartera }}</h2>
-          <p>{{ creditoSeleccionado.documento }} · {{ creditoSeleccionado.nombreCompleto }} · {{ creditoSeleccionado.codigoLineaCredito }} - {{ creditoSeleccionado.nombreLineaCredito }}</p>
+      @if (detalleFiltrado.length) {
+        <div class="paginador">
+          <button class="btn sm" type="button" [disabled]="pagina<=1" (click)="pagina=pagina-1">Anterior</button>
+          <span>Página {{ pagina }} de {{ totalPaginas }}</span>
+          <button class="btn sm" type="button" [disabled]="pagina>=totalPaginas" (click)="pagina=pagina+1">Siguiente</button>
         </div>
-        <div class="acciones">
-          <button class="btn" type="button" (click)="exportarHistoriaExcel()">Exportar historia</button>
-          <button class="btn" type="button" (click)="cerrarHistoria()">Cerrar</button>
-        </div>
-      </div>
-
-      <div class="credito-kpis">
-        <div><span>Clasificación final</span><strong [class]="claseSalida(creditoSeleccionado.clasificacionSalida)">{{ creditoSeleccionado.clasificacionSalida }}</strong></div>
-        <div><span>Saldo último corte</span><strong>{{ moneda(creditoSeleccionado.saldoCorteAnterior) }}</strong></div>
-        <div><span>Transiciones</span><strong>{{ creditoSeleccionado.cantidadTransiciones | number:'1.0-0' }}</strong></div>
-        <div><span>Velocidad promedio</span><strong>{{ pct(creditoSeleccionado.velocidadAmortizacionPromedio) }}</strong></div>
-        <div><span>Vida consumida</span><strong>{{ creditoSeleccionado.porcentajeVidaConsumida == null ? '—' : pct(creditoSeleccionado.porcentajeVidaConsumida) }}</strong></div>
-        <div><span>Anticipación</span><strong>{{ creditoSeleccionado.diasAnticipacion == null ? '—' : (creditoSeleccionado.diasAnticipacion | number:'1.0-0') + ' días' }}</strong></div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Corte</th><th>Siguiente</th><th>Saldo</th><th>Saldo siguiente</th><th>Reducción</th><th>% reducción</th><th>P75 línea</th><th>Comportamiento</th><th>Resultado</th><th>Mora</th><th>Edad</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let x of historiaCredito">
-              <td>{{ x.fechaCorte }}</td><td>{{ x.fechaCorteSiguiente }}</td><td class="num">{{ moneda(x.saldoCorteAnterior) }}</td><td class="num">{{ x.saldoCorteSiguiente == null ? '—' : moneda(x.saldoCorteSiguiente) }}</td><td class="num">{{ x.reduccionSaldo == null ? '—' : moneda(x.reduccionSaldo) }}</td><td class="num">{{ x.porcentajeReduccionSaldo == null ? '—' : pct(x.porcentajeReduccionSaldo) }}</td><td class="num">{{ x.percentil75ReduccionLinea == null ? '—' : pct(x.percentil75ReduccionLinea) }}</td><td><span [class]="claseAmortizacion(x.comportamientoAmortizacion)">{{ x.comportamientoAmortizacion || '—' }}</span></td><td><span [class]="claseSalida(x.clasificacionSalida)">{{ x.clasificacionSalida }}</span></td><td class="num">{{ x.diasMora }}</td><td class="centro">{{ x.edadContableResultado }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      }
     </section>
-  </ng-container>
+    @if (cargandoHistoria) {
+      <div class="estado-carga">Cargando historia del crédito...</div>
+    }
+    @if (mostrarHistoria && creditoSeleccionado) {
+      <section id="historia-credito" class="panel historia-panel">
+        <div class="titulo-historia">
+          <div>
+            <h2>Historia del crédito {{ creditoSeleccionado.pagareCartera }}</h2>
+            <p>{{ creditoSeleccionado.documento }} · {{ creditoSeleccionado.nombreCompleto }} · {{ creditoSeleccionado.codigoLineaCredito }} - {{ creditoSeleccionado.nombreLineaCredito }}</p>
+          </div>
+          <div class="acciones">
+            <button class="btn" type="button" (click)="exportarHistoriaExcel()">Exportar historia</button>
+            <button class="btn" type="button" (click)="cerrarHistoria()">Cerrar</button>
+          </div>
+        </div>
+        <div class="credito-kpis">
+          <div><span>Clasificación final</span><strong [class]="claseSalida(creditoSeleccionado.clasificacionSalida)">{{ creditoSeleccionado.clasificacionSalida }}</strong></div>
+          <div><span>Saldo último corte</span><strong>{{ moneda(creditoSeleccionado.saldoCorteAnterior) }}</strong></div>
+          <div><span>Transiciones</span><strong>{{ creditoSeleccionado.cantidadTransiciones | number:'1.0-0' }}</strong></div>
+          <div><span>Velocidad promedio</span><strong>{{ pct(creditoSeleccionado.velocidadAmortizacionPromedio) }}</strong></div>
+          <div><span>Vida consumida</span><strong>{{ creditoSeleccionado.porcentajeVidaConsumida == null ? '—' : pct(creditoSeleccionado.porcentajeVidaConsumida) }}</strong></div>
+          <div><span>Anticipación</span><strong>{{ creditoSeleccionado.diasAnticipacion == null ? '—' : (creditoSeleccionado.diasAnticipacion | number:'1.0-0') + ' días' }}</strong></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Corte</th><th>Siguiente</th><th>Saldo</th><th>Saldo siguiente</th><th>Reducción</th><th>% reducción</th><th>P75 línea</th><th>Comportamiento</th><th>Resultado</th><th>Mora</th><th>Edad</th></tr></thead>
+            <tbody>
+              @for (x of historiaCredito; track x) {
+                <tr>
+                  <td>{{ x.fechaCorte }}</td><td>{{ x.fechaCorteSiguiente }}</td><td class="num">{{ moneda(x.saldoCorteAnterior) }}</td><td class="num">{{ x.saldoCorteSiguiente == null ? '—' : moneda(x.saldoCorteSiguiente) }}</td><td class="num">{{ x.reduccionSaldo == null ? '—' : moneda(x.reduccionSaldo) }}</td><td class="num">{{ x.porcentajeReduccionSaldo == null ? '—' : pct(x.porcentajeReduccionSaldo) }}</td><td class="num">{{ x.percentil75ReduccionLinea == null ? '—' : pct(x.percentil75ReduccionLinea) }}</td><td><span [class]="claseAmortizacion(x.comportamientoAmortizacion)">{{ x.comportamientoAmortizacion || '—' }}</span></td><td><span [class]="claseSalida(x.clasificacionSalida)">{{ x.clasificacionSalida }}</span></td><td class="num">{{ x.diasMora }}</td><td class="centro">{{ x.edadContableResultado }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
 </div>

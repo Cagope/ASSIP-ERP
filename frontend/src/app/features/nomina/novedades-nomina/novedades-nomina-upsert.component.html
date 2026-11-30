@@ -5,24 +5,26 @@
   </h2>
 
   <!-- =========================
-       PERÍODO ACTIVO (INFORMATIVO)
-       ========================= -->
-  <div class="periodo-activo" *ngIf="periodoActivoTexto">
-    <strong>Período activo:</strong>
-    <span>{{ periodoActivoTexto }}</span>
-  </div>
+  PERÍODO ACTIVO (INFORMATIVO)
+  ========================= -->
+  @if (periodoActivoTexto) {
+    <div class="periodo-activo">
+      <strong>Período activo:</strong>
+      <span>{{ periodoActivoTexto }}</span>
+    </div>
+  }
 
 
   <!-- =========================
-       FORMULARIO DE CAPTURA
-       ========================= -->
+  FORMULARIO DE CAPTURA
+  ========================= -->
   <div class="card">
 
     <div class="form-grid">
 
       <!-- =========================
-           EMPLEADO
-           ========================= -->
+      EMPLEADO
+      ========================= -->
       <div class="form-group full">
         <label>Empleado *</label>
         <app-empleado-autocomplete
@@ -33,8 +35,8 @@
       </div>
 
       <!-- =========================
-           CONTRATO
-           ========================= -->
+      CONTRATO
+      ========================= -->
       <div class="form-group">
         <label>Contrato *</label>
 
@@ -49,29 +51,30 @@
             -- Seleccione contrato --
           </option>
 
-          <option
-            *ngFor="let c of contratosEmpleado"
-            [ngValue]="c.idContrato">
-
-            Contrato #{{ c.idContrato }}
-            {{ c.tipoContratoNombre ? ' — ' + c.tipoContratoNombre : '' }}
-            {{ c.nombreCargo ? ' — ' + c.nombreCargo : '' }}
-            {{ c.activo ? ' — ACTIVO' : '' }}
-
-          </option>
+          @for (c of contratosEmpleado; track c) {
+            <option
+              [ngValue]="c.idContrato">
+              Contrato #{{ c.idContrato }}
+              {{ c.tipoContratoNombre ? ' — ' + c.tipoContratoNombre : '' }}
+              {{ c.nombreCargo ? ' — ' + c.nombreCargo : '' }}
+              {{ c.activo ? ' — ACTIVO' : '' }}
+            </option>
+          }
 
         </select>
       </div>
 
-      <div class="form-group full" *ngIf="form.idEmpleado && !form.idContrato">
-        <small style="color: #6c757d;">
-          Seleccione un contrato para ver su información y las novedades del período.
-        </small>
-      </div>
+      @if (form.idEmpleado && !form.idContrato) {
+        <div class="form-group full">
+          <small style="color: #6c757d;">
+            Seleccione un contrato para ver su información y las novedades del período.
+          </small>
+        </div>
+      }
 
       <!-- =========================
-           CONCEPTO
-           ========================= -->
+      CONCEPTO
+      ========================= -->
       <div class="form-group">
         <label>Concepto *</label>
 
@@ -85,176 +88,186 @@
             -- Seleccione --
           </option>
 
-          <option
-            *ngFor="let c of conceptos"
-            [ngValue]="c.codigoConcepto">
-
-            {{ c.codigoConcepto }} — {{ c.nombreConcepto }}
-
-          </option>
+          @for (c of conceptos; track c) {
+            <option
+              [ngValue]="c.codigoConcepto">
+              {{ c.codigoConcepto }} — {{ c.nombreConcepto }}
+            </option>
+          }
 
         </select>
       </div>
 
       <!-- =========================
-           FECHA INICIAL
-           ========================= -->
-      <div class="form-group" *ngIf="requiereFechas">
-        <label>Fecha inicial *</label>
+      FECHA INICIAL
+      ========================= -->
+      @if (requiereFechas) {
+        <div class="form-group">
+          <label>Fecha inicial *</label>
+          <input
+            type="date"
+            class="form-control"
+            [(ngModel)]="form.fechaInicial"
+            name="fechaInicial"
+            (change)="calcularDias()">
+          </div>
+        }
 
-        <input
-          type="date"
-          class="form-control"
-          [(ngModel)]="form.fechaInicial"
-          name="fechaInicial"
-          (change)="calcularDias()">
-      </div>
+        <!-- =========================
+        FECHA FINAL
+        ========================= -->
+        @if (requiereFechas) {
+          <div class="form-group">
+            <label>Fecha final *</label>
+            <input
+              type="date"
+              class="form-control"
+              [(ngModel)]="form.fechaFinal"
+              name="fechaFinal"
+              (change)="calcularDias()">
+            </div>
+          }
 
-      <!-- =========================
-           FECHA FINAL
-           ========================= -->
-      <div class="form-group" *ngIf="requiereFechas">
-        <label>Fecha final *</label>
+          <!-- =========================
+          CANTIDAD
+          ========================= -->
+          @if (requiereCantidad) {
+            <div class="form-group">
+              <label>
+                {{ conceptoSeleccionado?.tipoCalculo === 'POR_HORAS' ? 'Horas *' : 'Días *' }}
+              </label>
+              <input
+                type="number"
+                step="1"
+                min="0"
+                class="form-control no-spinner input-right"
+                [(ngModel)]="form.cantidad"
+                name="cantidad"
+                (focus)="seleccionarCantidad($event)"
+                (click)="seleccionarCantidad($event)"
+                (ngModelChange)="recalcular()">
+              </div>
+            }
 
-        <input
-          type="date"
-          class="form-control"
-          [(ngModel)]="form.fechaFinal"
-          name="fechaFinal"
-          (change)="calcularDias()">
-      </div>
+            <!-- =========================
+            VALOR
+            ========================= -->
+            <div class="form-group valor-destacado">
+              <label>Valor</label>
 
-      <!-- =========================
-           CANTIDAD
-           ========================= -->
-      <div class="form-group" *ngIf="requiereCantidad">
-        <label>
-          {{ conceptoSeleccionado?.tipoCalculo === 'POR_HORAS' ? 'Horas *' : 'Días *' }}
-        </label>
+              <input
+                type="text"
+                class="form-control valor-input"
+                [(ngModel)]="form.valor"
+                [readonly]="!valorEditable"
+                />
+              </div>
 
-        <input
-          type="number"
-          step="1"
-          min="0"
-          class="form-control no-spinner input-right"
-          [(ngModel)]="form.cantidad"
-          name="cantidad"
-          (focus)="seleccionarCantidad($event)"
-          (click)="seleccionarCantidad($event)"
-          (ngModelChange)="recalcular()">
-      </div>
+              <!-- =========================
+              OBSERVACIÓN
+              ========================= -->
+              <div class="form-group full">
+                <label>Observación *</label>
 
-      <!-- =========================
-           VALOR
-           ========================= -->
-      <div class="form-group valor-destacado">
-        <label>Valor</label>
+                <textarea
+                  rows="3"
+                  class="form-control"
+                  [(ngModel)]="form.observacion"
+                  name="observacion">
+                </textarea>
+              </div>
 
-        <input
-          type="text"
-          class="form-control valor-input"
-          [(ngModel)]="form.valor"
-          [readonly]="!valorEditable"
-        />
-      </div>
+            </div>
 
-      <!-- =========================
-           OBSERVACIÓN
-           ========================= -->
-      <div class="form-group full">
-        <label>Observación *</label>
+            <!-- =========================
+            CONTRATO ACTIVO
+            ========================= -->
+            @if (contratoActivo) {
+              <div class="card">
+                <h5 style="margin-bottom: 12px;">Datos del contrato</h5>
+                <div class="contrato-info">
+                  <div><strong>Salario base:</strong> {{ contratoActivo.salarioBase | number:'1.0-0' }}</div>
+                  <div><strong>Tipo contrato:</strong> {{ contratoActivo.tipoContratoNombre }}</div>
+                  <div><strong>Cargo:</strong> {{ contratoActivo.nombreCargo }}</div>
+                  <div><strong>Sección:</strong> {{ contratoActivo.nombreSeccion }}</div>
+                  <div><strong>Periodo pago:</strong> {{ contratoActivo.periodoPago }}</div>
+                </div>
+              </div>
+            }
 
-        <textarea
-          rows="3"
-          class="form-control"
-          [(ngModel)]="form.observacion"
-          name="observacion">
-        </textarea>
-      </div>
+            <!-- =========================
+            NOVEDADES DEL PERÍODO
+            ========================= -->
+            @if (contratoActivo) {
+              <div class="card novedades-card">
+                <div class="section-header">
+                  <h5>Novedades ya incluidas en el período</h5>
+                  @if (!loadingNovedades) {
+                    <span class="badge-total">
+                      {{ novedadesContrato.length }} registro(s)
+                    </span>
+                  }
+                </div>
+                @if (loadingNovedades) {
+                  <div class="empty-state">
+                    Cargando novedades...
+                  </div>
+                }
+                @if (!loadingNovedades && novedadesContrato.length === 0) {
+                  <div class="empty-state">
+                    No hay novedades registradas para este contrato en el período.
+                  </div>
+                }
+                @if (!loadingNovedades && novedadesContrato.length > 0) {
+                  <div class="tabla-wrapper">
+                    <table class="table-novedades">
+                      <thead>
+                        <tr>
+                          <th>Concepto</th>
+                          <th class="text-right" style="width: 90px;">Cantidad</th>
+                          <th class="text-right" style="width: 130px;">Valor</th>
+                          <th>Observación</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (n of novedadesContrato; track n) {
+                          <tr>
+                            <td class="concepto">{{ n.codigoConcepto }}</td>
+                            <td class="text-right">{{ n.cantidad | number:'1.0-0' }}</td>
+                            <td class="text-right">{{ n.valor | number:'1.0-0' }}</td>
+                            <td class="observacion">{{ n.observacion || '-' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </div>
+            }
 
-    </div>
+            <!-- =========================
+            ACCIONES
+            ========================= -->
+            <div class="form-actions">
 
-    <!-- =========================
-       CONTRATO ACTIVO
-       ========================= -->
-    <div class="card" *ngIf="contratoActivo">
-      <h5 style="margin-bottom: 12px;">Datos del contrato</h5>
+              <button
+                type="button"
+                class="btn btn--secondary"
+                (click)="volver()"
+                [disabled]="guardando">
+                Cancelar
+              </button>
 
-      <div class="contrato-info">
-        <div><strong>Salario base:</strong> {{ contratoActivo.salarioBase | number:'1.0-0' }}</div>
-        <div><strong>Tipo contrato:</strong> {{ contratoActivo.tipoContratoNombre }}</div>
-        <div><strong>Cargo:</strong> {{ contratoActivo.nombreCargo }}</div>
-        <div><strong>Sección:</strong> {{ contratoActivo.nombreSeccion }}</div>
-        <div><strong>Periodo pago:</strong> {{ contratoActivo.periodoPago }}</div>
-      </div>
-    </div>
+              <button
+                type="button"
+                class="btn btn--primary"
+                (click)="guardar()"
+                [disabled]="guardando || !formularioValido || !puedeEditar">
+                {{ guardando ? 'Guardando...' : 'Guardar' }}
+              </button>
 
-    <!-- =========================
-         NOVEDADES DEL PERÍODO
-         ========================= -->
-    <div class="card novedades-card" *ngIf="contratoActivo">
-      <div class="section-header">
-        <h5>Novedades ya incluidas en el período</h5>
+            </div>
 
-        <span class="badge-total" *ngIf="!loadingNovedades">
-        {{ novedadesContrato.length }} registro(s)
-      </span>
-      </div>
+          </div>
 
-      <div *ngIf="loadingNovedades" class="empty-state">
-        Cargando novedades...
-      </div>
-
-      <div *ngIf="!loadingNovedades && novedadesContrato.length === 0" class="empty-state">
-        No hay novedades registradas para este contrato en el período.
-      </div>
-
-      <div class="tabla-wrapper" *ngIf="!loadingNovedades && novedadesContrato.length > 0">
-        <table class="table-novedades">
-          <thead>
-          <tr>
-            <th>Concepto</th>
-            <th class="text-right" style="width: 90px;">Cantidad</th>
-            <th class="text-right" style="width: 130px;">Valor</th>
-            <th>Observación</th>
-          </tr>
-          </thead>
-
-          <tbody>
-          <tr *ngFor="let n of novedadesContrato">
-            <td class="concepto">{{ n.codigoConcepto }}</td>
-            <td class="text-right">{{ n.cantidad | number:'1.0-0' }}</td>
-            <td class="text-right">{{ n.valor | number:'1.0-0' }}</td>
-            <td class="observacion">{{ n.observacion || '-' }}</td>
-          </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- =========================
-         ACCIONES
-         ========================= -->
-    <div class="form-actions">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="volver()"
-        [disabled]="guardando">
-        Cancelar
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="guardar()"
-        [disabled]="guardando || !formularioValido || !puedeEditar">
-        {{ guardando ? 'Guardando...' : 'Guardar' }}
-      </button>
-
-    </div>
-
-  </div>
-
-</div>
+        </div>

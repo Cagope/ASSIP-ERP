@@ -1,12 +1,11 @@
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   Component,
   Input,
   OnChanges,
-  SimpleChanges
+  SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -27,13 +26,12 @@ import {
 
   standalone: true,
 
-  imports: [
-    CommonModule
-  ],
+  imports: [],
 
   templateUrl:
     './cuadre-cierre.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './cuadre-cierre.component.scss'
 })

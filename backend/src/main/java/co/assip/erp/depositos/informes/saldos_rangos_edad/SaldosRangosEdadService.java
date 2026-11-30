@@ -103,8 +103,8 @@ public class SaldosRangosEdadService {
             throw new RuntimeException("La fecha de corte es obligatoria.");
         }
 
-        if (request.getIdAgencia() == null || request.getIdAgencia() == 0) {
-            throw new RuntimeException("Debe seleccionar una agencia.");
+        if (request.getIdAgencia() == null || request.getIdAgencia() < 0) {
+            throw new RuntimeException("La agencia seleccionada no es válida.");
         }
 
         if (request.getRangos() == null || request.getRangos().size() != 5) {

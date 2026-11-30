@@ -35,33 +35,46 @@
 
     <div class="filters-grid">
 
-      <!-- FECHA -->
+      <!-- PERÍODO DE CIERRE: AÑO Y MES -->
+      <div class="periodo-filtros">
+        <div class="field">
+          <label for="depositos-anio-cierre">AÑO</label>
+          <input
+            id="depositos-anio-cierre"
+            type="number"
+            min="1900"
+            max="9999"
+            step="1"
+            [(ngModel)]="anioSeleccionado"
+            (ngModelChange)="actualizarPeriodo()"
+            [disabled]="modoConsulta">
+        </div>
 
-      <div class="field">
-
-        <label>
-          Fecha de cierre
-        </label>
-
-        <input
-          type="date"
-          [(ngModel)]="model.fechaCierre"
-          [disabled]="modoConsulta"
-          (change)="limpiarResultados()">
-
+        <div class="field">
+          <label for="depositos-mes-cierre">MES</label>
+          <select
+            id="depositos-mes-cierre"
+            [(ngModel)]="mesSeleccionado"
+            (ngModelChange)="actualizarPeriodo()"
+            [disabled]="modoConsulta">
+            @for (mes of meses; track mes.valor) {
+              <option [ngValue]="mes.valor">{{ mes.nombre }}</option>
+            }
+          </select>
+        </div>
       </div>
 
 
-      <!-- ACCIONES -->
+        <!-- ACCIONES -->
 
-      <div class="actions">
+        <div class="actions">
 
-        <!-- PREVIEW -->
+          <!-- PREVIEW -->
 
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="consultar()"
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="consultar()"
           [disabled]="
             modoConsulta
             || procesando
@@ -71,17 +84,17 @@
             || cerrando
           ">
 
-          Generar preview
+            {{ procesando ? 'GENERANDO VISTA PREVIA...' : 'GENERAR VISTA PREVIA' }}
 
-        </button>
+          </button>
 
 
-        <!-- GENERAR FOTOGRAFÍA -->
+          <!-- GENERAR FOTOGRAFÍA -->
 
-        <button
-          type="button"
-          class="btn btn--primary"
-          (click)="generar()"
+          <button
+            type="button"
+            class="btn btn--primary"
+            (click)="generar()"
           [disabled]="
             modoConsulta
             || generando
@@ -89,66 +102,64 @@
             || !detalle.length
           ">
 
-          Generar fotografía
+            {{ generando ? 'GENERANDO FOTOGRAFÍA...' : 'GENERAR FOTOGRAFÍA' }}
 
-        </button>
+          </button>
 
 
-        <!-- REGENERAR -->
+          <!-- REGENERAR -->
 
-        <button
-          *ngIf="modoConsulta && esCierreEnProceso()"
-          type="button"
-          class="btn btn--secondary"
-          (click)="regenerar()"
+          @if (modoConsulta && esCierreEnProceso()) {
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="regenerar()"
           [disabled]="
             regenerando
             || procesando
             || cerrando
           ">
+              {{ regenerando ? 'REGENERANDO FOTOGRAFÍA...' : 'REGENERAR' }}
+            </button>
+          }
 
-          Regenerar
 
-        </button>
+          <!-- CERRAR -->
 
-
-        <!-- CERRAR -->
-
-        <button
-          *ngIf="modoConsulta && esCierreEnProceso()"
-          type="button"
-          class="btn btn--primary"
-          (click)="cerrar()"
+          @if (modoConsulta && esCierreEnProceso()) {
+            <button
+              type="button"
+              class="btn btn--primary"
+              (click)="cerrar()"
           [disabled]="
             cerrando
             || procesando
             || regenerando
           ">
-
-          Cerrar en firme
-
-        </button>
-
-
-        <!-- EXPORTAR -->
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="exportarExcel()"
-          [disabled]="!detalle.length">
-
-          Exportar Excel
-
-        </button>
+              {{ cerrando ? 'CERRANDO EN FIRME...' : 'CERRAR EN FIRME' }}
+            </button>
+          }
 
 
-        <!-- LIMPIAR -->
+          <!-- EXPORTAR -->
 
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="limpiar()"
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="exportarExcel()"
+            [disabled]="!detalle.length">
+
+            Exportar Excel
+
+          </button>
+
+
+          <!-- LIMPIAR -->
+
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="limpiar()"
           [disabled]="
             procesando
             || generando
@@ -156,733 +167,575 @@
             || cerrando
           ">
 
-          Nuevo / Limpiar
+            Nuevo / Limpiar
 
-        </button>
+          </button>
+
+        </div>
 
       </div>
 
-    </div>
+
+      <!-- =================================================== -->
+      <!-- MENSAJES -->
+      <!-- =================================================== -->
+
+      @if (error) {
+        <div
+          class="alert alert--error">
+          {{ error }}
+        </div>
+      }
 
 
-    <!-- =================================================== -->
-    <!-- MENSAJES -->
-    <!-- =================================================== -->
-
-    <div
-      *ngIf="error"
-      class="alert alert--error">
-
-      {{ error }}
-
-    </div>
+      @if (mensaje) {
+        <div
+          class="alert alert--success">
+          {{ mensaje }}
+        </div>
+      }
 
 
-    <div
-      *ngIf="mensaje"
-      class="alert alert--success">
+      @if (generando || regenerando || cerrando) {
+        <div class="alert alert--warning" role="status" aria-live="polite">
+          {{ generando ? 'Estamos generando la fotografía mensual.' :
+             regenerando ? 'Estamos regenerando la fotografía mensual.' :
+             'Estamos cerrando en firme la fotografía mensual.' }}
+          Espere la confirmación antes de continuar.
+        </div>
+      }
 
-      {{ mensaje }}
-
-    </div>
-
-
-    <div
-      *ngIf="procesando && !modoConsulta"
-      class="alert alert--warning">
-
-      Generando información del cierre mensual.
-      Espere un momento...
-
-    </div>
-
-
-    <div
-      *ngIf="generando"
-      class="alert alert--warning">
-
-      Generando la fotografía mensual de depósitos...
-
-    </div>
+      @if (procesando && !modoConsulta) {
+        <div
+          class="alert alert--warning">
+          Generando información del cierre mensual.
+          Espere un momento...
+        </div>
+      }
 
 
-    <div
-      *ngIf="regenerando"
-      class="alert alert--warning">
-
-      Regenerando la fotografía mensual de depósitos...
-
-    </div>
-
-
-    <div
-      *ngIf="cerrando"
-      class="alert alert--warning">
-
-      Cerrando la fotografía mensual en firme...
-
-    </div>
+      @if (generando) {
+        <div
+          class="alert alert--warning">
+          Generando la fotografía mensual de depósitos...
+        </div>
+      }
 
 
-    <div
-      *ngIf="
+      @if (regenerando) {
+        <div
+          class="alert alert--warning">
+          Regenerando la fotografía mensual de depósitos...
+        </div>
+      }
+
+
+      @if (cerrando) {
+        <div
+          class="alert alert--warning">
+          Cerrando la fotografía mensual en firme...
+        </div>
+      }
+
+
+      @if (
         !modoConsulta
         && detalle.length
         && !procesando
         && !generando
-      "
-      class="alert alert--warning">
-
-      Preview generado.
-      Revise los totales antes de generar la fotografía mensual.
-
-    </div>
-
-
-    <!-- ESTADO DEL CIERRE CONSULTADO -->
-
-    <div
-      *ngIf="modoConsulta && esCierreEnProceso()"
-      class="alert alert--warning">
-
-      La fotografía se encuentra en estado
-      <strong>En proceso</strong>.
-
-      Puede regenerarla o cerrarla en firme.
-
-    </div>
+        ) {
+        <div
+          class="alert alert--warning">
+          Preview generado.
+          Revise los totales antes de generar la fotografía mensual.
+        </div>
+      }
 
 
-    <div
-      *ngIf="modoConsulta && esCierreCerrado()"
-      class="alert alert--success">
+      <!-- ESTADO DEL CIERRE CONSULTADO -->
 
-      La fotografía mensual se encuentra
-      <strong>cerrada en firme</strong>.
-
-      Ya no puede regenerarse ni eliminarse.
-
-    </div>
-
-  </section>
+      @if (modoConsulta && esCierreEnProceso()) {
+        <div
+          class="alert alert--warning">
+          La fotografía se encuentra en estado
+          <strong>En proceso</strong>.
+          Puede regenerarla o cerrarla en firme.
+        </div>
+      }
 
 
-  <!-- ===================================================== -->
-  <!-- CIERRES GENERADOS -->
-  <!-- ===================================================== -->
+      @if (modoConsulta && esCierreCerrado()) {
+        <div
+          class="alert alert--success">
+          La fotografía mensual se encuentra
+          <strong>cerrada en firme</strong>.
+          Ya no puede regenerarse ni eliminarse.
+        </div>
+      }
 
-  <section class="card">
-
-    <h3>
-      Cierres mensuales
-    </h3>
-
-    <p class="section-description">
-      Cada fecha corresponde a una única fotografía centralizada
-      de depósitos para toda la entidad.
-    </p>
+    </section>
 
 
-    <div class="table-wrap table-wrap--cierres">
+    <!-- ===================================================== -->
+    <!-- CIERRES GENERADOS -->
+    <!-- ===================================================== -->
 
-      <table>
+    <section class="card">
 
-        <thead>
+      <h3>
+        Cierres mensuales
+      </h3>
 
-        <tr>
+      <p class="section-description">
+        Cada fecha corresponde a una única fotografía centralizada
+        de depósitos para toda la entidad.
+      </p>
 
-          <th>
-            Fecha cierre
-          </th>
 
-          <th class="num">
+      <div class="table-wrap table-wrap--cierres">
+
+        <table>
+
+          <thead>
+
+            <tr>
+
+              <th>
+                Fecha cierre
+              </th>
+
+              <th class="num">
+                Total cuentas
+              </th>
+
+              <th class="num">
+                Saldo total
+              </th>
+
+              <th class="num">
+                Débitos
+              </th>
+
+              <th class="num">
+                Créditos
+              </th>
+
+              <th>
+                Estado
+              </th>
+
+              <th class="text-end">
+                Acciones
+              </th>
+
+            </tr>
+
+          </thead>
+
+
+          <tbody>
+
+            @for (cierre of cierres; track cierre) {
+              <tr>
+                <td>
+                  {{ cierre.fechaCierre }}
+                </td>
+                <td class="num">
+                  {{ cierre.totalCuentas | number:'1.0-0' }}
+                </td>
+                <td class="num">
+                  $ {{ cierre.saldoTotal | number:'1.2-2' }}
+                </td>
+                <td class="num">
+                  $ {{ cierre.totalDebitos | number:'1.2-2' }}
+                </td>
+                <td class="num">
+                  $ {{ cierre.totalCreditos | number:'1.2-2' }}
+                </td>
+                <td>
+                  <span
+                    class="estado-badge"
+                    [class.estado-badge--proceso]="cierre.estado === 'P'"
+                    [class.estado-badge--cerrado]="cierre.estado === 'C'">
+                    {{ textoEstado(cierre.estado) }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <div class="acciones">
+                    <button
+                      type="button"
+                      class="btn-action-edit btn-action-text"
+                      (click)="verCierre(cierre.idCierreMensual)"
+                      [disabled]="procesando">
+                      Ver
+                    </button>
+                    @if (cierre.estado === 'P') {
+                      <button
+                        type="button"
+                        class="btn-action-delete btn-action-text"
+                        (click)="eliminarCierre(cierre)"
+                        [disabled]="procesando">
+                        Eliminar
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+
+
+            @if (!cierres.length) {
+              <tr>
+                <td
+                  colspan="7"
+                  class="empty">
+                  No hay cierres mensuales generados.
+                </td>
+              </tr>
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </section>
+
+
+    <!-- ===================================================== -->
+    <!-- RESUMEN GENERAL -->
+    <!-- ===================================================== -->
+
+    @if (detalle.length) {
+      <section
+        class="summary-grid">
+        <div class="summary-card">
+          <span>
             Total cuentas
-          </th>
-
-          <th class="num">
+          </span>
+          <strong>
+            {{ resumen.totalCuentas | number:'1.0-0' }}
+          </strong>
+        </div>
+        <div class="summary-card">
+          <span>
             Saldo total
-          </th>
-
-          <th class="num">
+          </span>
+          <strong>
+            $ {{ resumen.saldoTotal | number:'1.2-2' }}
+          </strong>
+        </div>
+        <div class="summary-card">
+          <span>
             Débitos
-          </th>
-
-          <th class="num">
+          </span>
+          <strong>
+            $ {{ resumen.totalDebitos | number:'1.2-2' }}
+          </strong>
+        </div>
+        <div class="summary-card">
+          <span>
             Créditos
-          </th>
-
-          <th>
-            Estado
-          </th>
-
-          <th class="text-end">
-            Acciones
-          </th>
-
-        </tr>
-
-        </thead>
-
-
-        <tbody>
-
-        <tr *ngFor="let cierre of cierres">
-
-          <td>
-            {{ cierre.fechaCierre }}
-          </td>
-
-          <td class="num">
-            {{ cierre.totalCuentas | number:'1.0-0' }}
-          </td>
-
-          <td class="num">
-            $ {{ cierre.saldoTotal | number:'1.2-2' }}
-          </td>
-
-          <td class="num">
-            $ {{ cierre.totalDebitos | number:'1.2-2' }}
-          </td>
-
-          <td class="num">
-            $ {{ cierre.totalCreditos | number:'1.2-2' }}
-          </td>
-
-          <td>
-
-            <span
-              class="estado-badge"
-              [class.estado-badge--proceso]="cierre.estado === 'P'"
-              [class.estado-badge--cerrado]="cierre.estado === 'C'">
-
-              {{ textoEstado(cierre.estado) }}
-
-            </span>
-
-          </td>
-
-          <td class="text-end">
-
-            <div class="acciones">
-
-              <button
-                type="button"
-                class="btn-action-edit btn-action-text"
-                (click)="verCierre(cierre.idCierreMensual)"
-                [disabled]="procesando">
-
-                Ver
-
-              </button>
-
-
-              <button
-                *ngIf="cierre.estado === 'P'"
-                type="button"
-                class="btn-action-delete btn-action-text"
-                (click)="eliminarCierre(cierre)"
-                [disabled]="procesando">
-
-                Eliminar
-
-              </button>
-
-            </div>
-
-          </td>
-
-        </tr>
-
-
-        <tr *ngIf="!cierres.length">
-
-          <td
-            colspan="7"
-            class="empty">
-
-            No hay cierres mensuales generados.
-
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-  </section>
-
-
-  <!-- ===================================================== -->
-  <!-- RESUMEN GENERAL -->
-  <!-- ===================================================== -->
-
-  <section
-    *ngIf="detalle.length"
-    class="summary-grid">
-
-    <div class="summary-card">
-
-      <span>
-        Total cuentas
-      </span>
-
-      <strong>
-        {{ resumen.totalCuentas | number:'1.0-0' }}
-      </strong>
-
-    </div>
-
-
-    <div class="summary-card">
-
-      <span>
-        Saldo total
-      </span>
-
-      <strong>
-        $ {{ resumen.saldoTotal | number:'1.2-2' }}
-      </strong>
-
-    </div>
-
-
-    <div class="summary-card">
-
-      <span>
-        Débitos
-      </span>
-
-      <strong>
-        $ {{ resumen.totalDebitos | number:'1.2-2' }}
-      </strong>
-
-    </div>
-
-
-    <div class="summary-card">
-
-      <span>
-        Créditos
-      </span>
-
-      <strong>
-        $ {{ resumen.totalCreditos | number:'1.2-2' }}
-      </strong>
-
-    </div>
-
-
-    <div class="summary-card">
-
-      <span>
-        Hombres
-      </span>
-
-      <strong>
-        {{ resumen.hombres | number:'1.0-0' }}
-      </strong>
-
-    </div>
-
-
-    <div class="summary-card">
-
-      <span>
-        Mujeres
-      </span>
-
-      <strong>
-        {{ resumen.mujeres | number:'1.0-0' }}
-      </strong>
-
-    </div>
-
-
-    <div class="summary-card">
-
-      <span>
-        Jurídicas
-      </span>
-
-      <strong>
-        {{ resumen.juridicas | number:'1.0-0' }}
-      </strong>
-
-    </div>
-
-  </section>
-
-
-  <!-- ===================================================== -->
-  <!-- RESUMEN POR AGENCIA -->
-  <!-- ===================================================== -->
-
-  <section
-    *ngIf="resumenAgencias.length"
-    class="card">
-
-    <h3>
-      Resumen por agencia
-    </h3>
-
-    <p class="section-description">
-      Totales fotografiados para cada agencia incluidos dentro
-      del cierre centralizado.
-    </p>
-
-
-    <div class="table-wrap">
-
-      <table>
-
-        <thead>
-
-        <tr>
-
-          <th>
-            Agencia
-          </th>
-
-          <th class="num">
-            Cuentas
-          </th>
-
-          <th class="num">
-            Saldo
-          </th>
-
-          <th class="num">
-            Débitos
-          </th>
-
-          <th class="num">
-            Créditos
-          </th>
-
-          <th class="num">
+          </span>
+          <strong>
+            $ {{ resumen.totalCreditos | number:'1.2-2' }}
+          </strong>
+        </div>
+        <div class="summary-card">
+          <span>
             Hombres
-          </th>
-
-          <th class="num">
+          </span>
+          <strong>
+            {{ resumen.hombres | number:'1.0-0' }}
+          </strong>
+        </div>
+        <div class="summary-card">
+          <span>
             Mujeres
-          </th>
-
-          <th class="num">
+          </span>
+          <strong>
+            {{ resumen.mujeres | number:'1.0-0' }}
+          </strong>
+        </div>
+        <div class="summary-card">
+          <span>
             Jurídicas
-          </th>
-
-        </tr>
-
-        </thead>
-
-
-        <tbody>
-
-        <tr *ngFor="let agencia of resumenAgencias">
-
-          <td>
-            {{ agencia.idAgencia }}
-          </td>
-
-          <td class="num">
-            {{ agencia.totalCuentas | number:'1.0-0' }}
-          </td>
-
-          <td class="num">
-            $ {{ agencia.saldoTotal | number:'1.2-2' }}
-          </td>
-
-          <td class="num">
-            $ {{ agencia.totalDebitos | number:'1.2-2' }}
-          </td>
-
-          <td class="num">
-            $ {{ agencia.totalCreditos | number:'1.2-2' }}
-          </td>
-
-          <td class="num">
-            {{ agencia.hombres | number:'1.0-0' }}
-          </td>
-
-          <td class="num">
-            {{ agencia.mujeres | number:'1.0-0' }}
-          </td>
-
-          <td class="num">
-            {{ agencia.juridicas | number:'1.0-0' }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-  </section>
-
-
-  <!-- ===================================================== -->
-  <!-- RESUMEN POR AGENCIA + FORMA -->
-  <!-- ===================================================== -->
-
-  <section
-    *ngIf="resumenFormas.length"
-    class="card">
-
-    <h3>
-      Resumen por agencia y forma de ahorro
-    </h3>
-
-
-    <div class="table-wrap">
-
-      <table>
-
-        <thead>
-
-        <tr>
-
-          <th>
-            Agencia
-          </th>
-
-          <th>
-            Código
-          </th>
-
-          <th>
-            Forma
-          </th>
-
-          <th class="num">
-            Cuentas
-          </th>
-
-          <th class="num">
-            Saldo
-          </th>
-
-          <th class="num">
-            Débitos
-          </th>
-
-          <th class="num">
-            Créditos
-          </th>
-
-          <th class="num">
-            Hombres
-          </th>
-
-          <th class="num">
-            Mujeres
-          </th>
-
-          <th class="num">
-            Jurídicas
-          </th>
-
-        </tr>
-
-        </thead>
-
-
-        <tbody>
-
-        <tr *ngFor="let item of resumenFormas">
-
-          <td>
-            {{ item.idAgencia }}
-          </td>
-
-          <td>
-            {{ item.codigoForma }}
-          </td>
-
-          <td>
-            {{ item.nombreForma }}
-          </td>
-
-          <td class="num">
-            {{ item.cantidadCuentas | number:'1.0-0' }}
-          </td>
-
-          <td class="num">
-            $ {{ item.saldoTotal | number:'1.2-2' }}
-          </td>
-
-          <td class="num">
-            $ {{ item.totalDebitos | number:'1.2-2' }}
-          </td>
-
-          <td class="num">
-            $ {{ item.totalCreditos | number:'1.2-2' }}
-          </td>
-
-          <td class="num">
-            {{ item.hombres | number:'1.0-0' }}
-          </td>
-
-          <td class="num">
-            {{ item.mujeres | number:'1.0-0' }}
-          </td>
-
-          <td class="num">
-            {{ item.juridicas | number:'1.0-0' }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-  </section>
-
-
-  <!-- ===================================================== -->
-  <!-- DETALLE -->
-  <!-- ===================================================== -->
-
-  <section
-    *ngIf="detalle.length"
-    class="card">
-
-    <h3>
-      Detalle de la fotografía mensual
-    </h3>
-
-    <p class="section-description">
-      Solo se incluyen cuentas cuyo saldo a la fecha de corte
-      es diferente de cero.
-    </p>
-
-
-    <div class="table-wrap">
-
-      <table>
-
-        <thead>
-
-        <tr>
-
-          <th>
-            Agencia
-          </th>
-
-          <th>
-            Forma
-          </th>
-
-          <th>
-            Cuenta
-          </th>
-
-          <th>
-            Documento
-          </th>
-
-          <th>
-            Nombre
-          </th>
-
-          <th>
-            Estado
-          </th>
-
-          <th class="num">
-            Saldo
-          </th>
-
-          <th class="num">
-            Débitos
-          </th>
-
-          <th class="num">
-            Créditos
-          </th>
-
-          <th class="num">
-            Tasa
-          </th>
-
-        </tr>
-
-        </thead>
-
-
-        <tbody>
-
-        <tr *ngFor="let item of detalle">
-
-          <td>
-            {{ item.idAgencia }}
-          </td>
-
-          <td>
-            {{ item.codigoForma }}
-          </td>
-
-          <td>
-            {{ item.codigoCuenta }}
-          </td>
-
-          <td>
-            {{ item.documento }}
-          </td>
-
-          <td>
-            {{ item.nombreCompleto }}
-          </td>
-
-          <td>
-            {{ item.estadoCuenta }}
-          </td>
-
-          <td class="num">
-            $ {{ item.saldoCierre | number:'1.2-2' }}
-          </td>
-
-          <td class="num">
-            $ {{ item.totalDebitos | number:'1.2-2' }}
-          </td>
-
-          <td class="num">
-            $ {{ item.totalCreditos | number:'1.2-2' }}
-          </td>
-
-          <td class="num">
-            {{ item.tasa | number:'1.2-2' }}
-          </td>
-
-        </tr>
-
-
-        <tr *ngIf="!detalle.length">
-
-          <td
-            colspan="10"
-            class="empty">
-
-            No hay cuentas para la fecha seleccionada.
-
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-  </section>
-
-</div>
+          </span>
+          <strong>
+            {{ resumen.juridicas | number:'1.0-0' }}
+          </strong>
+        </div>
+      </section>
+    }
+
+
+    <!-- ===================================================== -->
+    <!-- RESUMEN POR AGENCIA -->
+    <!-- ===================================================== -->
+
+    @if (resumenAgencias.length) {
+      <section
+        class="card">
+        <h3>
+          Resumen por agencia
+        </h3>
+        <p class="section-description">
+          Totales fotografiados para cada agencia incluidos dentro
+          del cierre centralizado.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Agencia
+                </th>
+                <th class="num">
+                  Cuentas
+                </th>
+                <th class="num">
+                  Saldo
+                </th>
+                <th class="num">
+                  Débitos
+                </th>
+                <th class="num">
+                  Créditos
+                </th>
+                <th class="num">
+                  Hombres
+                </th>
+                <th class="num">
+                  Mujeres
+                </th>
+                <th class="num">
+                  Jurídicas
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (agencia of resumenAgencias; track agencia) {
+                <tr>
+                  <td>
+                    {{ agencia.idAgencia }}
+                  </td>
+                  <td class="num">
+                    {{ agencia.totalCuentas | number:'1.0-0' }}
+                  </td>
+                  <td class="num">
+                    $ {{ agencia.saldoTotal | number:'1.2-2' }}
+                  </td>
+                  <td class="num">
+                    $ {{ agencia.totalDebitos | number:'1.2-2' }}
+                  </td>
+                  <td class="num">
+                    $ {{ agencia.totalCreditos | number:'1.2-2' }}
+                  </td>
+                  <td class="num">
+                    {{ agencia.hombres | number:'1.0-0' }}
+                  </td>
+                  <td class="num">
+                    {{ agencia.mujeres | number:'1.0-0' }}
+                  </td>
+                  <td class="num">
+                    {{ agencia.juridicas | number:'1.0-0' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+
+    <!-- ===================================================== -->
+    <!-- RESUMEN POR AGENCIA + FORMA -->
+    <!-- ===================================================== -->
+
+    @if (resumenFormas.length) {
+      <section
+        class="card">
+        <h3>
+          Resumen por agencia y forma de ahorro
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Agencia
+                </th>
+                <th>
+                  Código
+                </th>
+                <th>
+                  Forma
+                </th>
+                <th class="num">
+                  Cuentas
+                </th>
+                <th class="num">
+                  Saldo
+                </th>
+                <th class="num">
+                  Débitos
+                </th>
+                <th class="num">
+                  Créditos
+                </th>
+                <th class="num">
+                  Hombres
+                </th>
+                <th class="num">
+                  Mujeres
+                </th>
+                <th class="num">
+                  Jurídicas
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of resumenFormas; track item) {
+                <tr>
+                  <td>
+                    {{ item.idAgencia }}
+                  </td>
+                  <td>
+                    {{ item.codigoForma }}
+                  </td>
+                  <td>
+                    {{ item.nombreForma }}
+                  </td>
+                  <td class="num">
+                    {{ item.cantidadCuentas | number:'1.0-0' }}
+                  </td>
+                  <td class="num">
+                    $ {{ item.saldoTotal | number:'1.2-2' }}
+                  </td>
+                  <td class="num">
+                    $ {{ item.totalDebitos | number:'1.2-2' }}
+                  </td>
+                  <td class="num">
+                    $ {{ item.totalCreditos | number:'1.2-2' }}
+                  </td>
+                  <td class="num">
+                    {{ item.hombres | number:'1.0-0' }}
+                  </td>
+                  <td class="num">
+                    {{ item.mujeres | number:'1.0-0' }}
+                  </td>
+                  <td class="num">
+                    {{ item.juridicas | number:'1.0-0' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+
+    <!-- ===================================================== -->
+    <!-- DETALLE -->
+    <!-- ===================================================== -->
+
+    @if (detalle.length) {
+      <section
+        class="card">
+        <h3>
+          Detalle de la fotografía mensual
+        </h3>
+        <p class="section-description">
+          Solo se incluyen cuentas cuyo saldo a la fecha de corte
+          es diferente de cero.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Agencia
+                </th>
+                <th>
+                  Forma
+                </th>
+                <th>
+                  Cuenta
+                </th>
+                <th>
+                  Documento
+                </th>
+                <th>
+                  Nombre
+                </th>
+                <th>
+                  Estado
+                </th>
+                <th class="num">
+                  Saldo
+                </th>
+                <th class="num">
+                  Débitos
+                </th>
+                <th class="num">
+                  Créditos
+                </th>
+                <th class="num">
+                  Tasa
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of detalle; track item) {
+                <tr>
+                  <td>
+                    {{ item.idAgencia }}
+                  </td>
+                  <td>
+                    {{ item.codigoForma }}
+                  </td>
+                  <td>
+                    {{ item.codigoCuenta }}
+                  </td>
+                  <td>
+                    {{ item.documento }}
+                  </td>
+                  <td>
+                    {{ item.nombreCompleto }}
+                  </td>
+                  <td>
+                    {{ item.estadoCuenta }}
+                  </td>
+                  <td class="num">
+                    $ {{ item.saldoCierre | number:'1.2-2' }}
+                  </td>
+                  <td class="num">
+                    $ {{ item.totalDebitos | number:'1.2-2' }}
+                  </td>
+                  <td class="num">
+                    $ {{ item.totalCreditos | number:'1.2-2' }}
+                  </td>
+                  <td class="num">
+                    {{ item.tasa | number:'1.2-2' }}
+                  </td>
+                </tr>
+              }
+              @if (!detalle.length) {
+                <tr>
+                  <td
+                    colspan="10"
+                    class="empty">
+                    No hay cuentas para la fecha seleccionada.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+  </div>

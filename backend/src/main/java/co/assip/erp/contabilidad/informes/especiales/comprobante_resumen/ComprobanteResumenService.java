@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ComprobanteResumenService {
     private final ComprobanteResumenRepository repository;
+    private final co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository balanceRepository;
 
     /** Valida el período y obtiene el consolidado con sus totales generales. */
     @Transactional(readOnly = true)
@@ -23,7 +24,11 @@ public class ComprobanteResumenService {
         if (fechaInicial == null || fechaFinal == null || fechaInicial.isAfter(fechaFinal)) {
             throw new IllegalArgumentException("Debe indicar un rango de fechas válido.");
         }
-        var filas = repository.consultar(idAgencia, fechaInicial, fechaFinal);
+        var agencias = idAgencia == 1 ? balanceRepository.listarAgenciasOperativas().stream()
+                .map(a -> a.idAgencia()).toList() : java.util.List.of(idAgencia);
+        if (agencias.isEmpty()) throw new IllegalArgumentException("No existen agencias operativas.");
+        var filas = idAgencia == 1 ? repository.consolidar(agencias, fechaInicial, fechaFinal)
+                : repository.consultar(idAgencia, fechaInicial, fechaFinal);
         BigDecimal debitos = BigDecimal.ZERO;
         BigDecimal creditos = BigDecimal.ZERO;
         for (var fila : filas) {

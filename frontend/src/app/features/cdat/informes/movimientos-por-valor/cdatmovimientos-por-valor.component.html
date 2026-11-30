@@ -1,0 +1,35 @@
+<section class="pagina">
+  <h2>MOVIMIENTOS POR VALOR CDAT</h2>
+  <fieldset [disabled]="cargando || exportando">
+    <div class="filtros">
+    <label>AGENCIA<select [(ngModel)]="filtros.idAgencia" (ngModelChange)="invalidar()"><option [ngValue]="null">TODAS LAS AUTORIZADAS</option><option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{a.codigo_agencia}} - {{a.nombre_agencia}}</option></select></label>
+    <label>FECHA INICIAL<input type="date" [(ngModel)]="filtros.desde" (ngModelChange)="invalidar()"></label>
+    <label>FECHA FINAL<input type="date" [(ngModel)]="filtros.hasta" (ngModelChange)="invalidar()"></label>
+    <label>VALOR EXACTO
+      <input
+        class="valor-monetario"
+        type="text"
+        numericFormat
+        inputmode="decimal"
+        autocomplete="off"
+        [ngModel]="filtros.valor"
+        (ngModelChange)="cambiarValor($event)">
+    </label>
+    </div>
+    <div class="acciones">
+    <button class="btn-consultar" (click)="consultar()" [disabled]="!listo || filtros.valor == null || filtros.valor <= 0 || cargando">CONSULTAR</button><button class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+  <button class="btn-exportar" [disabled]="!resultado" (click)="excel()">EXPORTAR EXCEL</button>
+    <button class="btn-exportar" [disabled]="!resultado" (click)="pdf()">GENERAR PDF</button>
+    </div>
+  </fieldset>
+  <p *ngIf="error" class="error">{{error}}</p><p *ngIf="cargando">Consultando...</p>
+  <ng-container *ngIf="resultado">
+    <div class="indicadores"><article><small>MOVIMIENTOS</small><strong>{{resultado.actual.length}}</strong></article><article><small>CDAT</small><strong>{{global.cantidad}}</strong></article><article *ngFor="let k of campos; index as i"><small>{{etiquetas[i]}}</small><strong>{{global[k] | number:'1.2-2'}}</strong></article></div>
+    <article class="bloque">
+      <h3>DETALLADO DE MOVIMIENTOS</h3>
+      <div class="tabla"><table><thead><tr><th>Agencia</th><th>Fecha</th><th>Documento</th><th>Titular</th><th>CDAT</th><th>Estado</th><th>Código</th><th>Movimiento</th><th>Tipo comprobante</th><th>Número comprobante</th><th>Débito</th><th>Crédito</th></tr></thead>
+      <tbody><tr *ngFor="let x of resultado.actual"><td>{{x.codigo_agencia}}</td><td>{{x.fecha}}</td><td>{{x.documento}}</td><td>{{x.titular}}</td><td>{{x.codigo_cdat}}</td><td>{{x.estado}}</td><td>{{x.tipo_movimiento}}</td><td>{{x.descripcion_movimiento}}</td><td>{{x.tipo_comprobante}}</td><td>{{x.numero_comprobante}}</td><td>{{x.valor_debito | number:'1.2-2'}}</td><td>{{x.valor_credito | number:'1.2-2'}}</td></tr></tbody></table></div>
+      <p *ngIf="!resultado.actual.length">Sin movimientos para el valor consultado.</p>
+    </article>
+  </ng-container>
+</section>

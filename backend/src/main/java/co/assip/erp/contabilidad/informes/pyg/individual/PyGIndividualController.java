@@ -1,21 +1,22 @@
-
 package co.assip.erp.contabilidad.informes.pyg.individual;
 
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository;
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualRespuestaDTO.FirmasDTO;
-import co.assip.erp.seguridad.sesion.SecurityUtils;
+import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.usuarios.UsuarioRepository;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.Objects;
 
 /**
@@ -34,27 +35,35 @@ public class PyGIndividualController {
     private final PyGIndividualPdfService pdfService;
     private final PyGIndividualExcelService excelService;
     private final BalanceDetalladoMensualRepository balanceRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final AccessValidator accessValidator;
+    private final UsuarioSesionService sesion;
+    private final LogEventoService logEventoService;
 
     /**
      * Consulta un período contable con detalle opcional.
      * Restringe los resultados a las agencias autorizadas.
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('CONTABILIDAD_VIEW')")
     public ResponseEntity<PyGIndividualService.ResultadoPyG> consultar(
             @RequestParam Integer idAgencia,
             @RequestParam Integer ano,
             @RequestParam Integer mes,
-            @RequestParam(defaultValue = "false") boolean incluirDetalle
+            @RequestParam(defaultValue = "false") boolean incluirDetalle,
+            HttpServletRequest request
     ) {
         validarAgencia(idAgencia);
 
-        return ResponseEntity.ok(service.consultar(
+        var agencia = consultarAgencia(idAgencia);
+        var resultado = service.consultar(
                 idAgencia,
                 ano,
                 mes,
                 incluirDetalle
-        ));
+        );
+        registrarAuditoria(agencia, resultado,
+                "CONSULTAR EXCEDENTES O PERDIDAS CON FORMATO INDIVIDUAL", "", request);
+        return ResponseEntity.ok(resultado);
     }
 
     /**
@@ -62,13 +71,13 @@ public class PyGIndividualController {
      * Incorpora firmas institucionales únicamente si se solicitan.
      */
     @GetMapping(value = "/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
-    @PreAuthorize("hasAuthority('CONTABILIDAD_VIEW')")
     public ResponseEntity<byte[]> exportarPdf(
             @RequestParam Integer idAgencia,
             @RequestParam Integer ano,
             @RequestParam Integer mes,
             @RequestParam(defaultValue = "false") boolean incluirDetalle,
-            @RequestParam(defaultValue = "true") boolean incluirFirmas
+            @RequestParam(defaultValue = "true") boolean incluirFirmas,
+            HttpServletRequest request
     ) {
         validarAgencia(idAgencia);
 
@@ -97,6 +106,11 @@ public class PyGIndividualController {
                 resultado
         );
 
+        registrarAuditoria(agencia, resultado,
+                "EXPORTAR EXCEDENTES O PERDIDAS CON FORMATO INDIVIDUAL",
+                " | Incluir firmas=" + (incluirFirmas ? "SI" : "NO")
+                        + " | Formato=PDF | Archivo=" + archivo, request);
+
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(
@@ -112,12 +126,12 @@ public class PyGIndividualController {
      * No consulta ni incorpora firmas institucionales.
      */
     @GetMapping(value = "/excel", produces = EXCEL_MEDIA_TYPE)
-    @PreAuthorize("hasAuthority('CONTABILIDAD_VIEW')")
     public ResponseEntity<byte[]> exportarExcel(
             @RequestParam Integer idAgencia,
             @RequestParam Integer ano,
             @RequestParam Integer mes,
-            @RequestParam(defaultValue = "false") boolean incluirDetalle
+            @RequestParam(defaultValue = "false") boolean incluirDetalle,
+            HttpServletRequest request
     ) {
         validarAgencia(idAgencia);
 
@@ -141,6 +155,10 @@ public class PyGIndividualController {
                 resultado
         );
 
+        registrarAuditoria(agencia, resultado,
+                "EXPORTAR EXCEDENTES O PERDIDAS CON FORMATO INDIVIDUAL",
+                " | Formato=EXCEL | Archivo=" + archivo, request);
+
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(EXCEL_MEDIA_TYPE))
                 .header(
@@ -151,8 +169,33 @@ public class PyGIndividualController {
                 .body(documento);
     }
 
+    /** Registra una sola operación funcional con los resultados ya calculados. */
+    private void registrarAuditoria(
+            BalanceDetalladoMensualRepository.Agencia agencia,
+            PyGIndividualService.ResultadoPyG resultado,
+            String accion,
+            String detalle,
+            HttpServletRequest request
+    ) {
+        String descripcion = "Agencia=" + agencia.codigo() + " - " + agencia.nombre()
+                + " | Periodo=" + String.format("%04d-%02d", resultado.ano(), resultado.mes())
+                + " | Incluir detalle=" + (resultado.incluirDetalle() ? "SI" : "NO")
+                + " | Renglones=" + resultado.filas().size();
+
+        var total = resultado.filas().stream()
+                .filter(fila -> "TT".equals(fila.codigo()))
+                .findFirst();
+
+        if (total.isPresent()) {
+            descripcion += " | Excedente o perdida=" + total.get().valor().toPlainString();
+        }
+
+        logEventoService.registrarEvento(sesion.idUsuario(), "CONTABILIDAD",
+                accion, descripcion + detalle, request);
+    }
+
     /**
-     * Comprueba que la agencia esté incluida en el JWT.
+     * Valida permisos funcionales y acceso a la agencia o al consolidado.
      * Impide consultar o exportar información no autorizada.
      */
     private void validarAgencia(Integer idAgencia) {
@@ -162,14 +205,20 @@ public class PyGIndividualController {
             );
         }
 
-        List<Integer> agenciasPermitidas = SecurityUtils.getAgencias();
+        var usuario = usuarioRepository.findById(sesion.idUsuario())
+                .filter(u -> Boolean.TRUE.equals(u.getActivo()))
+                .orElseThrow(() -> new AccessDeniedException("El usuario autenticado no está activo."));
 
-        if (agenciasPermitidas == null
-                || !agenciasPermitidas.contains(idAgencia)) {
-            throw new AccessDeniedException(
-                    "No tiene autorización para consultar la agencia seleccionada."
-            );
+        accessValidator.validarAcceso(usuario, "CONTABILIDAD_VIEW");
+        accessValidator.validarAcceso(usuario, "CONTABILIDAD_EXCEDENTES_PERDIDAS_VIEW");
+
+        if ("00".equals(consultarAgencia(idAgencia).codigo())) {
+            accessValidator.validarAcceso(usuario,
+                    "CONTABILIDAD_EXCEDENTES_PERDIDAS_CONSOLIDADO_VIEW");
+            return;
         }
+
+        sesion.validarAgencia(idAgencia);
     }
 
     /**

@@ -5,6 +5,9 @@ import co.assip.erp.depositos.interesdiario_sm.dto.InteresDiarioSMEntradaDTO;
 import co.assip.erp.depositos.interesdiario_sm.dto.InteresDiarioSMItemDTO;
 import co.assip.erp.depositos.movimientos.DepositosMovimientoService;
 import co.assip.erp.depositos.movimientos.dto.DepositosMovimientoDTO;
+import co.assip.erp.seguridad.auditoria.AuditoriaDescripcionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -26,6 +29,8 @@ public class InteresDiarioSMService {
     private final DepositosMovimientoService depositosMovimientoService;
     private final ConsecutivosComprobantesService consecutivosComprobantesService;
     private final InteresDiarioSMContabilidadService contabilidadService;
+    private final LogEventoService logEventoService;
+    private final AuditoriaDescripcionService auditoriaDescripcionService;
 
     @Transactional(readOnly = true)
     public List<InteresDiarioSMItemDTO> liquidar(InteresDiarioSMEntradaDTO input) {
@@ -65,7 +70,11 @@ public class InteresDiarioSMService {
     }
 
     @Transactional
-    public void aplicar(InteresDiarioSMEntradaDTO input, Integer idUsuario) {
+    public void aplicar(
+            InteresDiarioSMEntradaDTO input,
+            Integer idUsuario,
+            HttpServletRequest request
+    ) {
 
         validarEntradaAplicacion(input);
         validarNoAplicado(input);
@@ -143,6 +152,59 @@ public class InteresDiarioSMService {
 
         registrarControl(input, lista, idUsuario);
         actualizarFechaUltimaLiquidacion(input, idUsuario);
+
+        registrarAuditoriaAplicacion(input, lista, idUsuario, request);
+    }
+
+    /**
+     * Registra la aplicación funcional de intereses diarios en la auditoría
+     * centralizada. Se ejecuta dentro de la misma transacción del proceso.
+     */
+    private void registrarAuditoriaAplicacion(
+            InteresDiarioSMEntradaDTO input,
+            List<InteresDiarioSMItemDTO> lista,
+            Integer idUsuario,
+            HttpServletRequest request
+    ) {
+        BigDecimal totalBruto = lista.stream()
+                .map(item -> nvl(item.getInteresBruto()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalRetencion = lista.stream()
+                .map(item -> nvl(item.getRetencion()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalNeto = lista.stream()
+                .map(item -> nvl(item.getInteresNeto()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Map<String, Object> forma = jdbc.queryForMap("""
+            SELECT codigo_forma, nombre_forma
+            FROM depositos.formas_ahorro
+            WHERE id_forma_ahorro = :idFormaAhorro
+        """, Map.of("idFormaAhorro", input.getFormaId()));
+
+        String descripcion =
+                "APLICAR INTERESES DIARIOS SM: agencia "
+                        + auditoriaDescripcionService.agencia(input.getAgenciaId())
+                        + "; forma " + forma.get("codigo_forma")
+                        + " - " + forma.get("nombre_forma")
+                        + "; fecha contable=" + input.getFechaProceso()
+                        + "; fecha liquidacion=" + input.getFechaLiquidacion()
+                        + "; cuentas procesadas=" + lista.size()
+                        + "; interes bruto=" + totalBruto
+                        + "; retencion=" + totalRetencion
+                        + "; interes neto=" + totalNeto
+                        + "; comprobante=" + input.getTipoComprobante()
+                        + " " + input.getNumeroComprobante();
+
+        logEventoService.registrarEvento(
+                idUsuario,
+                "DEPOSITOS",
+                "APLICAR INTERESES DIARIOS SM",
+                descripcion,
+                request
+        );
     }
 
     private void validarEntradaPreview(InteresDiarioSMEntradaDTO input) {

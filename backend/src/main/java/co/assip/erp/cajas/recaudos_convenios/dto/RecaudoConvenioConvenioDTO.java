@@ -22,6 +22,8 @@ public class RecaudoConvenioConvenioDTO {
 
     private Long idCuentaAhorro;
     private String codigoCuenta;
+    private String codigoFormaAhorro;
+    private String nombreFormaAhorro;
 
     private String documentoTitular;
     private String nombreTitular;

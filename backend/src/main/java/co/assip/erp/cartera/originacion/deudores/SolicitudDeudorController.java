@@ -3,6 +3,10 @@ package co.assip.erp.cartera.originacion.deudores;
 import co.assip.erp.cartera.originacion.deudores.dto.SolicitudDeudorAgregarRequestDTO;
 import co.assip.erp.cartera.originacion.deudores.dto.SolicitudDeudorDTO;
 import co.assip.erp.cartera.originacion.deudores.dto.SolicitudDeudorDetalleDTO;
+import co.assip.erp.cartera.originacion.solicitudes.SolicitudCreditoService;
+import co.assip.erp.cartera.originacion.solicitudes.dto.SolicitudCreditoDetalleDTO;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
@@ -28,6 +32,8 @@ public class SolicitudDeudorController {
     // =========================================================
 
     private final SolicitudDeudorService service;
+    private final SolicitudCreditoService solicitudCreditoService;
+    private final LogEventoService logEventoService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
 
@@ -78,16 +84,31 @@ public class SolicitudDeudorController {
 
     @PostMapping("/agregar")
     public ResponseEntity<SolicitudDeudorDetalleDTO> agregarCodeudor(
-            @RequestBody SolicitudDeudorAgregarRequestDTO request
+            @RequestBody SolicitudDeudorAgregarRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarEdicion();
 
-        return ResponseEntity.ok(
-                service.agregarCodeudor(
-                        request
-                )
+        SolicitudDeudorDetalleDTO codeudor = service.agregarCodeudor(request);
+        SolicitudCreditoDetalleDTO solicitud = obtenerSolicitud(codeudor.getIdSolicitudCredito());
+
+        String descripcion = "AGREGAR CODEUDOR A SOLICITUD DE CREDITO: solicitud="
+                + solicitud.getNumeroSolicitud()
+                + "; cédula titular=" + solicitud.getDocumento()
+                + "; nombre titular=" + solicitud.getNombreCompleto()
+                + "; cédula codeudor=" + codeudor.getDocumento()
+                + "; nombre codeudor=" + codeudor.getNombreCompleto() + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "AGREGAR CODEUDOR A SOLICITUD DE CREDITO",
+                descripcion,
+                httpRequest
         );
+
+        return ResponseEntity.ok(codeudor);
     }
 
     // =========================================================
@@ -96,16 +117,41 @@ public class SolicitudDeudorController {
 
     @DeleteMapping("/{idSolicitudDeudor}")
     public ResponseEntity<Void> retirarCodeudor(
-            @PathVariable Integer idSolicitudDeudor
+            @PathVariable Integer idSolicitudDeudor,
+            HttpServletRequest httpRequest
     ) {
 
         validarEdicion();
 
-        service.retirarCodeudor(
-                idSolicitudDeudor
+        // Conservar la identificación antes de eliminar la vinculación.
+        SolicitudDeudorDetalleDTO codeudor = service.buscarPorId(idSolicitudDeudor)
+                .orElseThrow(() -> new IllegalArgumentException("No existe el codeudor."));
+        SolicitudCreditoDetalleDTO solicitud = obtenerSolicitud(codeudor.getIdSolicitudCredito());
+
+        service.retirarCodeudor(idSolicitudDeudor);
+
+        String descripcion = "RETIRAR CODEUDOR DE SOLICITUD DE CREDITO: solicitud="
+                + solicitud.getNumeroSolicitud()
+                + "; cédula titular=" + solicitud.getDocumento()
+                + "; nombre titular=" + solicitud.getNombreCompleto()
+                + "; cédula codeudor=" + codeudor.getDocumento()
+                + "; nombre codeudor=" + codeudor.getNombreCompleto() + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "RETIRAR CODEUDOR DE SOLICITUD DE CREDITO",
+                descripcion,
+                httpRequest
         );
 
         return ResponseEntity.noContent().build();
+    }
+
+    private SolicitudCreditoDetalleDTO obtenerSolicitud(Integer idSolicitudCredito) {
+        return solicitudCreditoService.buscarPorId(idSolicitudCredito)
+                .orElseThrow(() -> new IllegalStateException(
+                        "No se encontró la solicitud para auditoría."));
     }
 
     // =========================================================

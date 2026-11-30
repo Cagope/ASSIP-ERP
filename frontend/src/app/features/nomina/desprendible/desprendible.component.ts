@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -11,6 +11,7 @@ import { PeriodoNominaListDTO } from '../periodos-nomina/periodos-nomina.api';
   selector: 'app-desprendible',
   templateUrl: './desprendible.component.html',
   styleUrls: ['./desprendible.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, HeaderActionsComponent],
 })
 export class DesprendibleComponent implements OnInit {

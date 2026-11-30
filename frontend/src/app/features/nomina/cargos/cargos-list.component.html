@@ -9,84 +9,93 @@
     (exportar)="exportar()">
   </app-header-actions>
 
-  <!-- FILTRO SIMPLE -->
-  <div class="card">
-    <input
-      type="text"
-      class="form-control"
-      placeholder="Buscar cargo por nombre..."
-      [(ngModel)]="q"
-    />
+  <!-- FILTROS DE BÚSQUEDA -->
+  <div class="card filtros-card">
+    <div class="filtros-row">
+      <label class="filtro-campo">
+        <span>NOMBRE DEL CARGO</span>
+        <input type="text" class="form-control" placeholder="Nombre del cargo"
+               [(ngModel)]="nombreFiltro" (keyup.enter)="buscar()" />
+      </label>
+
+      <label class="filtro-campo">
+        <span>ESTADO</span>
+        <select class="form-control" [(ngModel)]="estadoFiltro">
+          <option value="">TODOS</option>
+          <option value="ACTIVO">ACTIVO</option>
+          <option value="INACTIVO">INACTIVO</option>
+        </select>
+      </label>
+
+      <div class="filtros-acciones">
+        <button type="button" class="btn-buscar" (click)="buscar()">BUSCAR</button>
+        <button type="button" class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+      </div>
+    </div>
   </div>
 
-  <table
-    class="table"
-    *ngIf="!loading && cargosFiltrados.length > 0; else vacio">
+    @if (!loading && cargosFiltrados.length > 0) {
+      <table
+        class="table"
+        >
+        <thead>
+          <tr>
+            <th style="width: 90px;">ID</th>
+            <th>Nombre cargo</th>
+            <th style="width: 120px;">Activo</th>
+            <th style="width: 120px;">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of cargosFiltrados; track c) {
+            <tr>
+              <td>{{ c.idCargo }}</td>
+              <td class="nombre">
+                {{ c.nombreCargo }}
+              </td>
+              <td>
+                <span
+                  class="badge"
+                  [class.badge--ok]="c.activo"
+                  [class.badge--off]="!c.activo">
+                  {{ c.activo ? 'SI' : 'NO' }}
+                </span>
+              </td>
+              <td>
+                <div class="acciones">
+                  <button
+                    class="btn-action-edit"
+                    type="button"
+                    (click)="editar(c.idCargo)"
+                    [disabled]="!puedeEditar"
+                    [title]="puedeEditar ? 'Editar' : 'Sin permiso para modificar'">
+                    ✏️
+                  </button>
+                  <button
+                    class="btn-action-delete"
+                    type="button"
+                    (click)="eliminar(c.idCargo)"
+                    [disabled]="!puedeEditar"
+                    [title]="puedeEditar ? 'Eliminar' : 'Sin permiso para eliminar'">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="empty">
+        No hay cargos para mostrar.
+      </p>
+    }
 
-    <thead>
-    <tr>
-      <th style="width: 90px;">ID</th>
-      <th>Nombre cargo</th>
-      <th style="width: 120px;">Activo</th>
-      <th style="width: 120px;">Acciones</th>
-    </tr>
-    </thead>
+    @if (loading) {
+      <div class="loading">
+        Cargando cargos...
+      </div>
+    }
 
-    <tbody>
-    <tr *ngFor="let c of cargosFiltrados">
 
-      <td>{{ c.idCargo }}</td>
-
-      <td class="nombre">
-        {{ c.nombreCargo }}
-      </td>
-
-      <td>
-        <span
-          class="badge"
-          [class.badge--ok]="c.activo"
-          [class.badge--off]="!c.activo">
-          {{ c.activo ? 'SI' : 'NO' }}
-        </span>
-      </td>
-
-      <td>
-        <div class="acciones">
-
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editar(c.idCargo)"
-            [disabled]="!puedeEditar"
-            [title]="puedeEditar ? 'Editar' : 'Sin permiso para modificar'">
-            ✏️
-          </button>
-
-          <button
-            class="btn-action-delete"
-            type="button"
-            (click)="eliminar(c.idCargo)"
-            [disabled]="!puedeEditar"
-            [title]="puedeEditar ? 'Eliminar' : 'Sin permiso para eliminar'">
-            🗑️
-          </button>
-
-        </div>
-      </td>
-
-    </tr>
-    </tbody>
-
-  </table>
-
-  <div *ngIf="loading" class="loading">
-    Cargando cargos...
   </div>
-
-  <ng-template #vacio>
-    <p class="empty">
-      No hay cargos para mostrar.
-    </p>
-  </ng-template>
-
-</div>

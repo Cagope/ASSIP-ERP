@@ -43,6 +43,16 @@ export const tesoreriaMenu = {
         }
 
       ]
+    },
+    {
+      label: 'Informes',
+      children: [
+        {
+          label: 'Cheques en caja',
+          route: '/tesoreria/informes/cheques-caja',
+          permiso: 'TESORERIA_MOVIMIENTOS_FONDOS_VIEW'
+        }
+      ]
     }
 
   ]

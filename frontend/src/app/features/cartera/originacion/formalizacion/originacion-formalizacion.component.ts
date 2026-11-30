@@ -5,7 +5,8 @@ import {
   OnInit,
   OnDestroy,
   DoCheck,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -53,6 +54,7 @@ import {
     NumericFormatDirective
   ],
   templateUrl: './originacion-formalizacion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './originacion-formalizacion.component.scss'
 })
 export class OriginacionFormalizacionComponent implements OnInit, DoCheck, OnDestroy {

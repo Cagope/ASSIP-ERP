@@ -20,11 +20,13 @@ public class SaldosCorteService {
 
     public List<SaldosCorteItemDTO> consultar(
             String fechaCorte,
-            String agencia
+            String agencia,
+            String codigoForma,
+            List<Integer> agencias
     ) {
         return repository.consultar(
                 fechaCorte,
-                agencia
+                agencia, codigoForma, agencias
         );
     }
 
@@ -64,14 +66,31 @@ public class SaldosCorteService {
         return r;
     }
 
-    public List<Map<String, Object>> resumenPorAgencia(
-            String fechaCorte,
-            String agencia
-    ) {
-        return repository.resumenPorAgencia(
-                fechaCorte,
-                agencia
-        );
+    public List<Map<String, Object>> resumenPorAgencia(List<SaldosCorteItemDTO> datos) {
+        Map<List<String>, List<SaldosCorteItemDTO>> grupos = new java.util.LinkedHashMap<>();
+        for (SaldosCorteItemDTO item : datos) {
+            var clave = java.util.Arrays.asList(item.getCodigoAgencia(), item.getCodigoForma());
+            grupos.computeIfAbsent(clave, k -> new java.util.ArrayList<>()).add(item);
+        }
+        List<Map<String, Object>> resultado = new java.util.ArrayList<>();
+        for (var grupo : grupos.values()) {
+            var primero = grupo.get(0);
+            var r = resumen(grupo);
+            var estadisticas = grupo.stream().mapToDouble(SaldosCorteItemDTO::getSaldoCorte).summaryStatistics();
+            Map<String, Object> fila = new java.util.LinkedHashMap<>();
+            fila.put("codigoAgencia", primero.getCodigoAgencia());
+            fila.put("nombreAgencia", primero.getAgencia());
+            fila.put("codigoForma", primero.getCodigoForma());
+            fila.put("nombreForma", primero.getForma());
+            fila.put("cantidad", grupo.size());
+            fila.put("totalDebitos", r.getTotalDebitos());
+            fila.put("totalCreditos", r.getTotalCreditos());
+            fila.put("saldo", r.getTotalSaldos());
+            fila.put("saldoPromedio", estadisticas.getAverage());
+            fila.put("saldoMinimo", estadisticas.getMin());
+            fila.put("saldoMaximo", estadisticas.getMax());
+            resultado.add(fila);
+        }
+        return resultado;
     }
-
 }

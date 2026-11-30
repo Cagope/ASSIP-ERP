@@ -275,6 +275,12 @@ public class UsuarioRolService {
             return false;
         }
 
+        // Un rol desactivado no concede permisos aunque su asignación siga vigente.
+        if (usuarioRol.getRol() == null
+                || !Boolean.TRUE.equals(usuarioRol.getRol().getActivo())) {
+            return false;
+        }
+
         if (usuarioRol.getFechaDesde() == null
                 || usuarioRol.getFechaDesde().isAfter(fecha)) {
             return false;

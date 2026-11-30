@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { SessionService } from '../../../../../core/auth/session.service';
@@ -14,8 +14,9 @@ interface AgenciaOpcion {
 @Component({
   selector: 'app-auxiliar-exportacion',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './auxiliar-exportacion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './auxiliar-exportacion.component.scss'
 })
 export class AuxiliarExportacionComponent implements OnInit {
@@ -36,6 +37,13 @@ export class AuxiliarExportacionComponent implements OnInit {
         codigoAgencia: a.codigoAgencia ?? '',
         nombreAgencia: a.nombreAgencia ?? ''
       }));
+    if (this.session.tienePermiso('CONTABILIDAD_AUXILIAR_CUENTAS_VIEW') &&
+        this.session.tienePermiso('CONTABILIDAD_AUXILIAR_CUENTAS_CONSOLIDADO_VIEW')) {
+      this.agencias = this.agencias.filter(a => a.codigoAgencia.trim() !== '00');
+      this.agencias.unshift({ idAgencia: 1, codigoAgencia: '00', nombreAgencia: 'CONSOLIDADO INSTITUCIONAL' });
+    } else {
+      this.agencias = this.agencias.filter(a => a.codigoAgencia.trim() !== '00');
+    }
     const activa = this.session.agenciaActivaSig()?.idAgencia;
     this.filtros.idAgencia = this.agencias.find(a => a.idAgencia === activa)?.idAgencia
       ?? (this.agencias.length === 1 ? this.agencias[0].idAgencia : 0);
@@ -55,7 +63,7 @@ export class AuxiliarExportacionComponent implements OnInit {
           const url = URL.createObjectURL(archivo);
           const enlace = document.createElement('a');
           enlace.href = url;
-          enlace.download = `auxiliar_${this.filtros.modalidad.toLowerCase()}_${this.filtros.fechaInicial}_${this.filtros.fechaFinal}.xlsx`;
+          enlace.download = `auxiliar_${this.filtros.idAgencia === 1 ? 'consolidado_' : ''}${this.filtros.modalidad.toLowerCase()}_${this.filtros.fechaInicial}_${this.filtros.fechaFinal}.xlsx`;
           enlace.click();
           URL.revokeObjectURL(url);
         },

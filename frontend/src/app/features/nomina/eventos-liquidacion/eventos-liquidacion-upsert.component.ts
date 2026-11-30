@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
@@ -27,6 +27,7 @@ import {
     EmpleadoAutocompleteComponent
   ],
   templateUrl: './eventos-liquidacion-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./eventos-liquidacion-upsert.component.scss']
 })
 export class EventosLiquidacionUpsertComponent implements OnInit {

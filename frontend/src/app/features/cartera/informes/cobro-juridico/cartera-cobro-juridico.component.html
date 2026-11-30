@@ -1,0 +1,128 @@
+<section class="informe-juridico">
+  <h2>Créditos en cobro jurídico</h2>
+  <fieldset [disabled]="ocupado || cargando || exportando" class="filtros-juridico">
+    <label>Agencia
+      <select [(ngModel)]="agencia" (ngModelChange)="invalidar()">
+        <option [ngValue]="null">Seleccione</option>
+        <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+      </select>
+    </label>
+    <label>Modalidad
+      <select [(ngModel)]="modalidad" (ngModelChange)="invalidar()">
+        <option value="ACTUAL">ACTUAL</option><option value="CORTE">POR CORTE</option>
+      </select>
+    </label>
+    <label *ngIf="modalidad === 'CORTE'">Corte definitivo
+      <select [(ngModel)]="corte" (ngModelChange)="invalidar()">
+        <option value="">Seleccione</option>
+        <option *ngFor="let c of cortes" [value]="c.fecha_corte">{{ c.fecha_corte }}</option>
+      </select>
+    </label>
+    <label>Estado jurídico
+      <select [(ngModel)]="juridico" (ngModelChange)="invalidar()">
+        <option value="">TODOS</option>
+        <option value="1">PREJURÍDICO</option>
+        <option value="2">JURÍDICO</option>
+      </select>
+    </label>
+    <label>Estado del crédito
+      <select [(ngModel)]="estado" (ngModelChange)="invalidar()">
+        <option value="">TODOS</option>
+        <option value="A">ACTIVO</option>
+        <option value="C">CANCELADO</option>
+        <option value="K">CASTIGADO</option>
+      </select>
+    </label>
+    <label>Edad de mora
+      <select [(ngModel)]="edad" (ngModelChange)="invalidar()">
+        <option value="">TODAS</option>
+        <option value="A">A</option>
+        <option value="B">B</option>
+        <option value="C">C</option>
+        <option value="D">D</option>
+        <option value="E">E</option>
+      </select>
+    </label>
+    <label>Garantía
+      <select [(ngModel)]="garantia" (ngModelChange)="invalidar()">
+        <option value="">TODAS</option>
+        <option value="P">PERSONAL</option>
+        <option value="R">REAL</option>
+      </select>
+    </label>
+    <label>Clasificación
+      <select [(ngModel)]="clasificacion" (ngModelChange)="invalidar()">
+        <option value="">TODOS</option>
+        <option *ngFor="let o of clasificaciones" [value]="o.codigo">{{ o.descripcion }}</option>
+      </select>
+    </label>
+    <label>Línea
+      <select [(ngModel)]="linea" (ngModelChange)="invalidar()">
+        <option value="">TODOS</option>
+        <option *ngFor="let o of lineas" [value]="o.codigo">{{ o.descripcion }}</option>
+      </select>
+    </label>
+    <label>Zona
+      <select [(ngModel)]="zona" (ngModelChange)="cambiarZona()">
+        <option value="">TODOS</option>
+        <option *ngFor="let o of zonas" [value]="o.codigo">{{ o.descripcion }}</option>
+      </select>
+    </label>
+    <label>Subzona
+      <select [(ngModel)]="subzona" (ngModelChange)="invalidar()">
+        <option value="">TODOS</option>
+        <option *ngFor="let o of subzonasDisponibles" [value]="o.codigo">{{ o.descripcion }}</option>
+      </select>
+    </label>
+    <label>Municipio
+      <select [(ngModel)]="municipio" (ngModelChange)="invalidar()">
+        <option value="">TODOS</option>
+        <option *ngFor="let o of municipios" [value]="o.codigo">{{ o.descripcion }}</option>
+      </select>
+    </label>
+    <label>Documento
+      <input [(ngModel)]="documento" (ngModelChange)="invalidar()">
+    </label>
+    <div class="acciones-juridico">
+      <button class="principal" (click)="consultar()" [disabled]="agencia === null || (modalidad === 'CORTE' && !corte)">CONSULTAR</button>
+      <button (click)="limpiar()">LIMPIAR</button>
+      <button (click)="excel()" [disabled]="!resultado">EXPORTAR EXCEL</button>
+    </div>
+  </fieldset>
+  <p *ngIf="error" role="alert">{{ error }}</p>
+  <p *ngIf="ocupado || cargando">Cargando información...</p>
+  <ng-container *ngIf="resultado">
+    <div class="indicadores-juridico">
+      <div>Créditos <strong>{{ global.creditos }}</strong></div>
+      <div>Asociados <strong>{{ global.asociados }}</strong></div>
+      <div>Capital <strong>{{ global.saldo | number:'1.0-2' }}</strong></div>
+      <div>Costas judiciales <strong>{{ global.costas | number:'1.0-2' }}</strong></div>
+    </div>
+    <h3>Detalle de créditos</h3>
+    <div class="tabla-juridico"><table>
+      <thead><tr><th *ngFor="let c of columnas">{{ c.replaceAll('_', ' ') | uppercase }}</th></tr></thead>
+      <tbody><tr *ngFor="let fila of detalle"><td *ngFor="let c of columnas">{{ fila[c] ?? '—' }}</td></tr></tbody>
+    </table></div>
+    <section *ngFor="let bloque of bloques">
+      <h3>{{ bloque.titulo }}</h3>
+      <div class="tabla-juridico"><table>
+        <thead><tr><th>Grupo</th><th>Créditos</th><th>Asociados</th><th>Capital</th><th>Costas</th></tr></thead>
+        <tbody><tr *ngFor="let f of bloque.filas"><td>{{ f.nombre }}</td><td>{{ f.creditos }}</td><td>{{ f.asociados }}</td><td>{{ f.saldo | number:'1.0-2' }}</td><td>{{ f.costas | number:'1.0-2' }}</td></tr></tbody>
+      </table></div>
+    </section>
+    <h3>Concentración por asociado</h3>
+    <table><thead><tr><th>TOP</th><th>Capital</th><th>Participación</th></tr></thead>
+      <tbody><tr *ngFor="let c of concentracion"><td>{{ c.n }}</td><td>{{ c.capital | number:'1.0-2' }}</td><td>{{ c.porcentaje | percent:'1.2-2' }}</td></tr></tbody>
+    </table>
+    <h3>Consolidado por asociado</h3>
+    <div class="tabla-juridico"><table><thead><tr><th>Documento</th><th>Asociado</th><th>Créditos</th><th>Capital</th></tr></thead>
+      <tbody><tr *ngFor="let p of personas"><td>{{ p.fila['documento'] }}</td><td>{{ p.fila['asociado'] }}</td><td>{{ p.creditos }}</td><td>{{ p.saldo | number:'1.0-2' }}</td></tr></tbody>
+    </table></div>
+    <section *ngIf="modalidad === 'CORTE'">
+      <h3>Evolución mensual</h3>
+      <table><thead><tr><th>Corte</th><th>Créditos</th><th>Asociados</th><th>Capital</th><th>Costas</th></tr></thead>
+        <tbody><tr *ngFor="let f of resultado.evolucion"><td>{{ f['fecha_corte'] }}</td><td>{{ f['creditos'] }}</td><td>{{ f['asociados'] }}</td><td>{{ f['saldo_actual'] | number:'1.0-2' }}</td><td>{{ f['saldo_costas'] | number:'1.0-2' }}</td></tr></tbody>
+      </table>
+    </section>
+  </ng-container>
+</section>

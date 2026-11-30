@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Servicio de auditoría de eventos del ERP.
@@ -75,6 +77,27 @@ public class LogEventoService {
                 .userAgent(userAgent)
                 .build();
 
+        evento.setResultado("EXITOSA");
         logEventoRepository.save(evento);
+
+        // Solo se suprime el evento HTTP automático cuando el evento
+        // funcional se confirma realmente en la base de datos.
+        if (request != null) {
+            if (TransactionSynchronizationManager.isSynchronizationActive()
+                    && TransactionSynchronizationManager.isActualTransactionActive()) {
+                TransactionSynchronizationManager.registerSynchronization(
+                        new TransactionSynchronization() {
+                            @Override
+                            public void afterCommit() {
+                                request.setAttribute(
+                                        "ASSIP_AUDITORIA_FUNCIONAL_CONFIRMADA", Boolean.TRUE);
+                            }
+                        }
+                );
+            } else {
+                request.setAttribute(
+                        "ASSIP_AUDITORIA_FUNCIONAL_CONFIRMADA", Boolean.TRUE);
+            }
+        }
     }
 }

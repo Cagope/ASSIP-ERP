@@ -2,6 +2,10 @@
 package co.assip.erp.ses.formato3;
 
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.HttpServletRequest;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import java.time.YearMonth;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -20,6 +24,8 @@ import java.nio.charset.StandardCharsets;
 public class Formato3Controller {
 
     private final Formato3Service formato3Service;
+    private final LogEventoService logEventoService;
+    private final UsuarioSesionService usuarioSesionService;
 
     @PreAuthorize("hasAuthority('SES_FORMATOS_GENERAR')")
     @GetMapping("/periodos")
@@ -31,8 +37,14 @@ public class Formato3Controller {
     @GetMapping("/consulta")
     public Formato3Service.ConsultaFormato3 consultar(
             @RequestParam("ano") int ano,
-            @RequestParam("mes") int mes) {
-        return formato3Service.consultar(ano, mes);
+            @RequestParam("mes") int mes,
+            HttpServletRequest request) {
+        Formato3Service.ConsultaFormato3 resultado = formato3Service.consultar(ano, mes);
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(), "SES",
+                "CONSULTAR FORMATO 3 SALDOS CONTABLES",
+                "Agencia=00 - CONSOLIDADO INSTITUCIONAL | Corte=" + resultado.fechaCorte()
+                        + " | Renglones=" + resultado.cantidadRenglones(), request);
+        return resultado;
     }
 
     /**
@@ -52,7 +64,9 @@ public class Formato3Controller {
     @GetMapping
     public ResponseEntity<byte[]> descargar(
             @RequestParam("ano") int ano,
-            @RequestParam("mes") int mes
+            @RequestParam("mes") int mes,
+            @RequestParam(value = "destino", defaultValue = "TXT") String destino,
+            HttpServletRequest request
     ) {
 
         Formato3Service.ArchivoFormato3 archivo =
@@ -114,6 +128,15 @@ public class Formato3Controller {
          * en la caché del navegador.
          */
         headers.setCacheControl("no-store");
+
+        boolean excel = "EXCEL".equals(destino);
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(), "SES",
+                excel ? "SOLICITAR EXCEL FORMATO 3 SALDOS CONTABLES"
+                        : "GENERAR FORMATO 3 SALDOS CONTABLES",
+                "Agencia=00 - CONSOLIDADO INSTITUCIONAL | Corte=" + YearMonth.of(ano, mes).atEndOfMonth()
+                        + " | Renglones=" + archivo.cantidadRegistros()
+                        + " | Formato=" + (excel ? "EXCEL (INSUMO TXT)" : "TXT")
+                        + " | Archivo=" + archivo.nombreArchivo(), request);
 
         return ResponseEntity
                 .ok()

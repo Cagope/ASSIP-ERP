@@ -6,45 +6,73 @@
     (exportar)="exportarExcel()">
   </app-header-actions>
 
-  <table id="tabla-zonas" *ngIf="!cargando && zonas.length > 0" class="table table-striped">
-    <thead>
-    <tr>
-      <th>código</th>
-      <th>nombre</th>
-      <th>comentario</th>
-      <th>acciones</th>
-    </tr>
-    </thead>
+  <section class="filtros-zonas" aria-label="Filtros de zonas">
+    <div class="campo-filtro">
+      <label for="filtro-codigo-zona">Código de zona</label>
+      <input id="filtro-codigo-zona" type="text" [(ngModel)]="filtroCodigo"
+             (keyup.enter)="buscar()" placeholder="Buscar código" />
+    </div>
+    <div class="campo-filtro">
+      <label for="filtro-nombre-zona">Nombre de zona</label>
+      <input id="filtro-nombre-zona" type="text" [(ngModel)]="filtroNombre"
+             (keyup.enter)="buscar()" placeholder="Buscar nombre" />
+    </div>
+    <div class="acciones-filtros">
+      <button type="button" class="btn-buscar" (click)="buscar()">BUSCAR</button>
+      <button type="button" class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+    </div>
+  </section>
 
-    <tbody>
-    <tr *ngFor="let z of zonas">
-      <td>{{ z.codigoZona }}</td>
-      <td>{{ z.nombreZona }}</td>
-      <td>{{ z.comentarioZona }}</td>
-      <td>
-        <div class="acciones">
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editarZona(z.idZona!)"
-            title="Editar">
-            ✏️
-          </button>
+  @if (!cargando && zonasFiltradas.length > 0) {
+    <table id="tabla-zonas" class="table table-striped">
+      <thead>
+        <tr>
+          <th>código</th>
+          <th>nombre</th>
+          <th>comentario</th>
+          <th>acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (z of zonasFiltradas; track z.idZona) {
+          <tr>
+            <td>{{ z.codigoZona }}</td>
+            <td>{{ z.nombreZona }}</td>
+            <td>{{ z.comentarioZona }}</td>
+            <td>
+              <div class="acciones">
+                <button
+                  class="btn-action-edit"
+                  type="button"
+                  (click)="editarZona(z.idZona!)"
+                  title="Editar">
+                  ✏️
+                </button>
+                <button
+                  class="btn-action-delete"
+                  type="button"
+                  (click)="eliminarZona(z.idZona!)"
+                  title="Eliminar">
+                  🗑️
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
 
-          <button
-            class="btn-action-delete"
-            type="button"
-            (click)="eliminarZona(z.idZona!)"
-            title="Eliminar">
-            🗑️
-          </button>
-        </div>
-      </td>
-    </tr>
-    </tbody>
-  </table>
-
-  <div *ngIf="cargando" class="loading">Cargando...</div>
-  <div *ngIf="!cargando && zonas.length === 0" class="empty">No hay zonas registradas.</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
+  @if (cargando) {
+    <div class="loading">Cargando...</div>
+  }
+  @if (!cargando && zonas.length === 0) {
+    <div class="empty">No hay zonas registradas.</div>
+  }
+  @if (!cargando && zonas.length > 0 && zonasFiltradas.length === 0) {
+    <div class="empty">No se encontraron zonas con los filtros seleccionados.</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
 </div>

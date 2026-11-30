@@ -1,0 +1,106 @@
+<div class="page">
+  <app-header-actions titulo="Aperturas de CDAT con datos desactualizados"
+    [mostrarNuevo]="false" [mostrarImprimir]="false"
+    [mostrarExportar]="consultado && registros.length > 0 && !exportando" (exportar)="exportar()">
+  </app-header-actions>
+  <div class="card">
+    <form class="filtros" (ngSubmit)="buscar()">
+      <div class="f-row">
+        <label for="agencia">AGENCIA</label>
+        <select id="agencia" name="agencia" [(ngModel)]="filtros.idAgencia" [disabled]="cargando || exportando">
+          <option [ngValue]="0">TODAS LAS AUTORIZADAS</option>
+          @for (a of agencias(); track a.idAgencia) {
+            @if (a.idAgencia != null) {
+              <option [ngValue]="a.idAgencia">{{ a.codigoAgencia }} - {{ a.nombreAgencia }}</option>
+            }
+          }
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="fechaInicial">FECHA INICIAL</label>
+        <input id="fechaInicial" name="fechaInicial" type="date" [(ngModel)]="filtros.fechaInicial" [max]="hoy()" [disabled]="cargando || exportando" required />
+      </div>
+      <div class="f-row">
+        <label for="fechaFinal">FECHA FINAL</label>
+        <input id="fechaFinal" name="fechaFinal" type="date" [(ngModel)]="filtros.fechaFinal" [max]="hoy()" [disabled]="cargando || exportando" required />
+      </div>
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit" [disabled]="cargando || exportando">CONSULTAR</button>
+        <button class="btn btn--secondary" type="button" [disabled]="cargando || exportando" (click)="limpiar()">LIMPIAR</button>
+      </div>
+    </form>
+    <div class="criterio">
+      <strong>CRITERIO DE CONSULTA</strong>
+      <p>{{ criterio }}</p>
+      <p>{{ alcance }}</p>
+    </div>
+  </div>
+  @if (cargando) {
+    <div class="loading">Cargando datos…</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
+  @if (consultado) {
+    <section class="card resumen">
+      <h3>Resumen de resultados</h3>
+      <p class="note">Período consultado: {{ aplicado.fechaInicial }} a {{ aplicado.fechaFinal }}</p>
+      <div class="cards">
+        <div class="card">
+          <div class="label">CANTIDAD DE APERTURAS</div>
+          <div class="value right">{{ registros.length | number }}</div>
+        </div>
+        <div class="card">
+          <div class="label">TITULARES DISTINTOS</div>
+          <div class="value right">{{ titulares | number }}</div>
+        </div>
+        <div class="card">
+          <div class="label">CAPITAL TOTAL APERTURAS</div>
+          <div class="value right">{{ total | number:'1.2-2' }}</div>
+        </div>
+      </div>
+      @if (!registros.length) {
+        <p class="note">No se encontraron registros.</p>
+      } @else {
+        <div class="tabla">
+          <table>
+            <thead>
+              <tr>
+                @for (columna of columnas; track columna) {
+                  <th>{{ columna }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of visibles; track $index) {
+                <tr>
+                  <td>{{ r.codigoAgencia }}</td>
+                  <td>{{ r.documento }}</td>
+                  <td>{{ r.nombreCompleto }}</td>
+                  <td>{{ r.codigoCdat }}</td>
+                  <td>{{ r.fechaApertura }}</td>
+                  <td>{{ r.modalidadCdat }}</td>
+                  <td class="numero">{{ r.valorApertura | number:'1.2-2' }}</td>
+                  <td>{{ r.fechaActualizacion }}</td>
+                  <td class="numero">{{ r.diasDesactualizado }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="6">TOTAL DEL INFORME</td>
+                <td class="numero">{{ total | number:'1.2-2' }}</td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="paginacion form-actions">
+          <button type="button" class="btn btn--secondary" [disabled]="pagina === 1" (click)="pagina = pagina - 1">ANTERIOR</button>
+          <span>Página {{ pagina }} de {{ paginas }}</span>
+          <button type="button" class="btn btn--secondary" [disabled]="pagina === paginas" (click)="pagina = pagina + 1">SIGUIENTE</button>
+        </div>
+      }
+    </section>
+  }
+</div>

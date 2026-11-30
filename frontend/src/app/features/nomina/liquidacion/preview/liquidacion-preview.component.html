@@ -21,8 +21,8 @@
     <div class="form-grid">
 
       <!-- =========================
-           AGENCIA
-           ========================= -->
+      AGENCIA
+      ========================= -->
       <div class="form-group">
         <label>Agencia *</label>
 
@@ -34,20 +34,19 @@
             -- Seleccione --
           </option>
 
-          <option
-            *ngFor="let a of session.getAgencias()"
-            [ngValue]="a.idAgencia">
-
-            {{ a.codigoAgencia }} — {{ a.nombreAgencia }}
-
-          </option>
+          @for (a of session.getAgencias(); track a) {
+            <option
+              [ngValue]="a.idAgencia">
+              {{ a.codigoAgencia }} — {{ a.nombreAgencia }}
+            </option>
+          }
 
         </select>
       </div>
 
       <!-- =========================
-           PERÍODO (AUTOMÁTICO)
-           ========================= -->
+      PERÍODO (AUTOMÁTICO)
+      ========================= -->
       <div class="form-group">
         <label>Período de nómina</label>
 
@@ -56,139 +55,136 @@
           class="form-control"
           [value]="periodoLabel"
           readonly
-        />
+          />
+        </div>
+
       </div>
 
-    </div>
-
-    <!-- =========================
-         ACCIÓN PREVIEW
-         ========================= -->
-    <div class="preview-actions">
-      <button
-        type="submit"
-        class="btn btn--primary"
-        [disabled]="cargando || form.invalid || !puedeLiquidar">
-        {{ cargando ? 'Generando preview...' : 'Generar preview' }}
-      </button>
-    </div>
-
-  </form>
-
-  <!-- ===================================================== -->
-  <!-- ⏳ CARGA / ERROR -->
-  <!-- ===================================================== -->
-  <div *ngIf="cargando" class="loading">
-    Generando simulación de liquidación...
-  </div>
-
-  <div *ngIf="error" class="error">
-    {{ error }}
-  </div>
-
-  <!-- ===================================================== -->
-  <!-- 📊 RESUMEN GENERAL -->
-  <!-- ===================================================== -->
-  <div *ngIf="preview.length > 0" class="resumen-global">
-
-    <div class="resumen-item">
-      <strong>Contratos</strong>
-      <span>{{ totalContratos }}</span>
-    </div>
-
-    <div class="resumen-item">
-      <strong>Total devengados</strong>
-      <span>{{ totalDevengados | number:'1.0-0' }}</span>
-    </div>
-
-    <div class="resumen-item">
-      <strong>Total deducciones</strong>
-      <span>{{ totalDeducciones | number:'1.0-0' }}</span>
-    </div>
-
-    <div class="resumen-item neto">
-      <strong>Neto a pagar</strong>
-      <span>{{ totalNeto | number:'1.0-0' }}</span>
-    </div>
-
-  </div>
-
-  <!-- ===================================================== -->
-  <!-- 📄 PREVIEW POR CONTRATO -->
-  <!-- ===================================================== -->
-  <div
-    *ngFor="let c of preview"
-    class="contrato-card">
-
-    <div class="contrato-header">
-      <!-- ✅ AQUÍ: mostrar nombre (y documento si existe) -->
-      <div><strong>Empleado:</strong>
-        {{ c.contrato.documentoEmpleado || c.contrato.idEmpleado }} — {{ c.contrato.nombreEmpleado || '' }}
+      <!-- =========================
+      ACCIÓN PREVIEW
+      ========================= -->
+      <div class="preview-actions">
+        <button
+          type="submit"
+          class="btn btn--primary"
+          [disabled]="cargando || form.invalid || !puedeLiquidar">
+          {{ cargando ? 'Generando preview...' : 'Generar preview' }}
+        </button>
       </div>
-      <div><strong>Contrato:</strong> {{ c.contrato.idContrato }}</div>
-      <div><strong>IBC:</strong> {{ c.ibc | number:'1.0-0' }}</div>
-      <div class="neto">
-        <strong>Neto:</strong> {{ c.totales.netoPagar | number:'1.0-0' }}
+
+    </form>
+
+    <!-- ===================================================== -->
+    <!-- ⏳ CARGA / ERROR -->
+    <!-- ===================================================== -->
+    @if (cargando) {
+      <div class="loading">
+        Generando simulación de liquidación...
+      </div>
+    }
+
+    @if (error) {
+      <div class="error">
+        {{ error }}
+      </div>
+    }
+
+    <!-- ===================================================== -->
+    <!-- 📊 RESUMEN GENERAL -->
+    <!-- ===================================================== -->
+    @if (preview.length > 0) {
+      <div class="resumen-global">
+        <div class="resumen-item">
+          <strong>Contratos</strong>
+          <span>{{ totalContratos }}</span>
+        </div>
+        <div class="resumen-item">
+          <strong>Total devengados</strong>
+          <span>{{ totalDevengados | number:'1.0-0' }}</span>
+        </div>
+        <div class="resumen-item">
+          <strong>Total deducciones</strong>
+          <span>{{ totalDeducciones | number:'1.0-0' }}</span>
+        </div>
+        <div class="resumen-item neto">
+          <strong>Neto a pagar</strong>
+          <span>{{ totalNeto | number:'1.0-0' }}</span>
+        </div>
+      </div>
+    }
+
+    <!-- ===================================================== -->
+    <!-- 📄 PREVIEW POR CONTRATO -->
+    <!-- ===================================================== -->
+    @for (c of preview; track c) {
+      <div
+        class="contrato-card">
+        <div class="contrato-header">
+          <!-- ✅ AQUÍ: mostrar nombre (y documento si existe) -->
+          <div><strong>Empleado:</strong>
+          {{ c.contrato.documentoEmpleado || c.contrato.idEmpleado }} — {{ c.contrato.nombreEmpleado || '' }}
+        </div>
+        <div><strong>Contrato:</strong> {{ c.contrato.idContrato }}</div>
+        <div><strong>IBC:</strong> {{ c.ibc | number:'1.0-0' }}</div>
+        <div class="neto">
+          <strong>Neto:</strong> {{ c.totales.netoPagar | number:'1.0-0' }}
+        </div>
+      </div>
+      <table class="table detalle">
+        <thead>
+          <tr>
+            <th>Concepto</th>
+            <th>Tipo</th>
+            <th>Origen</th>
+            <th class="center">Cantidad</th>
+            <th class="right">Valor unitario</th>
+            <th class="right">Base</th>
+            <th class="right">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of c.detalles; track d) {
+            <tr>
+              <!-- ✅ AQUÍ: mostrar el código real del concepto -->
+              <td>{{ d.codigoConcepto }}</td>
+              <td>{{ d.tipo }}</td>
+              <td>{{ d.origen }}</td>
+              <td class="center">{{ d.cantidad }}</td>
+              <td class="right">{{ d.valorUnitario | number:'1.0-0' }}</td>
+              <td class="right">{{ d.baseCalculo | number:'1.0-0' }}</td>
+              <td class="right total">{{ d.valorTotal | number:'1.0-0' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="totales-contrato">
+        <span>Devengados: <strong>{{ c.totales.totalDevengados | number:'1.0-0' }}</strong></span>
+        <span>Deducciones: <strong>{{ c.totales.totalDeducciones | number:'1.0-0' }}</strong></span>
+        <span>Provisiones: <strong>{{ c.totales.totalProvisiones | number:'1.0-0' }}</strong></span>
       </div>
     </div>
-
-    <table class="table detalle">
-      <thead>
-      <tr>
-        <th>Concepto</th>
-        <th>Tipo</th>
-        <th>Origen</th>
-        <th class="center">Cantidad</th>
-        <th class="right">Valor unitario</th>
-        <th class="right">Base</th>
-        <th class="right">Total</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr *ngFor="let d of c.detalles">
-        <!-- ✅ AQUÍ: mostrar el código real del concepto -->
-        <td>{{ d.codigoConcepto }}</td>
-
-        <td>{{ d.tipo }}</td>
-        <td>{{ d.origen }}</td>
-        <td class="center">{{ d.cantidad }}</td>
-        <td class="right">{{ d.valorUnitario | number:'1.0-0' }}</td>
-        <td class="right">{{ d.baseCalculo | number:'1.0-0' }}</td>
-        <td class="right total">{{ d.valorTotal | number:'1.0-0' }}</td>
-      </tr>
-      </tbody>
-    </table>
-
-    <div class="totales-contrato">
-      <span>Devengados: <strong>{{ c.totales.totalDevengados | number:'1.0-0' }}</strong></span>
-      <span>Deducciones: <strong>{{ c.totales.totalDeducciones | number:'1.0-0' }}</strong></span>
-      <span>Provisiones: <strong>{{ c.totales.totalProvisiones | number:'1.0-0' }}</strong></span>
-    </div>
-
-  </div>
+  }
 
   <!-- ===================================================== -->
   <!-- 🔘 ACCIONES FINALES -->
   <!-- ===================================================== -->
-  <div *ngIf="preview.length > 0" class="acciones-finales">
-
-    <button
-      type="button"
-      class="btn btn--secondary"
-      (click)="exportarExcel()"
-      [disabled]="cargando || !puedeLiquidar">
-      Exportar
-    </button>
-
-    <button
-      type="button"
-      class="btn btn--primary"
-      (click)="ejecutarLiquidacion()"
-      [disabled]="cargando || !puedeLiquidar">
-      Ejecutar liquidación
-    </button>
-
-  </div>
+  @if (preview.length > 0) {
+    <div class="acciones-finales">
+      <button
+        type="button"
+        class="btn btn--secondary"
+        (click)="exportarExcel()"
+        [disabled]="cargando || !puedeLiquidar">
+        Exportar
+      </button>
+      <button
+        type="button"
+        class="btn btn--primary"
+        (click)="ejecutarLiquidacion()"
+        [disabled]="cargando || !puedeLiquidar">
+        Ejecutar liquidación
+      </button>
+    </div>
+  }
 
 </div>

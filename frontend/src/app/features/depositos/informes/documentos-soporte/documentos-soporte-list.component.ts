@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -17,6 +17,7 @@ import { DocumentosSoporteExporterService } from './documentos-soporte-exporter.
     HeaderActionsComponent
   ],
   templateUrl: './documentos-soporte-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./documentos-soporte-list.component.scss']
 })
 export class DocumentosSoporteListComponent
@@ -32,10 +33,13 @@ export class DocumentosSoporteListComponent
     inject(DocumentosSoporteExporterService);
 
   agencias: any[] = [];
+  tiposSoporte: { codigo: string; descripcion: string }[] = [];
+  private filtrosConsultados: any = null;
 
   filtros = {
 
     agencia: 0,
+      tipoSoporte: '',
 
     fechaDesde:
       new Date()
@@ -143,6 +147,7 @@ export class DocumentosSoporteListComponent
 
       this.agencias =
         data ?? [];
+      this.tiposSoporte = await this.api.tiposSoporte() ?? [];
 
     } catch (e) {
 
@@ -183,6 +188,18 @@ export class DocumentosSoporteListComponent
     }
 
     this.cargando = true;
+    this.resumen = null;
+    this.items = [];
+    this.resumenAgencias = [];
+    this.filtrosConsultados = null;
+
+    const filtros = {
+      ...this.filtros,
+      agencia: String(this.filtros.agencia),
+      descripcionTipo: this.tiposSoporte.find(
+        t => t.codigo === this.filtros.tipoSoporte
+      )?.descripcion ?? 'TODOS'
+    };
 
     try {
 
@@ -190,42 +207,20 @@ export class DocumentosSoporteListComponent
       // 📄 Consulta principal
       // ============================================================
       const response =
-        await this.api.consultar({
+        await this.api.consultar(filtros);
 
-          agencia:
-            String(this.filtros.agencia),
 
-          fechaDesde:
-            this.filtros.fechaDesde,
-
-          fechaHasta:
-            this.filtros.fechaHasta
-
-        });
-
-      this.resumen =
-        response?.resumen ?? null;
-
-      this.items =
-        response?.items ?? [];
 
       // ============================================================
       // 📊 Resumen agencia / forma
       // ============================================================
       const resumenData =
         await this.api
-          .resumenPorAgenciaForma({
+          .resumenPorAgenciaForma(filtros) || [];
 
-            agencia:
-              String(this.filtros.agencia),
-
-            fechaDesde:
-              this.filtros.fechaDesde,
-
-            fechaHasta:
-              this.filtros.fechaHasta
-
-          }) || [];
+      this.resumen = response?.resumen ?? null;
+      this.items = response?.items ?? [];
+      this.filtrosConsultados = filtros;
 
       this.resumenAgencias =
         this.agruparResumen(
@@ -258,6 +253,7 @@ export class DocumentosSoporteListComponent
     this.filtros = {
 
       agencia: 0,
+      tipoSoporte: '',
 
       fechaDesde:
         new Date()
@@ -271,6 +267,7 @@ export class DocumentosSoporteListComponent
 
     };
 
+    this.filtrosConsultados = null;
     this.resumen = null;
 
     this.items = [];
@@ -298,7 +295,7 @@ export class DocumentosSoporteListComponent
 
     this.exporter.exportarExcel(
       this.items,
-      this.filtros
+      this.filtrosConsultados
     );
 
   }

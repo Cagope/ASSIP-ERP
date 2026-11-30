@@ -1,0 +1,33 @@
+.pagina { padding: 16px; font-family: 'Segoe UI', sans-serif; color: #1f2937; }
+h2 { font-size: 19px; color: #14532d; margin: 0 0 16px; }
+.bloque { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.filtros { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+input, select, button { height: 36px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 5px; padding: 0 10px; font: inherit; font-size: 13px; }
+button { background: #14532d; color: white; cursor: pointer; font-weight: 600; }
+button.secundario { background: white; color: #14532d; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.resumen { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 12px; }
+.resumen .bloque { display: flex; flex-direction: column; gap: 6px; }
+.resumen span { font-size: 12px; }
+.resumen strong { font-size: 20px; color: #14532d; }
+.tabla { overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+th { background: #f0fdf4; color: #14532d; }
+.numero { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.error { color: #991b1b; }
+
+h3 { font-size: 14px; color: #14532d; margin: 0 0 12px; }
+tfoot th { border-top: 2px solid #14532d; }
+
+.graficas { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+.donut { width:150px; height:150px; border-radius:50%; display:grid; place-items:center; margin:auto; }
+.donut strong { background:white; border-radius:50%; width:100px; height:100px; display:grid; place-items:center; }
+.barra-fila { display:grid; grid-template-columns:70px 1fr 35px; gap:8px; align-items:center; margin:10px 0; }
+.pista { background:#e2e8f0; height:22px; border-radius:4px; overflow:hidden; }
+.barra { background:#dc2626; height:100%; }
+.verde { background:#15803d; }
+.gris { background:#64748b; }
+.apilada { display:flex; }
+.mora { color:#b91c1c !important; font-weight:600; }

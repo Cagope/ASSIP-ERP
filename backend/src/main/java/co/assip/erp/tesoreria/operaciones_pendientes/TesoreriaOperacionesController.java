@@ -2,6 +2,8 @@
 package co.assip.erp.tesoreria.operaciones_pendientes;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -38,6 +40,8 @@ public class TesoreriaOperacionesController {
     private final UsuarioSesionService usuarioSesionService;
 
     private final AccessValidator accessValidator;
+
+    private final LogEventoService logEventoService;
 
     // =========================================================
     // OBLIGACIONES PENDIENTES
@@ -156,15 +160,18 @@ public class TesoreriaOperacionesController {
     @PostMapping("/confirmar-pago")
     public ResponseEntity<OperacionPagoResponseDTO>
     confirmarPago(
-            @RequestBody OperacionPagoRequestDTO request
+            @RequestBody OperacionPagoRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
         validarAcceso(PERMISO_EXECUTE);
 
-        return ResponseEntity.ok(
-                operacionesEjecucionesService.confirmarPago(
-                        request
-                )
-        );
+        OperacionPagoResponseDTO resultado =
+                operacionesEjecucionesService.confirmarPago(request);
+
+        registrarAuditoriaConfirmacion(
+                "CONFIRMAR PAGO TESORERIA", resultado, httpRequest);
+
+        return ResponseEntity.ok(resultado);
     }
 
     /** Previsualiza el comprobante de entrada bancaria sin registrar movimientos. */
@@ -181,11 +188,50 @@ public class TesoreriaOperacionesController {
     /** Confirma el recaudo bancario de Cartera y registra su ejecución en Tesorería. */
     @PostMapping("/confirmar-recaudo")
     public ResponseEntity<OperacionPagoResponseDTO> confirmarRecaudo(
-            @RequestBody OperacionPagoRequestDTO request
+            @RequestBody OperacionPagoRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
         validarAcceso(PERMISO_EXECUTE);
-        return ResponseEntity.ok(
-                operacionesEjecucionesService.confirmarRecaudo(request)
+
+        OperacionPagoResponseDTO resultado =
+                operacionesEjecucionesService.confirmarRecaudo(request);
+
+        registrarAuditoriaConfirmacion(
+                "CONFIRMAR RECAUDO TESORERIA", resultado, httpRequest);
+
+        return ResponseEntity.ok(resultado);
+    }
+
+    // =========================================================
+    // AUDITORÍA FUNCIONAL DE EJECUCIONES CONFIRMADAS
+    // =========================================================
+
+    private void registrarAuditoriaConfirmacion(
+            String accion,
+            OperacionPagoResponseDTO resultado,
+            HttpServletRequest httpRequest
+    ) {
+        String agencia = resultado.idAgencia() == null
+                ? "N/A"
+                : String.format("%02d", resultado.idAgencia());
+
+        String descripcion = "Agencia=" + agencia
+                + " | Operación pendiente ID=" + resultado.idOperacion()
+                + " | Comprobante=" + resultado.tipoComprobante()
+                + "-" + resultado.numeroComprobante()
+                + " | Fecha contabilización=" + resultado.fechaContabilizacion()
+                + " | Valor ejecutado=" + resultado.valorPagado()
+                + " | Acumulado=" + resultado.valorEjecutadoAcumulado()
+                + " | Saldo pendiente=" + resultado.saldoPendiente()
+                + " | Estado=" + resultado.estadoOperacion()
+                + " | Cantidad líneas=" + resultado.cantidadLineas();
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "TESORERIA",
+                accion,
+                descripcion,
+                httpRequest
         );
     }
 

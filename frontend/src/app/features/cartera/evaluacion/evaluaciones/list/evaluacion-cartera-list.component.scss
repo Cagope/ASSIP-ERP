@@ -43,7 +43,7 @@
   input,
   select {
     width: 100%;
-    height: 34px;
+    height: 37px;
 
     padding: 0 0.65rem;
 
@@ -483,4 +483,32 @@
   }
 
 
+}
+
+// Los selectores de NUEVA EVALUACIÓN conservan el ancho uniforme.
+.nueva-evaluacion-grid .f-row {
+  min-width: 0;
+}
+
+.nueva-evaluacion-grid .f-row small {
+  max-width: 205px;
+}
+
+// Ancho fijo uniforme para AÑO y MES; las acciones van en su propia fila.
+.nueva-evaluacion-grid > .f-row {
+  width: 205px;
+  max-width: 100%;
+  align-self: start;
+}
+
+.nueva-evaluacion-grid > .f-row select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 700px) {
+  .nueva-evaluacion-grid > .f-row {
+    width: 100%;
+  }
 }

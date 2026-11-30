@@ -1,0 +1,168 @@
+<section class="informe">
+  <header class="encabezado">
+    <div>
+      <h1>USUARIOS, ROLES Y PERMISOS</h1>
+      <p>Seguridad · Informe de consulta y auditoría de accesos</p>
+    </div>
+  </header>
+
+  <div class="filtros">
+    <div class="campo">
+      <label for="filtro-usuario">USUARIO</label>
+      <input id="filtro-usuario" type="text" [ngModel]="filtroUsuario()"
+             (ngModelChange)="filtroUsuario.set($event)" (keyup.enter)="consultar()"
+             placeholder="Usuario" />
+    </div>
+    <div class="campo">
+      <label for="filtro-documento">DOCUMENTO</label>
+      <input id="filtro-documento" type="text" [ngModel]="filtroDocumento()"
+             (ngModelChange)="filtroDocumento.set($event)" (keyup.enter)="consultar()"
+             placeholder="Documento" />
+    </div>
+    <div class="campo">
+      <label for="filtro-nombres">NOMBRES</label>
+      <input id="filtro-nombres" type="text" [ngModel]="filtroNombres()"
+             (ngModelChange)="filtroNombres.set($event)" (keyup.enter)="consultar()"
+             placeholder="Nombres" />
+    </div>
+    <div class="campo">
+      <label for="filtro-primer-apellido">PRIMER APELLIDO</label>
+      <input id="filtro-primer-apellido" type="text" [ngModel]="filtroPrimerApellido()"
+             (ngModelChange)="filtroPrimerApellido.set($event)" (keyup.enter)="consultar()"
+             placeholder="Primer apellido" />
+    </div>
+    <div class="campo">
+      <label for="filtro-segundo-apellido">SEGUNDO APELLIDO</label>
+      <input id="filtro-segundo-apellido" type="text" [ngModel]="filtroSegundoApellido()"
+             (ngModelChange)="filtroSegundoApellido.set($event)" (keyup.enter)="consultar()"
+             placeholder="Segundo apellido" />
+    </div>
+    <div class="campo estado">
+      <label for="estado">ESTADO DE ACCESO</label>
+      <select id="estado" [ngModel]="estado()" (ngModelChange)="estado.set($event)">
+        <option value="TODOS">TODOS</option>
+        <option value="VIGENTES">VIGENTES</option>
+        <option value="NO_VIGENTES">NO VIGENTES</option>
+      </select>
+    </div>
+    <button class="primario" type="button" [disabled]="cargando()" (click)="consultar()">
+      {{ cargando() ? 'CONSULTANDO...' : 'CONSULTAR' }}
+    </button>
+    <button type="button" (click)="limpiar()">LIMPIAR</button>
+    <button type="button" [disabled]="!consultado() || descargando() !== null"
+            (click)="descargar('excel')">EXPORTAR EXCEL</button>
+    <button type="button" [disabled]="!consultado() || descargando() !== null"
+            (click)="descargar('pdf')">GENERAR PDF</button>
+  </div>
+
+  @if (error()) {
+    <div class="mensaje-error" role="alert">{{ error() }}</div>
+  }
+
+  @if (consultado()) {
+    <div class="resumen">
+      <div><span>USUARIOS</span><strong>{{ usuarios().length }}</strong></div>
+      <div><span>ACCESO VIGENTE</span><strong>{{ totalVigentes() }}</strong></div>
+      <div><span>ROLES EFECTIVOS</span><strong>{{ totalRolesEfectivos() }}</strong></div>
+    </div>
+
+    <div class="opciones">
+      <label>
+        <input type="checkbox" [ngModel]="mostrarHistoricos()"
+               (ngModelChange)="mostrarHistoricos.set($event)" />
+        MOSTRAR ASIGNACIONES HISTÓRICAS
+      </label>
+      <span>{{ filtrados().length }} usuarios encontrados</span>
+    </div>
+
+    <div class="tabla-contenedor">
+      <table>
+        <thead>
+          <tr>
+            <th>USUARIO</th>
+            <th>NOMBRE</th>
+            <th>CORREO</th>
+            <th>ACTIVO</th>
+            <th>ACCESO VIGENTE</th>
+            <th>ROLES</th>
+            <th>PERMISOS EFECTIVOS</th>
+            <th>DETALLE</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (usuario of filtrados(); track usuario.idUsuario) {
+            <tr>
+              <td>{{ usuario.username }}</td>
+              <td>{{ usuario.nombreCompleto || '—' }}</td>
+              <td>{{ usuario.email || '—' }}</td>
+              <td>{{ usuario.usuarioActivo ? 'SÍ' : 'NO' }}</td>
+              <td>
+                <span [class.vigente]="usuario.accesoUsuarioVigente"
+                      [class.inactivo]="!usuario.accesoUsuarioVigente">
+                  {{ usuario.accesoUsuarioVigente ? 'VIGENTE' : 'NO VIGENTE' }}
+                </span>
+              </td>
+              <td>{{ usuario.roles.length }}</td>
+              <td>{{ usuario.permisosEfectivos.length }}</td>
+              <td>
+                <button class="enlace" type="button"
+                        (click)="alternarUsuario(usuario.idUsuario)">
+                  {{ usuarioExpandido() === usuario.idUsuario ? 'OCULTAR' : 'VER DETALLE' }}
+                </button>
+              </td>
+            </tr>
+            @if (usuarioExpandido() === usuario.idUsuario) {
+              <tr class="fila-detalle">
+                <td colspan="8">
+                  <div class="detalle">
+                    <p><strong>USUARIO:</strong> {{ usuario.username }} ·
+                       <strong>BLOQUEADO:</strong> {{ usuario.usuarioBloqueado ? 'SÍ' : 'NO' }} ·
+                       <strong>VIGENCIA:</strong>
+                       {{ usuario.fechaInicioVigencia ? (usuario.fechaInicioVigencia | date:'dd/MM/yyyy HH:mm') : 'SIN INICIO' }}
+                       —
+                       {{ usuario.fechaFinVigencia ? (usuario.fechaFinVigencia | date:'dd/MM/yyyy HH:mm') : 'SIN FIN' }}
+                    </p>
+                    @for (rol of rolesVisibles(usuario); track rol.idUsuarioRol) {
+                      <div class="rol">
+                        <div class="rol-titulo">
+                          <strong>{{ rol.nombreRol }}</strong>
+                          <span>{{ rol.accesoEfectivo ? 'ACCESO EFECTIVO' : 'SIN ACCESO EFECTIVO' }}</span>
+                        </div>
+                        <p>{{ rol.descripcionRol || '' }} ·
+                           Asignación {{ rol.asignacionActiva ? 'activa' : 'inactiva' }} ·
+                           Rol {{ rol.rolActivo ? 'activo' : 'inactivo' }} ·
+                           Desde {{ rol.fechaDesde ? (rol.fechaDesde | date:'dd/MM/yyyy HH:mm') : 'sin fecha' }} ·
+                           Hasta {{ rol.fechaHasta ? (rol.fechaHasta | date:'dd/MM/yyyy HH:mm') : 'sin límite' }}
+                        </p>
+                        <div class="permisos">
+                          @for (permiso of rol.permisos; track permiso.idPermiso) {
+                            <span [class.no-efectivo]="!permiso.efectivo"
+                                  [title]="permiso.descripcion || ''">
+                              {{ permiso.codigo }} {{ permiso.efectivo ? '✓' : '—' }}
+                            </span>
+                          } @empty {
+                            <em>Este rol no tiene permisos configurados.</em>
+                          }
+                        </div>
+                      </div>
+                    } @empty {
+                      <p>No hay roles para mostrar con el filtro seleccionado.</p>
+                    }
+                    <p class="pie-detalle">
+                      <strong>PERMISOS EFECTIVOS CONSOLIDADOS:</strong>
+                      {{ usuario.permisosEfectivos.length }}
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            }
+          } @empty {
+            <tr><td colspan="8" class="vacio">No se encontraron usuarios con los filtros aplicados.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!cargando()) {
+    <p class="sin-consulta">Seleccione CONSULTAR para cargar el informe de usuarios, roles y permisos.</p>
+  }
+</section>

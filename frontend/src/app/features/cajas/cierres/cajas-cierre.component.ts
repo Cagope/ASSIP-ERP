@@ -1,6 +1,7 @@
+import { obtenerMensajeErrorHttp } from '../../../shared/utils/error-http';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { CajasCierreApi } from './cajas-cierre.api';
@@ -26,6 +27,7 @@ interface DenominacionEfectivo {
     FormsModule
   ],
   templateUrl: './cajas-cierre.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './cajas-cierre.component.scss'
 })
 export class CajasCierreComponent {
@@ -126,7 +128,7 @@ export class CajasCierreComponent {
           this.cargando = false;
 
           this.mensajeError =
-            this.obtenerMensajeError(
+            obtenerMensajeErrorHttp(
               error,
               'No fue posible consultar las denominaciones '
               + 'de efectivo.'
@@ -167,7 +169,7 @@ export class CajasCierreComponent {
           this.cargando = false;
 
           this.mensajeError =
-            this.obtenerMensajeError(
+            obtenerMensajeErrorHttp(
               error,
               'No fue posible preparar el cierre de la caja.'
             );
@@ -219,7 +221,7 @@ export class CajasCierreComponent {
           this.mostrarSeleccionCaja = false;
 
           this.mensajeError =
-            this.obtenerMensajeError(
+            obtenerMensajeErrorHttp(
               error,
               'No fue posible consultar las cajas disponibles.'
             );
@@ -264,7 +266,7 @@ export class CajasCierreComponent {
           this.cargando = false;
 
           this.mensajeError =
-            this.obtenerMensajeError(
+            obtenerMensajeErrorHttp(
               error,
               'No fue posible consultar la caja seleccionada.'
             );
@@ -306,7 +308,7 @@ export class CajasCierreComponent {
           this.cargando = false;
 
           this.mensajeError =
-            this.obtenerMensajeError(
+            obtenerMensajeErrorHttp(
               error,
               'No fue posible recalcular el cierre.'
             );
@@ -456,7 +458,7 @@ export class CajasCierreComponent {
           this.confirmando = false;
 
           this.mensajeError =
-            this.obtenerMensajeError(
+            obtenerMensajeErrorHttp(
               error,
               'No fue posible cerrar la caja.'
             );
@@ -621,30 +623,5 @@ export class CajasCierreComponent {
       && numero >= 0
       ? numero
       : 0;
-  }
-
-
-  private obtenerMensajeError(
-    error: HttpErrorResponse,
-    mensajePredeterminado: string
-  ): string {
-
-    if (
-      typeof error.error === 'string'
-      && error.error.trim()
-    ) {
-      return error.error;
-    }
-
-    if (
-      error.error
-      && typeof error.error === 'object'
-      && typeof error.error.message === 'string'
-      && error.error.message.trim()
-    ) {
-      return error.error.message;
-    }
-
-    return mensajePredeterminado;
   }
 }

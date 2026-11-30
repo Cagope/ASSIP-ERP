@@ -34,6 +34,10 @@ public class MovimientoInteragenciaCuentaDTO {
     private BigDecimal valorCanje;
     private BigDecimal saldoDisponible;
 
+    private String tipoDocumentoSoporte;
+    private String numeroInicialLibreta;
+    private String numeroFinalLibreta;
+
     private String estadoCuenta;
     private Boolean estadoOperativo;
     private String mensajeOperativo;

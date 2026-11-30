@@ -4,7 +4,8 @@ import {
 
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -55,6 +56,7 @@ type FiltroComportamiento =
   templateUrl:
     './vector-comportamiento.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './vector-comportamiento.component.scss'
   ]

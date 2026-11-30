@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import * as XLSX from 'xlsx';
+import { Workbook, Worksheet } from 'exceljs';
 import {
   CancelacionPrepagoDetalle,
   CancelacionPrepagoLinea,
@@ -8,13 +8,13 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class CancelacionPrepagoExporterService {
-  exportar(params: {
+  async exportar(params: {
     fechaCorte: string;
     resumen: CancelacionPrepagoResumen;
     lineas: CancelacionPrepagoLinea[];
     detalle: CancelacionPrepagoDetalle[];
-  }): void {
-    const wb = XLSX.utils.book_new();
+  }): Promise<void> {
+    const wb = new Workbook();
 
     const resumen = [{
       'Fecha corte': params.resumen.fechaCorte,
@@ -87,9 +87,65 @@ export class CancelacionPrepagoExporterService {
       'Deterioro total': x.deterioroTotal
     }));
 
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumen), 'Resumen');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(lineas), 'Por linea');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detalle), 'Detalle creditos');
-    XLSX.writeFile(wb, `cancelacion-prepago-${params.fechaCorte}.xlsx`);
+    this.agregarHoja(wb, 'Resumen', resumen);
+    this.agregarHoja(wb, 'Por linea', lineas);
+    this.agregarHoja(wb, 'Detalle creditos', detalle);
+
+    const contenido = await wb.xlsx.writeBuffer();
+    const blob = new Blob([new Uint8Array(contenido)], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = `cancelacion-prepago-${params.fechaCorte}.xlsx`;
+    document.body.appendChild(enlace);
+
+    try {
+      enlace.click();
+    } finally {
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
+
+  private agregarHoja(
+    libro: Workbook,
+    nombre: string,
+    datos: Record<string, unknown>[]
+  ): void {
+    const hoja: Worksheet = libro.addWorksheet(nombre);
+
+    // Equivalente a json_to_sheet: encabezados en orden y valores tipados.
+    if (datos.length === 0) {
+      return;
+    }
+
+    const columnas: string[] = [];
+    const existentes = new Set<string>();
+    for (const fila of datos) {
+      for (const columna of Object.keys(fila)) {
+        if (!existentes.has(columna)) {
+          existentes.add(columna);
+          columnas.push(columna);
+        }
+      }
+    }
+
+    hoja.addRow(columnas);
+    for (const fila of datos) {
+      hoja.addRow(columnas.map(columna => {
+        const valor = fila[columna];
+        if (valor === null || valor === undefined) {
+          return null;
+        }
+        if (typeof valor === 'string' || typeof valor === 'number' ||
+            typeof valor === 'boolean' || valor instanceof Date) {
+          return valor;
+        }
+        return String(valor);
+      }));
+    }
   }
 }

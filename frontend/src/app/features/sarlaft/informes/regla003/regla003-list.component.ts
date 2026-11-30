@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -34,6 +34,7 @@ interface Regla003DTO {
     HeaderActionsComponent,
   ],
   templateUrl: './regla003-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./regla003-list.component.scss']
 })
 export class Regla003ListComponent {
@@ -45,10 +46,7 @@ export class Regla003ListComponent {
   error = '';
   registros: Regla003DTO[] = [];
 
-  filtros = {
-    desde: '',
-    hasta: ''
-  };
+  fechaCorte = this.fechaHoy();
 
   resumen = {
     total: 0,
@@ -60,27 +58,25 @@ export class Regla003ListComponent {
   buscar() {
     this.error = '';
 
-    if (this.filtros.desde && this.filtros.hasta) {
-      if (this.filtros.desde > this.filtros.hasta) {
-        this.error = 'La fecha inicial no puede ser mayor que la final.';
-        return;
-      }
+    if (!this.fechaCorte) {
+      this.error = 'Seleccione la fecha de corte.';
+      return;
+    }
+
+    if (this.fechaCorte > this.fechaHoy()) {
+      this.error = 'La fecha de corte no puede ser futura.';
+      return;
     }
 
     this.cargando = true;
 
-    const body = {
-      tipo: 'REGLA_003_FORMA_PROHIBIDA',
-      filtros: {
-        desde: this.filtros.desde || null,
-        hasta: this.filtros.hasta || null
-      }
+    const filtros = {
+      fechaCorte: this.fechaCorte
     };
 
-
     this.http.post<Regla003DTO[]>(
-      `${environment.apiUrl}/sarlaft/informes`,
-      body
+      `${environment.apiUrl}/sarlaft/informes/regla-003`,
+      filtros
     ).subscribe({
       next: (res) => {
         this.registros = res || [];
@@ -97,10 +93,18 @@ export class Regla003ListComponent {
   }
 
   limpiar() {
-    this.filtros = { desde: '', hasta: '' };
+    this.fechaCorte = this.fechaHoy();
     this.registros = [];
     this.error = '';
     this.resetResumen();
+  }
+
+  private fechaHoy(): string {
+    const ahora = new Date();
+    const anio = ahora.getFullYear();
+    const mes = String(ahora.getMonth() + 1).padStart(2, '0');
+    const dia = String(ahora.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
   }
 
   private resetResumen() {

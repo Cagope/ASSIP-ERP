@@ -1,7 +1,7 @@
 
-import { CommonModule } from '@angular/common';
+
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { SessionService } from '../../../../../core/auth/session.service';
@@ -25,8 +25,9 @@ interface PyGComparadoAgencia {
 @Component({
   selector: 'app-pyg-comparado',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './pyg-comparado.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./pyg-comparado.component.scss']
 })
 export class PyGComparadoComponent implements OnInit {
@@ -75,7 +76,7 @@ export class PyGComparadoComponent implements OnInit {
 
   /**
    * Obtiene las agencias autorizadas y precarga la agencia activa.
-   * Excluye el consolidado institucional de esta consulta por agencia.
+   * Incluye el consolidado institucional cuando existe autorización.
    */
   ngOnInit(): void {
     this.agencias = this.session.agenciasSig()
@@ -89,6 +90,14 @@ export class PyGComparadoComponent implements OnInit {
         nombreAgencia: agencia.nombreAgencia ?? ''
       }));
 
+    if (this.tienePermiso && this.session.tienePermiso('CONTABILIDAD_EXCEDENTES_PERDIDAS_CONSOLIDADO_VIEW')) {
+      this.agencias.unshift({
+        idAgencia: 1,
+        codigoAgencia: '00',
+        nombreAgencia: 'CONSOLIDADO INSTITUCIONAL'
+      });
+    }
+
     const agenciaActiva = this.session.agenciaActivaSig()?.idAgencia;
 
     this.idAgencia = this.agencias.find(
@@ -101,7 +110,8 @@ export class PyGComparadoComponent implements OnInit {
 
   /** Comprueba el permiso funcional de consulta contable. */
   get tienePermiso(): boolean {
-    return this.session.tienePermiso('CONTABILIDAD_VIEW');
+    return this.session.tienePermiso('CONTABILIDAD_VIEW')
+      && this.session.tienePermiso('CONTABILIDAD_EXCEDENTES_PERDIDAS_VIEW');
   }
 
   /** Valida la agencia y ambos períodos antes de consultar. */
@@ -249,7 +259,7 @@ export class PyGComparadoComponent implements OnInit {
           const extension = tipo === 'pdf' ? 'pdf' : 'xlsx';
 
           const nombreArchivo =
-            `pyg_comparado_${filtro.idAgencia}_` +
+            `pyg_comparado_${this.agencias.find(a => a.idAgencia === filtro.idAgencia)?.codigoAgencia ?? filtro.idAgencia}_` +
             `${filtro.anoPeriodo1}-` +
             `${String(filtro.mesPeriodo1).padStart(2, '0')}_` +
             `${filtro.anoPeriodo2}-` +

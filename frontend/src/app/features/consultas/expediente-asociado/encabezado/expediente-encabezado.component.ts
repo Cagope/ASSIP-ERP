@@ -3,7 +3,8 @@ import {
   Component,
   EventEmitter,
   Input,
-  Output
+  Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -17,6 +18,7 @@ import {
     CommonModule
   ],
   templateUrl: './expediente-encabezado.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./expediente-encabezado.component.scss']
 })
 export class ExpedienteEncabezadoComponent {

@@ -1,0 +1,18 @@
+/* Datos asociados: filtros de exportación */
+.page { padding: 16px 20px; }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; margin-top: 12px; }
+.filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+.f-row { display: flex; flex-direction: column; gap: 6px; min-width: 185px; }
+.f-row-agencia { min-width: 360px; flex: 1; }
+.f-row label { font-family: 'Segoe UI', sans-serif; font-size: 12px; font-weight: 600; color: #334155; }
+.f-row input, .f-row select { height: 36px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 10px; font-family: 'Segoe UI', sans-serif; font-size: 13px; background: #fff; }
+.f-row select { width: 100%; min-width: 180px; }
+.f-row input:disabled, .f-row select:disabled { background: #f1f5f9; color: #64748b; }
+.form-actions { display: flex; align-items: center; gap: 8px; }
+.btn { height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid #cbd5e1; font-family: 'Segoe UI', sans-serif; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.btn--excel { color: #fff; background: #166534; border-color: #166534; }
+.btn--excel:hover:not(:disabled) { background: #15803d; border-color: #15803d; }
+.btn--secondary { color: #334155; background: #fff; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.error { color: #b91c1c; margin-top: 12px; font-size: 13px; }
+@media (max-width: 700px) { .f-row, .f-row-agencia { min-width: 100%; } .form-actions { flex-wrap: wrap; } }

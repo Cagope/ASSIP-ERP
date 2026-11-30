@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { GeneralApi } from '../../../shared/general/general.api';
@@ -24,6 +24,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './causacion-mensual-cdat.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './causacion-mensual-cdat.component.scss'
 })
 export class CausacionMensualCdatComponent {
@@ -47,6 +48,30 @@ export class CausacionMensualCdatComponent {
     numeroComprobante: '',
     confirmado: false
   };
+
+  // La API conserva fechaCorte en formato AAAA-MM-DD.
+  anioSeleccionado: number | null = null;
+  mesSeleccionado: number | null = null;
+  readonly aniosDisponibles = Array.from({ length: 15 }, (_, i) => new Date().getFullYear() - i);
+  readonly mesesDisponibles = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+  ].map((nombre, index) => ({ nombre, valor: index + 1 }));
+
+  actualizarPeriodo(): void {
+    this.preview = null;
+    if (this.anioSeleccionado === null || this.mesSeleccionado === null) {
+      this.model.fechaCorte = '';
+      return;
+    }
+    const ultimoDia = new Date(this.anioSeleccionado, this.mesSeleccionado, 0).getDate();
+    this.model.fechaCorte = `${this.anioSeleccionado}-${String(this.mesSeleccionado).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`;
+  }
+
+  private limpiarPeriodo(): void {
+    this.anioSeleccionado = null;
+    this.mesSeleccionado = null;
+  }
 
   constructor(
     private api: CausacionMensualCdatApi,
@@ -134,6 +159,7 @@ export class CausacionMensualCdatComponent {
         confirmado: false
       };
 
+      this.limpiarPeriodo();
       this.cargarTiposComprobantes();
 
     } catch (err: any) {
@@ -159,6 +185,7 @@ export class CausacionMensualCdatComponent {
       confirmado: false
     };
 
+    this.limpiarPeriodo();
     this.cargarTiposComprobantes();
   }
 

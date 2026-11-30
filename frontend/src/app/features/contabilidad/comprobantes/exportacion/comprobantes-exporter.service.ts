@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import { Workbook } from 'exceljs';
 
 import { Injectable, inject } from '@angular/core';
 import { ExcelExportService, ExcelFila } from '../../../../shared/services/excel-export.service';
@@ -49,7 +49,7 @@ export class ComprobantesExporterService {
   }
 
   /** Presenta cada comprobante como bloque independiente con sus soportes y totales. */
-  exportarImpresionGeneral(datos: DatosExportacion, filtros: FiltrosComprobantes = {}): void {
+  async exportarImpresionGeneral(datos: DatosExportacion, filtros: FiltrosComprobantes = {}): Promise<void> {
     const comprobantes = datos.comprobantes ?? [];
     if (!comprobantes.length) {
       alert('No hay comprobantes para exportar.');
@@ -71,9 +71,9 @@ export class ComprobantesExporterService {
       ['Tipo de comprobante', filtros.tipoComprobante ?? 'Todos'],
       []
     ];
-    const combinaciones: XLSX.Range[] = [];
+    const combinaciones: Array<{ fila: number; desde: number; hasta: number }> = [];
     const combinar = (fila: number, desde: number, hasta: number) => {
-      combinaciones.push({ s: { r: fila, c: desde }, e: { r: fila, c: hasta } });
+      combinaciones.push({ fila, desde, hasta });
     };
     combinar(0, 0, 7);
     let totalGeneralDebito = 0;
@@ -121,22 +121,40 @@ export class ComprobantesExporterService {
     combinar(filas.length - 1, 0, 5);
     filas.push(['DIFERENCIA GENERAL', '', '', '', '', '', totalGeneralDebito - totalGeneralCredito]);
     combinar(filas.length - 1, 0, 5);
-    const hoja = XLSX.utils.aoa_to_sheet(filas);
-    hoja['!merges'] = combinaciones;
-    hoja['!cols'] = [
-      { wch: 20 }, { wch: 38 }, { wch: 21 }, { wch: 34 },
-      { wch: 52 }, { wch: 52 }, { wch: 19 }, { wch: 19 }
-    ];
-    for (let fila = 0; fila < filas.length; fila++) {
-      for (const columna of [6, 7]) {
-        const celda = hoja[XLSX.utils.encode_cell({ r: fila, c: columna })];
-        if (celda?.t === 'n') celda.z = '#,##0.00;[Red](#,##0.00)';
+    const libro = new Workbook();
+    const hoja = libro.addWorksheet('Impresión general');
+    for (const fila of filas) {
+      hoja.addRow(fila.map(valor => valor ?? null));
+    }
+    for (const rango of combinaciones) {
+      hoja.mergeCells(rango.fila + 1, rango.desde + 1, rango.fila + 1, rango.hasta + 1);
+    }
+    [20, 38, 21, 34, 52, 52, 19, 19].forEach((ancho, indice) => {
+      hoja.getColumn(indice + 1).width = ancho;
+    });
+    for (let fila = 1; fila <= filas.length; fila++) {
+      for (const columna of [7, 8]) {
+        const celda = hoja.getCell(fila, columna);
+        if (typeof celda.value === 'number') {
+          celda.numFmt = '#,##0.00;[Red](#,##0.00)';
+        }
       }
     }
-    const libro = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(libro, hoja, 'Impresión general');
-    XLSX.writeFile(libro,
-      `Impresion_General_${this.etiquetaAgencia(comprobantes)}_${this.marcaTiempo()}.xlsx`);
+    const contenido = await libro.xlsx.writeBuffer();
+    const blob = new Blob([new Uint8Array(contenido)], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = `Impresion_General_${this.etiquetaAgencia(comprobantes)}_${this.marcaTiempo()}.xlsx`;
+    document.body.appendChild(enlace);
+    try {
+      enlace.click();
+    } finally {
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
   }
 
   /** Genera dos hojas y conserva una sola fila por movimiento contable. */

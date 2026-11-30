@@ -22,6 +22,16 @@ public class SolicitudDesembolsoRepository {
         this.jdbc = jdbc;
     }
 
+    /** Número de negocio de la solicitud, no identificador interno. */
+    public String obtenerNumeroSolicitud(Integer idSolicitudCredito) {
+        return jdbc.queryForObject(
+                "SELECT numero_solicitud FROM cartera.solicitudes_creditos "
+                        + "WHERE id_solicitud_credito = :idSolicitudCredito",
+                new MapSqlParameterSource("idSolicitudCredito", idSolicitudCredito),
+                String.class
+        );
+    }
+
     // =========================================================
     // BANDEJA DE CRÉDITOS PENDIENTES
     // =========================================================

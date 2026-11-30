@@ -1,12 +1,13 @@
-import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { MoraTempranaCosecha } from './mora-temprana.models';
 
 @Component({
   selector: 'app-mora-temprana-cosechas-chart',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './mora-temprana-cosechas-chart.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./mora-temprana-cosechas-chart.component.scss']
 })
 export class MoraTempranaCosechasChartComponent {

@@ -8,13 +8,17 @@ import co.assip.erp.cdat.cdats.dto.CdatSaveDTO;
 import co.assip.erp.cdat.cdats.dto.CdatSaveResponseDTO;
 import co.assip.erp.contabilidad.consecutivos_comprobantes.ConsecutivosComprobantesService;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.math.BigDecimal;
 import java.util.Map;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 @RestController
 @RequestMapping("/cdat/cdats")
@@ -32,6 +36,8 @@ public class CdatController {
     private final ConsecutivosComprobantesService consecutivosComprobantesService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final JdbcTemplate jdbc;
 
     @GetMapping
     public List<CdatListDTO> listar() {
@@ -138,7 +144,8 @@ public class CdatController {
 
     @PostMapping
     public CdatSaveResponseDTO guardar(
-            @RequestBody CdatSaveDTO dto
+            @RequestBody CdatSaveDTO dto,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_APERTURA);
@@ -149,11 +156,58 @@ public class CdatController {
         Integer idAgencia =
                 usuarioSesionService.agenciaPrincipal();
 
-        return service.guardar(
+        CdatSaveResponseDTO respuesta = service.guardar(
                 dto,
                 idUsuario,
                 idAgencia
         );
+
+        // La apertura se audita una sola vez, después de que el servicio
+        // transaccional haya finalizado correctamente.
+        logEventoService.registrarEvento(
+                idUsuario,
+                "CDAT",
+                "APERTURA CDAT",
+                construirDescripcionApertura(dto, respuesta, idAgencia),
+                request
+        );
+
+        return respuesta;
+    }
+
+    /** Descripción de negocio para Auditoría y Revisoría Fiscal. */
+    private String construirDescripcionApertura(
+            CdatSaveDTO dto, CdatSaveResponseDTO respuesta, Integer idAgencia) {
+        Map<String, Object> datos = jdbc.queryForMap("""
+                SELECT a.codigo_agencia, v.documento,
+                       TRIM(CONCAT_WS(' ', v.primer_apellido, v.segundo_apellido, v.nombres)) AS titular
+                FROM general.datos_agencias a
+                JOIN reporting.vw_hoja_vida_general_total_extendida v
+                  ON v.id_datos_personal = ?
+                WHERE a.id_agencia = ?
+                LIMIT 1
+                """, dto.getIdDatosPersonal(), idAgencia);
+        return "APERTURA CDAT: número=" + respuesta.getCodigoCdat()
+                + "; agencia=" + datos.get("codigo_agencia")
+                + "; cédula titular=" + datos.get("documento")
+                + "; nombre titular=" + datos.get("titular")
+                + "; fecha apertura=" + dto.getFechaAperturaCdat()
+                + "; capital=" + importe(dto.getValorAperturaCdat())
+                + "; plazo meses=" + dto.getPlazoMeses()
+                + "; plazo días=" + dto.getPlazoDias()
+                + "; tasa nominal anual=" + dto.getTasaNominalAnual()
+                + "; modalidad=" + dto.getModalidadCdat()
+                + "; medios=EFECTIVO=" + importe(dto.getValorEfectivo())
+                + ", CHEQUES=" + importe(dto.getValorCheque())
+                + ", AHORROS=" + importe(dto.getValorDepositos())
+                + ", BANCOS=" + importe(dto.getValorBanco())
+                + ", TRASLADOS=" + importe(dto.getValorTrasladosAgencias())
+                + "; comprobante=" + respuesta.getTipoComprobante()
+                + "-" + respuesta.getNumeroComprobante() + ".";
+    }
+
+    private static BigDecimal importe(BigDecimal valor) {
+        return valor == null ? BigDecimal.ZERO : valor;
     }
 
     private void validarAcceso(String permiso) {

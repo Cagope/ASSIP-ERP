@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SessionService } from '../../../core/auth/session.service';
 
@@ -55,6 +55,7 @@ type PlanCuentaBusqueda = {
   selector: 'app-ingreso-activos',
   imports: [CommonModule, ReactiveFormsModule, NumericFormatDirective],
   templateUrl: './ingreso-activos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./ingreso-activos.component.scss']
 })
 export class IngresoActivosComponent implements OnInit {

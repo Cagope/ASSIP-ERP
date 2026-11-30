@@ -4,7 +4,8 @@ import { CommonModule } from '@angular/common';
 import {
   Component,
   inject,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -46,6 +47,7 @@ import {
     FormsModule
   ],
   templateUrl: './traslado-cuentas.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./traslado-cuentas.component.scss']
 })
 export class TrasladoCuentasComponent implements OnInit {
@@ -438,10 +440,15 @@ export class TrasladoCuentasComponent implements OnInit {
       return '';
     }
 
+    const fecha = this.fechaProceso
+      ? this.fechaProceso.split('-').reverse().join('/')
+      : '';
+
     return (
-      `Traslado de cuentas de agencia ` +
-      `${agenciaOrigen.idAgencia} a ` +
-      `${agenciaDestino.idAgencia}.`
+      `Traslado integral de cuentas del asociado desde ` +
+      `${agenciaOrigen.nombreAgencia} (agencia ${agenciaOrigen.codigoAgencia}) ` +
+      `hacia ${agenciaDestino.nombreAgencia} (agencia ${agenciaDestino.codigoAgencia})` +
+      (fecha ? `, con fecha ${fecha}.` : '.')
     );
   }
 

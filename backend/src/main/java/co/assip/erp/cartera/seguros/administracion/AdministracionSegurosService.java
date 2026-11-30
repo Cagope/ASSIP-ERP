@@ -114,13 +114,12 @@ public class AdministracionSegurosService {
         LocalDate vigenciaNueva = hoy.withDayOfMonth(1).plusMonths(1);
         LocalDate inicioAnterior = repository.consultarInicioVigenciaActual(
                 idCreditoSeguro, anterior.fechaCreacion());
-        if (inicioAnterior == null || !inicioAnterior.isBefore(vigenciaNueva)) {
-            throw new IllegalStateException(
-                    "Ya existe una modificación pendiente para el próximo período.");
-        }
         int usuario = usuarioActual();
-        repository.registrarHistorial(
-                anterior, inicioAnterior, vigenciaNueva.minusDays(1), usuario);
+        // Permite corregir una configuración pendiente sin crear historial con fechas inválidas.
+        if (inicioAnterior != null && inicioAnterior.isBefore(vigenciaNueva)) {
+            repository.registrarHistorial(
+                    anterior, inicioAnterior, vigenciaNueva.minusDays(1), usuario);
+        }
         if (!repository.actualizarSeguro(
                 idCreditoSeguro, idCredito, calculada, activo, usuario)) {
             throw new IllegalStateException("No fue posible actualizar el seguro.");

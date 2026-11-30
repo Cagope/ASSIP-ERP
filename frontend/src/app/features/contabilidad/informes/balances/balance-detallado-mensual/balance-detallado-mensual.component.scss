@@ -213,9 +213,9 @@
   button {
     min-height: 37px;
     padding: 9px 18px;
-    border: 1px solid #195b90;
+    border: 1px solid #2563eb;
     border-radius: 5px;
-    background: #195b90;
+    background: #2563eb;
     color: #fff;
     font-size: 12px;
     font-weight: 600;
@@ -223,11 +223,11 @@
     transition: background 0.15s;
 
     &:hover:not(:disabled) {
-      background: #124b78;
+      background: #1d4ed8;
     }
 
     &:focus-visible {
-      outline: 2px solid #195b90;
+      outline: 2px solid #2563eb;
       outline-offset: 3px;
     }
 
@@ -238,7 +238,7 @@
 
     &.secundario {
       background: #fff;
-      color: #195b90;
+      color: #2563eb;
       border-color: #b8cadb;
 
       &:hover:not(:disabled) {

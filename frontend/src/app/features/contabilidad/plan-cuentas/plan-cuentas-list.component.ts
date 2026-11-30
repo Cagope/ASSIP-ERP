@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { Router } from '@angular/router';
 import { SessionService } from '../../../core/auth/session.service';
 
@@ -17,8 +17,9 @@ import { PlanCuentasPrintService } from './plan-cuentas-print.service';
 @Component({
   selector: 'app-plan-cuentas-list',
   standalone: true,
-  imports: [CommonModule, HeaderActionsComponent],
+  imports: [HeaderActionsComponent],
   templateUrl: './plan-cuentas-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./plan-cuentas-list.component.scss']
 })
 export class PlanCuentasListComponent implements OnInit {
@@ -38,17 +39,21 @@ export class PlanCuentasListComponent implements OnInit {
   error = '';
 
   ngOnInit(): void {
-    this.cargar();
+    const recargaInterna = this.router.getCurrentNavigation()?.extras.state?.['recargaPlanCuentas'] === true;
+    this.cargar(!recargaInterna);
   }
 
-  cargar(): void {
+  cargar(auditar = true): void {
     this.cargando = true;
 
     // ⚠️ Por ahora usamos agencia 2 (igual que en tus pruebas PowerShell)
     const idAgencia = 2;
 
     this.api.listar(idAgencia).subscribe({
-      next: (data) => (this.cuentas = data),
+      next: (data) => {
+        this.cuentas = data;
+        if (auditar) this.auditarListado(idAgencia, 'CONSULTA');
+      },
       error: () => (this.error = 'Error al cargar el plan de cuentas'),
       complete: () => (this.cargando = false)
     });
@@ -68,15 +73,25 @@ export class PlanCuentasListComponent implements OnInit {
     if (!c.id) return;  // ← ahora id correcto
 
     this.api.eliminar(c.id, c.idAgencia).subscribe(() => {
-      this.cargar();
+      this.cargar(false);
     });
   }
 
-  exportarExcel(): void {
-    this.exporter.exportar(this.cuentas);
+  async exportarExcel(): Promise<void> {
+    if (!this.cuentas.length) return;
+    await this.exporter.exportar(this.cuentas);
+    this.auditarListado(this.cuentas[0].idAgencia, 'EXCEL');
+  }
+
+  private auditarListado(idAgencia: number, operacion: string): void {
+    this.api.auditarListado(idAgencia, operacion, this.cuentas.length).subscribe({
+      error: () => (this.error = 'No fue posible registrar la auditoría del plan de cuentas.')
+    });
   }
 
   imprimirListado(): void {
-    this.printer.imprimir(this.cuentas);
+    if (this.printer.imprimir(this.cuentas)) {
+      this.auditarListado(this.cuentas[0].idAgencia, 'IMPRESION');
+    }
   }
 }

@@ -1,0 +1,121 @@
+<section class="pagina">
+  <h2>Datos básicos CDAT</h2>
+  <fieldset>
+    <legend>Filtros de consulta</legend>
+    <div class="filtros">
+      <label>Agencia
+        <select [(ngModel)]="agencia" (ngModelChange)="cargarPeriodos()" [disabled]="ocupado">
+          <option [ngValue]="null">TODAS AUTORIZADAS</option>
+          <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+        </select>
+      </label>
+      <label>Estado
+        <select [(ngModel)]="estado" (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option value="A">ACTIVOS</option>
+          <option value="C">CANCELADOS</option>
+          <option value="TODOS">TODOS</option>
+        </select>
+      </label>
+      <label>Fuente
+        <select [(ngModel)]="fuente" (ngModelChange)="cargarPeriodos()" [disabled]="ocupado"><option value="ACTUAL">ACTUAL</option><option value="CIERRE">CIERRE MENSUAL</option></select>
+      </label>
+      <label *ngIf="fuente === 'CIERRE'">Período
+        <select [(ngModel)]="periodo" (ngModelChange)="invalidar()" [disabled]="ocupado"><option *ngFor="let p of periodos" [value]="p.anio+'-'+p.mes">{{p.anio}}-{{p.mes | number:'2.0-0'}}</option></select>
+      </label>
+      <label class="opcion">
+        <input
+          type="checkbox"
+          name="comparar"
+          [(ngModel)]="comparar"
+          (ngModelChange)="invalidar()"
+          [disabled]="ocupado">
+        <span class="opcion-texto">
+          <strong>Comparativo anual</strong>
+          <small>Comparar con el año anterior</small>
+        </span>
+      </label>
+    </div>
+    <div class="acciones">
+      <button class="btn-consultar" (click)="consultar()" [disabled]="ocupado || !listo || (fuente === 'CIERRE' && !periodo)">CONSULTAR</button>
+      <button (click)="limpiar()" [disabled]="ocupado">LIMPIAR</button>
+      <button (click)="excel()" [disabled]="ocupado || !resultado">EXPORTAR EXCEL</button>
+      <button (click)="pdf()" [disabled]="ocupado || !resultado">GENERAR PDF</button>
+    </div>
+    <p *ngIf="ocupado" role="status">Procesando...</p>
+    <p *ngIf="error" class="error" role="alert">{{ error }}</p>
+  </fieldset>
+  <ng-container *ngIf="resultado as analisis">
+    <div class="indicadores"><div>Titulares<strong>{{totales.titulares | number}}</strong></div><div>Saldo vigente<strong>{{totales.vigente | number:'1.2-2'}}</strong></div></div>
+    <section class="bloque" *ngFor="let g of grupos">
+      <h3>{{g.titulo}}</h3>
+      <div class="panel-cuerpo">
+        <div class="tabla"><table><thead><tr><th>Concepto</th><th>CDAT</th><th>Saldo vigente</th></tr></thead><tbody><tr *ngFor="let f of g.filas"><td>{{f.label}}</td><td>{{f.cantidad | number}}</td><td>{{f.vigente | number:'1.2-2'}}</td></tr></tbody></table></div>
+        <div class="grafico"><div class="columnas"><div class="grupo" *ngFor="let f of g.filas"><div class="barras"><div class="verde" [style.height.%]="altura(f.vigente, [totales.vigente])" [title]="f.vigente | number:'1.2-2'"></div></div><small>{{f.label}}</small></div></div></div>
+      </div>
+    </section>
+    <section class="bloque" *ngIf="analisis.solicitud.comparar && comparativo.length"><h3>Comparativo anual de cierres</h3><div class="panel-cuerpo"><div class="tabla"><table><thead><tr><th>Mes</th><th>Año anterior</th><th>Año consultado</th><th>Variación</th></tr></thead><tbody><tr *ngFor="let c of comparativo"><td>{{c.actual.mes}}</td><td>{{c.anterior.saldo | number:'1.2-2'}}</td><td>{{c.actual.saldo | number:'1.2-2'}}</td><td>{{c.actual.saldo-c.anterior.saldo | number:'1.2-2'}}</td></tr></tbody></table></div><div class="grafico"><div class="columnas"><div class="grupo" *ngFor="let c of comparativo"><div class="barras"><div class="azul" [style.height.%]="altura(c.anterior.saldo,saldosHistoricos)"></div><div class="verde" [style.height.%]="altura(c.actual.saldo,saldosHistoricos)"></div></div><small>{{c.actual.mes}}</small></div></div><small>Azul: anterior · Verde: consultado</small></div></div></section>
+    <section class="bloque"><h3>Evolución mensual</h3><div class="panel-cuerpo"><div class="tabla"><table><thead><tr><th>Período</th><th>CDAT</th><th>Titulares</th><th>Saldo vigente</th><th>TNA ponderada</th></tr></thead><tbody><tr *ngFor="let h of analisis.historia"><td>{{h.anio}}-{{h.mes}}</td><td>{{h.cantidad | number}}</td><td>{{h.titulares | number}}</td><td>{{h.saldo | number:'1.2-2'}}</td><td>{{h.tasa | number:'1.2-4'}}</td></tr></tbody></table></div><div class="grafico"><div class="columnas"><div class="grupo" *ngFor="let h of analisis.historia"><div class="barras"><div class="verde" [style.height.%]="altura(h.saldo, saldosHistoricos)" [title]="h.saldo | number:'1.2-2'"></div></div><small>{{h.anio}}-{{h.mes}}</small></div></div></div></div></section>
+  </ng-container>
+  <ng-container *ngIf="resultado as r">
+    <div class="indicadores">
+      <div>Total CDAT<strong>{{ totales.cantidad | number:'1.0-0' }}</strong></div>
+      <div>CDAT activos<strong>{{ totales.activos | number:'1.0-0' }}</strong></div>
+      <div>CDAT cancelados<strong>{{ totales.cancelados | number:'1.0-0' }}</strong></div>
+      <div>Valor apertura<strong>{{ totales.apertura | number:'1.2-2' }}</strong></div>
+      <div>Saldo registrado<strong>{{ totales.saldo | number:'1.2-2' }}</strong></div>
+    </div>
+    <section class="bloque">
+      <h3>Detalle de CDAT</h3>
+      <p *ngIf="!r.detalle.length">No se encontraron registros.</p>
+      <div class="tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Agencia</th>
+              <th>CDAT</th>
+              <th>Documento</th>
+              <th>Titular</th>
+              <th>Estado</th>
+              <th>Fecha apertura</th>
+              <th>Fecha vencimiento</th>
+              <th>Plazo meses</th>
+              <th>Plazo días</th>
+              <th>Amortización</th>
+              <th>TNA %</th>
+              <th>Forma ahorro</th>
+              <th>Cuenta ahorro</th>
+              <th>Valor apertura</th>
+              <th>Saldo registrado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let f of r.detalle">
+              <td>{{ f.codigo_agencia }}</td>
+              <td>{{ f.codigo_cdat }}</td>
+              <td>{{ f.documento }}</td>
+              <td>{{ f.titular }}</td>
+              <td>{{ f.descripcion_estado_cdat }}</td>
+              <td>{{ f.fecha_apertura_cdat | date:'dd/MM/yyyy' }}</td>
+              <td>{{ f.fecha_vencimiento_cdat | date:'dd/MM/yyyy' }}</td>
+              <td>{{ f.plazo_meses }}</td>
+              <td>{{ f.plazo_dias }}</td>
+              <td>{{ f.nombre_amortizacion }}</td>
+              <td>{{ f.tasa_nominal_anual | number:'1.0-6' }}</td>
+              <td>{{ f.codigo_forma_ahorro }}</td>
+              <td>{{ f.codigo_cuenta_ahorro }}</td>
+              <td>{{ f.valor_apertura_cdat | number:'1.2-2' }}</td>
+              <td>{{ f.saldo_actual_cdat | number:'1.2-2' }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="13">TOTAL</td>
+              <td>{{ totales.apertura | number:'1.2-2' }}</td>
+              <td>{{ totales.saldo | number:'1.2-2' }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+</section>

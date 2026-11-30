@@ -1,4 +1,7 @@
 package co.assip.erp.cartera.analisis.cancelacionprepago;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+
 
 import co.assip.erp.cartera.analisis.cancelacionprepago.dto.CancelacionPrepagoCreditoDTO;
 import co.assip.erp.cartera.analisis.cancelacionprepago.dto.CancelacionPrepagoDetalleDTO;
@@ -26,6 +29,9 @@ import java.util.Map;
 public class CancelacionPrepagoController {
 
  private static final String PERMISO_VIEW = "CARTERA_ANALISIS_VIEW";
+    private final LogEventoService logEventoService;
+    private final HttpServletRequest httpRequest;
+
 
  private final CancelacionPrepagoService service;
  private final UsuarioSesionService usuarioSesionService;
@@ -74,7 +80,7 @@ public class CancelacionPrepagoController {
 
   validarAcceso();
 
-  return service.obtenerResumen(fechaCorte);
+  return auditar("Consultó el informe Cancelación y Prepago. Fecha de corte: " + fechaCorte + ".", service.obtenerResumen(fechaCorte));
  }
 
  // =========================================================
@@ -110,13 +116,11 @@ public class CancelacionPrepagoController {
   validarAcceso();
 
   if (clasificacion == null || clasificacion.isBlank()) {
-   return service.listarCreditosPorCorte(fechaCorte);
+   return auditar("Filtró los créditos del informe Cancelación y Prepago. Fecha de corte: " + fechaCorte + ".", service.listarCreditosPorCorte(fechaCorte));
   }
 
-  return service.listarCreditosPorCorteYClasificacion(
-          fechaCorte,
-          clasificacion
-  );
+  return auditar("Filtró los créditos del informe Cancelación y Prepago. Fecha de corte: " + fechaCorte + "; Clasificación: " + clasificacion + ".",
+          service.listarCreditosPorCorteYClasificacion(fechaCorte, clasificacion));
  }
 
  // =========================================================
@@ -131,7 +135,7 @@ public class CancelacionPrepagoController {
 
   validarAcceso();
 
-  return service.obtenerCredito(idCarteraCredito);
+  return auditar("Consultó la historia del crédito " + idCarteraCredito + " en Cancelación y Prepago.", service.obtenerCredito(idCarteraCredito));
  }
 
  // =========================================================
@@ -154,10 +158,8 @@ public class CancelacionPrepagoController {
    return service.listarDetalle(fechaCorte);
   }
 
-  return service.listarDetallePorLinea(
-          fechaCorte,
-          idLineaCredito
-  );
+  return auditar("Filtró el detalle del informe Cancelación y Prepago. Fecha de corte: " + fechaCorte + "; Línea de crédito: " + idLineaCredito + ".",
+          service.listarDetallePorLinea(fechaCorte, idLineaCredito));
  }
 
  // =========================================================
@@ -172,9 +174,7 @@ public class CancelacionPrepagoController {
 
   validarAcceso();
 
-  return service.listarHistoriaCredito(
-          idCarteraCredito
-  );
+  return service.listarHistoriaCredito(idCarteraCredito);
  }
 
  // =========================================================
@@ -193,4 +193,35 @@ public class CancelacionPrepagoController {
           PERMISO_VIEW
   );
  }
+
+    // Auditoría funcional: solo registra consultas completadas correctamente.
+    // La operación original se evalúa antes de llamar a este método.
+    private <T> T auditar(String descripcion, T resultado) {
+        StringBuilder detalle = new StringBuilder(descripcion);
+        String[] filtros = {
+                "fechaCorte", "fechaDesde", "fechaHasta", "cosechaDesde", "cosechaHasta",
+                "hastaCorte", "cosecha", "idAgencia", "idLineaCredito", "indicador",
+                "fechaInicial", "fechaFinal", "periodoDesde", "periodoHasta"
+        };
+        for (String filtro : filtros) {
+            String valor = httpRequest.getParameter(filtro);
+            if (valor != null && !valor.isBlank()) {
+                detalle.append(" ").append(filtro).append(": ")
+                        .append(valor.length() > 50 ? valor.substring(0, 50) : valor).append(";");
+            }
+        }
+        String ruta = httpRequest.getRequestURI();
+        if (ruta.contains("/persona/") || ruta.contains("/credito/")
+                || ruta.contains("/bien/") || ruta.matches(".*/creditos/\\d+")) {
+            detalle.append(" Recurso consultado: ").append(ruta).append(".");
+        }
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "CONSULTAR CANCELACION Y PREPAGO",
+                detalle.toString(),
+                httpRequest
+        );
+        return resultado;
+    }
 }

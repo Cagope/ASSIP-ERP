@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
@@ -29,6 +29,7 @@ import {
     MoraTempranaPrimeraMoraChartComponent
   ],
   templateUrl: './mora-temprana.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./mora-temprana.component.scss']
 })
 export class MoraTempranaComponent implements OnInit {

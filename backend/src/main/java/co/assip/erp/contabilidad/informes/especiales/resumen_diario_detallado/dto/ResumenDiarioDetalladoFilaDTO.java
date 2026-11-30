@@ -9,6 +9,7 @@ import java.time.LocalDate;
  */
 public record ResumenDiarioDetalladoFilaDTO(
         Integer idAuxiliarContable,
+        String codigoAgencia,
         LocalDate fecha,
         String tipoComprobante,
         String numeroComprobante,

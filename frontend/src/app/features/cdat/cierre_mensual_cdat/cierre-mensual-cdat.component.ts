@@ -1,5 +1,6 @@
+import { obtenerMensajeErrorHttp } from '../../../shared/utils/error-http';
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { GeneralApi } from '../../../shared/general/general.api';
@@ -17,6 +18,7 @@ import { CierreMensualCdatExporterService } from './cierre-mensual-cdat-exporter
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './cierre-mensual-cdat.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cierre-mensual-cdat.component.scss']
 })
 export class CierreMensualCdatComponent {
@@ -38,6 +40,43 @@ export class CierreMensualCdatComponent {
     fechaCorte: this.obtenerUltimoDiaMesActual(),
     confirmado: false
   };
+
+  // Selectores de presentación: el contrato de la API sigue usando fechaCorte.
+  anioSeleccionado = Number(this.model.fechaCorte.substring(0, 4));
+  mesSeleccionado = Number(this.model.fechaCorte.substring(5, 7));
+
+  aniosDisponibles: number[] = Array.from(
+    { length: 21 }, (_, i) => new Date().getFullYear() - 15 + i
+  );
+
+  mesesDisponibles = [
+    { valor: 1, nombre: 'Enero' },
+    { valor: 2, nombre: 'Febrero' },
+    { valor: 3, nombre: 'Marzo' },
+    { valor: 4, nombre: 'Abril' },
+    { valor: 5, nombre: 'Mayo' },
+    { valor: 6, nombre: 'Junio' },
+    { valor: 7, nombre: 'Julio' },
+    { valor: 8, nombre: 'Agosto' },
+    { valor: 9, nombre: 'Septiembre' },
+    { valor: 10, nombre: 'Octubre' },
+    { valor: 11, nombre: 'Noviembre' },
+    { valor: 12, nombre: 'Diciembre' }
+  ];
+
+  actualizarFechaCorte(): void {
+    const ultimoDia = new Date(this.anioSeleccionado, this.mesSeleccionado, 0).getDate();
+    this.model.fechaCorte = `${this.anioSeleccionado}-${String(this.mesSeleccionado).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`;
+    this.preview = null;
+  }
+
+  private sincronizarPeriodoDesdeFecha(): void {
+    this.anioSeleccionado = Number(this.model.fechaCorte.substring(0, 4));
+    this.mesSeleccionado = Number(this.model.fechaCorte.substring(5, 7));
+    if (!this.aniosDisponibles.includes(this.anioSeleccionado)) {
+      this.aniosDisponibles = [...this.aniosDisponibles, this.anioSeleccionado].sort((a, b) => a - b);
+    }
+  }
 
   constructor(
     private api: CierreMensualCdatApi,
@@ -68,7 +107,7 @@ export class CierreMensualCdatComponent {
       }
 
     } catch (err: any) {
-      this.error = err?.error?.message || 'No se pudo generar el preview del cierre mensual.';
+      this.error = obtenerMensajeErrorHttp(err, 'No se pudo generar el preview del cierre mensual.');
     } finally {
       this.procesando = false;
     }
@@ -127,6 +166,7 @@ export class CierreMensualCdatComponent {
         fechaCorte: this.obtenerUltimoDiaMesActual(),
         confirmado: false
       };
+      this.sincronizarPeriodoDesdeFecha();
 
       // Recarga listado
       await this.cargarCierres();
@@ -134,8 +174,7 @@ export class CierreMensualCdatComponent {
     } catch (err: any) {
 
       this.error =
-        err?.error?.message ||
-        'No se pudo aplicar el cierre mensual CDAT.';
+        obtenerMensajeErrorHttp(err, 'No se pudo aplicar el cierre mensual CDAT.');
 
     } finally {
 
@@ -154,6 +193,7 @@ export class CierreMensualCdatComponent {
       fechaCorte: this.obtenerUltimoDiaMesActual(),
       confirmado: false
     };
+    this.sincronizarPeriodoDesdeFecha();
   }
 
   async cargarAgencias(): Promise<void> {
@@ -177,7 +217,7 @@ export class CierreMensualCdatComponent {
     try {
       this.cierres = await this.api.listar();
     } catch (err: any) {
-      this.error = err?.error?.message || 'No se pudieron cargar los cierres mensuales.';
+      this.error = obtenerMensajeErrorHttp(err, 'No se pudieron cargar los cierres mensuales.');
       this.cierres = [];
     } finally {
       this.cargando = false;
@@ -201,9 +241,10 @@ export class CierreMensualCdatComponent {
         fechaCorte: this.preview.fechaCorte,
         confirmado: true
       };
+      this.sincronizarPeriodoDesdeFecha();
 
     } catch (err: any) {
-      this.error = err?.error?.message || 'No se pudo consultar el cierre mensual.';
+      this.error = obtenerMensajeErrorHttp(err, 'No se pudo consultar el cierre mensual.');
     } finally {
       this.procesando = false;
     }
@@ -266,7 +307,7 @@ export class CierreMensualCdatComponent {
       await this.cargarCierres();
 
     } catch (err: any) {
-      this.error = err?.error?.message || 'No se pudo eliminar el cierre mensual CDAT.';
+      this.error = obtenerMensajeErrorHttp(err, 'No se pudo eliminar el cierre mensual CDAT.');
     } finally {
       this.procesando = false;
     }

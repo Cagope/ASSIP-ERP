@@ -1,6 +1,6 @@
 
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
@@ -25,8 +25,9 @@ interface PyGSinFormatoAgencia {
 @Component({
   selector: 'app-pyg-sin-formato',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './pyg-sin-formato.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./pyg-sin-formato.component.scss']
 })
 export class PyGSinFormatoComponent implements OnInit {
@@ -79,6 +80,16 @@ export class PyGSinFormatoComponent implements OnInit {
         nombreAgencia: agencia.nombreAgencia ?? ''
       }));
 
+    if (this.session.tienePermiso('CONTABILIDAD_VIEW')
+        && this.session.tienePermiso('CONTABILIDAD_EXCEDENTES_PERDIDAS_VIEW')
+        && this.session.tienePermiso('CONTABILIDAD_EXCEDENTES_PERDIDAS_CONSOLIDADO_VIEW')) {
+      this.agencias.unshift({
+        idAgencia: 1,
+        codigoAgencia: '00',
+        nombreAgencia: 'CONSOLIDADO INSTITUCIONAL'
+      });
+    }
+
     const idAgenciaActiva =
       this.session.agenciaActivaSig()?.idAgencia;
 
@@ -103,6 +114,7 @@ export class PyGSinFormatoComponent implements OnInit {
     return !this.consultando
       && this.exportando === null
       && this.session.tienePermiso('CONTABILIDAD_VIEW')
+      && this.session.tienePermiso('CONTABILIDAD_EXCEDENTES_PERDIDAS_VIEW')
       && this.idAgencia !== null
       && this.agencias.some(
         agencia => agencia.idAgencia === Number(this.idAgencia)
@@ -211,7 +223,7 @@ export class PyGSinFormatoComponent implements OnInit {
         next: archivo => {
           const extension = tipo === 'pdf' ? 'pdf' : 'xlsx';
           const nombreArchivo =
-            `pyg_sin_formato_${filtro.idAgencia}_` +
+            `pyg_sin_formato_${this.agencias.find(a => a.idAgencia === filtro.idAgencia)?.codigoAgencia ?? filtro.idAgencia}_` +
             `${filtro.ano}_${String(filtro.mes).padStart(2, '0')}.` +
             extension;
 

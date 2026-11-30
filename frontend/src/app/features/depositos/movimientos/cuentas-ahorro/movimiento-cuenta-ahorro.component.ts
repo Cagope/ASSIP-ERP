@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { NumericFormatDirective } from '../../../../shared/utils/numeric-format.directive';
@@ -34,6 +34,7 @@ import { SessionService } from '../../../../core/auth/session.service';
     ExtractoCuentaSharedComponent
   ],
   templateUrl: './movimiento-cuenta-ahorro.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./movimiento-cuenta-ahorro.component.scss']
 })
 export class MovimientoCuentaAhorroComponent implements OnInit {

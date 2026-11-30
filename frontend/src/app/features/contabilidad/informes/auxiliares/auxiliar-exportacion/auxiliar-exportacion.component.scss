@@ -95,24 +95,28 @@
 
 .acciones {
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 10px;
   margin-top: 18px;
 }
 
 .btn-consultar {
-  min-height: 38px;
-  padding: 8px 22px;
-  border: 1px solid #1d4ed8;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid #2563eb;
   border-radius: 6px;
-  background: #1d4ed8;
+  background: #2563eb;
   color: #fff;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
 
   &:disabled {
-    opacity: 0.55;
+    background: #e5e7eb;
+    border-color: #e5e7eb;
+    color: #94a3b8;
+    opacity: 1;
     cursor: not-allowed;
   }
 }
@@ -135,6 +139,5 @@
   .panel-filtros { padding: 14px; }
   .filtros-grid { grid-template-columns: 1fr; }
   .campo-agencia { grid-column: auto; }
-  .acciones { justify-content: stretch; }
-  .btn-consultar { width: 100%; }
+  .acciones { justify-content: flex-start; }
 }

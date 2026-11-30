@@ -1,0 +1,24 @@
+package co.assip.erp.cartera.informes.cancelados;
+import co.assip.erp.cartera.informes.cancelados.dto.CarteraCanceladosResponseDTO;
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+@Service
+@RequiredArgsConstructor
+public class CarteraCanceladosService {
+    private final CarteraCanceladosRepository repository;
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public CarteraCanceladosResponseDTO consultar(LocalDate desde, LocalDate hasta, Integer agencia,
+            boolean consolidado, String clasificacion, String linea, String garantia) {
+        if (hasta.isBefore(desde)) throw new IllegalArgumentException("La fecha final debe ser igual o posterior a la inicial.");
+        if (desde.getYear() != hasta.getYear()) throw new IllegalArgumentException("Seleccione fechas del mismo año para comparar con el año anterior.");
+        int ano = desde.getYear() - 1;
+        var detalle = repository.detalle(desde, hasta, agencia, consolidado, clasificacion, linea, garantia);
+        var referencia = repository.detalle(LocalDate.of(ano,1,1), LocalDate.of(ano,12,31), agencia, consolidado, clasificacion, linea, garantia);
+        return new CarteraCanceladosResponseDTO(desde, hasta, ano, detalle, referencia);
+    }
+}

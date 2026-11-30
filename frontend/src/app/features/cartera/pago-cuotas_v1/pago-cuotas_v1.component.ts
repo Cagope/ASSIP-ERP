@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, ViewChild } from '@angular/core';
+import { Component, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NumericFormatDirective } from '../../../shared/utils/numeric-format.directive';
 import { Subject, takeUntil } from 'rxjs';
@@ -27,6 +27,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, NumericFormatDirective, ConsultaCreditosBuscadorComponent, TablaAmortizacionComponent],
   templateUrl: './pago-cuotas_v1.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./pago-cuotas_v1.component.scss']
 })
 export class PagoCuotasV1Component implements OnDestroy {

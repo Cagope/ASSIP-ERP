@@ -4,15 +4,17 @@
 
   <div class="card">
 
-    <div class="form-grid">
+    <div class="form-grid filtros-conceptos">
 
       <div class="form-group">
         <label>Concepto</label>
         <select class="form-control" [(ngModel)]="codigoConcepto">
           <option [ngValue]="null">-- Todos --</option>
-          <option *ngFor="let c of conceptos" [ngValue]="c.codigoConcepto">
-            {{ c.codigoConcepto }} — {{ c.nombreConcepto }}
-          </option>
+          @for (c of conceptos; track c) {
+            <option [ngValue]="c.codigoConcepto">
+              {{ c.codigoConcepto }} — {{ c.nombreConcepto }}
+            </option>
+          }
         </select>
       </div>
 
@@ -36,75 +38,67 @@
         <input type="date" class="form-control" [(ngModel)]="fechaFinal">
       </div>
 
-    </div>
-
-    <div class="actions-process">
-
-      <div class="actions-process-left">
-
+      <div class="actions-process">
         <button
           type="button"
-          class="btn btn--secondary"
-          (click)="limpiar()">
-          Limpiar
+          class="btn btn--primary btn-consultar"
+          (click)="consultar()">
+          Consultar
         </button>
 
         <button
           type="button"
-          class="btn btn--secondary"
+          class="btn btn--secondary btn-exportar"
           (click)="exportarExcel()"
           [disabled]="rows.length === 0">
           Exportar
         </button>
 
-      </div>
-
-      <div class="actions-process-right">
-
         <button
           type="button"
-          class="btn btn--primary"
-          (click)="consultar()">
-          Consultar
+          class="btn btn--secondary btn-limpiar"
+          (click)="limpiar()">
+          Limpiar
         </button>
-
       </div>
 
     </div>
-
   </div>
 
-  <div class="card resumen" *ngIf="rows.length > 0">
-    <strong>Total general:</strong> {{ totalGeneral | number }}
-  </div>
+  @if (rows.length > 0) {
+    <div class="card resumen">
+      <strong>Total general:</strong> {{ totalGeneral | number }}
+    </div>
+  }
 
   <div class="card tabla-card">
 
-    <table class="table table-sm table-bordered table-hover" *ngIf="rows.length > 0">
-
-      <thead>
-      <tr>
-        <th>Concepto</th>
-        <th>Nombre</th>
-        <th>Tipo</th>
-        <th>Registros</th>
-        <th>Cantidad</th>
-        <th>Valor</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr *ngFor="let r of rows">
-        <td>{{ r.codigoConcepto }}</td>
-        <td>{{ r.nombreConcepto }}</td>
-        <td>{{ r.tipoConcepto }}</td>
-        <td class="text-end">{{ r.cantidadRegistros }}</td>
-        <td class="text-end">{{ r.totalCantidad }}</td>
-        <td class="text-end">{{ r.totalValor | number }}</td>
-      </tr>
-      </tbody>
-
-    </table>
+    @if (rows.length > 0) {
+      <table class="table table-sm table-bordered table-hover">
+        <thead>
+          <tr>
+            <th>Concepto</th>
+            <th>Nombre</th>
+            <th>Tipo</th>
+            <th>Registros</th>
+            <th>Cantidad</th>
+            <th>Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows; track r) {
+            <tr>
+              <td>{{ r.codigoConcepto }}</td>
+              <td>{{ r.nombreConcepto }}</td>
+              <td>{{ r.tipoConcepto }}</td>
+              <td class="text-end">{{ r.cantidadRegistros }}</td>
+              <td class="text-end">{{ r.totalCantidad }}</td>
+              <td class="text-end">{{ r.totalValor | number }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
 
   </div>
 

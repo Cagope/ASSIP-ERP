@@ -1,247 +1,139 @@
 <div class="page">
-
-  <!-- =======================================================
-       ENCABEZADO
-       ======================================================= -->
-
   <header class="page-header">
     <div>
-      <h2>Roles y permisos</h2>
-
-      <p>
-        Administre los permisos funcionales asignados
-        a cada rol del sistema.
-      </p>
+      <h2>ROLES Y PERMISOS</h2>
+      <p>Administración de roles y autorizaciones funcionales del sistema.</p>
     </div>
+    <button type="button" class="btn btn-primary" [disabled]="guardando()" (click)="nuevoRol()">NUEVO ROL</button>
   </header>
 
-  <!-- =======================================================
-       MENSAJES
-       ======================================================= -->
+  @if (error()) { <div class="alert alert-error" role="alert">{{ error() }}</div> }
+  @if (mensaje()) { <div class="alert alert-success" role="status">{{ mensaje() }}</div> }
 
-  @if (error()) {
-  <div class="alert alert-error">
-    {{ error() }}
-  </div>
+  @if (modoEdicion() !== 'NINGUNO') {
+    <section class="card form-card">
+      <h3>{{ modoEdicion() === 'CREAR' ? 'CREAR ROL' : 'EDITAR ROL' }}</h3>
+      <div class="form-grid">
+        <label>
+          <span>NOMBRE DEL ROL</span>
+          <input type="text" maxlength="100" [ngModel]="nombreFormulario()" (ngModelChange)="nombreFormulario.set($event)" [disabled]="guardando()" />
+        </label>
+        <label>
+          <span>DESCRIPCIÓN</span>
+          <input type="text" [ngModel]="descripcionFormulario()" (ngModelChange)="descripcionFormulario.set($event)" [disabled]="guardando()" />
+        </label>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" [disabled]="guardando()" (click)="cancelarFormulario()">CANCELAR</button>
+        <button type="button" class="btn btn-primary" [disabled]="guardando() || !nombreFormulario().trim()" (click)="guardarRol()">GUARDAR ROL</button>
+      </div>
+    </section>
   }
-
-  @if (mensaje()) {
-  <div class="alert alert-success">
-    {{ mensaje() }}
-  </div>
-  }
-
-  <!-- =======================================================
-       CARGA
-       ======================================================= -->
 
   @if (cargando()) {
-
-  <section class="card estado-card">
-    Cargando roles y permisos...
-  </section>
-
+    <section class="card empty-state">Cargando roles y permisos...</section>
   } @else {
-
-  <div class="roles-layout">
-
-    <!-- ===================================================
-         ROLES
-         =================================================== -->
-
-    <section class="card roles-panel">
-
-      <div class="section-header">
-        <div>
-          <h3>Roles</h3>
-
-          <p>
-            Seleccione el rol que desea administrar.
-          </p>
+    <div class="roles-layout">
+      <section class="card roles-panel">
+        <div class="section-header">
+          <h3>ROLES</h3>
+          <span class="counter">{{ roles().length }}</span>
         </div>
-
-        <span class="count">
-            {{ roles().length }}
-          </span>
-      </div>
-
-      <div class="roles-list">
-
-        @for (
-        rol of roles();
-        track rol.idRol
-        ) {
-
-        <button
-          type="button"
-          class="role-item"
-          [class.selected]="esRolSeleccionado(rol)"
-          [disabled]="rol.activo === false"
-          (click)="seleccionarRol(rol)"
-        >
-
+        <div class="panel-search">
+          <input type="search" placeholder="Buscar por nombre o descripción" [ngModel]="busquedaRoles()" (ngModelChange)="busquedaRoles.set($event)" />
+        </div>
+        <div class="roles-list">
+          @for (rol of rolesFiltrados(); track rol.idRol) {
+            <button type="button" class="role-item" [class.selected]="rolSeleccionado()?.idRol === rol.idRol"
+              [disabled]="guardando() || cargandoPermisos()" (click)="seleccionarRol(rol)">
               <span class="role-main">
-                <strong>
-                  {{ rol.nombreRol }}
-                </strong>
-
-                <small>
-                  ID {{ rol.idRol }}
-                </small>
+                <strong>{{ rol.nombreRol }}</strong>
+                <small>{{ rol.descripcion || 'Sin descripción' }}</small>
               </span>
-
-          <span
-            class="status"
-            [class.inactive]="rol.activo === false"
-          >
-                {{
-                  rol.activo === false
-                    ? 'Inactivo'
-                    : 'Activo'
-                }}
-              </span>
-
-        </button>
-
-        } @empty {
-
-        <div class="empty-state">
-          No existen roles registrados.
+              <span class="status" [class.inactive]="rol.activo === false">{{ rol.activo === false ? 'INACTIVO' : 'ACTIVO' }}</span>
+            </button>
+          } @empty {
+            <div class="empty-state">No hay roles que coincidan con la búsqueda.</div>
+          }
         </div>
+      </section>
 
+      <section class="card permissions-panel">
+        @if (rolSeleccionado(); as rol) {
+          <div class="section-header role-detail-header">
+            <div>
+              <h3>{{ rol.nombreRol }}</h3>
+              <p>{{ rol.descripcion || 'Sin descripción' }}</p>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn btn-secondary" [disabled]="guardando() || cargandoPermisos()" (click)="editarRol()">EDITAR</button>
+              <button type="button" class="btn" [class.btn-danger]="rol.activo !== false" [class.btn-secondary]="rol.activo === false"
+                [disabled]="guardando() || cargandoPermisos()" (click)="cambiarEstado()">
+                {{ rol.activo === false ? 'ACTIVAR' : 'DESACTIVAR' }}
+              </button>
+            </div>
+          </div>
+
+          @if (rol.activo === false) {
+            <div class="inactive-notice">Este rol está inactivo. Sus permisos se conservan para consulta, pero no pueden modificarse hasta activarlo.</div>
+          }
+
+          @if (cargandoPermisos()) {
+            <div class="empty-state">Consultando permisos asignados...</div>
+          } @else {
+            <div class="filters">
+              <input type="search" placeholder="Buscar permiso o descripción" [ngModel]="busquedaPermisos()" (ngModelChange)="busquedaPermisos.set($event)" />
+              <select [ngModel]="moduloSeleccionado()" (ngModelChange)="moduloSeleccionado.set($event)" aria-label="Filtrar por módulo">
+                @for (modulo of modulos(); track modulo) { <option [value]="modulo">{{ modulo === 'TODOS' ? 'TODOS LOS MÓDULOS' : modulo }}</option> }
+              </select>
+              <select [ngModel]="filtroPermisos()" (ngModelChange)="filtroPermisos.set($event)" aria-label="Filtrar por asignación">
+                <option value="TODOS">TODOS</option>
+                <option value="ASIGNADOS">ASIGNADOS</option>
+                <option value="DISPONIBLES">NO ASIGNADOS</option>
+              </select>
+            </div>
+            <div class="permissions-scroll">
+              @for (grupo of grupos(); track grupo.modulo) {
+                <details class="permission-group" open>
+                  <summary class="group-title">
+                    <h4>{{ grupo.modulo.replaceAll('_', ' ') }}</h4>
+                    <span class="group-summary">
+                      {{ grupo.asignados }} de {{ grupo.permisos.length }} asignados
+                      <span class="group-chevron" aria-hidden="true"></span>
+                    </span>
+                  </summary>
+                  <div class="permissions-list">
+                    @for (permiso of grupo.permisos; track permiso.idPermiso) {
+                      <label class="permission-item" [class.checked]="permisoSeleccionado(permiso.idPermiso)">
+                        <input type="checkbox" [checked]="permisoSeleccionado(permiso.idPermiso)"
+                          [disabled]="guardando() || rol.activo === false || permiso.activo === false"
+                          (change)="cambiarPermiso(permiso.idPermiso, $any($event.target).checked)" />
+                        <span class="permission-content">
+                          <strong>{{ permiso.codigo }}</strong>
+                          <small>{{ permiso.descripcion || 'Sin descripción' }}</small>
+                          @if (permiso.activo === false) { <small class="inactive-text">PERMISO INACTIVO</small> }
+                        </span>
+                      </label>
+                    }
+                  </div>
+                </details>
+              } @empty {
+                <div class="empty-state">No hay permisos que coincidan con los filtros.</div>
+              }
+            </div>
+            <footer class="permissions-actions">
+              <span>{{ cantidadPermisosSeleccionados() }} permisos asignados {{ cambiosPermisos() ? '· Cambios pendientes' : '' }}</span>
+              <button type="button" class="btn btn-primary" [disabled]="guardando() || rol.activo === false || !cambiosPermisos()"
+                (click)="guardarPermisos()">{{ guardando() ? 'GUARDANDO...' : 'GUARDAR PERMISOS' }}</button>
+            </footer>
+          }
+        } @else {
+          <div class="empty-selection">
+            <h3>PERMISOS DEL ROL</h3>
+            <p>Seleccione un rol de la lista para consultar y administrar sus permisos.</p>
+          </div>
         }
-
-      </div>
-
-    </section>
-
-    <!-- ===================================================
-         PERMISOS
-         =================================================== -->
-
-    <section class="card permissions-panel">
-
-      @if (!hayRolSeleccionado()) {
-
-      <div class="empty-selection">
-        <h3>Permisos del rol</h3>
-
-        <p>
-          Seleccione un rol para consultar
-          y administrar sus permisos.
-        </p>
-      </div>
-
-      } @else {
-
-      <div class="section-header permissions-header">
-
-        <div>
-          <h3>
-            {{ rolSeleccionado()?.nombreRol }}
-          </h3>
-
-          <p>
-            Seleccione las operaciones que estarán
-            autorizadas para este rol.
-          </p>
-        </div>
-
-        <span class="selected-count">
-              {{ cantidadPermisosSeleccionados() }}
-              permisos
-            </span>
-
-      </div>
-
-      @if (cargandoPermisos()) {
-
-      <div class="loading-permissions">
-        Consultando permisos del rol...
-      </div>
-
-      } @else {
-
-      <div class="permissions-list">
-
-        @for (
-        permiso of permisos();
-        track permiso.idPermiso
-        ) {
-
-        <label class="permission-item">
-
-          <input
-            type="checkbox"
-            [checked]="permisoSeleccionado(
-                      permiso.idPermiso
-                    )"
-            [disabled]="guardando()"
-            (change)="cambiarPermiso(
-                      permiso.idPermiso,
-                      $any($event.target).checked
-                    )"
-          />
-
-          <span class="permission-content">
-
-                    <strong>
-                      {{ permiso.codigo }}
-                    </strong>
-
-                    <small>
-                      {{
-                        permiso.descripcion
-                          || 'Sin descripción'
-                      }}
-                    </small>
-
-                  </span>
-
-        </label>
-
-        } @empty {
-
-        <div class="empty-state">
-          No existen permisos activos registrados.
-        </div>
-
-        }
-
-      </div>
-
-      <footer class="permissions-actions">
-
-              <span class="selection-summary">
-                {{ cantidadPermisosSeleccionados() }}
-                de
-                {{ permisos().length }}
-                seleccionados
-              </span>
-
-        <button
-          type="button"
-          class="btn-primary"
-          [disabled]="guardando()"
-          (click)="guardarPermisos()"
-        >
-          {{
-          guardando()
-          ? 'Guardando...'
-          : 'Guardar permisos'
-          }}
-        </button>
-
-      </footer>
-
-      }
-
-      }
-
-    </section>
-
-  </div>
-
+      </section>
+    </div>
   }
-
 </div>

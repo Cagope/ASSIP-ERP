@@ -1,8 +1,8 @@
 <div class="page">
 
   <!-- =========================================================
-       ENCABEZADO (SIN NUEVO / IMPRIMIR / EXPORTAR)
-       ========================================================= -->
+  ENCABEZADO (SIN NUEVO / IMPRIMIR / EXPORTAR)
+  ========================================================= -->
   <app-header-actions
     titulo="Novedades Masivas"
     [mostrarNuevo]="false"
@@ -10,30 +10,32 @@
     [mostrarExportar]="false">
   </app-header-actions>
 
-  <div class="alert alert-info periodo-activo" *ngIf="periodoActivo">
-    <strong>Agencia:</strong> {{ periodoActivo.nombreAgencia }}
-    &nbsp; | &nbsp;
-    <strong>Período:</strong> {{ periodoActivo.descripcion }}
-    &nbsp; | &nbsp;
-    <strong>Año:</strong> {{ periodoActivo.anio }}
-    &nbsp; | &nbsp;
-    <strong>Mes:</strong> {{ periodoActivo.mes }}
-    &nbsp; | &nbsp;
-    <strong>#:</strong> {{ periodoActivo.numeroPeriodo }}
-    &nbsp; | &nbsp;
-    <strong>Estado:</strong> {{ periodoActivo.estado }}
-  </div>
+  @if (periodoActivo) {
+    <div class="alert alert-info periodo-activo">
+      <strong>Agencia:</strong> {{ periodoActivo.nombreAgencia }}
+      &nbsp; | &nbsp;
+      <strong>Período:</strong> {{ periodoActivo.descripcion }}
+      &nbsp; | &nbsp;
+      <strong>Año:</strong> {{ periodoActivo.anio }}
+      &nbsp; | &nbsp;
+      <strong>Mes:</strong> {{ periodoActivo.mes }}
+      &nbsp; | &nbsp;
+      <strong>#:</strong> {{ periodoActivo.numeroPeriodo }}
+      &nbsp; | &nbsp;
+      <strong>Estado:</strong> {{ periodoActivo.estado }}
+    </div>
+  }
 
   <!-- =========================================================
-       FORMULARIO
-       ========================================================= -->
+  FORMULARIO
+  ========================================================= -->
   <div class="card">
 
     <div class="form-grid">
 
       <!-- =========================
-           CONCEPTO
-           ========================= -->
+      CONCEPTO
+      ========================= -->
       <div class="form-group">
         <label>Concepto *</label>
 
@@ -44,204 +46,202 @@
 
           <option value="">-- Seleccione --</option>
 
-          <option
-            *ngFor="let c of conceptos"
-            [value]="c.codigoConcepto">
-
-            {{ c.codigoConcepto }} - {{ c.nombreConcepto }}
-
-          </option>
+          @for (c of conceptos; track c) {
+            <option
+              [value]="c.codigoConcepto">
+              {{ c.codigoConcepto }} - {{ c.nombreConcepto }}
+            </option>
+          }
 
         </select>
       </div>
 
       <!-- =========================
-           CANTIDAD (HORAS / DÍAS)
-           ========================= -->
-      <div
-        class="form-group"
-        *ngIf="requiereCantidad">
+      CANTIDAD (HORAS / DÍAS)
+      ========================= -->
+      @if (requiereCantidad) {
+        <div
+          class="form-group"
+          >
+          <label>
+            {{ esAuxTransporte ? 'Días *' : 'Cantidad *' }}
+          </label>
+          <input
+            type="number"
+            class="form-control no-spinner input-right"
+            [(ngModel)]="form.cantidad"
+            min="0"
+            step="1">
+          </div>
+        }
 
-        <label>
-          {{ esAuxTransporte ? 'Días *' : 'Cantidad *' }}
-        </label>
 
-        <input
-          type="number"
-          class="form-control no-spinner input-right"
-          [(ngModel)]="form.cantidad"
-          min="0"
-          step="1">
+        <!-- =========================
+        VALOR (SOLO MANUAL)
+        ========================= -->
+        @if (valorEditable) {
+          <div
+            class="form-group"
+            >
+            <label>Valor</label>
+            <input
+              type="number"
+              class="form-control valor"
+              [(ngModel)]="form.valor"
+              min="0">
+            </div>
+          }
+
+          <!-- =========================
+          OBSERVACIÓN
+          ========================= -->
+          <div class="form-group full">
+            <label>Observación *</label>
+
+            <textarea
+              class="form-control"
+              rows="3"
+              [(ngModel)]="form.observacion">
+            </textarea>
+          </div>
+
+        </div>
+
+        <!-- =========================
+        ACCIONES
+        ========================= -->
+        <div class="actions-process">
+
+          <!-- IZQUIERDA -->
+          <div class="actions-process-left">
+
+            <!-- 🔍 PREVIEW -->
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="previewMasivo()"
+              [disabled]="procesando || !formularioValido">
+              {{ procesando ? '⏳ Procesando...' : '🔍 Preview' }}
+            </button>
+
+            <!-- 📤 EXPORTAR -->
+            @if (preview && preview.length) {
+              <button
+                type="button"
+                class="btn btn--secondary"
+                (click)="exportarPreview()">
+                📤 Exportar Excel
+              </button>
+            }
+
+            <!-- ↩ VOLVER -->
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="volver()">
+              ⬅ Volver
+            </button>
+
+          </div>
+
+          <!-- DERECHA -->
+          <div class="actions-process-right">
+
+            <!-- ✅ APLICAR -->
+            <button
+              type="button"
+              class="btn btn--primary"
+              (click)="generar()"
+              [disabled]="procesando || !formularioValido || !preview || preview.length === 0 || !puedeEditar">
+              {{ procesando ? '⏳ Aplicando...' : '✅ Aplicar' }}
+            </button>
+
+          </div>
+
+        </div>
+
       </div>
+
+      @if (viendoPreview && preview.length) {
+        <div
+          class="preview">
+          <h3>Vista previa de novedades</h3>
+          <table class="table preview-table">
+            <thead>
+              <tr>
+                <th>Documento</th>
+                <th>Empleado</th>
+                <th class="center">Cantidad</th>
+                <th class="right">Salario Base</th>
+                <th class="right">Valor</th>
+                <th class="center">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (x of preview; track x) {
+                <tr>
+                  <td>{{ x.documento }}</td>
+                  <td>{{ x.nombre_empleado }}</td>
+                  <td class="center">
+                    {{ x.cantidad }}
+                  </td>
+                  <td class="right">
+                    {{ x.salario_base | number:'1.0-0' }}
+                  </td>
+                  <td class="right valor">
+                    {{ x.valor_calculado | number:'1.0-0' }}
+                  </td>
+                  <td class="center">
+                    @if (x.ya_existe) {
+                      <span class="badge warn">Ya existe</span>
+                    }
+                    @if (!x.ya_existe) {
+                      <span class="badge ok">Nuevo</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
 
 
       <!-- =========================
-           VALOR (SOLO MANUAL)
-           ========================= -->
-      <div
-        class="form-group"
-        *ngIf="valorEditable">
+      RESUMEN PREVIEW
+      ========================= -->
+      <div class="preview-resumen">
 
-        <label>Valor</label>
+        <div class="res-card">
+          <span>Total contratos</span>
+          <strong>{{ totalContratos }}</strong>
+        </div>
 
-        <input
-          type="number"
-          class="form-control valor"
-          [(ngModel)]="form.valor"
-          min="0">
-      </div>
+        <div class="res-card ok">
+          <span>Nuevos</span>
+          <strong>{{ totalNuevos }}</strong>
+        </div>
 
-      <!-- =========================
-           OBSERVACIÓN
-           ========================= -->
-      <div class="form-group full">
-        <label>Observación *</label>
+        <div class="res-card warn">
+          <span>Ya existentes</span>
+          <strong>{{ totalExistentes }}</strong>
+        </div>
 
-        <textarea
-          class="form-control"
-          rows="3"
-          [(ngModel)]="form.observacion">
-        </textarea>
-      </div>
+        <div class="res-card money">
+          <span>Total nuevos</span>
+          <strong>
+            {{ totalValorNuevos | number:'1.0-0' }}
+          </strong>
+        </div>
 
-    </div>
-
-    <!-- =========================
-         ACCIONES
-         ========================= -->
-    <div class="actions-process">
-
-      <!-- IZQUIERDA -->
-      <div class="actions-process-left">
-
-        <!-- 🔍 PREVIEW -->
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="previewMasivo()"
-          [disabled]="procesando || !formularioValido">
-          {{ procesando ? '⏳ Procesando...' : '🔍 Preview' }}
-        </button>
-
-        <!-- 📤 EXPORTAR -->
-        <button
-          type="button"
-          class="btn btn--secondary"
-          *ngIf="preview && preview.length"
-          (click)="exportarPreview()">
-          📤 Exportar Excel
-        </button>
-
-        <!-- ↩ VOLVER -->
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="volver()">
-          ⬅ Volver
-        </button>
+        <div class="res-card money light">
+          <span>Total general</span>
+          <strong>
+            {{ totalValorGeneral | number:'1.0-0' }}
+          </strong>
+        </div>
 
       </div>
 
-      <!-- DERECHA -->
-      <div class="actions-process-right">
-
-        <!-- ✅ APLICAR -->
-        <button
-          type="button"
-          class="btn btn--primary"
-          (click)="generar()"
-          [disabled]="procesando || !formularioValido || !preview || preview.length === 0 || !puedeEditar">
-          {{ procesando ? '⏳ Aplicando...' : '✅ Aplicar' }}
-        </button>
-
-      </div>
 
     </div>
-
-  </div>
-
-  <div
-    *ngIf="viendoPreview && preview.length"
-    class="preview">
-
-    <h3>Vista previa de novedades</h3>
-
-    <table class="table preview-table">
-      <thead>
-      <tr>
-        <th>Documento</th>
-        <th>Empleado</th>
-        <th class="center">Cantidad</th>
-        <th class="right">Salario Base</th>
-        <th class="right">Valor</th>
-        <th class="center">Estado</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr *ngFor="let x of preview">
-
-        <td>{{ x.documento }}</td>
-        <td>{{ x.nombre_empleado }}</td>
-
-        <td class="center">
-          {{ x.cantidad }}
-        </td>
-
-        <td class="right">
-          {{ x.salario_base | number:'1.0-0' }}
-        </td>
-
-        <td class="right valor">
-          {{ x.valor_calculado | number:'1.0-0' }}
-        </td>
-
-        <td class="center">
-          <span class="badge warn" *ngIf="x.ya_existe">Ya existe</span>
-          <span class="badge ok" *ngIf="!x.ya_existe">Nuevo</span>
-        </td>
-
-      </tr>
-      </tbody>
-    </table>
-  </div>
-
-
-  <!-- =========================
-     RESUMEN PREVIEW
-     ========================= -->
-  <div class="preview-resumen">
-
-    <div class="res-card">
-      <span>Total contratos</span>
-      <strong>{{ totalContratos }}</strong>
-    </div>
-
-    <div class="res-card ok">
-      <span>Nuevos</span>
-      <strong>{{ totalNuevos }}</strong>
-    </div>
-
-    <div class="res-card warn">
-      <span>Ya existentes</span>
-      <strong>{{ totalExistentes }}</strong>
-    </div>
-
-    <div class="res-card money">
-      <span>Total nuevos</span>
-      <strong>
-        {{ totalValorNuevos | number:'1.0-0' }}
-      </strong>
-    </div>
-
-    <div class="res-card money light">
-      <span>Total general</span>
-      <strong>
-        {{ totalValorGeneral | number:'1.0-0' }}
-      </strong>
-    </div>
-
-  </div>
-
-
-</div>

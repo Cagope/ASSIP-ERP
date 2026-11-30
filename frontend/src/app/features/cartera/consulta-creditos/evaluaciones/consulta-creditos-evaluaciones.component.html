@@ -134,348 +134,257 @@
   <!-- SIN EVALUACIONES                                        -->
   <!-- ======================================================= -->
 
-  <div
-    *ngIf="!tieneEvaluaciones"
-    class="estado-vacio">
-
-    <strong>
-      El crédito no tiene evaluaciones registradas
-    </strong>
-
-    <span>
-      Cuando el crédito sea incluido en un proceso de evaluación
-      de cartera, sus resultados aparecerán en esta sección.
-    </span>
-
-  </div>
+  @if (!tieneEvaluaciones) {
+    <div
+      class="estado-vacio">
+      <strong>
+        El crédito no tiene evaluaciones registradas
+      </strong>
+      <span>
+        Cuando el crédito sea incluido en un proceso de evaluación
+        de cartera, sus resultados aparecerán en esta sección.
+      </span>
+    </div>
+  }
 
 
   <!-- ======================================================= -->
   <!-- ÚLTIMA EVALUACIÓN                                       -->
   <!-- ======================================================= -->
 
-  <div
-    *ngIf="
-      tieneEvaluaciones
-      && ultimaEvaluacion as evaluacion
-    "
-    class="ultima-evaluacion">
-
-    <div class="evaluaciones-seccion__titulo">
-
-      Última evaluación
-
-    </div>
-
-
-    <div class="ultima-evaluacion-grid">
-
-      <article>
-
-        <span>
-          Fecha
-        </span>
-
-        <strong>
-          {{
-          evaluacion.fechaEvaluacion
-          ? (
-          evaluacion.fechaEvaluacion
-          | date:'dd/MM/yyyy'
-          )
-          : ''
-          }}
-        </strong>
-
-      </article>
-
-
-      <article>
-
-        <span>
-          Evaluación
-        </span>
-
-        <strong>
-          {{
-          evaluacion.numeroEvaluacion
-          ?? evaluacion.idEvaluacionCartera
-          ?? ''
-          }}
-        </strong>
-
-      </article>
-
-
-      <article>
-
-        <span>
-          Riesgo anterior
-        </span>
-
-        <strong>
-          {{
-          edadAnterior(
-          evaluacion
-          )
-          || ''
-          }}
-        </strong>
-
-      </article>
-
-
-      <article>
-
-        <span>
-          Riesgo inicial
-        </span>
-
-        <strong>
-          {{
-          edadInicial(
-          evaluacion
-          )
-          || ''
-          }}
-        </strong>
-
-      </article>
-
-
-      <article>
-
-        <span>
-          Edad de mora
-        </span>
-
-        <strong>
-          {{
-          edadMora(
-          evaluacion
-          )
-          || ''
-          }}
-        </strong>
-
-      </article>
-
-
-      <article>
-
-        <span>
-          Riesgo evaluado
-        </span>
-
-        <strong>
-          {{
-          edadEvaluada(
-          evaluacion
-          )
-          || ''
-          }}
-        </strong>
-
-      </article>
-
-
-      <article class="ultima-evaluacion-final">
-
-        <span>
-          Riesgo final
-        </span>
-
-        <strong>
-          {{
-          edadFinal(
-          evaluacion
-          )
-          || ''
-          }}
-        </strong>
-
-      </article>
-
-
-      <article>
-
-        <span>
-          Acción
-        </span>
-
-        <strong>
-          {{
-          descripcionAccion(
-          evaluacion
-          )
-          || ''
-          }}
-        </strong>
-
-      </article>
-
-
-      <article>
-
-        <span>
-          Variación
-        </span>
-
-        <strong
+  @if (
+    tieneEvaluaciones
+    && ultimaEvaluacion; as evaluacion
+    ) {
+    <div
+      class="ultima-evaluacion">
+      <div class="evaluaciones-seccion__titulo">
+        Última evaluación
+      </div>
+      <div class="ultima-evaluacion-grid">
+        <article>
+          <span>
+            Fecha
+          </span>
+          <strong>
+            {{
+            evaluacion.fechaEvaluacion
+            ? (
+            evaluacion.fechaEvaluacion
+            | date:'dd/MM/yyyy'
+            )
+            : ''
+            }}
+          </strong>
+        </article>
+        <article>
+          <span>
+            Evaluación
+          </span>
+          <strong>
+            {{
+            evaluacion.numeroEvaluacion
+            ?? evaluacion.idEvaluacionCartera
+            ?? ''
+            }}
+          </strong>
+        </article>
+        <article>
+          <span>
+            Riesgo anterior
+          </span>
+          <strong>
+            {{
+            edadAnterior(
+            evaluacion
+            )
+            || ''
+            }}
+          </strong>
+        </article>
+        <article>
+          <span>
+            Riesgo inicial
+          </span>
+          <strong>
+            {{
+            edadInicial(
+            evaluacion
+            )
+            || ''
+            }}
+          </strong>
+        </article>
+        <article>
+          <span>
+            Edad de mora
+          </span>
+          <strong>
+            {{
+            edadMora(
+            evaluacion
+            )
+            || ''
+            }}
+          </strong>
+        </article>
+        <article>
+          <span>
+            Riesgo evaluado
+          </span>
+          <strong>
+            {{
+            edadEvaluada(
+            evaluacion
+            )
+            || ''
+            }}
+          </strong>
+        </article>
+        <article class="ultima-evaluacion-final">
+          <span>
+            Riesgo final
+          </span>
+          <strong>
+            {{
+            edadFinal(
+            evaluacion
+            )
+            || ''
+            }}
+          </strong>
+        </article>
+        <article>
+          <span>
+            Acción
+          </span>
+          <strong>
+            {{
+            descripcionAccion(
+            evaluacion
+            )
+            || ''
+            }}
+          </strong>
+        </article>
+        <article>
+          <span>
+            Variación
+          </span>
+          <strong
           [class.texto-mejora]="
             esMejora(evaluacion)
           "
           [class.texto-deterioro]="
             esDeterioro(evaluacion)
           ">
-
-          {{
-          descripcionVariacion(
-          evaluacion
-          )
-          || ''
-          }}
-
-        </strong>
-
-      </article>
-
-
-      <article>
-
-        <span>
-          Estado
-        </span>
-
-        <strong>
-          {{
-          descripcionEstado(
-          evaluacion
-          )
-          || ''
-          }}
-        </strong>
-
-      </article>
-
-    </div>
-
-
-    <div
-      *ngIf="
+            {{
+            descripcionVariacion(
+            evaluacion
+            )
+            || ''
+            }}
+          </strong>
+        </article>
+        <article>
+          <span>
+            Estado
+          </span>
+          <strong>
+            {{
+            descripcionEstado(
+            evaluacion
+            )
+            || ''
+            }}
+          </strong>
+        </article>
+      </div>
+      @if (
         evaluacion.comentarioEvaluacion
         || evaluacion.observacion
-      "
-      class="ultima-evaluacion-comentario">
-
-      <strong>
-        Comentario
-      </strong>
-
-      <span>
-        {{
-          evaluacion.comentarioEvaluacion
-          || evaluacion.observacion
-          || ''
-        }}
-      </span>
-
+        ) {
+        <div
+          class="ultima-evaluacion-comentario">
+          <strong>
+            Comentario
+          </strong>
+          <span>
+            {{
+            evaluacion.comentarioEvaluacion
+            || evaluacion.observacion
+            || ''
+            }}
+          </span>
+        </div>
+      }
     </div>
-
-  </div>
+  }
 
 
   <!-- ======================================================= -->
   <!-- HISTÓRICO                                               -->
   <!-- ======================================================= -->
 
-  <div
-    *ngIf="tieneEvaluaciones"
-    class="evaluaciones-seccion">
-
-    <div class="evaluaciones-seccion__titulo">
-
-      Histórico de evaluaciones
-
-    </div>
-
-
-    <div class="tabla-contenedor">
-
-      <table class="tabla-evaluaciones">
-
-        <thead>
-
-        <tr>
-
-          <th>
-            Nº
-          </th>
-
-          <th>
-            Fecha
-          </th>
-
-          <th>
-            Estado
-          </th>
-
-          <th>
-            Mora
-          </th>
-
-          <th>
-            Riesgo anterior
-          </th>
-
-          <th>
-            Riesgo inicial
-          </th>
-
-          <th>
-            Riesgo evaluado
-          </th>
-
-          <th>
-            Riesgo final
-          </th>
-
-          <th>
-            Acción
-          </th>
-
-          <th>
-            Variación
-          </th>
-
-          <th class="columna-numero">
-            Diferencia
-          </th>
-
-          <th>
-            Revisión
-          </th>
-
-          <th>
-            Alerta
-          </th>
-
-          <th>
-            Comentario
-          </th>
-
-        </tr>
-
-        </thead>
-
-
-        <tbody>
-
-        <tr
-          *ngFor="
-            let evaluacion of evaluaciones;
-            trackBy: trackByEvaluacion
-          "
+  @if (tieneEvaluaciones) {
+    <div
+      class="evaluaciones-seccion">
+      <div class="evaluaciones-seccion__titulo">
+        Histórico de evaluaciones
+      </div>
+      <div class="tabla-contenedor">
+        <table class="tabla-evaluaciones">
+          <thead>
+            <tr>
+              <th>
+                Nº
+              </th>
+              <th>
+                Fecha
+              </th>
+              <th>
+                Estado
+              </th>
+              <th>
+                Mora
+              </th>
+              <th>
+                Riesgo anterior
+              </th>
+              <th>
+                Riesgo inicial
+              </th>
+              <th>
+                Riesgo evaluado
+              </th>
+              <th>
+                Riesgo final
+              </th>
+              <th>
+                Acción
+              </th>
+              <th>
+                Variación
+              </th>
+              <th class="columna-numero">
+                Diferencia
+              </th>
+              <th>
+                Revisión
+              </th>
+              <th>
+                Alerta
+              </th>
+              <th>
+                Comentario
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (
+              evaluacion of evaluaciones; track trackByEvaluacion($index,
+              evaluacion)) {
+              <tr
           [class.fila-ultima]="
             esUltimaEvaluacion(evaluacion)
           "
@@ -485,193 +394,134 @@
           [class.fila-deterioro]="
             esDeterioro(evaluacion)
           ">
-
-          <!-- ================================================= -->
-          <!-- NÚMERO                                            -->
-          <!-- ================================================= -->
-
-          <td>
-
-            <div class="numero-evaluacion">
-
-              <strong>
-                {{
-                evaluacion.numeroEvaluacion
-                ?? evaluacion.idEvaluacionCartera
-                ?? ''
-                }}
-              </strong>
-
-              <span
-                *ngIf="
-                  esUltimaEvaluacion(
-                    evaluacion
+                <!-- ================================================= -->
+                <!-- NÚMERO                                            -->
+                <!-- ================================================= -->
+                <td>
+                  <div class="numero-evaluacion">
+                    <strong>
+                      {{
+                      evaluacion.numeroEvaluacion
+                      ?? evaluacion.idEvaluacionCartera
+                      ?? ''
+                      }}
+                    </strong>
+                    @if (
+                      esUltimaEvaluacion(
+                      evaluacion
+                      )
+                      ) {
+                      <span
+                        class="badge badge--ultima">
+                        Última
+                      </span>
+                    }
+                  </div>
+                </td>
+                <!-- ================================================= -->
+                <!-- FECHA                                             -->
+                <!-- ================================================= -->
+                <td>
+                  {{
+                  evaluacion.fechaEvaluacion
+                  ? (
+                  evaluacion.fechaEvaluacion
+                  | date:'dd/MM/yyyy'
                   )
-                "
-                class="badge badge--ultima">
-
-                Última
-
-              </span>
-
-            </div>
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- FECHA                                             -->
-          <!-- ================================================= -->
-
-          <td>
-
-            {{
-            evaluacion.fechaEvaluacion
-            ? (
-            evaluacion.fechaEvaluacion
-            | date:'dd/MM/yyyy'
-            )
-            : ''
-            }}
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- ESTADO                                            -->
-          <!-- ================================================= -->
-
-          <td>
-
-            <span
-              class="badge"
+                  : ''
+                  }}
+                </td>
+                <!-- ================================================= -->
+                <!-- ESTADO                                            -->
+                <!-- ================================================= -->
+                <td>
+                  <span
+                    class="badge"
               [class.badge--aplicada]="
                 evaluacion.evaluacionAplicada === true
               "
               [class.badge--no-aplicada]="
                 evaluacion.evaluacionAplicada === false
               ">
-
-              {{
-                descripcionEstado(
-                  evaluacion
-                )
-                || ''
-              }}
-
-            </span>
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- MORA                                              -->
-          <!-- ================================================= -->
-
-          <td>
-
-            <span class="edad-badge">
-
-              {{
-                edadMora(
-                  evaluacion
-                )
-                || ''
-              }}
-
-            </span>
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- RIESGO ANTERIOR                                   -->
-          <!-- ================================================= -->
-
-          <td>
-
-            <span class="edad-badge">
-
-              {{
-                edadAnterior(
-                  evaluacion
-                )
-                || ''
-              }}
-
-            </span>
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- RIESGO INICIAL                                    -->
-          <!-- ================================================= -->
-
-          <td>
-
-            <span class="edad-badge">
-
-              {{
-                edadInicial(
-                  evaluacion
-                )
-                || ''
-              }}
-
-            </span>
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- RIESGO EVALUADO                                   -->
-          <!-- ================================================= -->
-
-          <td>
-
-            <span class="edad-badge">
-
-              {{
-                edadEvaluada(
-                  evaluacion
-                )
-                || ''
-              }}
-
-            </span>
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- RIESGO FINAL                                      -->
-          <!-- ================================================= -->
-
-          <td>
-
-            <span class="edad-badge edad-badge--final">
-
-              {{
-                edadFinal(
-                  evaluacion
-                )
-                || ''
-              }}
-
-            </span>
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- ACCIÓN                                            -->
-          <!-- ================================================= -->
-
-          <td>
-
-            <span
-              class="badge"
+                    {{
+                    descripcionEstado(
+                    evaluacion
+                    )
+                    || ''
+                    }}
+                  </span>
+                </td>
+                <!-- ================================================= -->
+                <!-- MORA                                              -->
+                <!-- ================================================= -->
+                <td>
+                  <span class="edad-badge">
+                    {{
+                    edadMora(
+                    evaluacion
+                    )
+                    || ''
+                    }}
+                  </span>
+                </td>
+                <!-- ================================================= -->
+                <!-- RIESGO ANTERIOR                                   -->
+                <!-- ================================================= -->
+                <td>
+                  <span class="edad-badge">
+                    {{
+                    edadAnterior(
+                    evaluacion
+                    )
+                    || ''
+                    }}
+                  </span>
+                </td>
+                <!-- ================================================= -->
+                <!-- RIESGO INICIAL                                    -->
+                <!-- ================================================= -->
+                <td>
+                  <span class="edad-badge">
+                    {{
+                    edadInicial(
+                    evaluacion
+                    )
+                    || ''
+                    }}
+                  </span>
+                </td>
+                <!-- ================================================= -->
+                <!-- RIESGO EVALUADO                                   -->
+                <!-- ================================================= -->
+                <td>
+                  <span class="edad-badge">
+                    {{
+                    edadEvaluada(
+                    evaluacion
+                    )
+                    || ''
+                    }}
+                  </span>
+                </td>
+                <!-- ================================================= -->
+                <!-- RIESGO FINAL                                      -->
+                <!-- ================================================= -->
+                <td>
+                  <span class="edad-badge edad-badge--final">
+                    {{
+                    edadFinal(
+                    evaluacion
+                    )
+                    || ''
+                    }}
+                  </span>
+                </td>
+                <!-- ================================================= -->
+                <!-- ACCIÓN                                            -->
+                <!-- ================================================= -->
+                <td>
+                  <span
+                    class="badge"
               [class.badge--recalificar]="
                 descripcionAccion(evaluacion)
                 === 'Recalificar'
@@ -684,27 +534,20 @@
                 descripcionAccion(evaluacion)
                 === 'Mantener'
               ">
-
-              {{
-                descripcionAccion(
-                  evaluacion
-                )
-                || ''
-              }}
-
-            </span>
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- VARIACIÓN                                         -->
-          <!-- ================================================= -->
-
-          <td>
-
-            <span
-              class="badge"
+                    {{
+                    descripcionAccion(
+                    evaluacion
+                    )
+                    || ''
+                    }}
+                  </span>
+                </td>
+                <!-- ================================================= -->
+                <!-- VARIACIÓN                                         -->
+                <!-- ================================================= -->
+                <td>
+                  <span
+                    class="badge"
               [class.badge--mejora]="
                 esMejora(evaluacion)
               "
@@ -714,120 +557,85 @@
               [class.badge--igual]="
                 esIgual(evaluacion)
               ">
-
-              {{
-                descripcionVariacion(
-                  evaluacion
-                )
-                || ''
-              }}
-
-            </span>
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- DIFERENCIA                                        -->
-          <!-- ================================================= -->
-
-          <td class="columna-numero">
-
-            {{
-            evaluacion.diferenciaNivelRiesgo
-            ?? 0
-            }}
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- REVISIÓN                                          -->
-          <!-- ================================================= -->
-
-          <td>
-
-            <span
-              class="badge"
+                    {{
+                    descripcionVariacion(
+                    evaluacion
+                    )
+                    || ''
+                    }}
+                  </span>
+                </td>
+                <!-- ================================================= -->
+                <!-- DIFERENCIA                                        -->
+                <!-- ================================================= -->
+                <td class="columna-numero">
+                  {{
+                  evaluacion.diferenciaNivelRiesgo
+                  ?? 0
+                  }}
+                </td>
+                <!-- ================================================= -->
+                <!-- REVISIÓN                                          -->
+                <!-- ================================================= -->
+                <td>
+                  <span
+                    class="badge"
               [class.badge--revisar]="
                 requiereRevision(evaluacion)
               "
               [class.badge--ok]="
                 !requiereRevision(evaluacion)
               ">
-
-              {{
-                requiereRevision(evaluacion)
-                  ? 'Revisar'
-                  : 'Correcto'
-              }}
-
-            </span>
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- ALERTA                                            -->
-          <!-- ================================================= -->
-
-          <td>
-
-            <div class="alerta-evaluacion">
-
-              <strong
-                *ngIf="
-                  evaluacion.nivelAlertaEvaluacion
-                ">
-
-                {{
-                evaluacion.nivelAlertaEvaluacion
-                }}
-
-              </strong>
-
-              <span>
-
-                {{
-                  descripcionAlerta(
-                    evaluacion
-                  )
-                  || 'Sin novedades'
-                }}
-
-              </span>
-
-            </div>
-
-          </td>
-
-
-          <!-- ================================================= -->
-          <!-- COMENTARIO                                        -->
-          <!-- ================================================= -->
-
-          <td>
-
-            <div class="comentario-evaluacion">
-
-              {{
-              evaluacion.comentarioEvaluacion
-              || evaluacion.observacion
-              || ''
-              }}
-
-            </div>
-
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
+                    {{
+                    requiereRevision(evaluacion)
+                    ? 'Revisar'
+                    : 'Correcto'
+                    }}
+                  </span>
+                </td>
+                <!-- ================================================= -->
+                <!-- ALERTA                                            -->
+                <!-- ================================================= -->
+                <td>
+                  <div class="alerta-evaluacion">
+                    @if (
+                      evaluacion.nivelAlertaEvaluacion
+                      ) {
+                      <strong
+                        >
+                        {{
+                        evaluacion.nivelAlertaEvaluacion
+                        }}
+                      </strong>
+                    }
+                    <span>
+                      {{
+                      descripcionAlerta(
+                      evaluacion
+                      )
+                      || 'Sin novedades'
+                      }}
+                    </span>
+                  </div>
+                </td>
+                <!-- ================================================= -->
+                <!-- COMENTARIO                                        -->
+                <!-- ================================================= -->
+                <td>
+                  <div class="comentario-evaluacion">
+                    {{
+                    evaluacion.comentarioEvaluacion
+                    || evaluacion.observacion
+                    || ''
+                    }}
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
-
-  </div>
+  }
 
 </section>

@@ -1,6 +1,10 @@
 package co.assip.erp.hojavida.laboral;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.hojavida.datos_personales.DatosPersonales;
+import co.assip.erp.hojavida.datos_personales.DatosPersonalesService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -8,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 🌐 Controlador REST — Laboral
@@ -30,15 +35,21 @@ public class LaboralController {
     private final LaboralService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final DatosPersonalesService datosPersonalesService;
 
     public LaboralController(
             LaboralService service,
             UsuarioSesionService usuarioSesionService,
-            AccessValidator accessValidator
+            AccessValidator accessValidator,
+            LogEventoService logEventoService,
+            DatosPersonalesService datosPersonalesService
     ) {
         this.service = service;
         this.usuarioSesionService = usuarioSesionService;
         this.accessValidator = accessValidator;
+        this.logEventoService = logEventoService;
+        this.datosPersonalesService = datosPersonalesService;
     }
 
     // ==========================================================
@@ -93,13 +104,15 @@ public class LaboralController {
 
     @PostMapping
     public ResponseEntity<Laboral> crear(
-            @RequestBody Laboral laboral
+            @RequestBody Laboral laboral,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
         try {
             Laboral creado = service.crear(laboral);
+            registrarAuditoria("CREAR DATOS LABORALES", creado, request);
             return ResponseEntity.ok(creado);
 
         } catch (IllegalArgumentException ex) {
@@ -114,13 +127,17 @@ public class LaboralController {
     @PutMapping("/{id}")
     public ResponseEntity<Laboral> actualizar(
             @PathVariable Integer id,
-            @RequestBody Laboral laboral
+            @RequestBody Laboral laboral,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.actualizar(id, laboral)
-                .map(ResponseEntity::ok)
+        Optional<Laboral> actualizado = service.actualizar(id, laboral);
+        actualizado.ifPresent(registro ->
+                registrarAuditoria("MODIFICAR DATOS LABORALES", registro, request)
+        );
+        return actualizado.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -130,12 +147,20 @@ public class LaboralController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable Integer id
+            @PathVariable Integer id,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        service.eliminar(id);
+        Optional<Laboral> anterior = service.buscarPorId(id);
+        if (anterior.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+
+        if (service.eliminar(id)) {
+            registrarAuditoria("ELIMINAR DATOS LABORALES", anterior.get(), request);
+        }
 
         return ResponseEntity.noContent().build();
     }
@@ -143,6 +168,41 @@ public class LaboralController {
     // ==========================================================
     // 🔐 SEGURIDAD
     // ==========================================================
+
+    /** Registra la actuación con identificación del titular de la hoja de vida. */
+    private void registrarAuditoria(
+            String accion,
+            Laboral registro,
+            HttpServletRequest request
+    ) {
+        String titular = datosPersonalesService.buscarPorId(registro.getIdDatosPersonal())
+                .map(this::descripcionPersona)
+                .orElse("titular de hoja de vida no disponible");
+
+        String descripcion = accion + " del " + titular
+                + "; empresa " + valor(registro.getNombreEmpresa()) + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "HOJA_VIDA",
+                accion,
+                descripcion,
+                request
+        );
+    }
+
+    private String descripcionPersona(DatosPersonales persona) {
+        String nombre = String.join(" ",
+                valor(persona.getNombres()),
+                valor(persona.getPrimerApellido()),
+                valor(persona.getSegundoApellido())
+        ).trim();
+        return "titular " + nombre + ", documento " + valor(persona.getDocumento());
+    }
+
+    private static String valor(String dato) {
+        return dato == null ? "" : dato.trim();
+    }
 
     private void validarAcceso(String permiso) {
 

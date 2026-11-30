@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
@@ -24,6 +24,7 @@ import {
     HeaderActionsComponent
   ],
   templateUrl: './gmf-semanal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./gmf-semanal.component.scss']
 })
 export class GmfSemanalComponent implements OnInit {

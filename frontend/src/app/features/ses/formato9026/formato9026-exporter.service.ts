@@ -138,10 +138,10 @@ export class Formato9026ExporterService {
    * Permite revisar registros pendientes de
    * completar antes de generar el TXT oficial.
    */
-  exportarExcel(
+  async exportarExcel(
     registros: Formato9026DTO[],
     fechaCorte: string
-  ): void {
+  ): Promise<void> {
 
     this.validarRegistros(registros);
 
@@ -201,7 +201,7 @@ export class Formato9026ExporterService {
       ]
     ];
 
-    this.excelExport.exportar({
+    await this.excelExport.exportar({
       nombreArchivo:
         this.nombreBase(codigoEntidad, fechaCorte) +
         '.xlsx',

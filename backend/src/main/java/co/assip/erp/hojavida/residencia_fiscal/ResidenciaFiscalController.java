@@ -1,6 +1,10 @@
 package co.assip.erp.hojavida.residencia_fiscal;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.hojavida.datos_personales.DatosPersonalesService;
+import co.assip.erp.hojavida.datos_personales.DatosPersonales;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -8,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Controlador REST — Residencia Fiscal
@@ -33,15 +38,21 @@ public class ResidenciaFiscalController {
     private final ResidenciaFiscalService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final DatosPersonalesService datosPersonalesService;
+    private final LogEventoService logEventoService;
 
     public ResidenciaFiscalController(
             ResidenciaFiscalService service,
             UsuarioSesionService usuarioSesionService,
-            AccessValidator accessValidator
+            AccessValidator accessValidator,
+            DatosPersonalesService datosPersonalesService,
+            LogEventoService logEventoService
     ) {
         this.service = service;
         this.usuarioSesionService = usuarioSesionService;
         this.accessValidator = accessValidator;
+        this.datosPersonalesService = datosPersonalesService;
+        this.logEventoService = logEventoService;
     }
 
     // ==========================================================
@@ -98,14 +109,15 @@ public class ResidenciaFiscalController {
 
     @PostMapping
     public ResponseEntity<ResidenciaFiscal> crear(
-            @RequestBody ResidenciaFiscal residenciaFiscal
+            @RequestBody ResidenciaFiscal residenciaFiscal,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return ResponseEntity.ok(
-                service.crear(residenciaFiscal)
-        );
+        ResidenciaFiscal creada = service.crear(residenciaFiscal);
+        registrarAuditoria("CREAR RESIDENCIA FISCAL", creada.getIdDatosPersonal(), request);
+        return ResponseEntity.ok(creada);
     }
 
     // ==========================================================
@@ -115,14 +127,17 @@ public class ResidenciaFiscalController {
     @PutMapping("/{id}")
     public ResponseEntity<ResidenciaFiscal> actualizar(
             @PathVariable Long id,
-            @RequestBody ResidenciaFiscal residenciaFiscal
+            @RequestBody ResidenciaFiscal residenciaFiscal,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service
-                .actualizar(id, residenciaFiscal)
-                .map(ResponseEntity::ok)
+        Optional<ResidenciaFiscal> actualizada = service.actualizar(id, residenciaFiscal);
+        actualizada.ifPresent(registro ->
+                registrarAuditoria("MODIFICAR RESIDENCIA FISCAL", registro.getIdDatosPersonal(), request)
+        );
+        return actualizada.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -132,21 +147,56 @@ public class ResidenciaFiscalController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable Long id
+            @PathVariable Long id,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        if (!service.eliminar(id)) {
+        Optional<ResidenciaFiscal> anterior = service.buscarPorId(id);
+        if (anterior.isEmpty() || !service.eliminar(id)) {
             return ResponseEntity.notFound().build();
         }
 
+        registrarAuditoria("ELIMINAR RESIDENCIA FISCAL", anterior.get().getIdDatosPersonal(), request);
         return ResponseEntity.noContent().build();
     }
 
     // ==========================================================
     // SEGURIDAD
     // ==========================================================
+
+    /** Registra una operación sin exponer datos tributarios sensibles. */
+    private void registrarAuditoria(
+            String accion,
+            Integer idDatosPersonal,
+            HttpServletRequest request
+    ) {
+        String titular = datosPersonalesService.buscarPorId(idDatosPersonal)
+                .map(this::identificarTitular)
+                .orElse("persona con identificador " + idDatosPersonal);
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "HOJA_VIDA",
+                accion,
+                accion + " del titular " + titular + ".",
+                request
+        );
+    }
+
+    private String identificarTitular(DatosPersonales persona) {
+        String nombre = String.join(" ",
+                valor(persona.getNombres()),
+                valor(persona.getPrimerApellido()),
+                valor(persona.getSegundoApellido())
+        ).trim();
+        return nombre + ", documento " + valor(persona.getDocumento());
+    }
+
+    private static String valor(String dato) {
+        return dato == null ? "" : dato.trim();
+    }
 
     private void validarAcceso(String permiso) {
 

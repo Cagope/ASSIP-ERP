@@ -1,6 +1,7 @@
 package co.assip.erp.seguridad.roles;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
 import co.assip.erp.seguridad.roles.dto.RolDTO;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,6 +31,7 @@ public class RolController {
     private final RolService rolService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     /**
      * Consulta todos los roles registrados.
@@ -38,14 +40,24 @@ public class RolController {
      */
     @GetMapping
     public ResponseEntity<List<RolDTO>> listar(
+            @RequestParam(value = "auditar", defaultValue = "false") boolean auditarConsulta,
             HttpServletRequest request
     ) {
 
         validarAcceso(request, "ROLES_VIEW");
 
-        return ResponseEntity.ok(
-                rolService.listarDto()
-        );
+        List<RolDTO> roles = rolService.listarDto();
+        long activos = roles.stream()
+                .filter(rol -> Boolean.TRUE.equals(rol.getActivo()))
+                .count();
+
+        if (auditarConsulta) {
+            auditar("CONSULTAR ROLES",
+                    "Roles=" + roles.size() + " | Activos=" + activos
+                            + " | Inactivos=" + (roles.size() - activos), request);
+        }
+
+        return ResponseEntity.ok(roles);
     }
 
     /**
@@ -82,9 +94,9 @@ public class RolController {
         Rol creado =
                 rolService.crear(rol);
 
-        return ResponseEntity.ok(
-                rolService.convertirDto(creado)
-        );
+        RolDTO resultado = rolService.convertirDto(creado);
+        auditar("CREAR ROL", detalle(resultado), request);
+        return ResponseEntity.ok(resultado);
     }
 
     /**
@@ -102,15 +114,18 @@ public class RolController {
 
         validarAcceso(request, "ROLES_EDIT");
 
+        RolDTO anterior = rolService.buscarDtoPorId(id);
+
         Rol actualizado =
                 rolService.actualizar(
                         id,
                         rol
                 );
 
-        return ResponseEntity.ok(
-                rolService.convertirDto(actualizado)
-        );
+        RolDTO resultado = rolService.convertirDto(actualizado);
+        auditar("MODIFICAR ROL", "Anterior: " + detalle(anterior)
+                + " | Nuevo: " + detalle(resultado), request);
+        return ResponseEntity.ok(resultado);
     }
 
     /**
@@ -127,15 +142,37 @@ public class RolController {
 
         validarAcceso(request, "ROLES_EDIT");
 
+        RolDTO anterior = rolService.buscarDtoPorId(id);
+
         Rol actualizado =
                 rolService.cambiarEstado(
                         id,
                         activo
                 );
 
-        return ResponseEntity.ok(
-                rolService.convertirDto(actualizado)
-        );
+        RolDTO resultado = rolService.convertirDto(actualizado);
+        if (!java.util.Objects.equals(anterior.getActivo(), resultado.getActivo())) {
+            auditar(Boolean.TRUE.equals(resultado.getActivo()) ? "ACTIVAR ROL" : "DESACTIVAR ROL",
+                    "Rol=" + resultado.getNombreRol()
+                            + " | Estado anterior=" + estado(anterior.getActivo())
+                            + " | Estado nuevo=" + estado(resultado.getActivo()), request);
+        }
+        return ResponseEntity.ok(resultado);
+    }
+
+    private void auditar(String accion, String descripcion, HttpServletRequest request) {
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(),
+                "SEGURIDAD", accion, descripcion, request);
+    }
+
+    private String detalle(RolDTO rol) {
+        return "Rol=" + rol.getNombreRol()
+                + " | Descripcion=" + (rol.getDescripcion() == null ? "SIN DESCRIPCION" : rol.getDescripcion())
+                + " | Estado=" + estado(rol.getActivo());
+    }
+
+    private String estado(Boolean activo) {
+        return Boolean.TRUE.equals(activo) ? "ACTIVO" : "INACTIVO";
     }
 
     /**

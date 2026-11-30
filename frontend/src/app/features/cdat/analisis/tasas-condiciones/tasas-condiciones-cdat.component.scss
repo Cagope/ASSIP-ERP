@@ -42,42 +42,47 @@
 // =========================================================
 
 .filtros {
-  display: grid;
-  grid-template-columns:
-    minmax(150px, 180px)
-    minmax(180px, 240px)
-    130px
-    minmax(160px, 200px)
-    minmax(210px, 260px)
-    auto;
-  gap: 14px;
-  align-items: end;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .f-row {
   display: flex;
   flex-direction: column;
+  flex: 0 0 auto;
+  width: 150px;
+  min-width: 0;
+
+  &:nth-child(2) { width: 195px; }
+  &:nth-child(3) { width: 115px; }
+  &:nth-child(4) { width: 165px; }
+  &:nth-child(5) { width: 195px; }
 
   label {
-    margin-bottom: 5px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #6b7280;
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: #334155;
   }
 
   input,
   select {
-    height: 34px;
-    padding: 4px 9px;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
     background: #fff;
-    font-size: 13px;
-    color: #374151;
+    font-size: 12px;
+    color: #0f172a;
 
     &:focus {
       outline: none;
-      border-color: #9ca3af;
+      border-color: #2563eb;
     }
 
     &:disabled {
@@ -89,16 +94,18 @@
 
 .form-actions {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
 }
 
 .btn {
-  height: 34px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
 
@@ -109,15 +116,15 @@
 }
 
 .btn--primary {
-  background: #2563eb;
+  border-color: #1d4ed8;
+  background: #1d4ed8;
   color: #fff;
 }
 
 .btn--secondary {
-  background: #e5e7eb;
-  color: #374151;
+  background: #fff;
+  color: #0f172a;
 }
-
 
 // =========================================================
 // CORTE ANALIZADO
@@ -478,32 +485,11 @@
 // RESPONSIVE
 // =========================================================
 
-@media (max-width: 1450px) {
-
-  .filtros {
-    grid-template-columns:
-      repeat(3, minmax(180px, 1fr));
-  }
-
-  .form-actions {
-    grid-column: 1 / -1;
-  }
-}
-
-
 @media (max-width: 1250px) {
-
-  .filtros {
-    grid-template-columns:
-      repeat(2, minmax(180px, 1fr));
-  }
-
   .resumen-grid {
-    grid-template-columns:
-      repeat(3, minmax(160px, 1fr));
+    grid-template-columns: repeat(3, minmax(160px, 1fr));
   }
 }
-
 
 @media (max-width: 800px) {
 

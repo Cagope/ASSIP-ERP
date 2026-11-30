@@ -624,3 +624,25 @@
     color: #000 !important;
   }
 }
+
+/* Estandar institucional: únicamente botones principales de consulta y exportación. */
+.btn-consultar, .panel-filtros .btn-exportar, .filtros-panel .btn-exportar, .panel-parametros .btn-exportar {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+.btn-consultar:hover:not(:disabled),
+.panel-filtros .btn-exportar:hover:not(:disabled),
+.filtros-panel .btn-exportar:hover:not(:disabled),
+.panel-parametros .btn-exportar:hover:not(:disabled) {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.btn-exportar:not(:disabled) {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+.btn-exportar:hover:not(:disabled) {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}

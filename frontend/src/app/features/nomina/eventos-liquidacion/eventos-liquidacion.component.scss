@@ -365,3 +365,18 @@ h2 {
   }
 
 }
+
+/* Filtros del listado de eventos de liquidación */
+.filtros-card { padding: 16px; }
+.filtros-persona { display: grid; grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)); gap: 10px; }
+.filtros-evento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.filtros-card .form-group { min-width: 0; }
+.filtros-card .form-group label { font: 500 11px 'Segoe UI', sans-serif; color: #334155; margin-bottom: 5px; }
+.filtros-card .form-control { height: 36px; min-height: 36px; width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; font: 13px 'Segoe UI', sans-serif; padding: 0 10px; background: #fff; }
+.filtros-card .form-control:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,.12); }
+.filtros-acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.filtros-acciones button { height: 36px; border-radius: 6px; padding: 0 17px; font: 600 12px 'Segoe UI', sans-serif; cursor: pointer; }
+.btn-buscar { background: #2563eb; color: #fff; border: 1px solid #2563eb; }
+.btn-limpiar { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+@media (max-width: 1050px) { .filtros-persona { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .filtros-persona, .filtros-evento { grid-template-columns: 1fr; } }

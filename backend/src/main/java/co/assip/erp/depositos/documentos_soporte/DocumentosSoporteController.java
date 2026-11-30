@@ -11,6 +11,9 @@ import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.transaction.annotation.Transactional;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
 
 import java.util.List;
 
@@ -28,6 +31,7 @@ public class DocumentosSoporteController {
     private final DocumentosSoporteService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     @PostMapping("/buscar-cuentas")
     public List<DocumentosSoporteCuentaDTO> buscarCuentas(
@@ -60,13 +64,37 @@ public class DocumentosSoporteController {
     }
 
     @PostMapping("/guardar")
+    @Transactional
     public DocumentosSoporteResponseDTO guardar(
-            @RequestBody DocumentosSoporteGuardarDTO dto
+            @RequestBody DocumentosSoporteGuardarDTO dto,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.guardar(dto);
+        DocumentosSoporteResponseDTO respuesta = service.guardar(dto);
+        if (respuesta.isSuccess()) {
+            DocumentosSoporteCuentaDTO cuenta = service.datosCuenta(dto.getIdCuentaAhorro());
+            String accion = dto.getAccion().trim().toUpperCase(java.util.Locale.ROOT);
+            String accionAuditoria = switch (accion) {
+                case "INCLUIR" -> "INCLUIR DOCUMENTO SOPORTE";
+                case "CAMBIAR" -> "CAMBIAR DOCUMENTO SOPORTE";
+                case "INACTIVAR" -> "INACTIVAR DOCUMENTO SOPORTE";
+                case "PERDIDO" -> "REPORTAR DOCUMENTO SOPORTE PERDIDO";
+                case "ROBADO" -> "REPORTAR DOCUMENTO SOPORTE ROBADO";
+                default -> throw new IllegalStateException("Acción no válida");
+            };
+            Integer agencia = service.agenciaCuenta(dto.getIdCuentaAhorro());
+            String descripcion = accionAuditoria
+                    + " en cuenta " + (cuenta != null ? cuenta.getCodigoCuenta().trim() : "NO DISPONIBLE")
+                    + ", forma " + (cuenta != null ? cuenta.getNombreForma() : "NO DISPONIBLE")
+                    + ", agencia " + agencia
+                    + ", titular documento " + (cuenta != null ? cuenta.getDocumento() : "NO DISPONIBLE")
+                    + ", documento soporte ID " + respuesta.getIdDocumentoSoporte() + ".";
+            logEventoService.registrarEvento(
+                    usuarioSesionService.idUsuario(), "DEPOSITOS", accionAuditoria, descripcion, request);
+        }
+        return respuesta;
     }
 
     private void validarAcceso(String permiso) {

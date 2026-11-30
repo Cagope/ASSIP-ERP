@@ -6,7 +6,7 @@ import {
   OnInit,
   signal
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 
@@ -17,9 +17,8 @@ import { Permiso } from './permisos.models';
   selector: 'app-permisos-list',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule
-  ],
+],
   templateUrl: './permisos-list.component.html',
   styleUrl: './permisos-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -44,6 +43,49 @@ export class PermisosListComponent implements OnInit {
   codigo = '';
   descripcion = '';
 
+  // Filtros de consulta del catálogo (independientes del editor).
+  filtroCodigo = '';
+  filtroDescripcion = '';
+  filtroEstado: 'TODOS' | 'ACTIVO' | 'INACTIVO' = 'TODOS';
+
+  private readonly filtrosAplicados = signal({
+    codigo: '',
+    descripcion: '',
+    estado: 'TODOS' as 'TODOS' | 'ACTIVO' | 'INACTIVO'
+  });
+
+  readonly permisosFiltrados = computed(() => {
+    const filtros = this.filtrosAplicados();
+    const normalizar = (valor: string | null | undefined): string =>
+      (valor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+
+    return this.permisos().filter(permiso =>
+      normalizar(permiso.codigo).includes(filtros.codigo) &&
+      normalizar(permiso.descripcion).includes(filtros.descripcion) &&
+      (filtros.estado === 'TODOS' ||
+        (filtros.estado === 'ACTIVO' ? permiso.activo : !permiso.activo))
+    );
+  });
+
+  buscar(): void {
+    const normalizar = (valor: string): string =>
+      valor.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+
+    this.filtrosAplicados.set({
+      codigo: normalizar(this.filtroCodigo),
+      descripcion: normalizar(this.filtroDescripcion),
+      estado: this.filtroEstado
+    });
+  }
+
+  limpiar(): void {
+    this.filtroCodigo = '';
+    this.filtroDescripcion = '';
+    this.filtroEstado = 'TODOS';
+    this.buscar();
+  }
+
+
   readonly totalActivos = computed(
     () => this.permisos()
       .filter(permiso => permiso.activo)
@@ -51,20 +93,20 @@ export class PermisosListComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    this.cargarPermisos();
+    this.cargarPermisos(true);
   }
 
   // =========================================================
   // CARGA
   // =========================================================
 
-  cargarPermisos(): void {
+  cargarPermisos(auditar = true): void {
 
     this.cargando.set(true);
     this.error.set(null);
 
     this.permisosApi
-      .listar()
+      .listar(auditar)
       .pipe(
         finalize(() => this.cargando.set(false))
       )
@@ -177,7 +219,7 @@ export class PermisosListComponent implements OnInit {
             this.descripcion =
               permiso.descripcion ?? '';
 
-            this.cargarPermisos();
+            this.cargarPermisos(false);
           },
           error: err => {
             this.error.set(
@@ -224,7 +266,7 @@ export class PermisosListComponent implements OnInit {
             'Permiso actualizado correctamente.'
           );
 
-          this.cargarPermisos();
+          this.cargarPermisos(false);
         },
         error: err => {
           this.error.set(
@@ -281,7 +323,7 @@ export class PermisosListComponent implements OnInit {
               : 'Permiso inactivado correctamente.'
           );
 
-          this.cargarPermisos();
+          this.cargarPermisos(false);
         },
         error: err => {
           this.error.set(

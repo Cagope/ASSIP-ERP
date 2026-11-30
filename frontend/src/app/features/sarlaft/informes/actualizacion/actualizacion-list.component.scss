@@ -10,27 +10,29 @@
 }
 
 /* =========================================
-   FILTROS
-========================================= */
+   FILTROS - ESTÁNDAR SES FORMATO 3
+   ========================================= */
 
 .filtros {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(220px, 1fr));
-
-  gap: 1rem 1.25rem;
-  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
 
   .f-row {
     display: flex;
     flex-direction: column;
-
+    gap: 6px;
+    flex: 0 1 170px;
     min-width: 0;
 
+    &:first-child {
+      flex-basis: 190px;
+    }
+
     label {
-      margin-bottom: 5px;
-
-      color: #374151;
-
+      margin: 0;
+      color: #475569;
       font-size: 12px;
       font-weight: 600;
     }
@@ -38,43 +40,90 @@
     input,
     select {
       width: 100%;
-      height: 38px;
-
-      padding: 0 10px;
-
-      border-radius: 8px;
-
-      background: #fff;
-
-      color: #111827;
-
-      font-size: 13px;
+      height: 36px;
+      padding: 6px 10px;
       box-sizing: border-box;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #ffffff;
+      color: #334155;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
       &:focus {
-        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+      }
 
-        border-color: #198754;
-
-        box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.12);
+      &:disabled {
+        background: #f1f5f9;
+        color: #94a3b8;
+        cursor: not-allowed;
       }
     }
   }
-}
 
-/* =========================================
-   ACCIONES
-========================================= */
+  /* Acciones a continuación de los filtros, en la misma fila. */
+  .form-actions {
+    display: flex;
+    flex: 0 0 auto;
+    width: auto;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin: 0 0 0 8px;
 
-.form-actions {
-  grid-column: 1 / -1;
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      min-height: 36px;
+      padding: 7px 14px;
+      box-sizing: border-box;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.2;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: none;
+      transform: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
 
-  display: flex;
-  justify-content: flex-end;
+      &:focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: 2px;
+      }
+    }
 
-  gap: 0.75rem;
+    .btn--secondary {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #475569;
 
-  margin-top: 0.5rem;
+      &:hover:not(:disabled) {
+        background: #f1f5f9;
+        border-color: #94a3b8;
+      }
+    }
+
+    .btn--primary {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+
+      &:hover:not(:disabled) {
+        background: #1e40af;
+        border-color: #1e40af;
+      }
+    }
+  }
 }
 
 /* =========================================
@@ -191,30 +240,32 @@
 
 /* =========================================
    RESPONSIVE
-========================================= */
+   ========================================= */
 
 @media (max-width: 900px) {
-
-  .filtros,
   .resumen .cards {
     grid-template-columns: repeat(2, minmax(200px, 1fr));
   }
-
 }
 
 @media (max-width: 600px) {
+  .filtros {
+    .f-row,
+    .f-row:first-child {
+      flex: 1 1 100%;
+    }
 
-  .filtros,
+    .form-actions {
+      width: 100%;
+      margin-left: 0;
+
+      .btn {
+        flex: 1;
+      }
+    }
+  }
+
   .resumen .cards {
     grid-template-columns: 1fr;
   }
-
-  .form-actions {
-    justify-content: stretch;
-  }
-
-  .form-actions .btn {
-    flex: 1;
-  }
-
 }

@@ -3,15 +3,15 @@
   <app-header-actions
     titulo="Informe Depreciación (Entre fechas)"
     [mostrarNuevo]="false"
-    [mostrarImprimir]="true"
-    [mostrarExportar]="true"
+    [mostrarImprimir]="false"
+    [mostrarExportar]="false"
     (imprimir)="imprimir()"
     (exportar)="exportar()"
   ></app-header-actions>
 
-  <!-- =========================
-       FILTROS
-       ========================= -->
+  <!-- Presentación de filtros: sin cambios en los modelos ni eventos. -->
+  <section class="report-filter-card">
+    <h3 class="report-filter-title">Parámetros del informe</h3>
   <div class="filters">
 
     <!-- ✅ AGENCIA OBLIGATORIA -->
@@ -22,15 +22,16 @@
         class="form-control"
         [(ngModel)]="idAgencia"
         (change)="onAgenciaChange()"
-      >
+        >
         <option [ngValue]="null">-- Seleccione agencia --</option>
 
-        <option
-          *ngFor="let a of agencias"
-          [ngValue]="a.idAgencia"
-        >
-          {{ a.nombreAgencia }}
-        </option>
+        @for (a of agencias; track a) {
+          <option
+            [ngValue]="a.idAgencia"
+            >
+            {{ a.nombreAgencia }}
+          </option>
+        }
       </select>
     </div>
 
@@ -42,15 +43,16 @@
         class="form-control"
         [(ngModel)]="idActivoFijo"
         [disabled]="!idAgencia"
-      >
+        >
         <option [ngValue]="null">-- Todos --</option>
 
-        <option
-          *ngFor="let a of activos"
-          [ngValue]="a.idActivoFijo"
-        >
-          {{ a.placaActivo }} — {{ a.nombreActivo }}
-        </option>
+        @for (a of activos; track a) {
+          <option
+            [ngValue]="a.idActivoFijo"
+            >
+            {{ a.placaActivo }} — {{ a.nombreActivo }}
+          </option>
+        }
       </select>
     </div>
 
@@ -67,80 +69,83 @@
     </div>
 
   </div>
-
-  <!-- =========================
-       BOTONES
-       ========================= -->
-  <div class="form-actions">
-
-    <button
-      type="button"
-      class="btn btn--secondary"
-      (click)="limpiar()"
-      [disabled]="loading">
-      Limpiar
-    </button>
-
-    <button
-      type="button"
-      class="btn btn--primary"
-      (click)="consultar()"
-      [disabled]="loading">
-      {{ loading ? 'Consultando...' : 'Consultar' }}
-    </button>
-
-    <div class="toolbar-info" *ngIf="!loading && !errorMsg">
-      <strong>Total:</strong> {{ total }}
+    <div class="report-filter-actions">
+      <button type="button" class="report-action report-action--primary"
+        (click)="consultar()" [disabled]="loading">
+        {{ loading ? 'CONSULTANDO...' : 'CONSULTAR' }}
+      </button>
+      <button type="button" class="report-action report-action--secondary"
+        (click)="limpiar()" [disabled]="loading">LIMPIAR</button>
+      <button type="button" class="report-action report-action--secondary"
+        (click)="imprimir()">IMPRIMIR</button>
+      <button type="button" class="report-action report-action--secondary"
+        (click)="exportar()">EXPORTAR EXCEL</button>
     </div>
+  </section>
 
-  </div>
-
-  <!-- =========================
-       MENSAJES
-       ========================= -->
-  <div *ngIf="errorMsg" class="alert alert-danger">
-    {{ errorMsg }}
-  </div>
+  @if (!loading && !errorMsg) {
+    <div class="report-total"><strong>Total:</strong> {{ total }}</div>
+  }
 
   <!-- =========================
-       TABLA
-       ========================= -->
-  <div class="table-wrap" *ngIf="rows.length">
-
-    <table class="table table-striped table-hover">
-      <thead>
-      <tr>
-        <th>Fecha</th>
-        <th>Activo</th>
-        <th>Placa</th>
-        <th class="text-end">Valor Adquisición</th>
-        <th class="text-end">Dep. Mensual</th>
-        <th class="text-end">Dep. Acumulada</th>
-        <th class="text-end">Neto</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr *ngFor="let r of rows">
-        <td>{{ r.fecha }}</td>
-        <td>{{ r.nombre_activo }}</td>
-        <td><strong>{{ r.placa_activo }}</strong></td>
-
-        <td class="text-end">{{ r.valor_adquisicion | number:'1.0-0' }}</td>
-        <td class="text-end">{{ r.valor_depreciacion_mes | number:'1.0-0' }}</td>
-        <td class="text-end">{{ r.valor_depreciacion_acumulada | number:'1.0-0' }}</td>
-        <td class="text-end">{{ r.valor_neto | number:'1.0-0' }}</td>
-      </tr>
-      </tbody>
-    </table>
-
-  </div>
+  MENSAJES
+  ========================= -->
+  @if (errorMsg) {
+    <div class="alert alert-danger">
+      {{ errorMsg }}
+    </div>
+  }
 
   <!-- =========================
-       EMPTY
-       ========================= -->
-  <div *ngIf="!loading && !errorMsg && !rows.length" class="empty">
-    No hay datos para mostrar.
-  </div>
+  TABLA
+  ========================= -->
+  @if (rows.length) {
+    <div class="table-wrap" role="region" aria-label="Resultados de depreciación entre fechas" tabindex="0">
+      <table class="table table-striped table-hover depreciacion-table">
+        <colgroup>
+          <col class="col-fecha" />
+          <col class="col-activo" />
+          <col class="col-placa" />
+          <col class="col-valor" />
+          <col class="col-valor" />
+          <col class="col-valor" />
+          <col class="col-valor" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Activo</th>
+            <th>Placa</th>
+            <th class="text-end">Valor Adquisición</th>
+            <th class="text-end">Dep. Mensual</th>
+            <th class="text-end">Dep. Acumulada</th>
+            <th class="text-end">Neto</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows; track r) {
+            <tr>
+              <td>{{ r.fecha }}</td>
+              <td>{{ r.nombre_activo }}</td>
+              <td><strong>{{ r.placa_activo }}</strong></td>
+              <td class="text-end">{{ r.valor_adquisicion | number:'1.2-2' }}</td>
+              <td class="text-end">{{ r.valor_depreciacion_mes | number:'1.2-2' }}</td>
+              <td class="text-end">{{ r.valor_depreciacion_acumulada | number:'1.2-2' }}</td>
+              <td class="text-end">{{ r.valor_neto | number:'1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- =========================
+  EMPTY
+  ========================= -->
+  @if (!loading && !errorMsg && !rows.length) {
+    <div class="empty">
+      No hay datos para mostrar.
+    </div>
+  }
 
 </div>

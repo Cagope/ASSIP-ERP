@@ -66,10 +66,38 @@
 
       </div>
 
+      <!-- Filtros exclusivos del catálogo; no alteran la edición. -->
+      <div class="catalog-filters">
+        <div class="catalog-filter-field">
+          <label for="filtro-codigo-permiso">Código</label>
+          <input id="filtro-codigo-permiso" type="text"
+                 [(ngModel)]="filtroCodigo" (keyup.enter)="buscar()"
+                 placeholder="Código del permiso" autocomplete="off" />
+        </div>
+        <div class="catalog-filter-field">
+          <label for="filtro-descripcion-permiso">Descripción</label>
+          <input id="filtro-descripcion-permiso" type="text"
+                 [(ngModel)]="filtroDescripcion" (keyup.enter)="buscar()"
+                 placeholder="Descripción" autocomplete="off" />
+        </div>
+        <div class="catalog-filter-field">
+          <label for="filtro-estado-permiso">Estado</label>
+          <select id="filtro-estado-permiso" [(ngModel)]="filtroEstado">
+            <option value="TODOS">Todos</option>
+            <option value="ACTIVO">Activo</option>
+            <option value="INACTIVO">Inactivo</option>
+          </select>
+        </div>
+        <div class="catalog-filter-actions">
+          <button type="button" class="btn-buscar" (click)="buscar()">BUSCAR</button>
+          <button type="button" class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+        </div>
+      </div>
+
       <div class="permissions-list">
 
         @for (
-        permiso of permisos();
+        permiso of permisosFiltrados();
         track permiso.idPermiso
         ) {
 
@@ -111,7 +139,7 @@
         } @empty {
 
         <div class="empty-state">
-          No existen permisos registrados.
+          No hay permisos que coincidan con los filtros.
         </div>
 
         }

@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -40,6 +41,7 @@ import {
     HeaderActionsComponent
   ],
   templateUrl: './evaluacion-cartera-gestionar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './evaluacion-cartera-gestionar.component.scss'
 })
 export class EvaluacionCarteraGestionarComponent implements OnInit {

@@ -1,6 +1,8 @@
 package co.assip.erp.activosfijos.depreciacion;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ public class DepreciacionController {
     private final DepreciacionEjecucionService ejecucionService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     /**
      * PREVIEW del proceso de depreciación.
@@ -43,13 +46,32 @@ public class DepreciacionController {
      */
     @PostMapping("/ejecutar")
     public ResponseEntity<DepreciacionEjecucionResult> ejecutar(
-            @RequestBody DepreciacionRequestDTO request
+            @RequestBody DepreciacionRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarAcceso();
 
         DepreciacionEjecucionResult result =
                 ejecucionService.ejecutar(request);
+
+        String descripcion = "Depreciación mensual ejecutada"
+                + " | Agencia=" + request.getIdAgencia()
+                + " | Período=" + request.getFechaPeriodo()
+                + " | Fecha contabilización=" + request.getFechaContabilizacion()
+                + " | Comprobante=" + request.getTipoComprobante()
+                + "-" + request.getNumeroComprobante()
+                + " | Activos procesados=" + result.getActivosProcesados()
+                + " | Débitos=" + result.getTotalDebito()
+                + " | Créditos=" + result.getTotalCredito();
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "ACTIVOS FIJOS",
+                "EJECUTAR DEPRECIACION MENSUAL",
+                descripcion,
+                httpRequest
+        );
 
         return ResponseEntity.ok(result);
     }

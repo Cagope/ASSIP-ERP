@@ -19,22 +19,31 @@ public class EmpleadoRepository {
     // ✅ LISTAR
     // ============================================================
     public List<EmpleadoDTO> listar() {
-
         String sql = """
             SELECT
-              e.id_empleado       AS idEmpleado,
-              e.id_agencia        AS idAgencia,
-              e.id_datos_personal AS idDatosPersonal,
-              e.activo            AS activo
+                e.id_empleado AS idEmpleado,
+                e.id_agencia AS idAgencia,
+                e.id_datos_personal AS idDatosPersonal,
+                e.activo AS activo,
+                dp.documento AS documento,
+                dp.nombres AS nombres,
+                dp.primer_apellido AS primerApellido,
+                dp.segundo_apellido AS segundoApellido
             FROM nomina.empleados e
+            LEFT JOIN hoja_vida.datos_personales dp
+                ON dp.id_datos_personal = e.id_datos_personal
             ORDER BY e.id_empleado DESC
-        """;
+            """;
 
         return jdbc.query(sql, (rs, rowNum) -> EmpleadoDTO.builder()
                 .idEmpleado(rs.getInt("idEmpleado"))
                 .idAgencia((Integer) rs.getObject("idAgencia"))
                 .idDatosPersonal((Integer) rs.getObject("idDatosPersonal"))
                 .activo((Boolean) rs.getObject("activo"))
+                .documento(rs.getString("documento"))
+                .nombres(rs.getString("nombres"))
+                .primerApellido(rs.getString("primerApellido"))
+                .segundoApellido(rs.getString("segundoApellido"))
                 .build());
     }
 
@@ -48,8 +57,14 @@ public class EmpleadoRepository {
               e.id_empleado       AS idEmpleado,
               e.id_agencia        AS idAgencia,
               e.id_datos_personal AS idDatosPersonal,
-              e.activo            AS activo
+              e.activo            AS activo,
+              dp.documento AS documento,
+              dp.nombres AS nombres,
+              dp.primer_apellido AS primerApellido,
+              dp.segundo_apellido AS segundoApellido
             FROM nomina.empleados e
+            LEFT JOIN hoja_vida.datos_personales dp
+                ON dp.id_datos_personal = e.id_datos_personal
             WHERE e.id_empleado = :id
         """;
 
@@ -61,6 +76,10 @@ public class EmpleadoRepository {
                 .idAgencia((Integer) rs.getObject("idAgencia"))
                 .idDatosPersonal((Integer) rs.getObject("idDatosPersonal"))
                 .activo((Boolean) rs.getObject("activo"))
+                .documento(rs.getString("documento"))
+                .nombres(rs.getString("nombres"))
+                .primerApellido(rs.getString("primerApellido"))
+                .segundoApellido(rs.getString("segundoApellido"))
                 .build());
 
         return rows.stream().findFirst();
@@ -121,7 +140,9 @@ public class EmpleadoRepository {
                 .addValue("activo", dto.getActivo() != null ? dto.getActivo() : Boolean.TRUE)
                 .addValue("usr", idUsuario);
 
-        jdbc.update(sql, params);
+        if (jdbc.update(sql, params) != 1) {
+            throw new IllegalStateException("No existe el empleado: " + idEmpleado);
+        }
     }
 
     // ============================================================
@@ -137,6 +158,8 @@ public class EmpleadoRepository {
         var params = new MapSqlParameterSource()
                 .addValue("id", idEmpleado);
 
-        jdbc.update(sql, params);
+        if (jdbc.update(sql, params) != 1) {
+            throw new IllegalStateException("No existe el empleado: " + idEmpleado);
+        }
     }
 }

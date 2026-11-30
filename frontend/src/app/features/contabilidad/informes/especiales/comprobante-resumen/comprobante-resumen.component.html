@@ -14,11 +14,13 @@
           [(ngModel)]="filtros.idAgencia"
           (ngModelChange)="cambiarFiltros()"
           [disabled]="cargando"
-        >
+          >
           <option [ngValue]="0">Seleccione una agencia</option>
-          <option *ngFor="let agencia of agencias" [ngValue]="agencia.idAgencia">
-            {{ agencia.codigoAgencia }} - {{ agencia.nombreAgencia }}
-          </option>
+          @for (agencia of agencias; track agencia) {
+            <option [ngValue]="agencia.idAgencia">
+              {{ agencia.codigoAgencia }} - {{ agencia.nombreAgencia }}
+            </option>
+          }
         </select>
       </div>
       <div class="campo">
@@ -29,7 +31,7 @@
           [(ngModel)]="filtros.fechaInicial"
           (ngModelChange)="cambiarFiltros()"
           [disabled]="cargando"
-        />
+          />
       </div>
       <div class="campo">
         <label for="fechaFinal">Fecha final</label>
@@ -39,7 +41,7 @@
           [(ngModel)]="filtros.fechaFinal"
           (ngModelChange)="cambiarFiltros()"
           [disabled]="cargando"
-        />
+          />
       </div>
     </div>
     <div class="acciones">
@@ -48,7 +50,7 @@
         class="btn-consultar"
         (click)="ejecutar()"
         [disabled]="cargando || !filtros.idAgencia || !filtros.fechaInicial || !filtros.fechaFinal || filtros.fechaInicial > filtros.fechaFinal"
-      >
+        >
         {{ cargando ? 'Consultando...' : 'Consultar' }}
       </button>
       <button
@@ -56,49 +58,54 @@
         class="btn-consultar"
         (click)="exportarExcel()"
         [disabled]="cargando || !resultadoVigente || !informe?.filas?.length"
-      >
+        >
         Exportar Excel
       </button>
     </div>
   </section>
 
-  <p class="error" *ngIf="mensajeError">{{ mensajeError }}</p>
+  @if (mensajeError) {
+    <p class="error">{{ mensajeError }}</p>
+  }
 
-  <ng-container *ngIf="resultadoVigente && informe as resultado">
+  @if (resultadoVigente && informe; as resultado) {
     <div class="resumen">
       <div><strong>Agencia:</strong> {{ nombreAgenciaInforme }}</div>
       <div><strong>Período:</strong> {{ resultado.fechaInicial }} al {{ resultado.fechaFinal }}</div>
       <div><strong>Cuentas:</strong> {{ resultado.cantidadCuentas }}</div>
     </div>
-    <div class="tabla-contenedor" *ngIf="resultado.filas.length; else sinMovimientos">
-      <table>
-        <thead>
-          <tr>
-            <th>Código cuenta</th>
-            <th>Nombre de la cuenta</th>
-            <th class="numero">Débitos</th>
-            <th class="numero">Créditos</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let fila of resultado.filas">
-            <td>{{ fila.codigoCuenta }}</td>
-            <td>{{ fila.nombreCuenta }}</td>
-            <td class="numero">{{ fila.totalDebitos | number:'1.2-2':'es-CO' }}</td>
-            <td class="numero">{{ fila.totalCreditos | number:'1.2-2':'es-CO' }}</td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <th colspan="2">TOTAL DEL INFORME</th>
-            <th class="numero">{{ resultado.totalDebitos | number:'1.2-2':'es-CO' }}</th>
-            <th class="numero">{{ resultado.totalCreditos | number:'1.2-2':'es-CO' }}</th>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-    <ng-template #sinMovimientos>
+    @if (resultado.filas.length) {
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>Código cuenta</th>
+              <th>Nombre de la cuenta</th>
+              <th class="numero">Débitos</th>
+              <th class="numero">Créditos</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (fila of resultado.filas; track fila) {
+              <tr>
+                <td>{{ fila.codigoCuenta }}</td>
+                <td>{{ fila.nombreCuenta }}</td>
+                <td class="numero">{{ fila.totalDebitos | number:'1.2-2':'es-CO' }}</td>
+                <td class="numero">{{ fila.totalCreditos | number:'1.2-2':'es-CO' }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="2">TOTAL DEL INFORME</th>
+              <th class="numero">{{ resultado.totalDebitos | number:'1.2-2':'es-CO' }}</th>
+              <th class="numero">{{ resultado.totalCreditos | number:'1.2-2':'es-CO' }}</th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    } @else {
       <p class="sin-datos">No hay movimientos activos en el período consultado.</p>
-    </ng-template>
-  </ng-container>
+    }
+  }
 </section>

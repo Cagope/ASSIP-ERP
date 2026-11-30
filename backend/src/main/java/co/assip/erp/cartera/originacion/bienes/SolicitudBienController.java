@@ -3,6 +3,10 @@ package co.assip.erp.cartera.originacion.bienes;
 import co.assip.erp.cartera.originacion.bienes.dto.SolicitudBienCreditoRespaldadoDTO;
 import co.assip.erp.cartera.originacion.bienes.dto.SolicitudBienDTO;
 import co.assip.erp.cartera.originacion.bienes.dto.SolicitudBienSeleccionRequestDTO;
+import co.assip.erp.cartera.originacion.solicitudes.SolicitudCreditoService;
+import co.assip.erp.cartera.originacion.solicitudes.dto.SolicitudCreditoDetalleDTO;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
@@ -29,6 +33,8 @@ public class SolicitudBienController {
     // =========================================================
 
     private final SolicitudBienService service;
+    private final SolicitudCreditoService solicitudCreditoService;
+    private final LogEventoService logEventoService;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
 
@@ -93,18 +99,55 @@ public class SolicitudBienController {
 
     @PutMapping("/seleccion")
     public ResponseEntity<SolicitudBienDTO> seleccionar(
-            @RequestBody SolicitudBienSeleccionRequestDTO request
+            @RequestBody SolicitudBienSeleccionRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
-
         validarEdicion();
 
-        return ResponseEntity.ok(
-                service.seleccionar(
-                        request
-                )
+        SolicitudBienService.ResultadoSeleccion resultado =
+                service.seleccionarConResultado(request);
+        SolicitudBienDTO bien = resultado.bien();
+
+        if (resultado.accion() == SolicitudBienService.AccionBien.SIN_CAMBIOS) {
+            return ResponseEntity.ok(bien);
+        }
+        SolicitudCreditoDetalleDTO solicitud = solicitudCreditoService
+                .buscarPorId(bien.getIdSolicitudCredito())
+                .orElseThrow(() -> new IllegalStateException(
+                        "No se encontró la solicitud para auditoría."));
+
+        String accion = switch (resultado.accion()) {
+            case SELECCIONAR -> "SELECCIONAR BIEN EN SOLICITUD DE CREDITO";
+            case RETIRAR -> "RETIRAR BIEN DE SOLICITUD DE CREDITO";
+            case MODIFICAR_OBSERVACION -> "MODIFICAR OBSERVACION DE BIEN EN SOLICITUD DE CREDITO";
+            case SIN_CAMBIOS -> throw new IllegalStateException("Operación sin cambios.");
+        };
+
+        String descripcion = accion
+                + ": solicitud=" + solicitud.getNumeroSolicitud()
+                + "; cédula titular=" + solicitud.getDocumento()
+                + "; nombre titular=" + solicitud.getNombreCompleto()
+                + "; cédula propietario=" + bien.getDocumento()
+                + "; nombre propietario=" + bien.getNombreCompleto()
+                + "; tipo bien=" + bien.getNombreTipoBien()
+                + "; descripción bien=" + bien.getDescripcionGeneral()
+                + (resultado.accion() == SolicitudBienService.AccionBien.MODIFICAR_OBSERVACION
+                    ? "; observación anterior=" + textoAuditoria(resultado.observacionAnterior())
+                      + "; observación nueva=" + textoAuditoria(bien.getObservacion())
+                    : "") + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                accion,
+                descripcion,
+                httpRequest
         );
+
+        return ResponseEntity.ok(bien);
     }
 
+    // =========================================================
     // =========================================================
     // VALIDAR PASO BIENES
     // =========================================================
@@ -133,6 +176,10 @@ public class SolicitudBienController {
                         true
                 )
         );
+    }
+
+    private String textoAuditoria(String valor) {
+        return valor == null || valor.isBlank() ? "(sin observación)" : valor.trim();
     }
 
     // =========================================================

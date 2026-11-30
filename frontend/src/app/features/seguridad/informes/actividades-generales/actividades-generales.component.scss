@@ -1,0 +1,17 @@
+@use '../usuarios-roles-permisos/usuarios-roles-permisos.component.scss' as *;
+
+.campo.fecha { flex: 0 1 160px; }
+input[type='date'] { height: 36px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
+.sin-corte { white-space: nowrap; }
+.paginacion { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 12px; font-size: 12px; }
+
+/* Filtros de consulta: estándar ASSIP ERP */
+.filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.campo.texto { flex: 1 1 150px; min-width: 135px; }
+.campo.texto input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 10px;
+  border: 1px solid #cbd5e1; border-radius: 6px; font-family: 'Segoe UI', sans-serif; font-size: 13px; }
+.campo.texto input:focus, input[type='date']:focus { outline: none; border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, .12); }
+.filtros .primario { background: #2563eb; border: 1px solid #2563eb; color: #fff; min-height: 36px; }
+.filtros .primario:hover:not(:disabled) { background: #1d4ed8; }
+.filtros .limpiar { background: #fff; color: #334155; border: 1px solid #cbd5e1; min-height: 36px; }

@@ -8,84 +8,109 @@
     (nuevo)="nuevo()">
   </app-header-actions>
 
-  <table
-    *ngIf="!cargando() && usuarios().length > 0"
-    class="table table-striped">
-
-    <thead>
-    <tr>
-      <th>Usuario</th>
-      <th>Nombre completo</th>
-      <th>Correo electrónico</th>
-      <th>Roles</th>
-      <th>Estado</th>
-      <th>Acciones</th>
-    </tr>
-    </thead>
-
-    <tbody>
-
-    <tr *ngFor="let u of usuarios()">
-
-      <td>
-        {{ u.username }}
-      </td>
-
-      <td>
-        {{ u.nombreCompleto }}
-      </td>
-
-      <td>
-        {{ u.email || '—' }}
-      </td>
-
-      <td>
-        {{ nombresRoles(u) || '—' }}
-      </td>
-
-      <td>
-        <span
-          class="badge"
-          [class.badge-success]="u.activo"
-          [class.badge-danger]="!u.activo">
-
-          {{ u.activo ? 'Activo' : 'Inactivo' }}
-
-        </span>
-      </td>
-
-      <td>
-        <div class="acciones">
-
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editar(u.idUsuario)"
-            title="Editar">
-            ✏️
-          </button>
-
-        </div>
-      </td>
-
-    </tr>
-
-    </tbody>
-
-  </table>
-
-
-  <div
-    *ngIf="cargando()"
-    class="loading">
-    Cargando usuarios...
+  <div class="filtros-usuarios">
+    <div class="filtro-campo">
+      <label for="filtro-usuario">Usuario</label>
+      <input id="filtro-usuario" type="text" [(ngModel)]="filtroUsuario"
+             (keyup.enter)="buscar()" placeholder="Usuario" />
+    </div>
+    <div class="filtro-campo">
+      <label for="filtro-documento">Documento</label>
+      <input id="filtro-documento" type="text" [(ngModel)]="filtroDocumento"
+             (keyup.enter)="buscar()" placeholder="Documento" />
+    </div>
+    <div class="filtro-campo">
+      <label for="filtro-nombres">Nombres</label>
+      <input id="filtro-nombres" type="text" [(ngModel)]="filtroNombres"
+             (keyup.enter)="buscar()" placeholder="Nombres" />
+    </div>
+    <div class="filtro-campo">
+      <label for="filtro-primer-apellido">Primer apellido</label>
+      <input id="filtro-primer-apellido" type="text" [(ngModel)]="filtroPrimerApellido"
+             (keyup.enter)="buscar()" placeholder="Primer apellido" />
+    </div>
+    <div class="filtro-campo">
+      <label for="filtro-segundo-apellido">Segundo apellido</label>
+      <input id="filtro-segundo-apellido" type="text" [(ngModel)]="filtroSegundoApellido"
+             (keyup.enter)="buscar()" placeholder="Segundo apellido" />
+    </div>
+    <div class="filtro-acciones">
+      <button type="button" class="btn-buscar" (click)="buscar()">BUSCAR</button>
+      <button type="button" class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+    </div>
   </div>
 
+  @if (!cargando() && usuariosFiltrados().length > 0) {
+    <table
+      class="table table-striped">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Nombre completo</th>
+          <th>Correo electrónico</th>
+          <th>Roles</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (u of usuariosFiltrados(); track u.idUsuario) {
+          <tr>
+            <td>
+              {{ u.username }}
+            </td>
+            <td>
+              {{ u.nombreCompleto }}
+            </td>
+            <td>
+              {{ u.email || '—' }}
+            </td>
+            <td>
+              {{ nombresRoles(u) || '—' }}
+            </td>
+            <td>
+              <span
+                class="badge"
+                [class.badge-success]="u.activo"
+                [class.badge-danger]="!u.activo">
+                {{ u.activo ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+            <td>
+              <div class="acciones">
+                <button
+                  class="btn-action-edit"
+                  type="button"
+                  (click)="editar(u.idUsuario)"
+                  title="Editar">
+                  ✏️
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
 
-  <div
-    *ngIf="!cargando() && usuarios().length === 0"
-    class="empty">
-    No hay usuarios registrados.
-  </div>
+
+  @if (cargando()) {
+    <div
+      class="loading">
+      Cargando usuarios...
+    </div>
+  }
+
+
+  @if (!cargando() && usuarios().length > 0 && usuariosFiltrados().length === 0) {
+    <div class="empty">No se encontraron usuarios con los filtros indicados.</div>
+  }
+
+  @if (!cargando() && usuarios().length === 0) {
+    <div
+      class="empty">
+      No hay usuarios registrados.
+    </div>
+  }
 
 </div>

@@ -12,10 +12,12 @@
         <div class="form-group full">
           <label>Nombre completo *</label>
           <input type="text" maxlength="100" formControlName="nombreDatosFamiliar" required />
-          <small class="error-text"
-                 *ngIf="form.get('nombreDatosFamiliar')?.invalid && form.get('nombreDatosFamiliar')?.touched">
-            Campo requerido (máx. 100 caracteres)
-          </small>
+          @if (form.get('nombreDatosFamiliar')?.invalid && form.get('nombreDatosFamiliar')?.touched) {
+            <small class="error-text"
+              >
+              Campo requerido (máx. 100 caracteres)
+            </small>
+          }
         </div>
       </div>
 
@@ -30,12 +32,16 @@
           <label>Parentesco *</label>
           <select formControlName="codigoParentesco" required>
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let p of parentescos" [value]="p.codigo">{{ p.nombre }}</option>
+            @for (p of parentescos; track p) {
+              <option [value]="p.codigo">{{ p.nombre }}</option>
+            }
           </select>
-          <small class="error-text"
-                 *ngIf="form.get('codigoParentesco')?.invalid && form.get('codigoParentesco')?.touched">
-            Campo obligatorio
-          </small>
+          @if (form.get('codigoParentesco')?.invalid && form.get('codigoParentesco')?.touched) {
+            <small class="error-text"
+              >
+              Campo obligatorio
+            </small>
+          }
         </div>
       </div>
     </fieldset>
@@ -49,10 +55,12 @@
         <div class="form-group full">
           <label>Dirección *</label>
           <input type="text" maxlength="100" formControlName="direccionDatosFamiliar" required />
-          <small class="error-text"
-                 *ngIf="form.get('direccionDatosFamiliar')?.invalid && form.get('direccionDatosFamiliar')?.touched">
-            Campo obligatorio (máx. 100 caracteres)
-          </small>
+          @if (form.get('direccionDatosFamiliar')?.invalid && form.get('direccionDatosFamiliar')?.touched) {
+            <small class="error-text"
+              >
+              Campo obligatorio (máx. 100 caracteres)
+            </small>
+          }
         </div>
       </div>
 
@@ -62,7 +70,9 @@
           <label>Departamento *</label>
           <select formControlName="idDepartamento" required>
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let d of departamentos" [value]="d.idDepartamento">{{ d.nombreDepartamento }}</option>
+            @for (d of departamentos; track d) {
+              <option [value]="d.idDepartamento">{{ d.nombreDepartamento }}</option>
+            }
           </select>
         </div>
 
@@ -70,7 +80,9 @@
           <label>Ciudad *</label>
           <select formControlName="idCiudad" required>
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let c of ciudades" [value]="c.idCiudad">{{ c.nombreCiudad }}</option>
+            @for (c of ciudades; track c) {
+              <option [value]="c.idCiudad">{{ c.nombreCiudad }}</option>
+            }
           </select>
         </div>
       </div>
@@ -135,10 +147,20 @@
         Cancelar
       </button>
 
+      @if (editando && puedeEditar) {
+        <button
+          type="button"
+          class="btn btn--danger"
+          [disabled]="eliminando"
+          (click)="eliminar()">
+          Eliminar
+        </button>
+      }
+
       <button
         type="submit"
         class="btn btn--primary"
-        [disabled]="form.invalid || !puedeEditar">
+        [disabled]="form.invalid || !puedeEditar || eliminando">
         {{ editando ? 'Actualizar' : 'Guardar' }}
       </button>
 

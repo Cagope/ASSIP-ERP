@@ -18,16 +18,16 @@ export class PlanCuentasExporterService {
   ) {
   }
 
-  exportar(
+  async exportar(
     items: PlanCuenta[]
-  ): void {
+  ): Promise<void> {
 
     if (!items || items.length === 0) {
       alert('No hay información para exportar.');
       return;
     }
 
-    this.excelExport.exportar({
+    await this.excelExport.exportar({
 
       nombreArchivo: 'plan_cuentas.xlsx',
 

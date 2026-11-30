@@ -22,7 +22,8 @@ export class AntiguedadAsociadosExporterService {
   exportarExcel(
     resumen: AntiguedadAsociadosResumen[],
     items: AntiguedadAsociadosItem[],
-    fechaCorte: string
+    fechaCorte: string,
+    agencia: string
   ): void {
 
     if (!items || items.length === 0) {
@@ -48,6 +49,10 @@ export class AntiguedadAsociadosExporterService {
             [
               'Fecha corte',
               fechaCorte
+            ],
+            [
+              'Agencia',
+              agencia
             ]
           ],
 
@@ -93,6 +98,10 @@ export class AntiguedadAsociadosExporterService {
             [
               'Fecha corte',
               fechaCorte
+            ],
+            [
+              'Agencia',
+              agencia
             ]
           ],
 

@@ -3,6 +3,8 @@ package co.assip.erp.cdat.analisis.dashboard_cdat;
 import co.assip.erp.cdat.analisis.dashboard_cdat.dto.DashboardCdatResponseDTO;
 import co.assip.erp.cdat.analisis.dashboard_cdat.dto.DashboardCdatVencimientoDetalleDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -24,17 +26,35 @@ public class DashboardCdatController {
     private final DashboardCdatService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     // =========================================================
     // DASHBOARD ACTUAL
     // =========================================================
 
     @GetMapping("/consultar")
-    public DashboardCdatResponseDTO consultar() {
+    public DashboardCdatResponseDTO consultar(HttpServletRequest request) {
 
         validarConsulta();
 
-        return service.consultar();
+        DashboardCdatResponseDTO resultado = service.consultar();
+
+        String descripcion = "CONSULTAR DASHBOARD CDAT: alcance=CONSOLIDADO; "
+                + "CDAT activos=" + resultado.getResumen().getTotalCdats()
+                + "; capital captado=" + resultado.getResumen().getValorTotalCaptado()
+                + "; asociados=" + resultado.getResumen().getTotalAsociados()
+                + "; vencen próximos 30 días=" + resultado.getResumen().getVencen30Dias()
+                + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CDAT",
+                "CONSULTAR DASHBOARD CDAT",
+                descripcion,
+                request
+        );
+
+        return resultado;
     }
 
     // =========================================================
@@ -44,12 +64,26 @@ public class DashboardCdatController {
     @GetMapping("/vencimientos/detalle")
     public List<DashboardCdatVencimientoDetalleDTO>
     consultarVencimientosDetalle(
-            @RequestParam String rango
+            @RequestParam String rango,
+            HttpServletRequest request
     ) {
 
         validarConsulta();
 
-        return service.consultarVencimientosDetalle(rango);
+        List<DashboardCdatVencimientoDetalleDTO> detalle =
+                service.consultarVencimientosDetalle(rango);
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CDAT",
+                "CONSULTAR DETALLE VENCIMIENTOS CDAT",
+                "CONSULTAR DETALLE VENCIMIENTOS CDAT: rango="
+                        + rango.trim().toUpperCase()
+                        + "; registros=" + detalle.size() + ".",
+                request
+        );
+
+        return detalle;
     }
 
     // =========================================================

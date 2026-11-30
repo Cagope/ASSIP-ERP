@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -10,6 +10,7 @@ import { ReferenciaPersonal } from '../../../shared/models/referencia-personal.m
 import { CatalogosApi, Departamento, Ciudad } from '../../../shared/catalogos/catalogos.api';
 import { Output, EventEmitter, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { SessionService } from '../../../core/auth/session.service';
+import { DatosPersonales, DatosPersonalesApi } from '../datos-personales/datos-personales.api';
 
 /**
  * 👥 Componente Upsert (Crear / Editar) — Referencias Personales
@@ -24,8 +25,9 @@ import { SessionService } from '../../../core/auth/session.service';
 @Component({
   selector: 'app-referencias-personales-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './referencias-personales-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./referencias-personales-upsert.component.scss']
 })
 export class ReferenciasPersonalesUpsertComponent implements OnInit, OnChanges {
@@ -41,12 +43,46 @@ export class ReferenciasPersonalesUpsertComponent implements OnInit, OnChanges {
   private readonly api = inject(ReferenciasPersonalesApi);
   private readonly catalogos = inject(CatalogosApi);
   private readonly session = inject(SessionService);
+  private readonly datosPersonalesApi = inject(DatosPersonalesApi);
 
   // ================================================================
   // 📋 Propiedades
   // ================================================================
   form!: FormGroup;
   editando = false;
+  eliminando = false;
+  titular: DatosPersonales | null = null;
+  errorTitular = '';
+
+  get nombreTitular(): string {
+    if (!this.titular) return '';
+    return [this.titular.nombres, this.titular.primerApellido, this.titular.segundoApellido]
+      .filter(Boolean).join(' ').trim();
+  }
+
+  private cargarTitular(id: number): void {
+    this.titular = null;
+    this.errorTitular = '';
+    if (!Number.isInteger(id) || id <= 0) {
+      this.errorTitular = 'No se identificó al asociado seleccionado.';
+      return;
+    }
+    this.datosPersonalesApi.obtener(id).subscribe({
+      next: persona => {
+        if (Number(persona.idDatosPersonal) !== id) {
+          this.errorTitular = 'No fue posible verificar al asociado seleccionado.';
+          return;
+        }
+        this.titular = persona;
+      },
+      error: () => this.errorTitular = 'No fue posible consultar los datos del asociado.'
+    });
+  }
+
+  private titularVerificado(): boolean {
+    return !!this.titular &&
+      Number(this.titular.idDatosPersonal) === Number(this.form.get('idDatosPersonal')?.value);
+  }
 
   get puedeEditar(): boolean {
     return this.session.tienePermiso(
@@ -75,6 +111,7 @@ export class ReferenciasPersonalesUpsertComponent implements OnInit, OnChanges {
           this.api.obtener(+id).subscribe({
             next: (data) => {
               this.form.patchValue(data);
+              this.cargarTitular(Number(data.idDatosPersonal));
 
               // 🟦 Cargar ciudades según el departamento
               if (data.idDepartamento) {
@@ -99,6 +136,7 @@ export class ReferenciasPersonalesUpsertComponent implements OnInit, OnChanges {
 
           if (idDatosPersonal) {
             this.form.get('idDatosPersonal')?.setValue(idDatosPersonal);
+            this.cargarTitular(Number(idDatosPersonal));
             this.form.updateValueAndValidity({ emitEvent: true }); // 🔹 nueva línea
           }
 
@@ -133,9 +171,10 @@ export class ReferenciasPersonalesUpsertComponent implements OnInit, OnChanges {
   // 🔗 Detectar cambios en el ID recibido desde el wizard
   // ================================================================
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['idDatosPersonal'] && this.idDatosPersonal) {
+    if (changes['idDatosPersonal'] && this.idDatosPersonal && this.form) {
       console.log('🔗 Recibido idDatosPersonal desde wizard:', this.idDatosPersonal);
       this.form.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
+      this.cargarTitular(Number(this.idDatosPersonal));
       this.form.updateValueAndValidity();
       this.formularioValido.emit(this.form.valid);
     }
@@ -199,6 +238,7 @@ export class ReferenciasPersonalesUpsertComponent implements OnInit, OnChanges {
     // ✅ Si el formulario NO tiene idDatosPersonal y el wizard lo pasó, lo asignamos
     if (!this.form.get('idDatosPersonal')?.value && this.idDatosPersonal) {
       this.form.get('idDatosPersonal')?.setValue(this.idDatosPersonal);
+      this.cargarTitular(Number(this.idDatosPersonal));
     }
 
     const raw = { ...this.form.getRawValue() } as ReferenciaPersonal;
@@ -208,6 +248,11 @@ export class ReferenciasPersonalesUpsertComponent implements OnInit, OnChanges {
     if (!raw.idDatosPersonal) {
       const idDP = this.route.snapshot.queryParamMap.get('idDatosPersonal');
       if (idDP) raw.idDatosPersonal = +idDP;
+    }
+
+    if (!this.titularVerificado()) {
+      alert('No fue posible verificar al asociado seleccionado.');
+      return;
     }
 
     const accion = this.editando && id
@@ -234,6 +279,42 @@ export class ReferenciasPersonalesUpsertComponent implements OnInit, OnChanges {
   // ================================================================
   // 🔙 Volver
   // ================================================================
+  // ================================================================
+  // 🗑️ Eliminar una referencia existente
+  // ================================================================
+  eliminar(): void {
+    if (!this.editando || !this.puedeEditar || this.eliminando || !this.titularVerificado()) {
+      return;
+    }
+
+    const id = Number(this.form.get('idReferenciaPersonal')?.value);
+    if (!Number.isInteger(id) || id <= 0) {
+      alert('No se identificó la referencia personal que se desea eliminar.');
+      return;
+    }
+
+    const referencia = String(this.form.get('nombreReferenciaPersonal')?.value ?? '').trim();
+    const titular = this.nombreTitular;
+    const mensaje = `¿Confirma que desea eliminar la referencia personal "${referencia}" del asociado ${titular}?`;
+    if (!confirm(mensaje)) {
+      return;
+    }
+
+    this.eliminando = true;
+    this.api.eliminar(id).subscribe({
+      next: () => {
+        this.eliminando = false;
+        alert('Referencia personal eliminada correctamente.');
+        this.volver();
+      },
+      error: (err) => {
+        this.eliminando = false;
+        console.error('Error al eliminar referencia personal:', err);
+        alert('No fue posible eliminar la referencia personal.');
+      }
+    });
+  }
+
   volver(): void {
     this.router.navigate(['/hoja-vida/referencias-personales']);
   }

@@ -19,13 +19,8 @@ import org.springframework.stereotype.Repository;
 public interface DatosPersonalesRepository extends JpaRepository<DatosPersonales, Integer> {
 
     // ==========================================================
-    // 🔹 FUTURAS CONSULTAS PERSONALIZADAS
     // ==========================================================
 
-    // Ejemplo:
-    // Optional<DatosPersonales> findByDocumento(String documento);
 
-    // Ejemplo:
-    // List<DatosPersonales> findByPrimerApellidoContainingIgnoreCase(String apellido);
 
 }

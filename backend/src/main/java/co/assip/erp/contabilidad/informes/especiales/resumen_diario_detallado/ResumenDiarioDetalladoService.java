@@ -22,6 +22,7 @@ import java.util.Map;
 public class ResumenDiarioDetalladoService {
 
     private final ResumenDiarioDetalladoRepository repository;
+    private final co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository balanceRepository;
 
     /**
      * Consulta los movimientos activos del período y calcula los totales diarios
@@ -35,8 +36,14 @@ public class ResumenDiarioDetalladoService {
     ) {
         validarParametros(idAgencia, fechaInicial, fechaFinal);
 
+        List<Integer> agencias = idAgencia == 1
+                ? balanceRepository.listarAgenciasOperativas().stream().map(a -> a.idAgencia()).toList()
+                : List.of(idAgencia);
+        if (agencias.isEmpty()) {
+            throw new IllegalArgumentException("No existen agencias operativas.");
+        }
         List<ResumenDiarioDetalladoFilaDTO> movimientos =
-                repository.consultar(idAgencia, fechaInicial, fechaFinal);
+                repository.consultar(agencias, fechaInicial, fechaFinal);
 
         Map<LocalDate, List<ResumenDiarioDetalladoFilaDTO>> movimientosPorFecha =
                 new LinkedHashMap<>();

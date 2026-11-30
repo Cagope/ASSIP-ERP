@@ -1,6 +1,9 @@
 package co.assip.erp.contabilidad.informes.oficiales.caja_diario;
 
-import co.assip.erp.seguridad.sesion.SecurityUtils;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.usuarios.UsuarioRepository;
+import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -16,6 +19,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CajaDiarioService {
     private final CajaDiarioRepository repository;
+    private final BalanceDetalladoMensualRepository balanceRepository;
+    private final UsuarioSesionService sesion;
+    private final UsuarioRepository usuarioRepository;
+    private final AccessValidator accessValidator;
     public record Filtro(Integer idAgencia, Integer ano, Integer mes, Integer nivel, Boolean acumuladoAnual) {}
     public record Fila(LocalDate fecha, String codigo, String nombre, BigDecimal debito, BigDecimal credito) {}
     public record TotalDia(LocalDate fecha, BigDecimal debito, BigDecimal credito) {}
@@ -26,10 +33,25 @@ public class CajaDiarioService {
     /** Valida agencia, fechas y nivel antes de consultar los movimientos vigentes. */
     @Transactional(readOnly = true)
     public Resultado consultar(Filtro filtro) {
-        if (filtro == null || filtro.idAgencia() == null || filtro.idAgencia() <= 0 || filtro.idAgencia() == 1)
+        if (filtro == null || filtro.idAgencia() == null || filtro.idAgencia() <= 0)
             throw new IllegalArgumentException("Seleccione una agencia operativa válida.");
-        if (SecurityUtils.getAgencias() == null || !SecurityUtils.getAgencias().contains(filtro.idAgencia()))
-            throw new AccessDeniedException("No tiene autorización para esta agencia.");
+        var usuario = usuarioRepository.findById(sesion.idUsuario())
+            .filter(u -> Boolean.TRUE.equals(u.getActivo()))
+            .orElseThrow(() -> new AccessDeniedException("El usuario autenticado no está activo."));
+        accessValidator.validarAcceso(usuario, "CONTABILIDAD_VIEW");
+        var agencia = repository.agencia(filtro.idAgencia());
+        boolean consolidado = "00".equals(agencia.codigo());
+        List<Integer> agencias;
+        if (consolidado) {
+            accessValidator.validarAcceso(usuario, "CONTABILIDAD_BALANCE_DETALLADO_MENSUAL_CONSOLIDADO_VIEW");
+            agencias = balanceRepository.listarAgenciasOperativas().stream()
+                .map(BalanceDetalladoMensualRepository.Agencia::idAgencia).toList();
+            if (agencias.isEmpty()) throw new IllegalArgumentException("No existen agencias operativas para consolidar.");
+            agencia = new CajaDiarioRepository.Agencia("00", "CONSOLIDADO INSTITUCIONAL");
+        } else {
+            sesion.validarAgencia(filtro.idAgencia());
+            agencias = List.of(filtro.idAgencia());
+        }
         if (filtro.ano() == null || filtro.ano() < 1900 || filtro.ano() > 9999 ||
             filtro.mes() == null || filtro.mes() < 1 || filtro.mes() > 12 ||
             filtro.nivel() == null || filtro.nivel() < 1 || filtro.nivel() > 6)
@@ -42,8 +64,7 @@ public class CajaDiarioService {
         LocalDate finExclusivo = anual ? desde.plusYears(1) : inicioMes.plusMonths(1);
         int longitud = switch (filtro.nivel()) {case 1 -> 1; case 2 -> 2; case 3 -> 4;
             case 4 -> 6; case 5 -> 8; default -> 11;};
-        var agencia = repository.agencia(filtro.idAgencia());
-        var movimientos = repository.consultar(filtro.idAgencia(), desde, finExclusivo, longitud);
+        var movimientos = repository.consultar(agencias, desde, finExclusivo, longitud);
         List<Fila> diario = new ArrayList<>();
         LinkedHashMap<LocalDate, BigDecimal[]> dias = new LinkedHashMap<>();
         LinkedHashMap<String, Fila> cuentas = new LinkedHashMap<>();

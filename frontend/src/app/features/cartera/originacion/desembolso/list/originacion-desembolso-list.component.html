@@ -36,13 +36,12 @@
   <!-- ERROR -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="error"
-    class="alert alert-danger">
-
-    {{ error }}
-
-  </div>
+  @if (error) {
+    <div
+      class="alert alert-danger">
+      {{ error }}
+    </div>
+  }
 
 
   <!-- ===================================================== -->
@@ -107,273 +106,201 @@
             )
           ">
 
-      </div>
+        </div>
 
 
-      <div class="filter-actions">
+        <div class="filter-actions">
 
-        <button
-          *ngIf="filtro"
-          type="button"
-          class="btn btn-outline-secondary"
-          (click)="limpiarFiltro()">
+          @if (filtro) {
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              (click)="limpiarFiltro()">
+              Limpiar
+            </button>
+          }
 
-          Limpiar
-
-        </button>
+        </div>
 
       </div>
 
     </div>
 
-  </div>
+
+    <!-- ===================================================== -->
+    <!-- CARGANDO -->
+    <!-- ===================================================== -->
+
+    @if (cargando) {
+      <div
+        class="state-message">
+        Cargando créditos pendientes...
+      </div>
+    }
 
 
-  <!-- ===================================================== -->
-  <!-- CARGANDO -->
-  <!-- ===================================================== -->
+    <!-- ===================================================== -->
+    <!-- SIN RESULTADOS -->
+    <!-- ===================================================== -->
 
-  <div
-    *ngIf="cargando"
-    class="state-message">
-
-    Cargando créditos pendientes...
-
-  </div>
-
-
-  <!-- ===================================================== -->
-  <!-- SIN RESULTADOS -->
-  <!-- ===================================================== -->
-
-  <div
-    *ngIf="
+    @if (
       !cargando
       && !error
       && creditosFiltrados.length === 0
-    "
-    class="state-message">
+      ) {
+      <div
+        class="state-message">
+        <strong>
+          No hay créditos pendientes de desembolso.
+        </strong>
+        @if (filtro) {
+          <span>
+            No se encontraron resultados para el filtro indicado.
+          </span>
+        }
+      </div>
+    }
 
-    <strong>
-      No hay créditos pendientes de desembolso.
-    </strong>
 
-    <span *ngIf="filtro">
-      No se encontraron resultados para el filtro indicado.
-    </span>
+    <!-- ===================================================== -->
+    <!-- TABLA -->
+    <!-- ===================================================== -->
 
-  </div>
-
-
-  <!-- ===================================================== -->
-  <!-- TABLA -->
-  <!-- ===================================================== -->
-
-  <div
-    *ngIf="
+    @if (
       !cargando
       && creditosFiltrados.length > 0
-    "
-    class="card table-card">
-
-    <div class="table-wrap">
-
-      <table class="table table-hover">
-
-        <thead>
-
-        <tr>
-
-          <th>
-            Documento
-          </th>
-
-          <th>
-            Asociado
-          </th>
-
-          <th>
-            Pagaré
-          </th>
-
-          <th>
-            Línea
-          </th>
-
-          <th class="text-end">
-            Valor crédito
-          </th>
-
-          <th class="text-center">
-            Plazo
-          </th>
-
-          <th>
-            Primera cuota
-          </th>
-
-          <th>
-            Fecha final
-          </th>
-
-          <th class="text-center">
-            Acción
-          </th>
-
-        </tr>
-
-        </thead>
-
-
-        <tbody>
-
-        <tr
-          *ngFor="
-              let credito of creditosFiltrados;
-              trackBy: trackByCredito
-            ">
-
-          <!-- =========================================== -->
-          <!-- DOCUMENTO -->
-          <!-- =========================================== -->
-
-          <td>
-
-            <div class="cell-main">
-              {{ credito.documento }}
-            </div>
-
-            <div
-              *ngIf="credito.tipoDocumento"
-              class="cell-secondary">
-
-              {{ credito.tipoDocumento }}
-
-            </div>
-
-          </td>
-
-
-          <!-- =========================================== -->
-          <!-- ASOCIADO -->
-          <!-- =========================================== -->
-
-          <td>
-
-            <div class="cell-main">
-              {{ credito.nombreCompleto }}
-            </div>
-
-          </td>
-
-
-          <!-- =========================================== -->
-          <!-- PAGARÉ -->
-          <!-- =========================================== -->
-
-          <td>
-
-              <span class="pagare">
-                {{ credito.pagareCartera }}
-              </span>
-
-          </td>
-
-
-          <!-- =========================================== -->
-          <!-- LÍNEA -->
-          <!-- =========================================== -->
-
-          <td>
-
-            <div class="cell-main">
-              {{ credito.nombreLineaCredito }}
-            </div>
-
-            <div class="cell-secondary">
-              {{ credito.codigoLineaCredito }}
-            </div>
-
-          </td>
-
-
-          <!-- =========================================== -->
-          <!-- VALOR -->
-          <!-- =========================================== -->
-
-          <td class="text-end amount">
-
-            {{ moneda(credito.valorCredito) }}
-
-          </td>
-
-
-          <!-- =========================================== -->
-          <!-- PLAZO -->
-          <!-- =========================================== -->
-
-          <td class="text-center">
-
-            {{ credito.plazo }} meses
-
-          </td>
-
-
-          <!-- =========================================== -->
-          <!-- PRIMERA CUOTA -->
-          <!-- =========================================== -->
-
-          <td>
-
-            {{
-            fecha(
-            credito.fechaPrimeraCuota
-            )
-            }}
-
-          </td>
-
-
-          <!-- =========================================== -->
-          <!-- FECHA FINAL -->
-          <!-- =========================================== -->
-
-          <td>
-
-            {{
-            fecha(
-            credito.fechaFinal
-            )
-            }}
-
-          </td>
-
-
-          <!-- =========================================== -->
-          <!-- ACCIÓN -->
-          <!-- =========================================== -->
-
-          <td class="text-center">
-
-            <button
-              type="button"
-              class="btn btn-primary btn-sm btn-desembolsar"
-              (click)="abrir(credito)">
-
-              Desembolsar
-
-            </button>
-
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
+      ) {
+      <div
+        class="card table-card">
+        <div class="table-wrap">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>
+                  Documento
+                </th>
+                <th>
+                  Asociado
+                </th>
+                <th>
+                  Pagaré
+                </th>
+                <th>
+                  Línea
+                </th>
+                <th class="text-end">
+                  Valor crédito
+                </th>
+                <th class="text-center">
+                  Plazo
+                </th>
+                <th>
+                  Primera cuota
+                </th>
+                <th>
+                  Fecha final
+                </th>
+                <th class="text-center">
+                  Acción
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (
+                credito of creditosFiltrados; track trackByCredito($index,
+                credito)) {
+                <tr
+                  >
+                  <!-- =========================================== -->
+                  <!-- DOCUMENTO -->
+                  <!-- =========================================== -->
+                  <td>
+                    <div class="cell-main">
+                      {{ credito.documento }}
+                    </div>
+                    @if (credito.tipoDocumento) {
+                      <div
+                        class="cell-secondary">
+                        {{ credito.tipoDocumento }}
+                      </div>
+                    }
+                  </td>
+                  <!-- =========================================== -->
+                  <!-- ASOCIADO -->
+                  <!-- =========================================== -->
+                  <td>
+                    <div class="cell-main">
+                      {{ credito.nombreCompleto }}
+                    </div>
+                  </td>
+                  <!-- =========================================== -->
+                  <!-- PAGARÉ -->
+                  <!-- =========================================== -->
+                  <td>
+                    <span class="pagare">
+                      {{ credito.pagareCartera }}
+                    </span>
+                  </td>
+                  <!-- =========================================== -->
+                  <!-- LÍNEA -->
+                  <!-- =========================================== -->
+                  <td>
+                    <div class="cell-main">
+                      {{ credito.nombreLineaCredito }}
+                    </div>
+                    <div class="cell-secondary">
+                      {{ credito.codigoLineaCredito }}
+                    </div>
+                  </td>
+                  <!-- =========================================== -->
+                  <!-- VALOR -->
+                  <!-- =========================================== -->
+                  <td class="text-end amount">
+                    {{ moneda(credito.valorCredito) }}
+                  </td>
+                  <!-- =========================================== -->
+                  <!-- PLAZO -->
+                  <!-- =========================================== -->
+                  <td class="text-center">
+                    {{ credito.plazo }} meses
+                  </td>
+                  <!-- =========================================== -->
+                  <!-- PRIMERA CUOTA -->
+                  <!-- =========================================== -->
+                  <td>
+                    {{
+                    fecha(
+                    credito.fechaPrimeraCuota
+                    )
+                    }}
+                  </td>
+                  <!-- =========================================== -->
+                  <!-- FECHA FINAL -->
+                  <!-- =========================================== -->
+                  <td>
+                    {{
+                    fecha(
+                    credito.fechaFinal
+                    )
+                    }}
+                  </td>
+                  <!-- =========================================== -->
+                  <!-- ACCIÓN -->
+                  <!-- =========================================== -->
+                  <td class="text-center">
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm btn-desembolsar"
+                      (click)="abrir(credito)">
+                      Desembolsar
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
 
   </div>
-
-</div>

@@ -3,9 +3,9 @@ import { SubZona } from './sub-zonas.api';
 
 @Injectable({ providedIn: 'root' })
 export class SubZonasPrintService {
-  imprimir(subzonas: SubZona[]) {
+  imprimir(subzonas: SubZona[]): boolean {
     const win = window.open('', '_blank');
-    if (!win) return;
+    if (!win) return false;
 
     win.document.write(`
       <html>
@@ -45,5 +45,6 @@ export class SubZonasPrintService {
     `);
     win.document.close();
     win.print();
+    return true;
   }
 }

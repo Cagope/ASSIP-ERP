@@ -237,7 +237,7 @@ export abstract class CdatsUpsertValores {
 
   recalcularDepositos(): void {
     this.model.valorDepositos = this.depositos.reduce(
-      (sum, d) => sum + (d.valorDebitar || 0),
+      (sum, d) => sum + (Number(d.valorDebitar) || 0),
       0
     );
 

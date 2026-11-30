@@ -15,6 +15,8 @@ import co.assip.erp.cartera.originacion.solicitudes.dto.SolicitudEnteAprobadorPr
 import co.assip.erp.cartera.originacion.solicitudes.dto.SolicitudEnteAprobadorPreviewDTO;
 import co.assip.erp.cartera.originacion.solicitudes.dto.SolicitudValidacionAprobacionDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +44,7 @@ public class SolicitudCreditoController {
     private final SolicitudCreditoService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     // =========================================================
     // CREAR SOLICITUD + GUARDAR DATOS DEL CRÉDITO
@@ -49,14 +52,36 @@ public class SolicitudCreditoController {
 
     @PostMapping("/crear")
     public ResponseEntity<SolicitudCreditoGuardarResponseDTO> crear(
-            @RequestBody SolicitudCreditoCrearRequestDTO request
+            @RequestBody SolicitudCreditoCrearRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarEdicion();
 
-        return ResponseEntity.ok(
-                service.crearSolicitud(request)
+        // Registrar CREAR únicamente después de persistir la solicitud.
+        // La posterior carga del detalle no constituye una nueva actuación.
+        SolicitudCreditoGuardarResponseDTO resultado = service.crearSolicitud(request);
+
+        SolicitudCreditoDetalleDTO detalle = service.buscarPorId(
+                resultado.getIdSolicitudCredito()
+        ).orElseThrow(() -> new IllegalStateException(
+                "No se encontró el detalle de la solicitud creada para auditoría."
+        ));
+
+        String descripcion = "CREAR SOLICITUD DE CREDITO: solicitud="
+                + resultado.getNumeroSolicitud()
+                + "; cédula=" + detalle.getDocumento()
+                + "; nombre=" + detalle.getNombreCompleto() + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "CREAR SOLICITUD DE CREDITO",
+                descripcion,
+                httpRequest
         );
+
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -65,14 +90,34 @@ public class SolicitudCreditoController {
 
     @PostMapping("/crear-retomar")
     public ResponseEntity<SolicitudCrearRetomarResponseDTO> crearRetomar(
-            @RequestBody SolicitudCrearRetomarRequestDTO request
+            @RequestBody SolicitudCrearRetomarRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarEdicion();
 
-        return ResponseEntity.ok(
-                service.crearRetomar(request)
+        SolicitudCrearRetomarResponseDTO resultado = service.crearRetomar(request);
+
+        SolicitudCreditoDetalleDTO detalle = service.buscarPorId(
+                resultado.getIdSolicitudCredito()
+        ).orElseThrow(() -> new IllegalStateException(
+                "No se encontró el detalle de la solicitud retomada para auditoría."
+        ));
+
+        String descripcion = "RETOMAR SOLICITUD DE CREDITO: solicitud="
+                + resultado.getNumeroSolicitud()
+                + "; cédula=" + detalle.getDocumento()
+                + "; nombre=" + detalle.getNombreCompleto() + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "RETOMAR SOLICITUD DE CREDITO",
+                descripcion,
+                httpRequest
         );
+
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -81,14 +126,34 @@ public class SolicitudCreditoController {
 
     @PostMapping("/guardar-credito")
     public ResponseEntity<SolicitudCreditoGuardarResponseDTO> guardarCredito(
-            @RequestBody SolicitudCreditoGuardarRequestDTO request
+            @RequestBody SolicitudCreditoGuardarRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarEdicion();
 
-        return ResponseEntity.ok(
-                service.guardarCredito(request)
+        SolicitudCreditoGuardarResponseDTO resultado = service.guardarCredito(request);
+
+        SolicitudCreditoDetalleDTO detalle = service.buscarPorId(
+                resultado.getIdSolicitudCredito()
+        ).orElseThrow(() -> new IllegalStateException(
+                "No se encontró el detalle de la solicitud guardada para auditoría."
+        ));
+
+        String descripcion = "GUARDAR CONDICIONES DE SOLICITUD DE CREDITO: solicitud="
+                + resultado.getNumeroSolicitud()
+                + "; cédula=" + detalle.getDocumento()
+                + "; nombre=" + detalle.getNombreCompleto() + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "GUARDAR CONDICIONES DE SOLICITUD DE CREDITO",
+                descripcion,
+                httpRequest
         );
+
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -190,14 +255,35 @@ public class SolicitudCreditoController {
 
     @PutMapping("/finalizar")
     public ResponseEntity<SolicitudFinalizarResponseDTO> finalizarSolicitud(
-            @RequestBody SolicitudFinalizarRequestDTO request
+            @RequestBody SolicitudFinalizarRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarEdicion();
 
-        return ResponseEntity.ok(
-                service.finalizarSolicitud(request)
+        SolicitudFinalizarResponseDTO resultado = service.finalizarSolicitud(request);
+
+        SolicitudCreditoDetalleDTO detalle = service.buscarPorId(
+                resultado.getIdSolicitudCredito()
+        ).orElseThrow(() -> new IllegalStateException(
+                "No se encontró el detalle de la solicitud finalizada para auditoría."
+        ));
+
+        String descripcion = "FINALIZAR SOLICITUD DE CREDITO: solicitud="
+                + resultado.getNumeroSolicitud()
+                + "; cédula=" + detalle.getDocumento()
+                + "; nombre=" + detalle.getNombreCompleto()
+                + "; resultado=" + resultado.getNombreResultado() + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "FINALIZAR SOLICITUD DE CREDITO",
+                descripcion,
+                httpRequest
         );
+
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -225,17 +311,38 @@ public class SolicitudCreditoController {
     @PutMapping("/{idSolicitudCredito}/enviar-aprobacion")
     public ResponseEntity<SolicitudEnviarAprobacionResponseDTO> enviarAprobacion(
             @PathVariable Integer idSolicitudCredito,
-            @RequestBody SolicitudEnviarAprobacionRequestDTO request
+            @RequestBody SolicitudEnviarAprobacionRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarEdicion();
 
-        return ResponseEntity.ok(
-                service.enviarAprobacion(
-                        idSolicitudCredito,
-                        request
-                )
+        SolicitudEnviarAprobacionResponseDTO resultado = service.enviarAprobacion(
+                idSolicitudCredito,
+                request
         );
+
+        SolicitudCreditoDetalleDTO detalle = service.buscarPorId(
+                resultado.getIdSolicitudCredito()
+        ).orElseThrow(() -> new IllegalStateException(
+                "No se encontró el detalle de la solicitud enviada a aprobación para auditoría."
+        ));
+
+        String descripcion = "ENVIAR SOLICITUD A APROBACION: solicitud="
+                + resultado.getNumeroSolicitud()
+                + "; cédula=" + detalle.getDocumento()
+                + "; nombre=" + detalle.getNombreCompleto()
+                + "; ente aprobador=" + resultado.getNombreEnteAprobacion() + ".";
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "ENVIAR SOLICITUD A APROBACION",
+                descripcion,
+                httpRequest
+        );
+
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================

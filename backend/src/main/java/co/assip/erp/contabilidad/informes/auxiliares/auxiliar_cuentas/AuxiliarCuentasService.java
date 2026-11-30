@@ -52,7 +52,7 @@ public class AuxiliarCuentasService {
      * Excluye la trazabilidad cuando el usuario carece del permiso de auditoría.
      */
     @Transactional(readOnly = true)
-    public AuxiliarCuentasResponseDTO generar(AuxiliarCuentasFiltroDTO filtros) {
+    public AuxiliarCuentasResponseDTO generar(AuxiliarCuentasFiltroDTO filtros, boolean consolidado) {
         validarFiltros(filtros);
         boolean puedeVerAuditoria = puedeVerAuditoria();
         Integer idAgencia = filtros.idAgencia();
@@ -62,6 +62,7 @@ public class AuxiliarCuentasService {
         LocalDate fechaFinal = filtros.fechaFinal();
         List<CuentaAuxiliar> cuentas = repository.listarCuentas(
                 idAgencia,
+                consolidado,
                 inicial,
                 fin
         );
@@ -70,6 +71,8 @@ public class AuxiliarCuentasService {
             SaldoAnterior anterior = repository.consultarSaldoAnterior(
                     idAgencia,
                     cuenta.idCatalogoCuenta(),
+                    consolidado,
+                    cuenta.codigoCuenta(),
                     fechaInicial
             );
             BigDecimal saldoInicial = calcularSaldo(
@@ -80,6 +83,8 @@ public class AuxiliarCuentasService {
             List<MovimientoAuxiliar> movimientos = repository.consultarMovimientos(
                     idAgencia,
                     cuenta.idCatalogoCuenta(),
+                    consolidado,
+                    cuenta.codigoCuenta(),
                     fechaInicial,
                     fechaFinal
             );
@@ -127,7 +132,8 @@ public class AuxiliarCuentasService {
                         puedeVerAuditoria ? movimiento.fechaEdicion() : null,
                         puedeVerAuditoria ? movimiento.origenModulo() : null,
                         puedeVerAuditoria ? movimiento.documentoOrigen() : null,
-                        puedeVerAuditoria ? movimiento.documentoSoporte() : null
+                        puedeVerAuditoria ? movimiento.documentoSoporte() : null,
+                        movimiento.codigoAgencia()
                 ));
             }
             resultado.add(new AuxiliarCuentaDTO(

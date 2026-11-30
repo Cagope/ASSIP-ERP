@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.RequestParam;
 import co.assip.erp.shared.personas.dto.PersonaBusquedaDTO;
@@ -62,9 +63,10 @@ public class RetiroAsociadoController {
     /** Ejecuta el retiro integral en una única transacción. */
     @PostMapping("/aplicar")
     public ResponseEntity<Void> aplicar(
-            @RequestBody RetiroAsociadoEntradaDTO entrada
+            @RequestBody RetiroAsociadoEntradaDTO entrada,
+            HttpServletRequest request
     ) {
-        retiroAsociadoService.aplicar(entrada);
+        retiroAsociadoService.aplicar(entrada, request);
         return ResponseEntity.noContent().build();
     }
 

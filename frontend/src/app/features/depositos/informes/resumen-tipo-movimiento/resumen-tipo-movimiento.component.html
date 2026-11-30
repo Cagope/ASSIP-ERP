@@ -19,358 +19,287 @@
           type="date"
           [(ngModel)]="filtros.fechaInicial"
           name="fechaInicial">
-      </div>
-
-      <div class="f-row">
-        <label>Fecha final</label>
-        <input
-          type="date"
-          [(ngModel)]="filtros.fechaFinal"
-          name="fechaFinal">
-      </div>
-
-      <div class="f-row">
-        <label>Agencia</label>
-
-        <select
-          [(ngModel)]="filtros.idAgencia"
-          name="idAgencia">
-
-          <option [ngValue]="0">
-            Todas
-          </option>
-
-          <option
-            *ngFor="let a of agencias"
-            [ngValue]="a.idAgencia">
-
-            {{ a.nombreAgencia }}
-
-          </option>
-
-        </select>
-
-      </div>
-
-      <div class="f-row">
-
-        <label>Forma ahorro</label>
-
-        <select
-          [(ngModel)]="filtros.codigoForma"
-          name="codigoForma">
-
-          <option [ngValue]="'0'">
-            Todas las formas
-          </option>
-
-          <option
-            *ngFor="let f of formas"
-            [ngValue]="f.codigoForma">
-
-            {{ f.codigoForma }} - {{ f.nombreForma | titlecase }}
-
-          </option>
-
-        </select>
-
-      </div>
-
-      <div class="form-actions">
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="limpiar()">
-
-          Limpiar
-
-        </button>
-
-        <button
-          type="submit"
-          class="btn btn--primary"
-          [disabled]="cargando">
-
-          Buscar
-
-        </button>
-
-      </div>
-
-    </form>
-
-  </div>
-
-  <div
-    *ngIf="cargando"
-    class="loading">
-
-    Cargando informe...
-
-  </div>
-
-  <div
-    *ngIf="error"
-    class="error">
-
-    {{ error }}
-
-  </div>
-
-  <div
-    *ngIf="resumen"
-    class="card">
-
-    <section class="resumen">
-
-      <h3>
-        Resumen general
-      </h3>
-
-      <div class="cards">
-
-        <div class="card gray">
-
-          <div class="label">
-            Tipos movimiento
-          </div>
-
-          <div class="value big right">
-            {{ resumen.totalTipos | number:'1.0-0' }}
-          </div>
-
         </div>
 
-        <div class="card blue">
-
-          <div class="label">
-            Total movimientos
+        <div class="f-row">
+          <label>Fecha final</label>
+          <input
+            type="date"
+            [(ngModel)]="filtros.fechaFinal"
+            name="fechaFinal">
           </div>
 
-          <div class="value big right">
-            {{ resumen.totalMovimientos | number:'1.0-0' }}
+          <div class="f-row">
+            <label>Agencia</label>
+
+            <select
+              [(ngModel)]="filtros.idAgencia"
+              name="idAgencia">
+
+              <option [ngValue]="0">
+                Todas
+              </option>
+
+              @for (a of agencias; track a) {
+                <option
+                  [ngValue]="a.idAgencia">
+                  {{ a.nombreAgencia }}
+                </option>
+              }
+
+            </select>
+
           </div>
 
-        </div>
+          <div class="f-row">
 
-        <div class="card red">
+            <label>Forma de ahorro</label>
 
-          <div class="label">
-            Débitos
+            <select
+              [(ngModel)]="filtros.codigoForma"
+              name="codigoForma">
+
+              <option [ngValue]="'0'">
+                Todas las formas
+              </option>
+
+              @for (f of formas; track f) {
+                <option
+                  [ngValue]="f.codigoForma">
+                  {{ f.codigoForma }} - {{ f.nombreForma | titlecase }}
+                </option>
+              }
+
+            </select>
+
           </div>
 
-          <div class="value big right">
-            {{ resumen.totalDebitos | number:'1.2-2' }}
+          <div class="form-actions">
+            <button
+              type="submit"
+              class="btn btn--primary"
+              [disabled]="cargando">
+              Buscar
+            </button>
+
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="limpiar()">
+              Limpiar
+            </button>
           </div>
 
-        </div>
-
-        <div class="card green">
-
-          <div class="label">
-            Créditos
-          </div>
-
-          <div class="value big right">
-            {{ resumen.totalCreditos | number:'1.2-2' }}
-          </div>
-
-        </div>
+        </form>
 
       </div>
 
-    </section>
+      @if (cargando) {
+        <div
+          class="loading">
+          Cargando informe...
+        </div>
+      }
 
-    <div
-      *ngIf="items.length > 0"
-      class="form-actions form-actions-result">
+      @if (error) {
+        <div
+          class="error">
+          {{ error }}
+        </div>
+      }
 
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="exportar()">
+      @if (resumen) {
+        <div
+          class="card">
+          <section class="resumen">
+            <h3>
+              Resumen general
+            </h3>
+            <div class="cards">
+              <div class="card gray">
+                <div class="label">
+                  Tipos movimiento
+                </div>
+                <div class="value big right">
+                  {{ resumen.totalTipos | number:'1.0-0' }}
+                </div>
+              </div>
+              <div class="card blue">
+                <div class="label">
+                  Total movimientos
+                </div>
+                <div class="value big right">
+                  {{ resumen.totalMovimientos | number:'1.0-0' }}
+                </div>
+              </div>
+              <div class="card red">
+                <div class="label">
+                  Débitos
+                </div>
+                <div class="value big right">
+                  {{ resumen.totalDebitos | number:'1.2-2' }}
+                </div>
+              </div>
+              <div class="card green">
+                <div class="label">
+                  Créditos
+                </div>
+                <div class="value big right">
+                  {{ resumen.totalCreditos | number:'1.2-2' }}
+                </div>
+              </div>
+            </div>
+          </section>
+          @if (items.length > 0) {
+            <div
+              class="form-actions form-actions-result">
+              <button
+                type="button"
+                class="btn btn--secondary"
+                (click)="exportar()"
+                [disabled]="exportando || cargando">
+                {{ exportando ? 'GENERANDO EXCEL...' : 'EXPORTAR EXCEL' }}
+              </button>
+            </div>
+          }
+        </div>
+      }
 
-        Exportar Excel
+      @if (items.length > 0) {
+        <div
+          class="card">
+          <h3>
+            Resumen por tipo movimiento
+          </h3>
+          <p class="detalle-ayuda">
+            <span class="detalle-ayuda-icono" aria-hidden="true">↗</span>
+            Seleccione un tipo de movimiento para consultar su detalle.
+          </p>
+          <div class="table-container">
+            <table class="tabla-resumen">
+              <thead>
+                <tr>
+                  <th>
+                    Código
+                  </th>
+                  <th>
+                    Tipo movimiento
+                  </th>
+                  <th class="right">
+                    Movimientos
+                  </th>
+                  <th class="right">
+                    Débitos
+                  </th>
+                  <th class="right">
+                    Créditos
+                  </th>
+                  <th class="right">
+                    Neto
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of items; track item) {
+                  <tr class="fila-consultable"
+                      [class.fila-seleccionada]="codigoMovimientoSeleccionado === item.codigoMovimiento && itemsDetalle.length > 0">
+                    <td>
+                      {{ item.codigoMovimiento }}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        class="enlace-detalle"
+                        (click)="verDetalle(item)"
+                        [attr.aria-label]="'Consultar detalle de ' + item.codigoMovimiento + ' - ' + item.nombreMovimiento"
+                        [attr.title]="'Ver movimientos de ' + item.nombreMovimiento">
+                        <span>{{ item.nombreMovimiento }}</span>
+                        <span class="enlace-detalle-icono" aria-hidden="true">↗</span>
+                      </button>
+                    </td>
+                    <td class="right">
+                      {{ item.cantidadMovimientos | number:'1.0-0' }}
+                    </td>
+                    <td class="right negative">
+                      {{ item.totalDebitos | number:'1.2-2' }}
+                    </td>
+                    <td class="right positive">
+                      {{ item.totalCreditos | number:'1.2-2' }}
+                    </td>
+                    <td
+                      class="right"
+                      [class.positive]="item.neto >= 0"
+                      [class.negative]="item.neto < 0">
+                      {{ item.neto | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
 
-      </button>
+      @if (itemsDetalle.length > 0) {
+        <div
+          class="card">
+          <h3>
+            Detalle —
+            {{ codigoMovimientoSeleccionado }}
+            -
+            {{ nombreMovimientoSeleccionado }}
+          </h3>
+          <div class="table-container">
+            <table class="tabla-resumen">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Hora</th>
+                  <th>Cuenta</th>
+                  <th>Documento</th>
+                  <th>Nombre</th>
+                  <th>Forma</th>
+                  <th class="right">
+                    Débito
+                  </th>
+                  <th class="right">
+                    Crédito
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of itemsDetalle; track item) {
+                  <tr>
+                    <td>
+                      {{ item.fechaMovimiento | date:'yyyy-MM-dd' }}
+                    </td>
+                    <td>
+                      {{ item.horaMovimiento }}
+                    </td>
+                    <td>
+                      {{ item.codigoCuenta }}
+                    </td>
+                    <td>
+                      {{ item.documento }}
+                    </td>
+                    <td>
+                      {{ item.nombreCompleto }}
+                    </td>
+                    <td>
+                      {{ item.codigoForma }} - {{ item.nombreForma }}
+                    </td>
+                    <td class="right negative">
+                      {{ item.debito | number:'1.2-2' }}
+                    </td>
+                    <td class="right positive">
+                      {{ item.credito | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
 
     </div>
-
-  </div>
-
-  <div
-    *ngIf="items.length > 0"
-    class="card">
-
-    <h3>
-      Resumen por tipo movimiento
-    </h3>
-
-    <div class="table-container">
-
-      <table class="tabla-resumen">
-
-        <thead>
-
-        <tr>
-
-          <th>
-            Código
-          </th>
-
-          <th>
-            Tipo movimiento
-          </th>
-
-          <th class="right">
-            Movimientos
-          </th>
-
-          <th class="right">
-            Débitos
-          </th>
-
-          <th class="right">
-            Créditos
-          </th>
-
-          <th class="right">
-            Neto
-          </th>
-
-        </tr>
-
-        </thead>
-
-        <tbody>
-
-        <tr
-          *ngFor="let item of items"
-          (click)="verDetalle(item)"
-          class="clickable">
-
-          <td>
-            {{ item.codigoMovimiento }}
-          </td>
-
-          <td>
-            {{ item.nombreMovimiento }}
-          </td>
-
-          <td class="right">
-            {{ item.cantidadMovimientos | number:'1.0-0' }}
-          </td>
-
-          <td class="right negative">
-            {{ item.totalDebitos | number:'1.2-2' }}
-          </td>
-
-          <td class="right positive">
-            {{ item.totalCreditos | number:'1.2-2' }}
-          </td>
-
-          <td
-            class="right"
-            [class.positive]="item.neto >= 0"
-            [class.negative]="item.neto < 0">
-
-            {{ item.neto | number:'1.2-2' }}
-
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-  </div>
-
-  <div
-    *ngIf="itemsDetalle.length > 0"
-    class="card">
-
-    <h3>
-      Detalle —
-      {{ codigoMovimientoSeleccionado }}
-      -
-      {{ nombreMovimientoSeleccionado }}
-    </h3>
-
-    <div class="table-container">
-
-      <table class="tabla-resumen">
-
-        <thead>
-
-        <tr>
-
-          <th>Fecha</th>
-          <th>Hora</th>
-          <th>Cuenta</th>
-          <th>Documento</th>
-          <th>Nombre</th>
-          <th>Forma</th>
-
-          <th class="right">
-            Débito
-          </th>
-
-          <th class="right">
-            Crédito
-          </th>
-
-        </tr>
-
-        </thead>
-
-        <tbody>
-
-        <tr *ngFor="let item of itemsDetalle">
-
-          <td>
-            {{ item.fechaMovimiento | date:'yyyy-MM-dd' }}
-          </td>
-
-          <td>
-            {{ item.horaMovimiento }}
-          </td>
-
-          <td>
-            {{ item.codigoCuenta }}
-          </td>
-
-          <td>
-            {{ item.documento }}
-          </td>
-
-          <td>
-            {{ item.nombreCompleto }}
-          </td>
-
-          <td>
-            {{ item.codigoForma }} - {{ item.nombreForma }}
-          </td>
-
-          <td class="right negative">
-            {{ item.debito | number:'1.2-2' }}
-          </td>
-
-          <td class="right positive">
-            {{ item.credito | number:'1.2-2' }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-  </div>
-
-</div>

@@ -1,8 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
 import { RollForwardApi } from './roll-forward.api';
 import { RollForwardExporterService } from './roll-forward-exporter.service';
 import {
@@ -18,10 +17,10 @@ import {
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
-    HeaderActionsComponent
+    FormsModule
   ],
   templateUrl: './roll-forward.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./roll-forward.component.scss']
 })
 export class RollForwardComponent implements OnInit {

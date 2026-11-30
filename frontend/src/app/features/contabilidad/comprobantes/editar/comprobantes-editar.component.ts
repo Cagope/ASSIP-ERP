@@ -1,30 +1,20 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { finalize } from 'rxjs';
-import { environment } from '../../../../../environments/environment';
 import { ComprobantesConsultaComponent } from '../consulta/comprobantes-consulta.component';
 import { ComprobantesConsultaService } from '../consulta/comprobantes-consulta.api';
 import { ComprobanteCompleto, MovimientoEdicion, SolicitudEdicion, TipoControl } from '../consulta/comprobantes-consulta.models';
 import { ComprobantesEditarService } from './comprobantes-editar.api';
 import { NumericFormatDirective } from '../../../../shared/utils/numeric-format.directive';
+import { PlanCuentasApi, PlanCuenta } from '../../plan-cuentas/plan-cuentas.api';
+import { PersonasBusquedaApi } from '../../../../shared/personas/personas-busqueda.api';
+import { PersonaBusquedaDTO } from '../../../../shared/personas/personas-busqueda.dto';
 
-interface CuentaApi {
-  id: number;
-  idAgencia: number;
-  codigoCuenta: string;
-  nombre: string;
-  operable: boolean;
-  controlEntradaSalida: boolean;
-}
-interface TerceroApi {
-  idDatosPersonal: number;
-  documento: string;
-  nombreCompleto: string;
-}
+type CuentaApi = PlanCuenta & { id: number };
+type TerceroApi = PersonaBusquedaDTO;
 interface FilaEdicion extends MovimientoEdicion {
   cuentaTexto: string;
   terceroTexto: string;
@@ -47,14 +37,15 @@ interface FilaEdicion extends MovimientoEdicion {
     NumericFormatDirective
   ],
   templateUrl: './comprobantes-editar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./comprobantes-editar.component.scss']
 })
 export class ComprobantesEditarComponent implements OnInit {
-  private readonly http = inject(HttpClient);
+  private readonly planCuentasApi = inject(PlanCuentasApi);
+  private readonly personasBusquedaApi = inject(PersonasBusquedaApi);
   private readonly route = inject(ActivatedRoute);
   private readonly consulta = inject(ComprobantesConsultaService);
   private readonly edicion = inject(ComprobantesEditarService);
-  private readonly base = environment.apiUrl;
 
   comprobante: ComprobanteCompleto | null = null;
   concepto = '';
@@ -150,14 +141,15 @@ export class ComprobantesEditarComponent implements OnInit {
     this.buscandoCuenta = fila.idAuxiliarContable;
     this.cuentas = [];
     if (!this.comprobante || texto.trim().length < 2) return;
-    this.http.get<CuentaApi[]>(`${this.base}/contabilidad/plan-cuentas/buscar`, {
-      params: new HttpParams()
-        .set('idAgencia', this.comprobante.cabecera.idAgencia)
-        .set('q', texto.trim())
-    }).subscribe({
+    this.planCuentasApi.buscar(
+      this.comprobante.cabecera.idAgencia,
+      texto.trim()
+    ).subscribe({
       next: lista => {
         if (this.buscandoCuenta === fila.idAuxiliarContable) {
-          this.cuentas = lista.filter(c => c.operable);
+          this.cuentas = lista.filter(
+            (c): c is CuentaApi => c.operable && typeof c.id === 'number'
+          );
         }
       },
       error: () => this.error = 'No se pudieron buscar las cuentas.'
@@ -185,9 +177,7 @@ export class ComprobantesEditarComponent implements OnInit {
     this.buscandoTercero = fila.idAuxiliarContable;
     this.terceros = [];
     if (texto.trim().length < 2) return;
-    this.http.get<TerceroApi[]>(`${this.base}/shared/personas/buscar`, {
-      params: new HttpParams().set('q', texto.trim())
-    }).subscribe({
+    this.personasBusquedaApi.buscar(texto.trim()).subscribe({
       next: lista => {
         if (this.buscandoTercero === fila.idAuxiliarContable) {
           this.terceros = lista;

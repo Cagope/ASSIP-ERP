@@ -1,4 +1,7 @@
 package co.assip.erp.cartera.analisis.curacionreincidencia;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+
 
 import co.assip.erp.cartera.analisis.curacionreincidencia.dto.*;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
@@ -17,6 +20,9 @@ import java.util.List;
 public class CuracionReincidenciaController {
 
     private static final String PERMISO_VIEW = "CARTERA_ANALISIS_VIEW";
+    private final LogEventoService logEventoService;
+    private final HttpServletRequest httpRequest;
+
 
     private final CuracionReincidenciaService service;
     private final UsuarioSesionService usuarioSesionService;
@@ -52,13 +58,13 @@ public class CuracionReincidenciaController {
 
         validarAcceso();
 
-        return service.resumen(
+        return auditar("Consultó el informe Curación y Reincidencia.", service.resumen(
                 periodoDesde,
                 periodoHasta,
                 idAgencia,
                 idLineaCredito,
                 edadEntrada
-        );
+        ));
     }
 
     @GetMapping("/periodos")
@@ -272,14 +278,14 @@ public class CuracionReincidenciaController {
 
         validarAcceso();
 
-        return service.detalle(
+        return auditar("Consultó el detalle del informe Curación y Reincidencia.", service.detalle(
                 periodoDesde,
                 periodoHasta,
                 idAgencia,
                 idLineaCredito,
                 edadEntrada,
                 indicador
-        );
+        ));
     }
 
     // =========================================================
@@ -297,5 +303,36 @@ public class CuracionReincidenciaController {
                 usuarioActual,
                 PERMISO_VIEW
         );
+    }
+
+    // Auditoría funcional: solo registra consultas completadas correctamente.
+    // La operación original se evalúa antes de llamar a este método.
+    private <T> T auditar(String descripcion, T resultado) {
+        StringBuilder detalle = new StringBuilder(descripcion);
+        String[] filtros = {
+                "fechaCorte", "fechaDesde", "fechaHasta", "cosechaDesde", "cosechaHasta",
+                "hastaCorte", "cosecha", "idAgencia", "idLineaCredito", "indicador",
+                "fechaInicial", "fechaFinal", "periodoDesde", "periodoHasta", "edadEntrada"
+        };
+        for (String filtro : filtros) {
+            String valor = httpRequest.getParameter(filtro);
+            if (valor != null && !valor.isBlank()) {
+                detalle.append(" ").append(filtro).append(": ")
+                        .append(valor.length() > 50 ? valor.substring(0, 50) : valor).append(";");
+            }
+        }
+        String ruta = httpRequest.getRequestURI();
+        if (ruta.contains("/persona/") || ruta.contains("/credito/")
+                || ruta.contains("/bien/") || ruta.matches(".*/creditos/\\d+")) {
+            detalle.append(" Recurso consultado: ").append(ruta).append(".");
+        }
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                "CONSULTAR CURACION Y REINCIDENCIA",
+                detalle.toString(),
+                httpRequest
+        );
+        return resultado;
     }
 }

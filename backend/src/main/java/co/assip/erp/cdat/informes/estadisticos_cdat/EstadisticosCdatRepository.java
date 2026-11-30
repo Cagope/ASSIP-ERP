@@ -8,7 +8,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import co.assip.erp.cdat.informes.estadisticos_cdat.dto.EstadisticosCdatDetalleDTO;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -639,90 +638,7 @@ public class EstadisticosCdatRepository {
         );
     }
 
-    private String obtenerCondicionDetalle(String tipoBloque) {
 
-        if (tipoBloque == null) {
-            throw new RuntimeException("No se recibió el tipo de bloque.");
-        }
-
-        return switch (tipoBloque) {
-
-            case "RANGOS" -> """
-                AND (
-                    CASE
-                        WHEN c.saldo_actual_cdat < 5000000
-                            THEN '0 - 5 MILLONES'
-                        WHEN c.saldo_actual_cdat < 10000000
-                            THEN '5 - 10 MILLONES'
-                        WHEN c.saldo_actual_cdat < 30000000
-                            THEN '10 - 30 MILLONES'
-                        WHEN c.saldo_actual_cdat < 50000000
-                            THEN '30 - 50 MILLONES'
-                        ELSE 'MAS DE 50 MILLONES'
-                    END
-                ) = ?
-                """;
-
-            case "AMORTIZACION" -> """
-                AND (
-                    CASE
-                        WHEN c.amortizacion_deposito = 'M' THEN 'Mensual'
-                        WHEN c.amortizacion_deposito = 'B' THEN 'Bimestral'
-                        WHEN c.amortizacion_deposito = 'T' THEN 'Trimestral'
-                        WHEN c.amortizacion_deposito = 'S' THEN 'Semestral'
-                        WHEN c.amortizacion_deposito = 'A' THEN 'Anual'
-                        ELSE 'Sin definir'
-                    END
-                ) = ?
-                """;
-
-            case "PLAZOS" -> """
-                AND (
-                    CASE
-                        WHEN c.plazo_meses < 6
-                            THEN 'MENOR A 6 MESES'
-                        WHEN c.plazo_meses BETWEEN 6 AND 12
-                            THEN '6 A 12 MESES'
-                        WHEN c.plazo_meses > 12
-                             AND c.plazo_meses <= 18
-                            THEN '12 A 18 MESES'
-                        ELSE 'MAS DE 18 MESES'
-                    END
-                ) = ?
-                """;
-
-            case "PLAZOS_DETALLE" -> """
-                AND c.plazo_meses::text = ?
-                """;
-
-            case "TASAS" -> """
-                AND (
-                    CASE
-                        WHEN c.tasa_nominal_anual <= 5
-                            THEN '0% - 5%'
-                        WHEN c.tasa_nominal_anual <= 8
-                            THEN '5.01% - 8%'
-                        WHEN c.tasa_nominal_anual <= 10
-                            THEN '8.01% - 10%'
-                        ELSE 'MAS DE 10%'
-                    END
-                ) = ?
-                """;
-
-            case "TASAS_DETALLE" -> """
-                AND (
-                    TO_CHAR(
-                        c.tasa_nominal_anual,
-                        'FM999999990.00'
-                    ) || '%'
-                ) = ?
-                """;
-
-            default -> throw new RuntimeException(
-                    "Tipo de bloque no válido: " + tipoBloque
-            );
-        };
-    }
 
     private String obtenerCondicionDetalleVista(String tipoBloque) {
 

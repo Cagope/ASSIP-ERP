@@ -18,8 +18,15 @@ export class DocumentosSoporteApi {
   // ======================================================
   // 🔍 Consulta principal
   // ======================================================
+  tiposSoporte() {
+    return this.http.get<{ codigo: string; descripcion: string }[]>(
+      `${this.base}/tipos-soporte`
+    ).toPromise();
+  }
+
   consultar(filtros: {
     agencia: string;
+    tipoSoporte: string;
     fechaDesde: string;
     fechaHasta: string;
   }) {
@@ -38,6 +45,7 @@ export class DocumentosSoporteApi {
   // ======================================================
   resumenPorAgenciaForma(filtros: {
     agencia: string;
+    tipoSoporte: string;
     fechaDesde: string;
     fechaHasta: string;
   }) {

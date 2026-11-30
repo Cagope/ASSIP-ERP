@@ -1,3 +1,21 @@
+.corte-seleccionado,
+.indicadores-bloque__total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  color: #6b7280;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.corte-card__header,
+.indicadores-bloque__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
 // =========================================================
 // VECTOR DE COMPORTAMIENTO POR CORTE
 // =========================================================
@@ -11,37 +29,51 @@
 // INTRODUCCIÓN
 // =========================================================
 
+// Propiedades compartidas de tarjetas (sin cambiar sus valores).
+.intro-card,
+.corte-card,
+.indicador-card,
+.severidad-card,
+.filtros-card,
+.tabla-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+}
+
+.indicador-card,
+.severidad-card,
+.tabla-card {
+  border-radius: 7px;
+}
+
+.intro-card,
+.corte-card,
+.filtros-card,
+.detalle-card {
+  border-radius: 8px;
+}
+
 .intro-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-
   gap: 1rem;
 
   margin-bottom: 1rem;
   padding: 1rem 1.25rem;
 
-  background: #ffffff;
-
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-
   h2 {
     margin: 0 0 0.3rem;
-
-    color: #1f2937;
-
     font-size: 1rem;
     font-weight: 700;
+    color: #1f2937;
   }
 
   p {
     margin: 0;
-
-    color: #6b7280;
-
     font-size: 0.85rem;
     line-height: 1.4;
+    color: #6b7280;
   }
 }
 
@@ -52,34 +84,27 @@
 
 .corte-card {
   margin-bottom: 1rem;
-  padding: 0.9rem 1rem;
+  padding: 0.9rem;
 
-  background: #ffffff;
-
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
 }
 
 .corte-card__header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
 
-  gap: 1rem;
 
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.65rem;
 
   h3 {
     margin: 0.08rem 0 0;
 
     color: #374151;
 
-    font-size: 0.88rem;
+    font-size: 0.82rem;
     font-weight: 700;
   }
 }
 
-.corte-card__eyebrow {
+.corte-card__eyebrow,
+.indicadores-bloque__eyebrow{
   color: #6b7280;
 
   font-size: 0.66rem;
@@ -93,112 +118,20 @@
   display: grid;
 
   grid-template-columns:
-    minmax(220px, 340px)
+    minmax(150px, 220px)
+    minmax(170px, 240px)
     auto;
 
-  align-items: end;
-
   gap: 0.7rem;
+
+  align-items: end;
 }
 
 .corte-seleccionado {
-  display: flex;
-  align-items: baseline;
-
-  gap: 0.4rem;
-
-  color: #6b7280;
-
-  font-size: 0.72rem;
-
-  strong {
-    color: #111827;
-
-    font-size: 0.82rem;
-  }
-}
 
 
-// =========================================================
-// ESTADOS
-// =========================================================
-
-.estado {
-  margin-bottom: 1rem;
-  padding: 1rem;
-
-  border-radius: 6px;
-
-  text-align: center;
-
-  font-size: 0.88rem;
-}
-
-.estado--cargando {
-  color: #374151;
-
-  background: #f9fafb;
-
-  border: 1px solid #e5e7eb;
-}
-
-.estado--error {
-  color: #991b1b;
-
-  background: #fef2f2;
-
-  border: 1px solid #fecaca;
-}
 
 
-// =========================================================
-// BLOQUES DE INDICADORES
-// =========================================================
-
-.indicadores-bloque {
-  margin-bottom: 1rem;
-}
-
-.indicadores-bloque__header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-
-  gap: 1rem;
-
-  margin-bottom: 0.55rem;
-
-  h3 {
-    margin: 0.08rem 0 0;
-
-    color: #374151;
-
-    font-size: 0.82rem;
-    font-weight: 700;
-  }
-}
-
-.indicadores-bloque__eyebrow {
-  color: #6b7280;
-
-  font-size: 0.66rem;
-  font-weight: 700;
-
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.indicadores-bloque__total {
-  display: flex;
-  align-items: baseline;
-
-  gap: 0.45rem;
-
-  color: #6b7280;
-
-  font-size: 0.7rem;
-
-  white-space: nowrap;
 
   strong {
     color: #111827;
@@ -210,12 +143,38 @@
 
 
 // =========================================================
+// ESTADOS
+// =========================================================
+
+.estado {
+  padding: 1rem;
+  margin-bottom: 1rem;
+
+  border-radius: 6px;
+
+  text-align: center;
+  font-size: 0.88rem;
+}
+
+.estado--cargando {
+  color: #374151;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+}
+
+.estado--error {
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+
+// =========================================================
 // INDICADORES GENERALES
 // =========================================================
 
 .indicadores-grid {
   display: grid;
-
   grid-template-columns:
     repeat(
       auto-fit,
@@ -227,30 +186,20 @@
   margin-bottom: 1rem;
 }
 
-.indicadores-grid--comportamiento {
-  margin-bottom: 0;
-}
-
 .indicador-card {
   min-height: 82px;
 
   padding: 0.8rem 0.9rem;
 
+  border-left: 4px solid #6b7280;
+
   display: flex;
   flex-direction: column;
   justify-content: center;
 
-  background: #ffffff;
-
-  border: 1px solid #e5e7eb;
-  border-left: 4px solid #6b7280;
-  border-radius: 7px;
-
   small {
     margin-top: 0.15rem;
-
     color: #6b7280;
-
     font-size: 0.72rem;
   }
 }
@@ -269,7 +218,6 @@
 
 .indicador-card--saldo {
   min-width: 190px;
-
   border-left-color: #1d4ed8;
 }
 
@@ -280,7 +228,6 @@
 
   font-size: 0.72rem;
   font-weight: 600;
-
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
@@ -290,7 +237,6 @@
 
   font-size: 1.35rem;
   font-weight: 700;
-
   line-height: 1.1;
 }
 
@@ -300,9 +246,56 @@
 
 
 // =========================================================
+// BLOQUES DE INDICADORES
+// =========================================================
+
+.indicadores-bloque {
+  margin-bottom: 1rem;
+}
+
+.indicadores-bloque__header {
+
+
+  margin-bottom: 0.55rem;
+
+  h3 {
+    margin: 0.08rem 0 0;
+
+    color: #374151;
+
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+}
+
+
+
+.indicadores-bloque__total {
+
+
+
+
+
+  strong {
+    color: #111827;
+
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+}
+
+
+// =========================================================
+// LÍNEA DE COMPORTAMIENTO
+// =========================================================
+
+.indicadores-grid--comportamiento {
+  margin-bottom: 0;
+}
+
+
+// =========================================================
 // SEVERIDAD
-//
-// MISMA PRESENTACIÓN DEL VECTOR ACTUAL
 // =========================================================
 
 .indicadores-bloque--severidad {
@@ -326,11 +319,8 @@
 
   padding: 0.7rem 0.8rem;
 
-  background: #ffffff;
-
-  border: 1px solid #e5e7eb;
   border-top: 4px solid #6b7280;
-  border-radius: 7px;
+
 }
 
 .severidad-card__header {
@@ -410,14 +400,14 @@
   span {
     color: #6b7280;
 
-    font-size: 0.68rem;
+    font-size: 0.78rem;
     font-weight: 600;
   }
 
   strong {
     color: #111827;
 
-    font-size: 0.82rem;
+    font-size: 1rem;
     font-weight: 700;
 
     line-height: 1.2;
@@ -460,10 +450,6 @@
   margin-bottom: 0.75rem;
   padding: 0.9rem;
 
-  background: #ffffff;
-
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
 }
 
 .filtros-grid {
@@ -483,12 +469,11 @@
 }
 
 .filtro-campo {
-  min-width: 0;
-
   display: flex;
   flex-direction: column;
-
   gap: 0.3rem;
+
+  min-width: 0;
 
   label {
     color: #374151;
@@ -506,13 +491,12 @@
 
     padding: 0.4rem 0.55rem;
 
-    color: #111827;
-
     background: #ffffff;
 
     border: 1px solid #d1d5db;
     border-radius: 5px;
 
+    color: #111827;
     font-size: 0.82rem;
 
     outline: none;
@@ -538,16 +522,15 @@
 
 .filtros-acciones {
   display: flex;
-  align-items: center;
-
   gap: 0.4rem;
+  align-items: center;
 
   white-space: nowrap;
 }
 
 
 // =========================================================
-// BOTONES
+// BOTONES LOCALES
 // =========================================================
 
 .btn {
@@ -570,42 +553,34 @@
 
   &:disabled {
     cursor: not-allowed;
-
     opacity: 0.55;
   }
 }
 
 .btn--primary {
   color: #ffffff;
-
   background: #374151;
-
   border-color: #374151;
 
   &:hover:not(:disabled) {
     background: #1f2937;
-
     border-color: #1f2937;
   }
 }
 
 .btn--secondary {
   color: #374151;
-
   background: #ffffff;
-
   border-color: #d1d5db;
 
   &:hover:not(:disabled) {
     background: #f9fafb;
-
     border-color: #9ca3af;
   }
 }
 
 .btn-sm {
   min-height: 29px;
-
   padding: 0.3rem 0.55rem;
 
   font-size: 0.7rem;
@@ -619,14 +594,10 @@
 .resultado-info {
   display: flex;
   justify-content: flex-end;
-  align-items: center;
-
-  gap: 1rem;
 
   margin-bottom: 0.4rem;
 
   color: #6b7280;
-
   font-size: 0.76rem;
 
   strong {
@@ -640,17 +611,11 @@
 // =========================================================
 
 .tabla-card {
-  background: #ffffff;
-
-  border: 1px solid #e5e7eb;
-  border-radius: 7px;
-
   overflow: hidden;
 }
 
 .tabla-scroll {
   width: 100%;
-
   overflow-x: auto;
 }
 
@@ -676,9 +641,9 @@
     top: 0;
     z-index: 1;
 
-    color: #374151;
-
     background: #f3f4f6;
+
+    color: #374151;
 
     font-size: 0.7rem;
     font-weight: 700;
@@ -716,9 +681,7 @@
 
   .numero {
     text-align: right;
-
     white-space: nowrap;
-
     font-variant-numeric: tabular-nums;
   }
 
@@ -728,7 +691,7 @@
 }
 
 .tabla-vector--detalle {
-  min-width: 1650px;
+  min-width: 1500px;
 }
 
 .fila-seleccionada {
@@ -751,27 +714,25 @@
   display: inline-flex;
 
   margin-left: 0.35rem;
-  padding: 0.12rem 0.32rem;
+  padding: 0.1rem 0.3rem;
 
   color: #1d4ed8;
-
   background: #dbeafe;
 
   border-radius: 4px;
 
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   font-weight: 700;
 
   text-transform: uppercase;
 }
 
 .linea-credito {
-  min-width: 140px;
-
   display: flex;
   flex-direction: column;
-
   gap: 0.08rem;
+
+  min-width: 140px;
 
   strong {
     font-size: 0.72rem;
@@ -779,7 +740,6 @@
 
   span {
     color: #6b7280;
-
     font-size: 0.7rem;
   }
 }
@@ -814,57 +774,53 @@
   line-height: 1;
 }
 
-.mora--al-dia {
+.mora--al-dia,
+.edad--a{
   color: #166534;
-
   background: #dcfce7;
 }
 
-.mora--1-30 {
+.mora--1-30,
+.edad--b{
   color: #854d0e;
-
   background: #fef9c3;
 }
 
-.mora--31-60 {
+.mora--31-60,
+.edad--c{
   color: #9a3412;
-
   background: #ffedd5;
 }
 
-.mora--61-90 {
+.mora--61-90,
+.edad--d{
   color: #991b1b;
-
   background: #fee2e2;
 }
 
 .mora--91-120 {
   color: #991b1b;
-
   background: #fecaca;
 }
 
 .mora--121-150 {
   color: #7f1d1d;
-
   background: #fca5a5;
 }
 
 .mora--151-180 {
   color: #7f1d1d;
-
   background: #f87171;
 }
 
 .mora--181-360 {
   color: #ffffff;
-
   background: #b91c1c;
 }
 
-.mora--mayor-360 {
+.mora--mayor-360,
+.edad--e{
   color: #ffffff;
-
   background: #7f1d1d;
 }
 
@@ -883,45 +839,24 @@
 
   padding: 0.1rem 0.3rem;
 
-  color: #374151;
-
-  background: #f3f4f6;
-
   border-radius: 4px;
+
+  color: #374151;
+  background: #f3f4f6;
 
   font-size: 0.72rem;
   font-weight: 700;
 }
 
-.edad--a {
-  color: #166534;
 
-  background: #dcfce7;
-}
 
-.edad--b {
-  color: #854d0e;
 
-  background: #fef9c3;
-}
 
-.edad--c {
-  color: #9a3412;
 
-  background: #ffedd5;
-}
 
-.edad--d {
-  color: #991b1b;
 
-  background: #fee2e2;
-}
 
-.edad--e {
-  color: #ffffff;
 
-  background: #7f1d1d;
-}
 
 
 // =========================================================
@@ -952,19 +887,17 @@
 .paginacion__acciones {
   display: flex;
   align-items: center;
-
   gap: 0.5rem;
 }
 
 .paginacion__pagina {
   min-width: 105px;
-
   text-align: center;
 }
 
 
 // =========================================================
-// DETALLE DEL CRÉDITO
+// DETALLE
 // =========================================================
 
 .detalle-card {
@@ -975,13 +908,13 @@
   background: #ffffff;
 
   border: 1px solid #d1d5db;
-  border-radius: 8px;
+
 }
 
 .detalle-header {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
+  align-items: flex-start;
 
   gap: 1rem;
 
@@ -1003,7 +936,6 @@
     margin: 0;
 
     color: #6b7280;
-
     font-size: 0.78rem;
   }
 }
@@ -1013,7 +945,6 @@
 
   font-size: 0.68rem;
   font-weight: 600;
-
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1057,13 +988,11 @@
 
       font-size: 0.67rem;
       font-weight: 600;
-
       text-transform: uppercase;
     }
 
     strong {
       color: #111827;
-
       font-size: 0.82rem;
     }
   }
@@ -1083,9 +1012,14 @@
   margin-bottom: 1rem;
 
   > div {
-    min-width: 110px;
+    min-width: 100px;
 
     padding: 0.45rem 0.65rem;
+
+    background: #f9fafb;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 5px;
 
     display: flex;
     align-items: center;
@@ -1093,20 +1027,13 @@
 
     gap: 0.6rem;
 
-    background: #f9fafb;
-
-    border: 1px solid #e5e7eb;
-    border-radius: 5px;
-
     span {
       color: #6b7280;
-
       font-size: 0.68rem;
     }
 
     strong {
       color: #111827;
-
       font-size: 0.8rem;
     }
   }
@@ -1128,7 +1055,7 @@
 
 
 // =========================================================
-// VECTOR DE COMPORTAMIENTO
+// VECTOR HISTÓRICO
 // =========================================================
 
 .vector-historico {
@@ -1159,9 +1086,9 @@
 
   flex: 0 0 82px;
 
-  min-height: 90px;
+  min-height: 88px;
 
-  padding: 0.45rem 0.35rem;
+  padding: 0.4rem 0.3rem;
 
   display: flex;
   flex-direction: column;
@@ -1178,7 +1105,7 @@
   text-align: center;
 
   small {
-    max-width: 72px;
+    max-width: 68px;
 
     color: #6b7280;
 
@@ -1244,7 +1171,6 @@
 .tabla-scroll,
 .vector-cortes {
   scrollbar-width: thin;
-
   scrollbar-color:
     #cbd5e1
     #f8fafc;
@@ -1263,7 +1189,6 @@
 .tabla-scroll::-webkit-scrollbar-thumb,
 .vector-cortes::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-
   border-radius: 4px;
 }
 
@@ -1285,9 +1210,11 @@
   }
 
   .filtros-acciones {
-    grid-column: span 3;
+    grid-column:
+      span 3;
 
-    justify-content: flex-end;
+    justify-content:
+      flex-end;
   }
 
   .severidad-grid {
@@ -1310,14 +1237,18 @@
   }
 
   .corte-card__header {
-    flex-direction: column;
     align-items: flex-start;
+    flex-direction: column;
 
     gap: 0.3rem;
   }
 
   .corte-selector {
     grid-template-columns: 1fr;
+  }
+
+  .corte-seleccionado {
+    white-space: normal;
   }
 
   .indicadores-grid {
@@ -1334,7 +1265,6 @@
 
   .filtros-acciones {
     grid-column: auto;
-
     justify-content: stretch;
 
     .btn {
@@ -1360,8 +1290,8 @@
   }
 
   .indicadores-bloque__header {
-    flex-direction: column;
     align-items: flex-start;
+    flex-direction: column;
 
     gap: 0.3rem;
   }
@@ -1401,4 +1331,46 @@
     grid-template-columns: 1fr;
   }
 
+}
+
+// =========================================================
+// FILTROS DE CORTE: AÑO -> MES (estándar de informes)
+// =========================================================
+.corte-selector {
+  justify-content: start;
+}
+
+.corte-selector .filtro-campo select {
+  height: 36px;
+  min-height: 36px;
+}
+
+.corte-selector .filtro-campo label {
+  text-transform: uppercase;
+}
+
+.corte-selector__acciones {
+  display: flex;
+  align-items: end;
+}
+
+.corte-selector__acciones .btn {
+  height: 36px;
+  min-height: 36px;
+}
+
+.corte-selector__acciones .btn--primary {
+  background: #1e6095;
+  border-color: #1e6095;
+}
+
+.corte-selector__acciones .btn--primary:hover:not(:disabled) {
+  background: #174c77;
+  border-color: #174c77;
+}
+
+@media (max-width: 768px) {
+  .corte-selector {
+    grid-template-columns: 1fr;
+  }
 }

@@ -1,6 +1,7 @@
 package co.assip.erp.cartera.originacion.desembolso;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -195,7 +196,8 @@ public class SolicitudDesembolsoController {
             SolicitudDesembolsoService.ResultadoEjecucionDesembolso
             > ejecutar(
             @PathVariable Integer idCarteraCredito,
-            @RequestBody EjecutarDesembolsoRequest request
+            @RequestBody EjecutarDesembolsoRequest request,
+            HttpServletRequest peticionHttp
     ) {
 
         validarDesembolso();
@@ -227,7 +229,8 @@ public class SolicitudDesembolsoController {
 
                         request.valorEfectivo(),
                         depositos,
-                        request.valorCuentaPorPagar()
+                        request.valorCuentaPorPagar(),
+                        peticionHttp
                 )
         );
     }

@@ -70,6 +70,12 @@ export class CuentasAhorroApi {
     );
   }
 
+  eliminarCuenta(idCuenta: number) {
+    return this.http.delete<{ ok: boolean; mensaje: string; idCuenta?: number }>(
+      `${this.baseDepositos}/${idCuenta}`
+    );
+  }
+
   // ============================================================
   // 🔹 CUENTAS CONJUNTAS
   // ============================================================

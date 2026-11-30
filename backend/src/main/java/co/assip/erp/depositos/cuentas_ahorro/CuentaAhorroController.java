@@ -21,6 +21,8 @@ public class CuentaAhorroController {
     private final CuentaAhorroService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final co.assip.erp.seguridad.auditoria.LogEventoService logEventoService;
+    private final org.springframework.jdbc.core.JdbcTemplate auditoriaJdbc;
 
     // ============================================================
     // SEGURIDAD
@@ -35,8 +37,118 @@ public class CuentaAhorroController {
     }
 
     // ============================================================
+    /** Auditoría de la apertura efectiva del detalle desde Consulta de Cuentas. */
+    @PostMapping(value = "/{id}/auditar-detalle", produces = "application/json")
+    public java.util.Map<String, Boolean> auditarDetalle(
+            @PathVariable Integer id,
+            jakarta.servlet.http.HttpServletRequest request) {
+        validarAcceso(PERMISO_VIEW);
+        java.util.List<java.util.Map<String, Object>> filas = auditoriaJdbc.queryForList("""
+                SELECT ca.codigo_cuenta AS cuenta,
+                       fa.codigo_forma AS forma_codigo, fa.nombre_forma AS forma_nombre,
+                       ag.codigo_agencia AS agencia_codigo, ag.nombre_agencia AS agencia_nombre,
+                       dp.documento AS documento
+                FROM depositos.cuentas_ahorro ca
+                LEFT JOIN depositos.formas_ahorro fa ON fa.id_forma_ahorro = ca.id_forma_ahorro
+                LEFT JOIN general.datos_agencias ag ON ag.id_agencia = ca.id_agencia
+                LEFT JOIN hoja_vida.datos_personales dp ON dp.id_datos_personal = ca.id_datos_personal
+                WHERE ca.id_cuenta_ahorro = ?
+                """, id);
+        if (filas.isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND, "Cuenta no encontrada");
+        }
+        java.util.Map<String, Object> f = filas.get(0);
+        String descripcion = "Abrió el detalle de la cuenta de ahorro " + f.get("cuenta")
+                + ", forma " + f.get("forma_codigo") + " - " + f.get("forma_nombre")
+                + ", agencia " + f.get("agencia_codigo") + " - " + f.get("agencia_nombre")
+                + ", titular con documento " + f.get("documento") + ".";
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(), "DEPOSITOS",
+                "VER DETALLE CUENTA AHORRO", descripcion, request);
+        return java.util.Map.of("registrado", true);
+    }
+
     // 1. LISTAR CUENTAS SEGÚN LAS AGENCIAS DEL USUARIO
     // ============================================================
+
+    // ============================================================
+    // AUDITORÍA: SOLICITUD DE IMPRESIÓN DE EXTRACTO
+    // ============================================================
+
+    @PostMapping(
+            value = "/auditar-impresion-extracto",
+            consumes = "application/json",
+            produces = "application/json"
+    )
+    public java.util.Map<String, Boolean> auditarImpresionExtracto(
+            @RequestBody java.util.Map<String, Object> datos,
+            jakarta.servlet.http.HttpServletRequest request
+    ) {
+        validarAcceso("DEPOSITOS_EXTRACTO_CUENTA_VIEW");
+
+        try {
+            Integer idAgencia = Integer.valueOf(String.valueOf(datos.get("idAgencia")));
+            Integer idForma = Integer.valueOf(String.valueOf(datos.get("formaAhorro")));
+            String codigoCuenta = String.valueOf(datos.get("codigoCuenta")).trim();
+            java.time.LocalDate fechaInicial = java.time.LocalDate.parse(
+                    String.valueOf(datos.get("fechaInicial")));
+            java.time.LocalDate fechaFinal = java.time.LocalDate.parse(
+                    String.valueOf(datos.get("fechaFinal")));
+
+            if (codigoCuenta.isBlank() || fechaInicial.isAfter(fechaFinal)) {
+                throw new IllegalArgumentException("Parámetros de impresión no válidos");
+            }
+
+            co.assip.erp.seguridad.sesion.SecurityUtils.validarAgencia(idAgencia);
+
+            java.util.List<java.util.Map<String, Object>> filas = auditoriaJdbc.queryForList("""
+                    SELECT TRIM(ca.codigo_cuenta) AS cuenta,
+                           fa.codigo_forma AS forma_codigo,
+                           fa.nombre_forma AS forma_nombre,
+                           ag.codigo_agencia AS agencia_codigo,
+                           ag.nombre_agencia AS agencia_nombre,
+                           dp.documento AS documento
+                    FROM depositos.cuentas_ahorro ca
+                    LEFT JOIN depositos.formas_ahorro fa
+                           ON fa.id_forma_ahorro = ca.id_forma_ahorro
+                    LEFT JOIN general.datos_agencias ag
+                           ON ag.id_agencia = ca.id_agencia
+                    LEFT JOIN hoja_vida.datos_personales dp
+                           ON dp.id_datos_personal = ca.id_datos_personal
+                    WHERE TRIM(ca.codigo_cuenta) = ?
+                      AND ca.id_agencia = ?
+                      AND ca.id_forma_ahorro = ?
+                    """, codigoCuenta, idAgencia, idForma);
+
+            if (filas.size() != 1) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND,
+                        "No se encontró una cuenta única para el extracto");
+            }
+
+            java.util.Map<String, Object> cuenta = filas.get(0);
+            String descripcion = "Solicitó la impresión del extracto de la cuenta de ahorro "
+                    + cuenta.get("cuenta")
+                    + ", forma " + cuenta.get("forma_codigo") + " - " + cuenta.get("forma_nombre")
+                    + ", agencia " + cuenta.get("agencia_codigo") + " - " + cuenta.get("agencia_nombre")
+                    + ", titular con documento " + cuenta.get("documento")
+                    + ", período " + fechaInicial + " a " + fechaFinal + ".";
+
+            logEventoService.registrarEvento(
+                    usuarioSesionService.idUsuario(),
+                    "DEPOSITOS",
+                    "SOLICITAR IMPRESION EXTRACTO",
+                    descripcion,
+                    request
+            );
+
+            return java.util.Map.of("registrado", true);
+        } catch (NumberFormatException | java.time.format.DateTimeParseException ex) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Parámetros de impresión no válidos", ex);
+        }
+    }
 
     @GetMapping(value = "/listar", produces = "application/json")
     public List<CuentaAhorroDTO> listarCuentas() {
@@ -134,12 +246,19 @@ public class CuentaAhorroController {
     )
     public CuentaAhorroGuardarRespuesta agregarCuentaConjunta(
             @PathVariable Integer idCuenta,
-            @RequestBody CuentaConjuntaDTO dto
+            @RequestBody CuentaConjuntaDTO dto,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.agregarCuentaConjunta(idCuenta, dto);
+        java.util.Map<String, Object> cuentaAntes = datosCuentaParaAuditoria(idCuenta);
+
+        CuentaAhorroGuardarRespuesta respuesta = service.agregarCuentaConjunta(idCuenta, dto);
+        if (respuesta.isOk()) {
+            registrarCambioCuenta("AGREGAR COTITULAR", cuentaAntes, request);
+        }
+        return respuesta;
     }
 
     // ============================================================
@@ -152,12 +271,19 @@ public class CuentaAhorroController {
     )
     public CuentaAhorroGuardarRespuesta eliminarCuentaConjunta(
             @PathVariable Integer idCuenta,
-            @PathVariable Integer idCuentaConjunta
+            @PathVariable Integer idCuentaConjunta,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.eliminarCuentaConjunta(idCuenta, idCuentaConjunta);
+        java.util.Map<String, Object> cuentaAntes = datosCuentaParaAuditoria(idCuenta);
+
+        CuentaAhorroGuardarRespuesta respuesta = service.eliminarCuentaConjunta(idCuenta, idCuentaConjunta);
+        if (respuesta.isOk()) {
+            registrarCambioCuenta("ELIMINAR COTITULAR", cuentaAntes, request);
+        }
+        return respuesta;
     }
 
     // ============================================================
@@ -185,12 +311,19 @@ public class CuentaAhorroController {
     )
     public CuentaAhorroGuardarRespuesta agregarBeneficiario(
             @PathVariable Integer idCuenta,
-            @RequestBody BeneficiarioDTO dto
+            @RequestBody BeneficiarioDTO dto,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.agregarBeneficiario(idCuenta, dto);
+        java.util.Map<String, Object> cuentaAntes = datosCuentaParaAuditoria(idCuenta);
+
+        CuentaAhorroGuardarRespuesta respuesta = service.agregarBeneficiario(idCuenta, dto);
+        if (respuesta.isOk()) {
+            registrarCambioCuenta("AGREGAR BENEFICIARIO", cuentaAntes, request);
+        }
+        return respuesta;
     }
 
     // ============================================================
@@ -205,16 +338,23 @@ public class CuentaAhorroController {
     public CuentaAhorroGuardarRespuesta actualizarBeneficiario(
             @PathVariable Integer idCuenta,
             @PathVariable Integer idBeneficiario,
-            @RequestBody BeneficiarioDTO dto
+            @RequestBody BeneficiarioDTO dto,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.actualizarBeneficiario(
+        java.util.Map<String, Object> cuentaAntes = datosCuentaParaAuditoria(idCuenta);
+
+        CuentaAhorroGuardarRespuesta respuesta = service.actualizarBeneficiario(
                 idCuenta,
                 idBeneficiario,
                 dto
         );
+        if (respuesta.isOk()) {
+            registrarCambioCuenta("MODIFICAR BENEFICIARIO", cuentaAntes, request);
+        }
+        return respuesta;
     }
 
     // ============================================================
@@ -227,12 +367,19 @@ public class CuentaAhorroController {
     )
     public CuentaAhorroGuardarRespuesta eliminarBeneficiario(
             @PathVariable Integer idCuenta,
-            @PathVariable Integer idBeneficiario
+            @PathVariable Integer idBeneficiario,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.eliminarBeneficiario(idCuenta, idBeneficiario);
+        java.util.Map<String, Object> cuentaAntes = datosCuentaParaAuditoria(idCuenta);
+
+        CuentaAhorroGuardarRespuesta respuesta = service.eliminarBeneficiario(idCuenta, idBeneficiario);
+        if (respuesta.isOk()) {
+            registrarCambioCuenta("ELIMINAR BENEFICIARIO", cuentaAntes, request);
+        }
+        return respuesta;
     }
 
     // ============================================================
@@ -260,12 +407,19 @@ public class CuentaAhorroController {
     )
     public CuentaAhorroGuardarRespuesta agregarPoder(
             @PathVariable Integer idCuenta,
-            @RequestBody PoderDTO dto
+            @RequestBody PoderDTO dto,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.agregarPoder(idCuenta, dto);
+        java.util.Map<String, Object> cuentaAntes = datosCuentaParaAuditoria(idCuenta);
+
+        CuentaAhorroGuardarRespuesta respuesta = service.agregarPoder(idCuenta, dto);
+        if (respuesta.isOk()) {
+            registrarCambioCuenta("AGREGAR PODER", cuentaAntes, request);
+        }
+        return respuesta;
     }
 
     // ============================================================
@@ -280,16 +434,23 @@ public class CuentaAhorroController {
     public CuentaAhorroGuardarRespuesta actualizarPoder(
             @PathVariable Integer idCuenta,
             @PathVariable Integer idPoder,
-            @RequestBody PoderDTO dto
+            @RequestBody PoderDTO dto,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.actualizarPoder(
+        java.util.Map<String, Object> cuentaAntes = datosCuentaParaAuditoria(idCuenta);
+
+        CuentaAhorroGuardarRespuesta respuesta = service.actualizarPoder(
                 idCuenta,
                 idPoder,
                 dto
         );
+        if (respuesta.isOk()) {
+            registrarCambioCuenta("MODIFICAR PODER", cuentaAntes, request);
+        }
+        return respuesta;
     }
 
     // ============================================================
@@ -302,12 +463,19 @@ public class CuentaAhorroController {
     )
     public CuentaAhorroGuardarRespuesta eliminarPoder(
             @PathVariable Integer idCuenta,
-            @PathVariable Integer idPoder
+            @PathVariable Integer idPoder,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.eliminarPoder(idCuenta, idPoder);
+        java.util.Map<String, Object> cuentaAntes = datosCuentaParaAuditoria(idCuenta);
+
+        CuentaAhorroGuardarRespuesta respuesta = service.eliminarPoder(idCuenta, idPoder);
+        if (respuesta.isOk()) {
+            registrarCambioCuenta("ELIMINAR PODER", cuentaAntes, request);
+        }
+        return respuesta;
     }
 
     // ============================================================
@@ -316,11 +484,46 @@ public class CuentaAhorroController {
 
     @DeleteMapping(value = "/{idCuenta}", produces = "application/json")
     public CuentaAhorroGuardarRespuesta eliminar(
-            @PathVariable Integer idCuenta
+            @PathVariable Integer idCuenta,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.eliminar(idCuenta);
+        java.util.Map<String, Object> cuentaAntes = datosCuentaParaAuditoria(idCuenta);
+
+        CuentaAhorroGuardarRespuesta respuesta = service.eliminar(idCuenta);
+        if (respuesta.isOk()) {
+            registrarCambioCuenta("ELIMINAR CUENTA AHORRO", cuentaAntes, request);
+        }
+        return respuesta;
     }
+    // Datos de negocio capturados antes de modificar o eliminar la cuenta.
+    private java.util.Map<String, Object> datosCuentaParaAuditoria(Integer idCuenta) {
+        java.util.List<java.util.Map<String, Object>> filas = auditoriaJdbc.queryForList("""
+                SELECT TRIM(ca.codigo_cuenta) AS cuenta,
+                       fa.codigo_forma AS forma_codigo,
+                       fa.nombre_forma AS forma_nombre,
+                       ag.codigo_agencia AS agencia_codigo,
+                       ag.nombre_agencia AS agencia_nombre,
+                       dp.documento AS documento
+                FROM depositos.cuentas_ahorro ca
+                LEFT JOIN depositos.formas_ahorro fa ON fa.id_forma_ahorro = ca.id_forma_ahorro
+                LEFT JOIN general.datos_agencias ag ON ag.id_agencia = ca.id_agencia
+                LEFT JOIN hoja_vida.datos_personales dp ON dp.id_datos_personal = ca.id_datos_personal
+                WHERE ca.id_cuenta_ahorro = ?
+                """, idCuenta);
+        return filas.isEmpty() ? java.util.Map.of() : filas.get(0);
+    }
+
+    private void registrarCambioCuenta(String accion, java.util.Map<String, Object> cuenta,
+            jakarta.servlet.http.HttpServletRequest request) {
+        String descripcion = accion + " en cuenta de ahorro " + cuenta.get("cuenta")
+                + ", forma " + cuenta.get("forma_codigo") + " - " + cuenta.get("forma_nombre")
+                + ", agencia " + cuenta.get("agencia_codigo") + " - " + cuenta.get("agencia_nombre")
+                + ", titular con documento " + cuenta.get("documento") + ".";
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(), "DEPOSITOS",
+                accion, descripcion, request);
+    }
+
 }

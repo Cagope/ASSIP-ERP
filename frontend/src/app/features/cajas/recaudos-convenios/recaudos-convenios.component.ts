@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -41,6 +42,7 @@ import { NumericFormatDirective } from '../../../shared/utils/numeric-format.dir
     NumericFormatDirective
   ],
   templateUrl: './recaudos-convenios.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./recaudos-convenios.component.scss']
 })
 export class RecaudosConveniosComponent implements OnInit {
@@ -57,7 +59,7 @@ export class RecaudosConveniosComponent implements OnInit {
   recaudos: RecaudoConvenio[] = [];
 
   idConvenio: number | null = null;
-  documentoSoporte = '';
+  numeroFactura = '';
   valorRecaudo = 0;
 
   convenioSeleccionado: RecaudoConvenioConvenio | null = null;
@@ -171,8 +173,8 @@ export class RecaudosConveniosComponent implements OnInit {
       return;
     }
 
-    if (!this.documentoSoporte.trim()) {
-      this.error = 'Digite el documento soporte.';
+    if (!this.numeroFactura.trim()) {
+      this.error = 'Digite el número de factura.';
       return;
     }
 
@@ -186,15 +188,15 @@ export class RecaudosConveniosComponent implements OnInit {
     this.api.aplicar({
       idProvision: this.provisionActiva.idProvision,
       idConvenio: Number(this.idConvenio),
-      documentoSoporte: this.documentoSoporte.trim(),
+      numeroFactura: this.numeroFactura.trim(),
       valorRecaudo: Number(this.valorRecaudo)
     }).pipe(
       finalize(() => this.guardando = false)
     ).subscribe({
-      next: () => {
+      next: resultado => {
 
         this.mensaje =
-          'Recaudo registrado correctamente.';
+          'Recaudo aplicado correctamente. RC: ' + (resultado.numeroComprobante || '');
 
         this.limpiarFormulario();
 
@@ -218,7 +220,7 @@ export class RecaudosConveniosComponent implements OnInit {
   limpiarFormulario(): void {
     this.idConvenio = null;
     this.convenioSeleccionado = null;
-    this.documentoSoporte = '';
+    this.numeroFactura = '';
     this.valorRecaudo = 0;
   }
 

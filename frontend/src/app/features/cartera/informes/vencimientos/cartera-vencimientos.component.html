@@ -1,0 +1,32 @@
+<section class="pagina">
+  <h2>VENCIMIENTOS DE CUOTAS</h2>
+  <fieldset [disabled]="cargando || ocupado || exportando">
+    <div class="filtros">
+      <label>Agencia<select [(ngModel)]="agencia" (ngModelChange)="invalidar()"><option [ngValue]="null">Seleccione</option><option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{a.codigo_agencia}} - {{a.nombre_agencia}}</option></select></label>
+      <label>Desde<input type="date" [(ngModel)]="desde" (ngModelChange)="invalidar()"></label>
+      <label>Hasta<input type="date" [(ngModel)]="hasta" (ngModelChange)="invalidar()"></label>
+      <label>Clasificación<select [(ngModel)]="clasificacion" (ngModelChange)="invalidar()"><option value="">TODAS</option><option *ngFor="let x of filtros.clasificaciones" [value]="x.codigo">{{x.descripcion}}</option></select></label>
+      <label>Línea<select [(ngModel)]="linea" (ngModelChange)="invalidar()"><option value="">TODAS</option><option *ngFor="let x of filtros.lineas" [value]="x.codigo">{{x.codigo}} - {{x.descripcion}}</option></select></label>
+      <label>Tipo garantía<select [(ngModel)]="garantia" (ngModelChange)="invalidar()"><option value="">TODOS</option><option value="P">PERSONAL</option><option value="R">REAL</option></select></label>
+    </div>
+    <div class="acciones"><button class="btn-consultar" (click)="consultar()" [disabled]="agencia===null || !desde || !hasta">CONSULTAR</button><button class="btn-limpiar" (click)="limpiar()">LIMPIAR</button><button class="btn-exportar" (click)="excel()" [disabled]="!resultado">EXPORTAR EXCEL</button></div>
+  </fieldset>
+  <p *ngIf="cargando || ocupado || exportando">Procesando...</p>
+  <p class="error" *ngIf="error">{{error}}</p>
+  <button class="btn-limpiar" *ngIf="!cargando && !agencias.length" (click)="cargarFiltros()">REINTENTAR</button>
+  <ng-container *ngIf="global as g">
+    <p>Próximos vencimientos registrados en el maestro. Valor cuota informativo, no corresponde a una liquidación. Ubicación actual.</p>
+    <div class="indicadores">
+      <div>Créditos<strong>{{g.creditos}}</strong></div><div>Asociados<strong>{{g.asociados}}</strong></div>
+      <div>Valor cuotas<strong>{{g.valor | number:'1.0-0'}}</strong></div><div>Saldo capital<strong>{{g.saldo | number:'1.0-0'}}</strong></div><div>Abonos pendientes<strong>{{g.abonos | number:'1.0-0'}}</strong></div>
+    </div>
+    <p *ngIf="!resultado?.detalle?.length">No hay vencimientos en el período seleccionado.</p>
+    <section class="bloque" *ngFor="let b of bloques">
+      <h3>{{b.titulo}}</h3>
+      <div class="comparacion">
+        <div class="tabla"><table><thead><tr><th>Grupo</th><th>Código línea</th><th>Descripción línea</th><th>Créditos</th><th>Asociados</th><th>Valor cuotas</th><th>Saldo capital</th><th>Abonos pendientes</th><th>Participación</th></tr></thead><tbody><tr *ngFor="let x of b.filas"><td>{{x.grupo}}</td><td>{{x.codigo}}</td><td>{{x.descripcion}}</td><td>{{x.creditos}}</td><td>{{x.asociados}}</td><td>{{x.valor | number:'1.0-0'}}</td><td>{{x.saldo | number:'1.0-0'}}</td><td>{{x.abonos | number:'1.0-0'}}</td><td>{{x.participacion | percent:'1.2-2'}}</td></tr></tbody></table></div>
+        <div class="grafico"><div class="barras"><div class="grupo" *ngFor="let x of b.filas"><div class="par"><div class="azul" [style.height.%]="altura(x.saldo,b)" [title]="x.grupo + ': ' + x.saldo"></div><div class="verde" [style.height.%]="altura(x.valor,b)" [title]="x.grupo + ': ' + x.valor"></div></div><small>{{x.grupo}}</small></div></div><div class="leyenda">🔵 Saldo capital &nbsp; 🟢 Valor cuotas</div></div>
+      </div>
+    </section>
+  </ng-container>
+</section>

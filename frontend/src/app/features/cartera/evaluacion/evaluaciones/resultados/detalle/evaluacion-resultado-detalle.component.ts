@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -55,6 +56,7 @@ import {
   templateUrl:
     './evaluacion-resultado-detalle.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './evaluacion-resultado-detalle.component.scss'
 })

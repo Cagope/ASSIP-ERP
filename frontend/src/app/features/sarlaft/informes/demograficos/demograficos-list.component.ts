@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -67,6 +67,7 @@ interface DemograficoDTO {
   selector: 'app-demograficos-list',
   imports: [CommonModule, FormsModule, HeaderActionsComponent],
   templateUrl: './demograficos-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./demograficos-list.component.scss']
 })
 export class DemograficosListComponent {
@@ -74,7 +75,7 @@ export class DemograficosListComponent {
   private readonly http = inject(HttpClient);
   private readonly exporter = inject(DemograficosExporterService);
 
-  fecha = '';
+  fecha = this.fechaHoy();
   cargando = false;
   error = '';
   registros: DemograficoDTO[] = [];
@@ -122,6 +123,14 @@ export class DemograficosListComponent {
     }
   };
 
+  private fechaHoy(): string {
+    const hoy = new Date();
+    const anio = hoy.getFullYear();
+    const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoy.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+  }
+
   buscar() {
     this.error = '';
 
@@ -130,16 +139,18 @@ export class DemograficosListComponent {
       return;
     }
 
+    if (this.fecha > this.fechaHoy()) {
+      this.error = 'La fecha de corte no puede ser futura.';
+      return;
+    }
+
     this.cargando = true;
 
-    const body = {
-      tipo: 'DATOS_DEMOGRAFICOS',
-      filtros: { fecha: this.fecha }
-    };
+    const filtros = { fecha: this.fecha };
 
     this.http.post<DemograficoDTO[]>(
-      `${environment.apiUrl}/sarlaft/informes`,
-      body
+      `${environment.apiUrl}/sarlaft/informes/demograficos`,
+      filtros
     ).subscribe({
       next: (res) => {
         this.registros = res || [];
@@ -154,7 +165,7 @@ export class DemograficosListComponent {
   }
 
   limpiar() {
-    this.fecha = '';
+    this.fecha = this.fechaHoy();
     this.registros = [];
     this.error = '';
     this.resetStats();
@@ -204,6 +215,7 @@ export class DemograficosListComponent {
       return;
     }
 
+    this.resetStats();
     this.stats.total = data.length;
 
     const add = (map: any, key: string, value: number = 1) =>

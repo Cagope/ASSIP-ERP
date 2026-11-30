@@ -1,3 +1,4 @@
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
 import {
   Component,
   Input,
@@ -6,10 +7,11 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
+
 import {
   FormsModule,
   ReactiveFormsModule,
@@ -30,11 +32,14 @@ import { SessionService } from '../../../core/auth/session.service';
 @Component({
   selector: 'app-cuentas-conjuntas',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [FormsModule, ReactiveFormsModule],
   templateUrl: './cuentas-conjuntas.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cuentas-conjuntas.component.scss']
 })
 export class CuentasConjuntasComponent implements OnChanges, OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(CuentasAhorroApi);
   private readonly personasApi = inject(PersonasApi);
@@ -135,7 +140,7 @@ export class CuentasConjuntasComponent implements OnChanges, OnInit {
 
   agregar(): void {
     if (!this.idCuentaAhorro) {
-      alert('No hay cuenta seleccionada.');
+      this.mensajesUi.informar('No hay cuenta seleccionada.');
       return;
     }
 
@@ -147,17 +152,17 @@ export class CuentasConjuntasComponent implements OnChanges, OnInit {
           this.limpiarFormulario();
           this.cargar();
         } else {
-          alert(res?.mensaje ?? 'No se pudo agregar la cuenta conjunta.');
+          this.mensajesUi.informar(res?.mensaje ?? 'No se pudo agregar la cuenta conjunta.');
         }
       },
-      error: () => alert('Error agregando cuenta conjunta.')
+      error: () => this.mensajesUi.informar('Error agregando cuenta conjunta.')
     });
   }
 
   eliminar(item: any): void {
     if (!this.idCuentaAhorro || !item?.idCuentaConjunta) return;
 
-    if (!confirm('¿Eliminar este asociado conjunto?')) return;
+    if (!this.mensajesUi.confirmar('¿Eliminar este asociado conjunto?')) return;
 
     this.api.eliminarCuentaConjunta(
       this.idCuentaAhorro,
@@ -167,10 +172,10 @@ export class CuentasConjuntasComponent implements OnChanges, OnInit {
         if (res?.ok) {
           this.cargar();
         } else {
-          alert(res?.mensaje ?? 'No se pudo eliminar.');
+          this.mensajesUi.informar(res?.mensaje ?? 'No se pudo eliminar.');
         }
       },
-      error: () => alert('Error eliminando cuenta conjunta.')
+      error: () => this.mensajesUi.informar('Error eliminando cuenta conjunta.')
     });
   }
 

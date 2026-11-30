@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { Router } from '@angular/router';
 
 import { HeaderActionsComponent } from '../../../shared/header-actions/header-actions.component';
@@ -11,10 +11,10 @@ import { FormaAhorroPrintService } from './formas-ahorro-print.service';
   selector: 'app-formas-ahorro-list',
   standalone: true,
   imports: [
-    CommonModule,
     HeaderActionsComponent
-  ],
+],
   templateUrl: './formas-ahorro-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./formas-ahorro-list.component.scss']
 })
 export class FormasAhorroListComponent implements OnInit {

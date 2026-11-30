@@ -15,75 +15,61 @@
   <!-- ERROR DE CONSULTA                                      -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="error"
-    class="alert alert--danger">
-
-    <div class="alert-contenido">
-
-      <strong>
-        No fue posible cargar el expediente
-      </strong>
-
-      <span>
-        {{ error }}
-      </span>
-
+  @if (error) {
+    <div
+      class="alert alert--danger">
+      <div class="alert-contenido">
+        <strong>
+          No fue posible cargar el expediente
+        </strong>
+        <span>
+          {{ error }}
+        </span>
+      </div>
+      @if (idDatosPersonal > 0) {
+        <button
+          type="button"
+          class="btn btn--secondary"
+          [disabled]="cargando"
+          (click)="consultar()">
+          Reintentar
+        </button>
+      }
     </div>
-
-    <button
-      *ngIf="idDatosPersonal > 0"
-      type="button"
-      class="btn btn--secondary"
-      [disabled]="cargando"
-      (click)="consultar()">
-
-      Reintentar
-
-    </button>
-
-  </div>
+  }
 
 
   <!-- ===================================================== -->
   <!-- CARGANDO                                               -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="cargando && !expediente"
-    class="loading">
-
-    <span class="spinner"></span>
-
-    <span>
-    Consultando expediente del asociado...
-  </span>
-
-  </section>
+  @if (cargando && !expediente) {
+    <section
+      class="loading">
+      <span class="spinner"></span>
+      <span>
+        Consultando expediente del asociado...
+      </span>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- CONTENIDO DEL EXPEDIENTE                               -->
   <!-- ===================================================== -->
 
-  <ng-container *ngIf="expediente && !error">
-
+  @if (expediente && !error) {
     <!-- =================================================== -->
     <!-- INDICADORES                                          -->
     <!-- =================================================== -->
-
     <app-expediente-indicadores
       [indicadores]="expediente.indicadores"
       [cuentasAhorro]="expediente.cuentasAhorro">
     </app-expediente-indicadores>
-
-
     <!-- =================================================== -->
     <!-- NAVEGACIÓN                                           -->
     <!-- =================================================== -->
-
     <section class="expediente-navegacion">
-
       <button
         type="button"
         class="navegacion-item"
@@ -91,12 +77,8 @@
           esSeccionActiva('RESUMEN')
         "
         (click)="seleccionarSeccion('RESUMEN')">
-
         Resumen
-
       </button>
-
-
       <button
         type="button"
         class="navegacion-item"
@@ -104,12 +86,8 @@
           esSeccionActiva('AFILIACION')
         "
         (click)="seleccionarSeccion('AFILIACION')">
-
         Afiliación
-
       </button>
-
-
       <button
         type="button"
         class="navegacion-item"
@@ -117,12 +95,8 @@
           esSeccionActiva('CONTACTO')
         "
         (click)="seleccionarSeccion('CONTACTO')">
-
         Contacto
-
       </button>
-
-
       <button
         type="button"
         class="navegacion-item"
@@ -130,12 +104,8 @@
           esSeccionActiva('FINANCIERO')
         "
         (click)="seleccionarSeccion('FINANCIERO')">
-
         Financiero
-
       </button>
-
-
       <button
         type="button"
         class="navegacion-item"
@@ -143,12 +113,8 @@
           esSeccionActiva('SARLAFT')
         "
         (click)="seleccionarSeccion('SARLAFT')">
-
         SARLAFT
-
       </button>
-
-
       <button
         type="button"
         class="navegacion-item"
@@ -156,12 +122,8 @@
           esSeccionActiva('AHORROS')
         "
         (click)="seleccionarSeccion('AHORROS')">
-
         Ahorros
-
       </button>
-
-
       <button
         type="button"
         class="navegacion-item"
@@ -169,12 +131,8 @@
           esSeccionActiva('CDATS')
         "
         (click)="seleccionarSeccion('CDATS')">
-
         CDAT
-
       </button>
-
-
       <button
         type="button"
         class="navegacion-item"
@@ -182,12 +140,8 @@
           esSeccionActiva('CREDITOS')
         "
         (click)="seleccionarSeccion('CREDITOS')">
-
         Créditos
-
       </button>
-
-
       <button
         type="button"
         class="navegacion-item"
@@ -195,11 +149,8 @@
           esSeccionActiva('BIENES')
         "
         (click)="seleccionarSeccion('BIENES')">
-
         Bienes
-
       </button>
-
       <button
         type="button"
         class="navegacion-item navegacion-item--alertas"
@@ -207,138 +158,110 @@
           esSeccionActiva('ALERTAS')
         "
         (click)="seleccionarSeccion('ALERTAS')">
-
         Alertas
-
-        <span
-          *ngIf="expediente.cantidadAlertas > 0"
-          class="navegacion-contador">
-
-          {{ expediente.cantidadAlertas }}
-
-        </span>
-
+        @if (expediente.cantidadAlertas > 0) {
+          <span
+            class="navegacion-contador">
+            {{ expediente.cantidadAlertas }}
+          </span>
+        }
       </button>
-
     </section>
-
-
     <!-- =================================================== -->
     <!-- ÁREA DE BLOQUES                                      -->
     <!-- =================================================== -->
-
     <main class="expediente-contenido">
-
       <!-- ================================================= -->
       <!-- RESUMEN                                           -->
       <!-- ================================================= -->
-
-      <app-expediente-resumen
-        *ngIf="esSeccionActiva('RESUMEN')"
-        [resumen]="expediente.resumenGeneral ?? null"
-        (regresarBusqueda)="volverABuscador()">
-      </app-expediente-resumen>
-
-
+      @if (esSeccionActiva('RESUMEN')) {
+        <app-expediente-resumen
+          [resumen]="expediente.resumenGeneral ?? null"
+          (regresarBusqueda)="volverABuscador()">
+        </app-expediente-resumen>
+      }
       <!-- ================================================= -->
       <!-- AFILIACIÓN                                        -->
       <!-- ================================================= -->
-
-      <app-expediente-afiliacion
-        *ngIf="esSeccionActiva('AFILIACION')"
-        [afiliacion]="expediente.afiliacion ?? null"
+      @if (esSeccionActiva('AFILIACION')) {
+        <app-expediente-afiliacion
+          [afiliacion]="expediente.afiliacion ?? null"
         [participacionInstitucional]="
           expediente.participacionInstitucional
         ">
-      </app-expediente-afiliacion>
-
-
+        </app-expediente-afiliacion>
+      }
       <!-- ================================================= -->
       <!-- CONTACTO                                          -->
       <!-- ================================================= -->
-
-      <app-expediente-contacto
-        *ngIf="esSeccionActiva('CONTACTO')"
-        [contacto]="expediente.contacto ?? null">
-      </app-expediente-contacto>
-
-
+      @if (esSeccionActiva('CONTACTO')) {
+        <app-expediente-contacto
+          [contacto]="expediente.contacto ?? null">
+        </app-expediente-contacto>
+      }
       <!-- ================================================= -->
       <!-- INFORMACIÓN FINANCIERA                            -->
       <!-- ================================================= -->
-
-      <app-expediente-financiero
-        *ngIf="esSeccionActiva('FINANCIERO')"
+      @if (esSeccionActiva('FINANCIERO')) {
+        <app-expediente-financiero
         [informacion]="
           expediente.informacionFinanciera ?? null
         ">
-      </app-expediente-financiero>
-
-
+        </app-expediente-financiero>
+      }
       <!-- ================================================= -->
       <!-- SARLAFT                                           -->
       <!-- ================================================= -->
-
-      <app-expediente-sarlaft
-        *ngIf="esSeccionActiva('SARLAFT')"
-        [sarlaft]="expediente.sarlaft ?? null">
-      </app-expediente-sarlaft>
-
-
+      @if (esSeccionActiva('SARLAFT')) {
+        <app-expediente-sarlaft
+          [sarlaft]="expediente.sarlaft ?? null">
+        </app-expediente-sarlaft>
+      }
       <!-- ================================================= -->
       <!-- CUENTAS DE AHORRO                                 -->
       <!-- ================================================= -->
-
-      <app-expediente-ahorros
-        *ngIf="esSeccionActiva('AHORROS')"
-        [cuentas]="expediente.cuentasAhorro">
-      </app-expediente-ahorros>
-
-
+      @if (esSeccionActiva('AHORROS')) {
+        <app-expediente-ahorros
+          [cuentas]="expediente.cuentasAhorro">
+        </app-expediente-ahorros>
+      }
       <!-- ================================================= -->
       <!-- CDAT                                              -->
       <!-- ================================================= -->
-
-      <app-expediente-cdats
-        *ngIf="esSeccionActiva('CDATS')"
-        [cdats]="expediente.cdats">
-      </app-expediente-cdats>
-
-
+      @if (esSeccionActiva('CDATS')) {
+        <app-expediente-cdats
+          [cdats]="expediente.cdats">
+        </app-expediente-cdats>
+      }
       <!-- ================================================= -->
       <!-- CRÉDITOS                                          -->
       <!-- ================================================= -->
-
-      <app-expediente-creditos
-        *ngIf="esSeccionActiva('CREDITOS')"
-        [creditos]="expediente.creditos">
-      </app-expediente-creditos>
-
-
+      @if (esSeccionActiva('CREDITOS')) {
+        <app-expediente-creditos
+          [creditos]="expediente.creditos">
+        </app-expediente-creditos>
+      }
       <!-- ================================================= -->
       <!-- BIENES                                            -->
       <!-- ================================================= -->
-
-      <app-expediente-bienes
-        *ngIf="esSeccionActiva('BIENES')"
-        [bienesInmuebles]="expediente.bienesInmuebles"
-        [bienesVehiculos]="expediente.bienesVehiculos"
-        [bienesMaquinaria]="expediente.bienesMaquinaria"
-        [bienesInversiones]="expediente.bienesInversiones">
-      </app-expediente-bienes>
-
+      @if (esSeccionActiva('BIENES')) {
+        <app-expediente-bienes
+          [bienesInmuebles]="expediente.bienesInmuebles"
+          [bienesVehiculos]="expediente.bienesVehiculos"
+          [bienesMaquinaria]="expediente.bienesMaquinaria"
+          [bienesInversiones]="expediente.bienesInversiones">
+        </app-expediente-bienes>
+      }
       <!-- ================================================= -->
       <!-- ALERTAS                                           -->
       <!-- ================================================= -->
-
-      <app-expediente-alertas
-        *ngIf="esSeccionActiva('ALERTAS')"
-        [alertas]="expediente.alertas"
-        [expediente]="expediente">
-      </app-expediente-alertas>
-
+      @if (esSeccionActiva('ALERTAS')) {
+        <app-expediente-alertas
+          [alertas]="expediente.alertas"
+          [expediente]="expediente">
+        </app-expediente-alertas>
+      }
     </main>
-
-  </ng-container>
+  }
 
 </div>

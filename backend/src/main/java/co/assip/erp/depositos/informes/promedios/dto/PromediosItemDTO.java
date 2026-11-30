@@ -9,6 +9,9 @@ import java.math.BigDecimal;
 @Builder
 public class PromediosItemDTO {
 
+    private String codigoAgencia;
+    private String nombreAgencia;
+
     private String codigoForma;
     private String nombreForma;
 

@@ -31,6 +31,10 @@ public List<EmpleadoContratoListViewDTO> listar() {
 
           -- ✅ EMPLEADO (para Documento / Nombre)
           e.id_datos_personal           AS idDatosPersonal,
+          e.id_agencia                 AS idAgencia,
+          dp.nombres                   AS nombresEmpleado,
+          dp.primer_apellido           AS primerApellidoEmpleado,
+          dp.segundo_apellido          AS segundoApellidoEmpleado,
           dp.documento                  AS documentoEmpleado,
           (dp.primer_apellido || ' ' ||
            COALESCE(dp.segundo_apellido || ' ', '') ||
@@ -132,6 +136,10 @@ public List<EmpleadoContratoListViewDTO> listar() {
 
                 // ✅ EMPLEADO
                 .idDatosPersonal(idDatosPersonal)
+                .idAgencia(rs.getObject("idAgencia", Integer.class))
+                .nombresEmpleado(rs.getString("nombresEmpleado"))
+                .primerApellidoEmpleado(rs.getString("primerApellidoEmpleado"))
+                .segundoApellidoEmpleado(rs.getString("segundoApellidoEmpleado"))
                 .documentoEmpleado(rs.getString("documentoEmpleado"))
                 .nombreEmpleado(rs.getString("nombreEmpleado"))
 
@@ -202,6 +210,10 @@ public List<EmpleadoContratoListViewDTO> listar() {
 
           -- ✅ EMPLEADO
           e.id_datos_personal           AS idDatosPersonal,
+          e.id_agencia                 AS idAgencia,
+          dp.nombres                   AS nombresEmpleado,
+          dp.primer_apellido           AS primerApellidoEmpleado,
+          dp.segundo_apellido          AS segundoApellidoEmpleado,
           dp.documento                  AS documentoEmpleado,
           (dp.primer_apellido || ' ' ||
            COALESCE(dp.segundo_apellido || ' ', '') ||
@@ -305,6 +317,10 @@ public List<EmpleadoContratoListViewDTO> listar() {
                     .idEmpleado(rs.getInt("idEmpleado"))
 
                     .idDatosPersonal(idDatosPersonal)
+                .idAgencia(rs.getObject("idAgencia", Integer.class))
+                .nombresEmpleado(rs.getString("nombresEmpleado"))
+                .primerApellidoEmpleado(rs.getString("primerApellidoEmpleado"))
+                .segundoApellidoEmpleado(rs.getString("segundoApellidoEmpleado"))
                     .documentoEmpleado(rs.getString("documentoEmpleado"))
                     .nombreEmpleado(rs.getString("nombreEmpleado"))
 

@@ -1,16 +1,14 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { forkJoin, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
 
 import { HeaderActionsComponent } from '../../../shared/header-actions/header-actions.component';
 import { EmpleadosApi, EmpleadoListDTO } from './empleados.api';
 import { EmpleadosPrintService } from './empleados-print.service';
 import { EmpleadosExporterService } from './empleados-exporter.service';
 
-import { PersonasApi, PersonaBusquedaDTO } from '../../../shared/personas/personas.api';
+import { GeneralApi, AgenciaDTO } from '../../../shared/general/general.api';
 import { SessionService } from '../../../core/auth/session.service';
 
 @Component({
@@ -18,7 +16,8 @@ import { SessionService } from '../../../core/auth/session.service';
   selector: 'app-empleados-list',
   templateUrl: './empleados-list.component.html',
   styleUrls: ['./empleados-list.component.scss'],
-  imports: [CommonModule, RouterModule, FormsModule, HeaderActionsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [RouterModule, FormsModule, HeaderActionsComponent],
 })
 export class EmpleadosListComponent implements OnInit {
 
@@ -29,33 +28,57 @@ export class EmpleadosListComponent implements OnInit {
   private readonly printService = inject(EmpleadosPrintService);
   private readonly exporterService = inject(EmpleadosExporterService);
 
-  private readonly personasApi = inject(PersonasApi);
+  private readonly generalApi = inject(GeneralApi);
 
   empleados: EmpleadoListDTO[] = [];
   loading = false;
 
-  q = '';
+  agencias: AgenciaDTO[] = [];
+  agenciaFiltro: number | null = null;
+  documentoFiltro = '';
+  nombresFiltro = '';
+  primerApellidoFiltro = '';
+  segundoApellidoFiltro = '';
+
+  private filtrosAplicados = {
+    agencia: null as number | null,
+    documento: '',
+    nombres: '',
+    primerApellido: '',
+    segundoApellido: ''
+  };
 
   get puedeEditar(): boolean {
     return this.session.tienePermiso('NOMINA_EMPLEADOS_EDIT');
   }
 
-  // ✅ cache idDatosPersonal -> persona
-  personasMap = new Map<number, PersonaBusquedaDTO>();
+  get agenciasAutorizadas(): AgenciaDTO[] {
+    const ids = new Set(this.session.agenciasSig()
+      .map(a => a.idAgencia)
+      .filter((id): id is number => id !== null));
+    return this.agencias.filter(a => ids.has(a.idAgencia));
+  }
 
   ngOnInit(): void {
+    this.cargarAgencias();
     this.cargar();
+  }
+
+  private cargarAgencias(): void {
+    this.generalApi.listarAgencias().subscribe({
+      next: data => this.agencias = data ?? [],
+      error: err => console.error('Error cargando agencias de nómina', err)
+    });
   }
 
   cargar(): void {
     this.loading = true;
-
     this.api.listar().subscribe({
-      next: (data) => {
+      next: data => {
         this.empleados = data ?? [];
-        this.cargarPersonasDeEmpleados(this.empleados);
+        this.loading = false;
       },
-      error: (err) => {
+      error: err => {
         console.error('Error listando empleados nómina', err);
         this.empleados = [];
         this.loading = false;
@@ -63,75 +86,53 @@ export class EmpleadosListComponent implements OnInit {
     });
   }
 
-  // =========================================================
-  // ✅ Cargar documento + nombre usando obtenerPorId()
-  // =========================================================
-  private cargarPersonasDeEmpleados(items: EmpleadoListDTO[]): void {
-
-    const ids = Array.from(new Set(
-      (items ?? [])
-        .map(x => x.idDatosPersonal)
-        .filter(x => !!x)
-    ));
-
-    if (ids.length === 0) {
-      this.personasMap.clear();
-      this.loading = false;
-      return;
-    }
-
-    const requests = ids.map(id =>
-      this.personasApi.obtenerPorId(id).pipe(
-        map((p) => ({ id, persona: p })),
-        catchError(() => of({ id, persona: null }))
-      )
-    );
-
-    forkJoin(requests).subscribe({
-      next: (rows) => {
-        this.personasMap.clear();
-        for (const r of rows) {
-          if (r.persona) this.personasMap.set(r.id, r.persona);
-        }
-        this.loading = false;
-      },
-      error: () => {
-        this.loading = false;
-      }
-    });
+  buscar(): void {
+    this.filtrosAplicados = {
+      agencia: this.agenciaFiltro,
+      documento: this.normalizar(this.documentoFiltro),
+      nombres: this.normalizar(this.nombresFiltro),
+      primerApellido: this.normalizar(this.primerApellidoFiltro),
+      segundoApellido: this.normalizar(this.segundoApellidoFiltro)
+    };
   }
 
-  personaDocumento(idDatosPersonal: number): string {
-    return this.personasMap.get(idDatosPersonal)?.documento ?? '';
+  limpiar(): void {
+    this.agenciaFiltro = null;
+    this.documentoFiltro = '';
+    this.nombresFiltro = '';
+    this.primerApellidoFiltro = '';
+    this.segundoApellidoFiltro = '';
+    this.buscar();
   }
 
-  personaNombre(idDatosPersonal: number): string {
-    return this.personasMap.get(idDatosPersonal)?.nombreCompleto ?? '';
+  private normalizar(valor: string | undefined): string {
+    return (valor ?? '').trim().toLocaleLowerCase('es-CO');
   }
 
-  // =========================================================
-  // ✅ FILTRO (por id/agencia/persona/doc/nombre)
-  // =========================================================
+  nombreCompleto(e: EmpleadoListDTO): string {
+    return [e.nombres, e.primerApellido, e.segundoApellido]
+      .filter(Boolean).join(' ').trim();
+  }
+
+  nombreAgencia(id: number): string {
+    const agencia = this.agenciasAutorizadas.find(a => a.idAgencia === id);
+    return agencia?.nombreAgencia ?? '—';
+  }
+
   get empleadosFiltrados(): EmpleadoListDTO[] {
-    const q = (this.q ?? '').trim().toLowerCase();
-    if (!q) return this.empleados;
+    const f = this.filtrosAplicados;
+    const autorizadas = new Set(this.session.agenciasSig()
+      .map(a => a.idAgencia)
+      .filter((id): id is number => id !== null));
 
-    return this.empleados.filter(x => {
-      const idEmpleado = String(x.idEmpleado ?? '');
-      const idAgencia = String(x.idAgencia ?? '');
-      const idPersona = String(x.idDatosPersonal ?? '');
-
-      const doc = (this.personaDocumento(x.idDatosPersonal) ?? '').toLowerCase();
-      const nom = (this.personaNombre(x.idDatosPersonal) ?? '').toLowerCase();
-
-      return (
-        idEmpleado.includes(q) ||
-        idAgencia.includes(q) ||
-        idPersona.includes(q) ||
-        doc.includes(q) ||
-        nom.includes(q)
-      );
-    });
+    return this.empleados.filter(e =>
+      autorizadas.has(e.idAgencia) &&
+      (f.agencia === null || e.idAgencia === f.agencia) &&
+      this.normalizar(e.documento).includes(f.documento) &&
+      this.normalizar(e.nombres).includes(f.nombres) &&
+      this.normalizar(e.primerApellido).includes(f.primerApellido) &&
+      this.normalizar(e.segundoApellido).includes(f.segundoApellido)
+    );
   }
 
   // =========================================================

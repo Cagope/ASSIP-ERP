@@ -3,7 +3,8 @@ import {
   EventEmitter,
   Input,
   OnDestroy,
-  Output
+  Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
@@ -19,6 +20,7 @@ import {
   standalone: true,
   imports: [CommonModule],
   templateUrl: './tabla-amortizacion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./tabla-amortizacion.component.scss']
 })
 export class TablaAmortizacionComponent implements OnDestroy {

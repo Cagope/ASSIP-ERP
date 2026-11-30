@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 
@@ -26,14 +26,19 @@ import {
 
 import { TiposContratosApi, TipoContratoDTO } from '../tipos-contratos/tipos-contratos.api';
 
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
+
 @Component({
   standalone: true,
   selector: 'app-empleado-contratos-upsert',
   templateUrl: './empleado-contratos-upsert.component.html',
   styleUrls: ['./empleado-contratos-upsert.component.scss'],
-  imports: [CommonModule, FormsModule, RouterModule, HeaderActionsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormsModule, RouterModule, HeaderActionsComponent],
 })
 export class EmpleadoContratosUpsertComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(EmpleadoContratosApi);
   private readonly route = inject(ActivatedRoute);
@@ -269,47 +274,47 @@ export class EmpleadoContratosUpsertComponent implements OnInit {
     }
 
     if (!this.form.idEmpleado) {
-      alert('Debe seleccionar un empleado.');
+      this.mensajesUi.informar('Debe seleccionar un empleado.');
       return;
     }
 
     if (!this.form.fechaInicio) {
-      alert('La fecha de inicio es obligatoria.');
+      this.mensajesUi.informar('La fecha de inicio es obligatoria.');
       return;
     }
 
     if (!this.form.idTipoContrato) {
-      alert('Debe seleccionar el tipo de contrato.');
+      this.mensajesUi.informar('Debe seleccionar el tipo de contrato.');
       return;
     }
 
     if (!this.form.salarioBase || this.form.salarioBase <= 0) {
-      alert('El salario base debe ser mayor a 0.');
+      this.mensajesUi.informar('El salario base debe ser mayor a 0.');
       return;
     }
 
     if (!this.form.periodoPago) {
-      alert('Debe seleccionar el período de pago.');
+      this.mensajesUi.informar('Debe seleccionar el período de pago.');
       return;
     }
 
     if (this.form.fechaFin && this.form.fechaFin < this.form.fechaInicio) {
-      alert('La fecha fin no puede ser menor que la fecha inicio.');
+      this.mensajesUi.informar('La fecha fin no puede ser menor que la fecha inicio.');
       return;
     }
 
     if (!this.form.idCuentaAhorroNomina) {
-      alert('Debe seleccionar la cuenta de nómina.');
+      this.mensajesUi.informar('Debe seleccionar la cuenta de nómina.');
       return;
     }
 
     if (!this.form.claseRiesgoArl || this.form.claseRiesgoArl < 1 || this.form.claseRiesgoArl > 5) {
-      alert('La clase de riesgo ARL debe estar entre 1 y 5.');
+      this.mensajesUi.informar('La clase de riesgo ARL debe estar entre 1 y 5.');
       return;
     }
 
     if (this.form.porcentajeArl == null || this.form.porcentajeArl < 0) {
-      alert('El porcentaje ARL no puede ser negativo.');
+      this.mensajesUi.informar('El porcentaje ARL no puede ser negativo.');
       return;
     }
 
@@ -325,7 +330,7 @@ export class EmpleadoContratosUpsertComponent implements OnInit {
           },
           error: () => {
             this.guardando = false;
-            alert('No se pudo actualizar el contrato.');
+            this.mensajesUi.informar('No se pudo actualizar el contrato.');
           }
         });
 
@@ -339,7 +344,7 @@ export class EmpleadoContratosUpsertComponent implements OnInit {
           },
           error: () => {
             this.guardando = false;
-            alert('No se pudo crear el contrato.');
+            this.mensajesUi.informar('No se pudo crear el contrato.');
           }
         });
 

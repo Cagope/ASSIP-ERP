@@ -3,9 +3,10 @@ import {
   EventEmitter,
   Input,
   Output,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { PersonasBusquedaApi } from './personas-busqueda.api';
 import { PersonaBusquedaDTO } from './personas-busqueda.dto';
@@ -13,8 +14,9 @@ import { PersonaBusquedaDTO } from './personas-busqueda.dto';
 @Component({
   selector: 'app-personas-selector',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './personas-selector.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./personas-selector.component.scss'],
 })
 

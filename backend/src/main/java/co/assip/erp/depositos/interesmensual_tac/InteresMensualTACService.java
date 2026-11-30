@@ -5,6 +5,9 @@ import co.assip.erp.depositos.interesmensual_tac.dto.InteresMensualTACEntradaDTO
 import co.assip.erp.depositos.interesmensual_tac.dto.InteresMensualTACItemDTO;
 import co.assip.erp.depositos.movimientos.DepositosMovimientoService;
 import co.assip.erp.depositos.movimientos.dto.DepositosMovimientoDTO;
+import co.assip.erp.seguridad.auditoria.AuditoriaDescripcionService;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -24,6 +27,8 @@ public class InteresMensualTACService {
     private final DepositosMovimientoService depositosMovimientoService;
     private final ConsecutivosComprobantesService consecutivosComprobantesService;
     private final InteresMensualTACContabilidadService contabilidadService;
+    private final LogEventoService logEventoService;
+    private final AuditoriaDescripcionService auditoriaDescripcionService;
 
     @Transactional(readOnly = true)
     public List<InteresMensualTACItemDTO> liquidar(InteresMensualTACEntradaDTO input) {
@@ -41,7 +46,7 @@ public class InteresMensualTACService {
     }
 
     @Transactional
-    public void aplicar(InteresMensualTACEntradaDTO input, Integer idUsuario) {
+    public void aplicar(InteresMensualTACEntradaDTO input, Integer idUsuario, HttpServletRequest request) {
 
         validarEntradaAplicacion(input);
         validarNoAplicado(input);
@@ -118,6 +123,54 @@ public class InteresMensualTACService {
 
         registrarControl(input, lista, idUsuario);
         actualizarFechaUltimaLiquidacion(input, idUsuario);
+        registrarAuditoriaAplicacion(input, lista, idUsuario, request);
+    }
+
+    /** Auditoría funcional de la aplicación TAC, dentro de la transacción. */
+    private void registrarAuditoriaAplicacion(
+            InteresMensualTACEntradaDTO input,
+            List<InteresMensualTACItemDTO> lista,
+            Integer idUsuario,
+            HttpServletRequest request
+    ) {
+        BigDecimal totalBruto = lista.stream()
+                .map(item -> nvl(item.getInteresBruto()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalRetencion = lista.stream()
+                .map(item -> nvl(item.getRetencion()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalNeto = lista.stream()
+                .map(item -> nvl(item.getInteresNeto()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Map<String, Object> forma = jdbc.queryForMap("""
+                SELECT codigo_forma, nombre_forma
+                FROM depositos.formas_ahorro
+                WHERE id_forma_ahorro = :idFormaAhorro
+                """, Map.of("idFormaAhorro", input.getFormaId()));
+
+        String descripcion = "APLICAR INTERESES MENSUALES TAC: "
+                + auditoriaDescripcionService.agencia(input.getAgenciaId())
+                + "; forma " + forma.get("codigo_forma")
+                + " - " + forma.get("nombre_forma")
+                + "; fecha contable=" + input.getFechaProceso()
+                + "; fecha liquidacion=" + input.getFechaLiquidacion()
+                + "; cuentas procesadas=" + lista.size()
+                + "; interes bruto=" + totalBruto
+                + "; retencion=" + totalRetencion
+                + "; interes neto=" + totalNeto
+                + "; comprobante=" + input.getTipoComprobante()
+                + " " + input.getNumeroComprobante();
+
+        logEventoService.registrarEvento(
+                idUsuario,
+                "DEPOSITOS",
+                "APLICAR INTERESES MENSUALES TAC",
+                descripcion,
+                request
+        );
     }
 
     private void validarFormaTAC(InteresMensualTACEntradaDTO input) {

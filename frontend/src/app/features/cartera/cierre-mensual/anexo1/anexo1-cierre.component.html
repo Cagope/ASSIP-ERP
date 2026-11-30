@@ -22,24 +22,22 @@
   <!-- MENSAJES -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="error"
-    class="alert alert--error">
+  @if (error) {
+    <div
+      class="alert alert--error">
+      {{ error }}
+    </div>
+  }
 
-    {{ error }}
 
-  </div>
-
-
-  <div
-    *ngIf="mensaje"
-    class="alert"
-    [class.alert--success]="!procesando && !cerrandoAnexo1"
-    [class.alert--info]="procesando || cerrandoAnexo1">
-
-    {{ mensaje }}
-
-  </div>
+  @if (mensaje) {
+    <div
+      class="alert"
+      [class.alert--success]="!procesando && !cerrandoAnexo1"
+      [class.alert--info]="procesando || cerrandoAnexo1">
+      {{ mensaje }}
+    </div>
+  }
 
 
   <!-- ===================================================== -->
@@ -64,81 +62,66 @@
 
     <div class="panel__body">
 
-      <div
-        *ngIf="cargando"
-        class="loading">
-
-        Cargando cierres mensuales...
-
-      </div>
-
-
-      <div
-        *ngIf="!cargando"
-        class="seleccion-row">
-
-        <div class="field">
-
-          <label for="idCierre">
-            Cierre mensual
-          </label>
-
-          <select
-            id="idCierre"
-            name="idCierre"
-            [(ngModel)]="idCierreSeleccionado"
-            (ngModelChange)="seleccionarCierre()">
-
-            <option [ngValue]="null">
-              Seleccione un cierre
-            </option>
-
-            <option
-              *ngFor="let cierre of cierres"
-              [ngValue]="cierre.idCierreCartera">
-
-              {{ cierre.fechaCorte }}
-              -
-              {{
-              cierre.estadoCalculos === 'C'
-              ? 'Cálculos en firme'
-              : 'Cálculos pendientes'
-              }}
-              -
-              {{
-              cierre.estadoAnexo1 === 'C'
-              ? 'Anexo 1 en firme'
-              : cierre.estadoAnexo1 === 'E'
-              ? 'Anexo 1 en proceso'
-              : 'Anexo 1 pendiente'
-              }}
-
-            </option>
-
-          </select>
-
+      @if (cargando) {
+        <div
+          class="loading">
+          Cargando cierres mensuales...
         </div>
+      }
 
 
-        <div class="seleccion-actions">
-
-          <button
-            type="button"
-            class="btn btn--secondary"
+      @if (!cargando) {
+        <div
+          class="seleccion-row">
+          <div class="field">
+            <label for="idCierre">
+              Cierre mensual
+            </label>
+            <select
+              id="idCierre"
+              name="idCierre"
+              [(ngModel)]="idCierreSeleccionado"
+              (ngModelChange)="seleccionarCierre()">
+              <option [ngValue]="null">
+                Seleccione un cierre
+              </option>
+              @for (cierre of cierres; track cierre) {
+                <option
+                  [ngValue]="cierre.idCierreCartera">
+                  {{ cierre.fechaCorte }}
+                  -
+                  {{
+                  cierre.estadoCalculos === 'C'
+                  ? 'Cálculos en firme'
+                  : 'Cálculos pendientes'
+                  }}
+                  -
+                  {{
+                  cierre.estadoAnexo1 === 'C'
+                  ? 'Anexo 1 en firme'
+                  : cierre.estadoAnexo1 === 'E'
+                  ? 'Anexo 1 en proceso'
+                  : 'Anexo 1 pendiente'
+                  }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="seleccion-actions">
+            <button
+              type="button"
+              class="btn btn--secondary"
             [disabled]="
               cargando
               || procesando
               || cerrandoAnexo1
             "
-            (click)="cargarCierres()">
-
-            ACTUALIZAR
-
-          </button>
-
+              (click)="cargarCierres()">
+              ACTUALIZAR
+            </button>
+          </div>
         </div>
-
-      </div>
+      }
 
     </div>
 
@@ -149,853 +132,628 @@
   <!-- CIERRE SELECCIONADO -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="cierreSeleccionado"
-    class="panel">
-
-    <div class="panel__header">
-
-      <strong>
-        Cierre seleccionado
-      </strong>
-
-      <span>
-        Estado de las etapas requeridas para ejecutar
-        y cerrar Anexo 1.
-      </span>
-
-    </div>
-
-
-    <div class="panel__body">
-
-      <!-- ================================================= -->
-      <!-- RESUMEN DEL CIERRE -->
-      <!-- ================================================= -->
-
-      <div class="resumen">
-
-        <div class="resumen__item">
-
-          <span>
-            Fecha de corte
-          </span>
-
-          <strong>
-            {{
-            formatearFecha(
-            cierreSeleccionado.fechaCorte
-            )
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Créditos
-          </span>
-
-          <strong>
-            {{
-            cierreSeleccionado.cantidadCreditos
-            | number:'1.0-0'
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Saldo cartera
-          </span>
-
-          <strong>
-            {{
-            formatearMoneda(
-            cierreSeleccionado.saldoCarteraMaestro
-            )
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Fotografía
-          </span>
-
-          <strong
-            class="estado"
-            [class.estado--firme]="fotoEnFirme()"
-            [class.estado--abierta]="!fotoEnFirme()">
-
-            {{
-            fotoEnFirme()
-            ? 'EN FIRME'
-            : 'PENDIENTE'
-            }}
-
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Cálculos
-          </span>
-
-          <strong
-            class="estado"
-            [class.estado--firme]="calculosEnFirme()"
-            [class.estado--abierta]="!calculosEnFirme()">
-
-            {{
-            calculosEnFirme()
-            ? 'EN FIRME'
-            : 'PENDIENTE'
-            }}
-
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Anexo 1
-          </span>
-
-          <strong
-            class="estado"
-            [class.estado--firme]="anexo1EnFirme()"
-            [class.estado--abierta]="anexo1Pendiente()"
-            [class.estado--proceso]="anexo1EnProceso()">
-
-            {{
-            anexo1EnFirme()
-            ? 'EN FIRME'
-            : anexo1EnProceso()
-            ? 'EN PROCESO'
-            : 'PENDIENTE'
-            }}
-
-          </strong>
-
-        </div>
-
+  @if (cierreSeleccionado) {
+    <section
+      class="panel">
+      <div class="panel__header">
+        <strong>
+          Cierre seleccionado
+        </strong>
+        <span>
+          Estado de las etapas requeridas para ejecutar
+          y cerrar Anexo 1.
+        </span>
       </div>
-
-
-      <!-- ================================================= -->
-      <!-- BLOQUEOS -->
-      <!-- ================================================= -->
-
-      <div
-        *ngIf="!fotoEnFirme()"
-        class="notice notice--warning">
-
-        La fotografía del cierre todavía no está en firme.
-
-      </div>
-
-
-      <div
-        *ngIf="fotoEnFirme() && !calculosEnFirme()"
-        class="notice notice--warning">
-
-        Los <strong>Cálculos</strong> deben estar cerrados
-        en firme antes de ejecutar Anexo 1.
-
-      </div>
-
-
-      <!-- ================================================= -->
-      <!-- ANEXO 1 EN FIRME -->
-      <!-- ================================================= -->
-
-      <div
-        *ngIf="anexo1EnFirme()"
-        class="notice notice--info">
-
-        Anexo 1 se encuentra
-        <strong>cerrado en firme</strong>.
-
-        No se permiten nuevos recálculos para este cierre.
-
-      </div>
-
-
-      <!-- ================================================= -->
-      <!-- INFORMACIÓN DEL PROCESO -->
-      <!-- ================================================= -->
-
-      <div
-        *ngIf="
+      <div class="panel__body">
+        <!-- ================================================= -->
+        <!-- RESUMEN DEL CIERRE -->
+        <!-- ================================================= -->
+        <div class="resumen">
+          <div class="resumen__item">
+            <span>
+              Fecha de corte
+            </span>
+            <strong>
+              {{
+              formatearFecha(
+              cierreSeleccionado.fechaCorte
+              )
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Créditos
+            </span>
+            <strong>
+              {{
+              cierreSeleccionado.cantidadCreditos
+              | number:'1.0-0'
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Saldo cartera
+            </span>
+            <strong>
+              {{
+              formatearMoneda(
+              cierreSeleccionado.saldoCarteraMaestro
+              )
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Fotografía
+            </span>
+            <strong
+              class="estado"
+              [class.estado--firme]="fotoEnFirme()"
+              [class.estado--abierta]="!fotoEnFirme()">
+              {{
+              fotoEnFirme()
+              ? 'EN FIRME'
+              : 'PENDIENTE'
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Cálculos
+            </span>
+            <strong
+              class="estado"
+              [class.estado--firme]="calculosEnFirme()"
+              [class.estado--abierta]="!calculosEnFirme()">
+              {{
+              calculosEnFirme()
+              ? 'EN FIRME'
+              : 'PENDIENTE'
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Anexo 1
+            </span>
+            <strong
+              class="estado"
+              [class.estado--firme]="anexo1EnFirme()"
+              [class.estado--abierta]="anexo1Pendiente()"
+              [class.estado--proceso]="anexo1EnProceso()">
+              {{
+              anexo1EnFirme()
+              ? 'EN FIRME'
+              : anexo1EnProceso()
+              ? 'EN PROCESO'
+              : 'PENDIENTE'
+              }}
+            </strong>
+          </div>
+        </div>
+        <!-- ================================================= -->
+        <!-- BLOQUEOS -->
+        <!-- ================================================= -->
+        @if (!fotoEnFirme()) {
+          <div
+            class="notice notice--warning">
+            La fotografía del cierre todavía no está en firme.
+          </div>
+        }
+        @if (fotoEnFirme() && !calculosEnFirme()) {
+          <div
+            class="notice notice--warning">
+            Los <strong>Cálculos</strong> deben estar cerrados
+            en firme antes de ejecutar Anexo 1.
+          </div>
+        }
+        <!-- ================================================= -->
+        <!-- ANEXO 1 EN FIRME -->
+        <!-- ================================================= -->
+        @if (anexo1EnFirme()) {
+          <div
+            class="notice notice--info">
+            Anexo 1 se encuentra
+            <strong>cerrado en firme</strong>.
+            No se permiten nuevos recálculos para este cierre.
+          </div>
+        }
+        <!-- ================================================= -->
+        <!-- INFORMACIÓN DEL PROCESO -->
+        <!-- ================================================= -->
+        @if (
           fotoEnFirme()
           && calculosEnFirme()
           && !anexo1EnFirme()
-        "
-        class="notice notice--info">
-
-        El proceso aplicará:
-
-        <strong>
-          edad contable mediante alineamiento o ley de arrastre,
-          causación de intereses,
-          intereses contingentes,
-          deterioro de capital
-          y deterioro de intereses.
-        </strong>
-
-      </div>
-
-
-      <!-- ================================================= -->
-      <!-- ACCIONES -->
-      <!-- ================================================= -->
-
-      <div class="actions">
-
-        <button
-          type="button"
-          class="btn btn--primary"
-          [disabled]="!puedeProcesar()"
-          (click)="procesar()">
-
-          {{
-          procesando
-          ? 'PROCESANDO...'
-          : anexo1EnProceso()
-          ? 'RECALCULAR ANEXO 1'
-          : 'PROCESAR ANEXO 1'
-          }}
-
-        </button>
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          *ngIf="anexo1EnProceso() || anexo1EnFirme()"
+          ) {
+          <div
+            class="notice notice--info">
+            El proceso aplicará:
+            <strong>
+              edad contable mediante alineamiento o ley de arrastre,
+              causación de intereses,
+              intereses contingentes,
+              deterioro de capital
+              y deterioro de intereses.
+            </strong>
+          </div>
+        }
+        <!-- ================================================= -->
+        <!-- ACCIONES -->
+        <!-- ================================================= -->
+        <div class="actions">
+          <button
+            type="button"
+            class="btn btn--primary"
+            [disabled]="!puedeProcesar()"
+            (click)="procesar()">
+            {{
+            procesando
+            ? 'PROCESANDO...'
+            : anexo1EnProceso()
+            ? 'RECALCULAR ANEXO 1'
+            : 'PROCESAR ANEXO 1'
+            }}
+          </button>
+          @if (anexo1EnProceso() || anexo1EnFirme()) {
+            <button
+              type="button"
+              class="btn btn--secondary"
           [disabled]="
             exportandoExcel
             || procesando
             || cerrandoAnexo1
           "
-          (click)="exportarExcel()">
-
-          {{
-          exportandoExcel
-          ? 'GENERANDO EXCEL...'
-          : 'GENERAR EXCEL'
-          }}
-
-        </button>
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          *ngIf="!anexo1EnFirme()"
-          [disabled]="!puedeCerrarAnexo1()"
-          (click)="cerrarAnexo1()">
-
-          {{
-          cerrandoAnexo1
-          ? 'CERRANDO...'
-          : 'CERRAR ANEXO 1 EN FIRME'
-          }}
-
-        </button>
-
+              (click)="exportarExcel()">
+              {{
+              exportandoExcel
+              ? 'GENERANDO EXCEL...'
+              : 'GENERAR EXCEL'
+              }}
+            </button>
+          }
+          @if (!anexo1EnFirme()) {
+            <button
+              type="button"
+              class="btn btn--secondary"
+              [disabled]="!puedeCerrarAnexo1()"
+              (click)="cerrarAnexo1()">
+              {{
+              cerrandoAnexo1
+              ? 'CERRANDO...'
+              : 'CERRAR ANEXO 1 EN FIRME'
+              }}
+            </button>
+          }
+        </div>
       </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- PROCESANDO -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="procesando || cerrandoAnexo1"
-    class="panel">
-
-    <div class="panel__body">
-
-      <div class="processing">
-
-        {{
-        cerrandoAnexo1
-        ? 'Cerrando Anexo 1 en firme...'
-        : 'Procesando Anexo 1 para el cierre seleccionado...'
-        }}
-
+  @if (procesando || cerrandoAnexo1) {
+    <section
+      class="panel">
+      <div class="panel__body">
+        <div class="processing">
+          {{
+          cerrandoAnexo1
+          ? 'Cerrando Anexo 1 en firme...'
+          : 'Procesando Anexo 1 para el cierre seleccionado...'
+          }}
+        </div>
       </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- CARGANDO RESUMEN -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="cargandoResumen"
-    class="panel">
-
-    <div class="panel__body">
-
-      <div class="loading">
-        Consultando resultados de Anexo 1...
+  @if (cargandoResumen) {
+    <section
+      class="panel">
+      <div class="panel__body">
+        <div class="loading">
+          Consultando resultados de Anexo 1...
+        </div>
       </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- RESUMEN ANEXO 1 -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="resumen && !cargandoResumen"
-    class="panel">
-
-    <div class="panel__header">
-
-      <strong>
-        Resumen Anexo 1
-      </strong>
-
-      <span>
-        Distribución de la cartera por edad contable.
-      </span>
-
-    </div>
-
-
-    <div class="panel__body">
-
-      <!-- ================================================= -->
-      <!-- CONTROL GENERAL -->
-      <!-- ================================================= -->
-
-      <div class="resumen">
-
-        <div class="resumen__item">
-
-          <span>
-            Fecha de corte
-          </span>
-
-          <strong>
-            {{
-            formatearFecha(
-            resumen.fechaCorte
-            )
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Total créditos
-          </span>
-
-          <strong>
-            {{
-            formatearEntero(
-            resumen.cantidadCreditos
-            )
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Saldo total de capital
-          </span>
-
-          <strong>
-            {{
-            formatearMoneda(
-            resumen.saldoCapital
-            )
-            }}
-          </strong>
-
-        </div>
-
-
-        <div class="resumen__item">
-
-          <span>
-            Estado Anexo 1
-          </span>
-
-          <strong
-            class="estado"
-            [class.estado--firme]="anexo1EnFirme()"
-            [class.estado--proceso]="anexo1EnProceso()"
-            [class.estado--abierta]="anexo1Pendiente()">
-
-            {{
-            anexo1EnFirme()
-            ? 'EN FIRME'
-            : anexo1EnProceso()
-            ? 'PROCESADO'
-            : 'PENDIENTE'
-            }}
-
-          </strong>
-
-        </div>
-
+  @if (resumen && !cargandoResumen) {
+    <section
+      class="panel">
+      <div class="panel__header">
+        <strong>
+          Resumen Anexo 1
+        </strong>
+        <span>
+          Distribución de la cartera por edad contable.
+        </span>
       </div>
-
-
-      <!-- ================================================= -->
-      <!-- TABLA POR EDAD -->
-      <!-- ================================================= -->
-
-      <div class="resultado-seccion">
-
-        <div class="resultado-seccion__titulo">
-          Distribución por edad contable
+      <div class="panel__body">
+        <!-- ================================================= -->
+        <!-- CONTROL GENERAL -->
+        <!-- ================================================= -->
+        <div class="resumen">
+          <div class="resumen__item">
+            <span>
+              Fecha de corte
+            </span>
+            <strong>
+              {{
+              formatearFecha(
+              resumen.fechaCorte
+              )
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Total créditos
+            </span>
+            <strong>
+              {{
+              formatearEntero(
+              resumen.cantidadCreditos
+              )
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Saldo total de capital
+            </span>
+            <strong>
+              {{
+              formatearMoneda(
+              resumen.saldoCapital
+              )
+              }}
+            </strong>
+          </div>
+          <div class="resumen__item">
+            <span>
+              Estado Anexo 1
+            </span>
+            <strong
+              class="estado"
+              [class.estado--firme]="anexo1EnFirme()"
+              [class.estado--proceso]="anexo1EnProceso()"
+              [class.estado--abierta]="anexo1Pendiente()">
+              {{
+              anexo1EnFirme()
+              ? 'EN FIRME'
+              : anexo1EnProceso()
+              ? 'PROCESADO'
+              : 'PENDIENTE'
+              }}
+            </strong>
+          </div>
         </div>
-
-
-        <div class="tabla-wrap">
-
-          <table class="tabla-edades">
-
-            <thead>
-
-            <tr>
-
-              <th rowspan="2" class="col-edad">
-                Edad
-              </th>
-
-              <th rowspan="2" class="numero">
-                Créditos
-              </th>
-
-              <th rowspan="2" class="numero">
-                Saldo capital
-              </th>
-
-              <th colspan="3" class="grupo">
-                Coberturas
-              </th>
-
-              <th colspan="2" class="grupo">
-                Intereses causados
-              </th>
-
-              <th colspan="2" class="grupo">
-                Intereses contingentes
-              </th>
-
-              <th colspan="4" class="grupo">
-                Deterioro
-              </th>
-
-            </tr>
-
-
-            <tr>
-
-              <th class="numero">
-                Aportes
-              </th>
-
-              <th class="numero">
-                Garantías prorrateada
-              </th>
-
-              <th class="numero">
-                Garantías calculadas
-              </th>
-
-              <th class="numero">
-                Créditos
-              </th>
-
-              <th class="numero">
-                Valor mes
-              </th>
-
-              <th class="numero">
-                Créditos
-              </th>
-
-              <th class="numero">
-                Valor mes
-              </th>
-
-              <th class="numero">
-                Base capital
-              </th>
-
-              <th class="numero">
-                Capital
-              </th>
-
-              <th class="numero">
-                Intereses
-              </th>
-
-              <th class="numero">
-                Total
-              </th>
-
-            </tr>
-
-            </thead>
-
-
-            <tbody>
-
-            <tr
-              *ngFor="let edad of resumen.edades"
-              [class.fila-total]="edad.edadContable === 'TOTAL'">
-
-              <td class="col-edad">
-
-                <strong>
-                  {{ edad.edadContable }}
-                </strong>
-
-              </td>
-
-
-              <td class="numero">
-                {{
-                formatearEntero(
-                edad.cantidadCreditos
-                )
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                formatearMoneda(
-                edad.saldoCapital
-                )
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                formatearMoneda(
-                edad.valorAportesAplicados
-                )
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                formatearMoneda(
-                edad.valorGarantiasAsignadas
-                )
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                formatearMoneda(
-                edad.valorGarantiasReconocidas
-                )
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                formatearEntero(
-                edad.cantidadCreditosConInteresesCausados
-                )
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                formatearMoneda(
-                edad.valorInteresesCausadosMes
-                )
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                formatearEntero(
-                edad.cantidadCreditosConInteresesContingentes
-                )
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                formatearMoneda(
-                edad.valorInteresesContingentesMes
-                )
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                formatearMoneda(
-                edad.baseDeterioroCapital
-                )
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                formatearMoneda(
-                edad.deterioroCapital
-                )
-                }}
-              </td>
-
-
-              <td class="numero">
-                {{
-                formatearMoneda(
-                edad.deterioroIntereses
-                )
-                }}
-              </td>
-
-
-              <td class="numero">
-                <strong>
-                  {{
-                  formatearMoneda(
-                  edad.deterioroTotal
-                  )
-                  }}
-                </strong>
-              </td>
-
-            </tr>
-
-            </tbody>
-
-          </table>
-
+        <!-- ================================================= -->
+        <!-- TABLA POR EDAD -->
+        <!-- ================================================= -->
+        <div class="resultado-seccion">
+          <div class="resultado-seccion__titulo">
+            Distribución por edad contable
+          </div>
+          <div class="tabla-wrap">
+            <table class="tabla-edades">
+              <thead>
+                <tr>
+                  <th rowspan="2" class="col-edad">
+                    Edad
+                  </th>
+                  <th rowspan="2" class="numero">
+                    Créditos
+                  </th>
+                  <th rowspan="2" class="numero">
+                    Saldo capital
+                  </th>
+                  <th colspan="3" class="grupo">
+                    Coberturas
+                  </th>
+                  <th colspan="2" class="grupo">
+                    Intereses causados
+                  </th>
+                  <th colspan="2" class="grupo">
+                    Intereses contingentes
+                  </th>
+                  <th colspan="4" class="grupo">
+                    Deterioro
+                  </th>
+                </tr>
+                <tr>
+                  <th class="numero">
+                    Aportes
+                  </th>
+                  <th class="numero">
+                    Garantías prorrateada
+                  </th>
+                  <th class="numero">
+                    Garantías calculadas
+                  </th>
+                  <th class="numero">
+                    Créditos
+                  </th>
+                  <th class="numero">
+                    Valor mes
+                  </th>
+                  <th class="numero">
+                    Créditos
+                  </th>
+                  <th class="numero">
+                    Valor mes
+                  </th>
+                  <th class="numero">
+                    Base capital
+                  </th>
+                  <th class="numero">
+                    Capital
+                  </th>
+                  <th class="numero">
+                    Intereses
+                  </th>
+                  <th class="numero">
+                    Total
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (edad of resumen.edades; track edad) {
+                  <tr
+                    [class.fila-total]="edad.edadContable === 'TOTAL'">
+                    <td class="col-edad">
+                      <strong>
+                        {{ edad.edadContable }}
+                      </strong>
+                    </td>
+                    <td class="numero">
+                      {{
+                      formatearEntero(
+                      edad.cantidadCreditos
+                      )
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      formatearMoneda(
+                      edad.saldoCapital
+                      )
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      formatearMoneda(
+                      edad.valorAportesAplicados
+                      )
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      formatearMoneda(
+                      edad.valorGarantiasAsignadas
+                      )
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      formatearMoneda(
+                      edad.valorGarantiasReconocidas
+                      )
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      formatearEntero(
+                      edad.cantidadCreditosConInteresesCausados
+                      )
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      formatearMoneda(
+                      edad.valorInteresesCausadosMes
+                      )
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      formatearEntero(
+                      edad.cantidadCreditosConInteresesContingentes
+                      )
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      formatearMoneda(
+                      edad.valorInteresesContingentesMes
+                      )
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      formatearMoneda(
+                      edad.baseDeterioroCapital
+                      )
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      formatearMoneda(
+                      edad.deterioroCapital
+                      )
+                      }}
+                    </td>
+                    <td class="numero">
+                      {{
+                      formatearMoneda(
+                      edad.deterioroIntereses
+                      )
+                      }}
+                    </td>
+                    <td class="numero">
+                      <strong>
+                        {{
+                        formatearMoneda(
+                        edad.deterioroTotal
+                        )
+                        }}
+                      </strong>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
-
       </div>
-
-    </div>
-
-  </section>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- RESULTADO DEL ÚLTIMO PROCESAMIENTO -->
   <!-- ===================================================== -->
 
-  <section
-    *ngIf="tieneResultado() && resultado"
-    class="panel">
-
-    <div class="panel__header">
-
-      <strong>
-        Resultado del procesamiento
-      </strong>
-
-      <span>
-        Cantidad de registros actualizados durante
-        la última ejecución de Anexo 1.
-      </span>
-
-    </div>
-
-
-    <div class="panel__body">
-
-      <div class="resultado-grid">
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Edades contables
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            formatearEntero(
-            resultado.edadesContables
-            )
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Créditos procesados por alineamiento
-            o ley de arrastre.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Causación de intereses
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            formatearEntero(
-            resultado.causacionesIntereses
-            )
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Registros procesados para intereses causados.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Intereses contingentes
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            formatearEntero(
-            resultado.causacionesContingentes
-            )
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Registros procesados para intereses contingentes.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Intereses consolidados
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            formatearEntero(
-            resultado.interesesConsolidados
-            )
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Créditos con intereses consolidados.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Deterioro de capital
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            formatearEntero(
-            resultado.deteriorosCapital
-            )
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Créditos procesados para deterioro de capital.
-          </span>
-
-        </div>
-
-
-        <div class="resultado-card">
-
-          <span class="resultado-card__label">
-            Deterioro de intereses
-          </span>
-
-          <strong class="resultado-card__valor">
-            {{
-            formatearEntero(
-            resultado.deteriorosIntereses
-            )
-            }}
-          </strong>
-
-          <span class="resultado-card__detalle">
-            Créditos procesados para deterioro de intereses.
-          </span>
-
-        </div>
-
+  @if (tieneResultado() && resultado) {
+    <section
+      class="panel">
+      <div class="panel__header">
+        <strong>
+          Resultado del procesamiento
+        </strong>
+        <span>
+          Cantidad de registros actualizados durante
+          la última ejecución de Anexo 1.
+        </span>
       </div>
-
-    </div>
-
-  </section>
+      <div class="panel__body">
+        <div class="resultado-grid">
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Edades contables
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              formatearEntero(
+              resultado.edadesContables
+              )
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Créditos procesados por alineamiento
+              o ley de arrastre.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Causación de intereses
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              formatearEntero(
+              resultado.causacionesIntereses
+              )
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Registros procesados para intereses causados.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Intereses contingentes
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              formatearEntero(
+              resultado.causacionesContingentes
+              )
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Registros procesados para intereses contingentes.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Intereses consolidados
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              formatearEntero(
+              resultado.interesesConsolidados
+              )
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Créditos con intereses consolidados.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Deterioro de capital
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              formatearEntero(
+              resultado.deteriorosCapital
+              )
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Créditos procesados para deterioro de capital.
+            </span>
+          </div>
+          <div class="resultado-card">
+            <span class="resultado-card__label">
+              Deterioro de intereses
+            </span>
+            <strong class="resultado-card__valor">
+              {{
+              formatearEntero(
+              resultado.deteriorosIntereses
+              )
+              }}
+            </strong>
+            <span class="resultado-card__detalle">
+              Créditos procesados para deterioro de intereses.
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
 
 
   <!-- ===================================================== -->
   <!-- SIN CIERRE SELECCIONADO -->
   <!-- ===================================================== -->
 
-  <div
-    *ngIf="
-      !cargando
-      && !cierreSeleccionado
-    "
-    class="empty">
-
-    Seleccione un cierre mensual para consultar
-    y ejecutar el proceso de Anexo 1.
-
-  </div>
+  @if (
+    !cargando
+    && !cierreSeleccionado
+    ) {
+    <div
+      class="empty">
+      Seleccione un cierre mensual para consultar
+      y ejecutar el proceso de Anexo 1.
+    </div>
+  }
 
 </div>

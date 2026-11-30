@@ -13,22 +13,79 @@
 
   .toolbar {
     display: flex;
-    align-items: center;
-
-    gap: 0.75rem;
-
+    align-items: flex-end;
+    gap: 12px;
     margin: 0.8rem 0 1rem;
-
-    .form-control {
-      flex: 1;
-
-      min-width: 250px;
-    }
+    flex-wrap: wrap;
   }
 
-  /* =========================================
-     TABLA
-  ========================================= */
+  .campo-filtro {
+    display: flex;
+    flex: 1 1 155px;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 140px;
+  }
+
+  .campo-filtro--nombre {
+    flex: 2 1 230px;
+  }
+
+  .campo-filtro label {
+    color: #334155;
+    font-family: 'Segoe UI', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .campo-filtro .form-control {
+    box-sizing: border-box;
+    width: 100%;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #0f172a;
+    font-family: 'Segoe UI', sans-serif;
+    font-size: 13px;
+  }
+
+  .campo-filtro .form-control:focus {
+    border-color: #2563eb;
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
+  }
+
+  .acciones-filtro {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .acciones-filtro button {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 6px;
+    font-family: 'Segoe UI', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn-buscar {
+    border: 1px solid #2563eb;
+    background: #2563eb;
+    color: #fff;
+  }
+
+  .btn-limpiar {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+  }
 
   table {
     width: 100%;
@@ -194,12 +251,19 @@
   @media (max-width: 768px) {
 
     .toolbar {
-      flex-direction: column;
       align-items: stretch;
+      flex-direction: column;
+    }
 
-      .form-control {
-        min-width: 100%;
-      }
+    .campo-filtro,
+    .campo-filtro--nombre {
+      flex: 0 1 auto;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .acciones-filtro {
+      justify-content: flex-start;
     }
 
     .acciones {

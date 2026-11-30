@@ -3,6 +3,8 @@ package co.assip.erp.cartera.evaluacion.centralriesgos.resultados;
 import co.assip.erp.cartera.evaluacion.centralriesgos.resultados.dto.CentralRiesgoResultadoDatoDTO;
 import co.assip.erp.cartera.evaluacion.centralriesgos.resultados.dto.CentralRiesgoResultadoImportacionDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +39,7 @@ public class CentralRiesgoResultadoController {
     private final CentralRiesgoResultadoService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     // =========================================================
     // IMPORTAR RESULTADOS
@@ -61,17 +64,40 @@ public class CentralRiesgoResultadoController {
             boolean reemplazar,
 
             @RequestPart("archivo")
-            MultipartFile archivo
+            MultipartFile archivo,
+            HttpServletRequest request
     ) {
 
         validarEdicion();
 
-        return service.importar(
+        CentralRiesgoResultadoImportacionDTO resultado = service.importar(
                 idCentralRiesgo,
                 fechaCorte,
                 archivo,
                 reemplazar
         );
+
+        // Una solicitud de confirmación no representa una importación realizada.
+        if (!Boolean.TRUE.equals(resultado.getRequiereConfirmacion())) {
+            String accion = reemplazar
+                    ? "REEMPLAZAR RESULTADOS CENTRAL DE RIESGOS"
+                    : "IMPORTAR RESULTADOS CENTRAL DE RIESGOS";
+
+            String descripcion = (reemplazar
+                    ? "Reemplazó los resultados de la Central de Riesgos "
+                    : "Importó los resultados de la Central de Riesgos ")
+                    + resultado.getNombreCentral()
+                    + ", correspondientes al corte " + resultado.getFechaCorte()
+                    + ". Archivo: " + resultado.getNombreArchivo()
+                    + ". Registros leídos: " + resultado.getCantidadRegistrosLeidos()
+                    + "; importados: " + resultado.getCantidadRegistrosImportados()
+                    + "; rechazados: " + resultado.getCantidadRegistrosRechazados()
+                    + ". Importación No. " + resultado.getIdCentralArchivo() + ".";
+
+            auditar(accion, descripcion, request);
+        }
+
+        return resultado;
     }
 
     // =========================================================
@@ -80,14 +106,25 @@ public class CentralRiesgoResultadoController {
 
     @GetMapping("/archivo/{idCentralArchivo}")
     public CentralRiesgoResultadoImportacionDTO buscarArchivoPorId(
-            @PathVariable Integer idCentralArchivo
+            @PathVariable Integer idCentralArchivo,
+            HttpServletRequest request
     ) {
 
         validarConsulta();
 
-        return service.buscarArchivoPorId(
+        CentralRiesgoResultadoImportacionDTO resultado = service.buscarArchivoPorId(
                 idCentralArchivo
         );
+
+        auditar(
+                "CONSULTAR IMPORTACION CENTRAL DE RIESGOS",
+                "Consultó la importación No. " + idCentralArchivo
+                        + " de la Central de Riesgos " + resultado.getNombreCentral()
+                        + ", correspondiente al corte " + resultado.getFechaCorte() + ".",
+                request
+        );
+
+        return resultado;
     }
 
     // =========================================================
@@ -96,13 +133,38 @@ public class CentralRiesgoResultadoController {
 
     @GetMapping("/archivo/{idCentralArchivo}/datos")
     public List<CentralRiesgoResultadoDatoDTO> listarDatos(
-            @PathVariable Integer idCentralArchivo
+            @PathVariable Integer idCentralArchivo,
+            HttpServletRequest request
     ) {
 
         validarConsulta();
 
-        return service.listarDatos(
-                idCentralArchivo
+        List<CentralRiesgoResultadoDatoDTO> datos = service.listarDatos(idCentralArchivo);
+        CentralRiesgoResultadoImportacionDTO archivo = service.buscarArchivoPorId(idCentralArchivo);
+
+        auditar(
+                "CONSULTAR DATOS CENTRAL DE RIESGOS",
+                "Consultó los datos de la importación No. " + idCentralArchivo
+                        + " de la Central de Riesgos " + archivo.getNombreCentral()
+                        + ", correspondiente al corte " + archivo.getFechaCorte()
+                        + ". Registros consultados: " + datos.size() + ".",
+                request
+        );
+
+        return datos;
+    }
+
+    // =========================================================
+    // AUDITORÍA FUNCIONAL
+    // =========================================================
+
+    private void auditar(String accion, String descripcion, HttpServletRequest request) {
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                accion,
+                descripcion,
+                request
         );
     }
 

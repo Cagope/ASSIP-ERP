@@ -18,57 +18,61 @@
             class="form-control"
             formControlName="codigo"
             placeholder="Ej: ADM"
-          />
-          <small class="error" *ngIf="form.get('codigo')?.touched && form.get('codigo')?.invalid">
-            Código requerido
-          </small>
-        </div>
+            />
+            @if (form.get('codigo')?.touched && form.get('codigo')?.invalid) {
+              <small class="error">
+                Código requerido
+              </small>
+            }
+          </div>
 
-        <div class="form-group full">
-          <label>Nombre sección *</label>
-          <input
-            type="text"
-            class="form-control"
-            formControlName="nombreSeccion"
-            placeholder="Ej: Administrativo"
-          />
-          <small class="error" *ngIf="form.get('nombreSeccion')?.touched && form.get('nombreSeccion')?.invalid">
-            Nombre requerido
-          </small>
-        </div>
+          <div class="form-group full">
+            <label>Nombre sección *</label>
+            <input
+              type="text"
+              class="form-control"
+              formControlName="nombreSeccion"
+              placeholder="Ej: Administrativo"
+              />
+              @if (form.get('nombreSeccion')?.touched && form.get('nombreSeccion')?.invalid) {
+                <small class="error">
+                  Nombre requerido
+                </small>
+              }
+            </div>
 
-        <div class="form-group">
-          <label>Activo</label>
-          <select class="form-control" formControlName="activo">
-            <option [ngValue]="true">SI</option>
-            <option [ngValue]="false">NO</option>
-          </select>
-        </div>
+            <div class="form-group">
+              <label>Activo</label>
+              <select class="form-control" formControlName="activo">
+                <option [ngValue]="true">SI</option>
+                <option [ngValue]="false">NO</option>
+              </select>
+            </div>
+
+          </div>
+
+          <div class="form-actions">
+
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="cancelar()"
+              [disabled]="loading">
+              Cancelar
+            </button>
+
+            <button
+              type="button"
+              class="btn btn--primary"
+              (click)="guardar()"
+              [disabled]="loading || !puedeEditar">
+              {{ loading ? 'Guardando...' : 'Guardar' }}
+            </button>
+
+          </div>
+
+        </form>
 
       </div>
 
-      <div class="form-actions">
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="cancelar()"
-          [disabled]="loading">
-          Cancelar
-        </button>
-
-        <button
-          type="button"
-          class="btn btn--primary"
-          (click)="guardar()"
-          [disabled]="loading || !puedeEditar">
-          {{ loading ? 'Guardando...' : 'Guardar' }}
-        </button>
-
-      </div>
-
-    </form>
-
-  </div>
-
-</div>
+    </div>

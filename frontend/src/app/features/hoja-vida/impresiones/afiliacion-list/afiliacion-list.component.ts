@@ -3,7 +3,8 @@ import {
   OnDestroy,
   OnInit,
   Renderer2,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -28,6 +29,7 @@ import {
     FormsModule
   ],
   templateUrl: './afiliacion-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./afiliacion-list.component.scss']
 })
 export class AfiliacionListComponent

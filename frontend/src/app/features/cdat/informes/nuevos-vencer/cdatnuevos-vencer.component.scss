@@ -1,0 +1,133 @@
+ .pagina { padding: 16px; }
+fieldset, .bloque, .indicadores > div { border: 1px solid #d5ddd7; border-radius: 8px; padding: 16px; }
+.filtros { display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 12px; }
+label { display: flex; flex-direction: column; gap: 5px; font-weight: 600; }
+select { padding: 8px; border: 1px solid #bfcac3; border-radius: 5px; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+button { min-height: 36px; padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 6px; background: white; color: #374151; font-weight: 600; cursor: pointer; }
+.btn-consultar { background: #2563eb; color: white; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 12px; margin-top: 16px; }
+.indicadores strong { display: block; font-size: 1.25rem; margin-top: 8px; }
+.bloque { margin-top: 16px; }
+.tabla { overflow: auto; max-height: 420px; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+th, td { padding: 8px; border-bottom: 1px solid #ddd; text-align: right; white-space: nowrap; }
+th { position: sticky; top: 0; background: #17643c; color: white; }
+th:nth-child(-n+4), td:nth-child(-n+4) { text-align: left; }
+.error { color: #b91c1c; }
+
+th:nth-child(5), td:nth-child(5), th:nth-child(10), td:nth-child(10) { text-align: left; }
+tfoot td { font-weight: 700; background: #eef5ef; }
+
+.indicadores > div { border-left: 4px solid #047857; }
+.bloque h3 { color: #14532d; }
+.panel-cuerpo { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:16px; }
+.grafico { overflow:auto; border:1px solid #e5e7eb; padding:12px; border-radius:8px; }
+.columnas { display:flex; gap:8px; min-width:max-content; }
+.grupo { width:85px; text-align:center; }
+.barras { height:170px; display:flex; align-items:end; justify-content:center; gap:4px; border-bottom:1px solid #94a3b8; }
+.verde { width:22px; background:#16a34a; border-radius:5px 5px 0 0; }
+@media(max-width:900px) { .panel-cuerpo { grid-template-columns:minmax(0,1fr); } }
+
+.azul { width:22px; background:#2563eb; border-radius:5px 5px 0 0; }
+
+// Interruptor deslizante: estándar de balances contables.
+.opcion {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  border: 1px solid #dbe4ed;
+  border-radius: 7px;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+
+  &:hover {
+    background: #f0f6fc;
+    border-color: #b4cce3;
+  }
+
+  &:has(input:checked) {
+    background: #edf5fc;
+    border-color: #75a9d2;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid #23639a;
+    outline-offset: 2px;
+  }
+
+  input[type='checkbox'] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 22px;
+    margin: 0;
+    border: 1px solid #b9c5d1;
+    border-radius: 20px;
+    background: #cbd5df;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      transition: transform 0.2s;
+    }
+
+    &:checked {
+      background: #1e6095;
+      border-color: #1e6095;
+
+      &::before {
+        transform: translateX(16px);
+      }
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.opcion-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  strong {
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: 650;
+    color: #233b53;
+  }
+
+  small {
+    font-size: 11px;
+    line-height: 1.4;
+    color: #718196;
+  }
+}
+
+
+input[type="date"] { padding: 8px; border: 1px solid #bfcac3; border-radius: 5px; }
+.panel-cuerpo th:not(:first-child), .panel-cuerpo td:not(:first-child) { text-align: right; }
+.detalle td:nth-child(10), .detalle th:nth-child(10) { text-align: right; }
+.leyenda { text-align: center; font-size: .8rem; }
+.grupo small { overflow-wrap: anywhere; }

@@ -6,6 +6,9 @@ import co.assip.erp.depositos.movimientos.dto.DepositosMovimientoDTO;
 import co.assip.erp.depositos.revalorizacion.dto.RevalorizacionEntradaDTO;
 import co.assip.erp.depositos.revalorizacion.dto.RevalorizacionItemDTO;
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.HttpServletRequest;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.seguridad.auditoria.AuditoriaDescripcionService;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -24,6 +27,8 @@ public class RevalorizacionService {
     private final DepositosMovimientoService depositosMovimientoService;
     private final ConsecutivosComprobantesService consecutivosComprobantesService;
     private final RevalorizacionContabilidadService contabilidadService;
+    private final LogEventoService logEventoService;
+    private final AuditoriaDescripcionService auditoriaDescripcionService;
 
     @Transactional(readOnly = true)
     public List<RevalorizacionItemDTO> liquidar(RevalorizacionEntradaDTO input) {
@@ -46,7 +51,7 @@ public class RevalorizacionService {
     }
 
     @Transactional
-    public void aplicar(RevalorizacionEntradaDTO input, Integer idUsuario) {
+    public void aplicar(RevalorizacionEntradaDTO input, Integer idUsuario, HttpServletRequest request) {
 
         validarEntradaAplicacion(input);
         validarNoAplicado(input);
@@ -105,6 +110,45 @@ public class RevalorizacionService {
 
         registrarControl(input, lista, idUsuario);
         actualizarFechaUltimaLiquidacion(input, idUsuario);
+        registrarAuditoriaAplicacion(input, lista, idUsuario, request);
+    }
+
+    /** Registra la aplicación financiera una vez finalizados los movimientos y el control. */
+    private void registrarAuditoriaAplicacion(
+            RevalorizacionEntradaDTO input,
+            List<RevalorizacionItemDTO> lista,
+            Integer idUsuario,
+            HttpServletRequest request
+    ) {
+        BigDecimal total = lista.stream()
+                .map(item -> nvl(item.getValorRevalorizacion()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Map<String, Object> forma = jdbc.queryForMap("""
+            SELECT codigo_forma, nombre_forma
+            FROM depositos.formas_ahorro
+            WHERE id_forma_ahorro = :formaId
+        """, Map.of("formaId", input.getFormaId()));
+
+        String descripcion = "APLICAR REVALORIZACION DE APORTES: "
+                + auditoriaDescripcionService.agencia(input.getAgenciaId())
+                + "; forma " + forma.get("codigo_forma") + " - " + forma.get("nombre_forma")
+                + "; fecha contable=" + input.getFechaProceso()
+                + "; fecha liquidacion=" + input.getFechaLiquidacion()
+                + "; periodo=" + input.getFechaInicio() + " a " + input.getFechaFin()
+                + "; tasa=" + input.getTasaRevalorizacion() + "%"
+                + "; cuentas procesadas=" + lista.size()
+                + "; valor revalorizacion=" + total
+                + "; comprobante=" + input.getTipoComprobante()
+                + " " + input.getNumeroComprobante();
+
+        logEventoService.registrarEvento(
+                idUsuario,
+                "DEPOSITOS",
+                "APLICAR REVALORIZACION DE APORTES",
+                descripcion,
+                request
+        );
     }
 
     private void validarFormaRevalorizacion(RevalorizacionEntradaDTO input) {

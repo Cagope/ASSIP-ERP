@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -15,7 +15,8 @@ import { AfpExporterService } from './afp-exporter.service';
   selector: 'app-afp-list',
   templateUrl: './afp-list.component.html',
   styleUrls: ['./afp-list.component.scss'],
-  imports: [CommonModule, RouterModule, FormsModule, HeaderActionsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [RouterModule, FormsModule, HeaderActionsComponent],
 })
 export class AfpListComponent implements OnInit {
 
@@ -29,7 +30,27 @@ export class AfpListComponent implements OnInit {
   afp: AfpListDTO[] = [];
   loading = false;
 
-  q = '';
+  filtroNombre = '';
+  filtroDocumento = '';
+  filtroEstado = 'TODOS';
+
+  private nombreAplicado = '';
+  private documentoAplicado = '';
+  private estadoAplicado = 'TODOS';
+
+  buscar(): void {
+    this.nombreAplicado = this.filtroNombre.trim().toLowerCase();
+    this.documentoAplicado = this.filtroDocumento.trim().toLowerCase();
+    this.estadoAplicado = this.filtroEstado;
+  }
+
+  limpiar(): void {
+    this.filtroNombre = '';
+    this.filtroDocumento = '';
+    this.filtroEstado = 'TODOS';
+    this.buscar();
+  }
+
 
   get puedeEditar(): boolean {
     return this.session.tienePermiso('NOMINA_PARAMETROS_EDIT');
@@ -56,15 +77,11 @@ export class AfpListComponent implements OnInit {
   }
 
   get afpFiltradas(): AfpListDTO[] {
-    const q = (this.q ?? '').trim().toLowerCase();
-
-    if (!q) {
-      return this.afp;
-    }
-
     return this.afp.filter(x =>
-      (x.nombreAfp ?? '').toLowerCase().includes(q) ||
-      (x.documento ?? '').toLowerCase().includes(q)
+      (!this.nombreAplicado || (x.nombreAfp ?? '').toLowerCase().includes(this.nombreAplicado)) &&
+      (!this.documentoAplicado || (x.documento ?? '').toLowerCase().includes(this.documentoAplicado)) &&
+      (this.estadoAplicado === 'TODOS' ||
+        (this.estadoAplicado === 'ACTIVO' ? x.activo === true : x.activo === false))
     );
   }
 

@@ -1,6 +1,8 @@
 
 package co.assip.erp.contabilidad.informes.pyg.sin_formato;
 
+import co.assip.erp.contabilidad.informes.compartido.EstilosExcelContable;
+
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualRespuestaDTO.FirmanteDTO;
 import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.dto.BalanceDetalladoMensualRespuestaDTO.FirmasDTO;
 import org.apache.poi.ss.usermodel.*;
@@ -248,42 +250,14 @@ public class PyGSinFormatoExcelService {
             Short fondo,
             boolean numerico
     ) {
-        CellStyle estilo = libro.createCellStyle();
-
-        org.apache.poi.ss.usermodel.Font fuente =
-                libro.createFont();
-        fuente.setFontName("Arial");
-        fuente.setFontHeightInPoints(tamano);
-        fuente.setBold(negrita);
-        estilo.setFont(fuente);
-
-        estilo.setVerticalAlignment(
-                VerticalAlignment.CENTER
+        return EstilosExcelContable.estiloPyG(
+                libro,
+                negrita,
+                tamano,
+                fondo,
+                numerico ? "#,##0.00;[Red](#,##0.00)" : null,
+                false
         );
-
-        if (fondo != null) {
-            estilo.setFillForegroundColor(fondo);
-            estilo.setFillPattern(
-                    FillPatternType.SOLID_FOREGROUND
-            );
-        }
-
-        if (numerico) {
-            estilo.setAlignment(
-                    HorizontalAlignment.RIGHT
-            );
-            estilo.setDataFormat(
-                    libro.createDataFormat().getFormat(
-                            "#,##0.00;[Red](#,##0.00)"
-                    )
-            );
-        } else {
-            estilo.setAlignment(
-                    HorizontalAlignment.LEFT
-            );
-        }
-
-        return estilo;
     }
 
     /** Agrega una línea de identificación del informe. */

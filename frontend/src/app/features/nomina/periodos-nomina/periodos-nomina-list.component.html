@@ -17,109 +17,104 @@
           type="number"
           [(ngModel)]="anio"
           (change)="cargar()">
+        </div>
+
+        <div class="field">
+          <label>Estado</label>
+          <select [(ngModel)]="estado">
+            <option value="">Todos</option>
+            <option value="ABIERTO">Abierto</option>
+            <option value="CERRADO">Cerrado</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Buscar</label>
+          <input
+            type="text"
+            [(ngModel)]="q"
+            placeholder="Ej: 2026-01, cerrado, mensual">
+          </div>
+
+        </div>
       </div>
 
-      <div class="field">
-        <label>Estado</label>
-        <select [(ngModel)]="estado">
-          <option value="">Todos</option>
-          <option value="ABIERTO">Abierto</option>
-          <option value="CERRADO">Cerrado</option>
-        </select>
-      </div>
+      @if (loading) {
+        <div class="loading">
+          Cargando períodos...
+        </div>
+      }
 
-      <div class="field">
-        <label>Buscar</label>
-        <input
-          type="text"
-          [(ngModel)]="q"
-          placeholder="Ej: 2026-01, cerrado, mensual">
-      </div>
-
-    </div>
-  </div>
-
-  <div *ngIf="loading" class="loading">
-    Cargando períodos...
-  </div>
-
-  <table
-    class="table"
-    *ngIf="!loading && filtrados.length > 0; else vacio">
-
-    <thead>
-    <tr>
-      <th>ID</th>
-      <th>Agencia</th>
-      <th>Periodo</th>
-      <th>Tipo</th>
-      <th>Inicio</th>
-      <th>Fin</th>
-      <th>Estado</th>
-      <th style="width:120px;">Acciones</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    <tr *ngFor="let x of filtrados">
-
-      <td><strong>{{ x.idPeriodo }}</strong></td>
-      <td>{{ x.nombreAgencia }}</td>
-
-      <td>
-        {{ x.anio }}-{{ ('' + x.mes).padStart(2,'0') }}
-        #{{ x.numeroPeriodo }}
-      </td>
-
-      <td>{{ x.tipoPeriodo }}</td>
-      <td>{{ x.fechaInicio }}</td>
-      <td>{{ x.fechaFin }}</td>
-
-      <td>
-        <span
-          class="badge"
-          [class.badge--ok]="x.estado === 'ABIERTO'"
-          [class.badge--warn]="x.estado === 'CERRADO'"
-          [class.badge--off]="x.estado !== 'ABIERTO' && x.estado !== 'CERRADO'">
-          {{ x.estado }}
-        </span>
-      </td>
-
-      <td>
-        <div class="acciones acciones-periodo">
-
-          <button
-            type="button"
-            class="btn btn--ghost-danger"
-            (click)="reversar(x.idPeriodo)"
-            [disabled]="!puedeReversar(x)"
+      @if (!loading && filtrados.length > 0) {
+        <table
+          class="table"
+          >
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Agencia</th>
+              <th>Periodo</th>
+              <th>Tipo</th>
+              <th>Inicio</th>
+              <th>Fin</th>
+              <th>Estado</th>
+              <th style="width:120px;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (x of filtrados; track x) {
+              <tr>
+                <td><strong>{{ x.idPeriodo }}</strong></td>
+                <td>{{ x.nombreAgencia }}</td>
+                <td>
+                  {{ x.anio }}-{{ ('' + x.mes).padStart(2,'0') }}
+                  #{{ x.numeroPeriodo }}
+                </td>
+                <td>{{ x.tipoPeriodo }}</td>
+                <td>{{ x.fechaInicio }}</td>
+                <td>{{ x.fechaFin }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.badge--ok]="x.estado === 'ABIERTO'"
+                    [class.badge--warn]="x.estado === 'CERRADO'"
+                    [class.badge--off]="x.estado !== 'ABIERTO' && x.estado !== 'CERRADO'">
+                    {{ x.estado }}
+                  </span>
+                </td>
+                <td>
+                  <div class="acciones acciones-periodo">
+                    <button
+                      type="button"
+                      class="btn btn--ghost-danger"
+                      (click)="reversar(x.idPeriodo)"
+                      [disabled]="!puedeReversar(x)"
             [title]="puedeReversarPeriodo
             ? 'Reabrir el período y eliminar liquidaciones y novedades calculadas'
             : 'Sin permiso para reabrir períodos'">
-            Reabrir período
-          </button>
+                      Reabrir período
+                    </button>
+                    @if (x.estado === 'CERRADO') {
+                      <button
+                        type="button"
+                        class="btn btn--secondary"
+                        [routerLink]="['/nomina/desprendible', x.idPeriodo]"
+                        [state]="{ periodo: x }"
+                        title="Ver desprendibles de nómina">
+                        Desprendibles
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="empty">
+          No hay períodos para mostrar.
+        </p>
+      }
 
-          <button
-            *ngIf="x.estado === 'CERRADO'"
-            type="button"
-            class="btn btn--secondary"
-            [routerLink]="['/nomina/desprendible', x.idPeriodo]"
-            [state]="{ periodo: x }"
-            title="Ver desprendibles de nómina">
-            Desprendibles
-          </button>
 
-        </div>
-      </td>
-
-    </tr>
-    </tbody>
-  </table>
-
-  <ng-template #vacio>
-    <p class="empty">
-      No hay períodos para mostrar.
-    </p>
-  </ng-template>
-
-</div>
+    </div>

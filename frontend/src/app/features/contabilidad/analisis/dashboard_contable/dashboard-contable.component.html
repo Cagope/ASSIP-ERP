@@ -1,0 +1,589 @@
+<section class="dashboard-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Contabilidad / Análisis</p>
+      <h1>Dashboards contables</h1>
+      <p>Indicadores financieros y control de períodos por agencia.</p>
+    </div>
+  </header>
+
+  <!-- Selector único de dashboard -->
+  <nav class="dashboard-tabs" aria-label="Tipo de dashboard">
+    @for (tipo of tipos; track tipo) {
+      <button type="button"
+        [class.active]="filtro.tipoDashboard === tipo.codigo"
+        [attr.aria-pressed]="filtro.tipoDashboard === tipo.codigo"
+        [title]="tipo.descripcion"
+        (click)="seleccionarTipo(tipo.codigo)">
+        {{ tipo.nombre }}
+      </button>
+    }
+  </nav>
+
+  <!-- Filtros de consulta -->
+  <form class="filters card" (ngSubmit)="consultar()">
+    <label>
+      <span>Agencia</span>
+      <select name="agencia" [(ngModel)]="filtro.idAgencia" (ngModelChange)="cambiarFiltros()">
+        @for (agencia of agencias; track agencia) {
+          <option [ngValue]="agencia.idAgencia">
+            {{ agencia.codigoAgencia }} - {{ agencia.nombreAgencia }}
+          </option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Año</span>
+      <input type="number" name="anio" min="2000" max="2100"
+        [(ngModel)]="filtro.anio" (ngModelChange)="cambiarFiltros()" />
+    </label>
+    <label>
+      <span>Mes</span>
+      <select name="mes" [(ngModel)]="filtro.mes" (ngModelChange)="cambiarFiltros()">
+        @for (mes of meses; track mes; let i = $index) {
+          <option [ngValue]="i + 1">{{ mes }}</option>
+        }
+      </select>
+    </label>
+    <button class="primary" type="submit" [disabled]="cargando || !puedeConsultar || !agencias.length">
+      {{ cargando ? 'Consultando...' : 'Consultar dashboard' }}
+    </button>
+  </form>
+
+  @if (error) {
+    <p class="message error" role="alert">{{ error }}</p>
+  }
+  @if (cargando) {
+    <p class="message">Consultando información contable...</p>
+  }
+  @if (!resultado && !cargando && !error) {
+    <p class="message">
+      Seleccione el dashboard, la agencia y el período; después pulse Consultar dashboard.
+    </p>
+  }
+
+  @if (resultado; as data) {
+    <div class="result-heading">
+      <div>
+        <h2>{{ data.nombreDashboard }}</h2>
+        <p>{{ data.nombreAgencia || 'Agencias autorizadas' }} · Corte {{ data.fechaCorte }}</p>
+      </div>
+      <span class="period-status" [class.final]="data.definitivo">
+        {{ data.estadoPeriodo }}
+      </span>
+    </div>
+    @if (data.observaciones?.length) {
+      <div class="observations">
+        @for (nota of data.observaciones; track nota) {
+          <p>{{ nota }}</p>
+        }
+      </div>
+    }
+    <!-- Indicadores principales -->
+    @if (filtro.tipoDashboard !== 'BALANCE' && data.resumen; as r) {
+      <div class="metrics">
+        @if (filtro.tipoDashboard !== 'RESULTADOS') {
+          <article class="metric card metric-clickable" (click)="seleccionarCuenta('1')" (keydown.enter)="seleccionarCuenta('1')" tabindex="0" role="button" [attr.aria-label]="'Ver composición de Activo'">
+            <span class="metric-label">Activo <button class="info-help" type="button" [attr.aria-label]="'Explicación: Activo'" [attr.title]="ayudas['activo']" >i</button></span><strong>{{ dinero(r.totalActivo) }}</strong>
+          </article>
+        }
+        @if (filtro.tipoDashboard !== 'RESULTADOS') {
+          <article class="metric card metric-clickable" (click)="seleccionarCuenta('2')" (keydown.enter)="seleccionarCuenta('2')" tabindex="0" role="button" [attr.aria-label]="'Ver composición de Pasivo'">
+            <span class="metric-label">Pasivo <button class="info-help" type="button" [attr.aria-label]="'Explicación: Pasivo'" [attr.title]="ayudas['pasivo']" >i</button></span><strong>{{ dinero(r.totalPasivo) }}</strong>
+          </article>
+        }
+        @if (filtro.tipoDashboard !== 'RESULTADOS') {
+          <article class="metric card metric-clickable" (click)="seleccionarCuenta('3')" (keydown.enter)="seleccionarCuenta('3')" tabindex="0" role="button" [attr.aria-label]="'Ver composición de Patrimonio'">
+            <span class="metric-label">Patrimonio <button class="info-help" type="button" [attr.aria-label]="'Explicación: Patrimonio'" [attr.title]="ayudas['patrimonio']" >i</button></span><strong>{{ dinero(r.totalPatrimonio) }}</strong>
+          </article>
+        }
+        <article class="metric card metric-clickable" (click)="seleccionarCuenta('4')" (keydown.enter)="seleccionarCuenta('4')" tabindex="0" role="button" [attr.aria-label]="'Ver composición de Ingresos'">
+          <span class="metric-label">Ingresos <button class="info-help" type="button" [attr.aria-label]="'Explicación: Ingresos'" [attr.title]="ayudas['ingresos']" >i</button></span><strong>{{ dinero(r.totalIngresos) }}</strong>
+        </article>
+        <article class="metric card metric-clickable" (click)="seleccionarCuenta('5')" (keydown.enter)="seleccionarCuenta('5')" tabindex="0" role="button" [attr.aria-label]="'Ver composición de Gastos'">
+          <span class="metric-label">Gastos <button class="info-help" type="button" [attr.aria-label]="'Explicación: Gastos'" [attr.title]="ayudas['gastos']" >i</button></span><strong>{{ dinero(r.totalGastos) }}</strong>
+        </article>
+        <article class="metric card metric-clickable" (click)="seleccionarCuenta('6')" (keydown.enter)="seleccionarCuenta('6')" tabindex="0" role="button" [attr.aria-label]="'Ver composición de Costos'">
+          <span class="metric-label">Costos <button class="info-help" type="button" [attr.aria-label]="'Explicación: Costos'" [attr.title]="ayudas['costos']" >i</button></span><strong>{{ dinero(r.totalCostos) }}</strong>
+        </article>
+        <article class="metric card">
+          <span class="metric-label">Resultado del ejercicio <button class="info-help" type="button" [attr.aria-label]="'Explicación: Resultado del ejercicio'" [attr.title]="ayudas['resultado']" >i</button></span><strong>{{ dinero(r.resultadoEjercicio) }}</strong>
+        </article>
+      </div>
+    }
+    @if (filtro.tipoDashboard !== 'BALANCE' && data.resumen; as r) {
+      <div class="metrics secondary">
+        <article class="metric card"><span class="metric-label">Endeudamiento <button class="info-help" type="button" [attr.aria-label]="'Explicación: Endeudamiento'" [attr.title]="ayudas['endeudamiento']" >i</button></span><strong>{{ porcentaje(r.porcentajeEndeudamiento) }}</strong></article>
+        <article class="metric card"><span class="metric-label">Participación patrimonial <button class="info-help" type="button" [attr.aria-label]="'Explicación: Participación patrimonial'" [attr.title]="ayudas['participacion']" >i</button></span><strong>{{ porcentaje(r.porcentajePatrimonio) }}</strong></article>
+        <article class="metric card"><span class="metric-label">Margen de excedente <button class="info-help" type="button" [attr.aria-label]="'Explicación: Margen de excedente'" [attr.title]="ayudas['margen']" >i</button></span><strong>{{ porcentaje(r.margenExcedente) }}</strong></article>
+        <article class="metric card"><span class="metric-label">Diferencia patrimonial calculada <button class="info-help" type="button" [attr.aria-label]="'Explicación: Diferencia patrimonial calculada'" [attr.title]="ayudas['diferencia']" >i</button></span><strong>{{ dinero(r.diferenciaPatrimonial) }}</strong></article>
+      </div>
+    }
+    <!-- Balance General: consulta de estructura contable, no réplica del Gerencial. -->
+    @if (filtro.tipoDashboard === 'BALANCE' && data.resumen; as balance) {
+      <section class="card section balance-explorador">
+        <div class="detalle-encabezado">
+          <div>
+            <p class="eyebrow">Balance General / Explorador de cuentas</p>
+            <h3>Composición del balance</h3>
+            <p>Seleccione una clase para consultar sus grupos de 2 dígitos; continúe a 4, 6 y 8 dígitos.</p>
+          </div>
+        </div>
+        <div class="balance-clases">
+          <button type="button" class="balance-clase"
+            [class.active]="codigoCuentaSeleccionada?.startsWith('1')"
+            (click)="seleccionarCuenta('1')">
+            <span>1 — Activo</span>
+            <strong>{{ dinero(balance.totalActivo) }}</strong>
+            <small>Ver grupos de 2 dígitos ›</small>
+          </button>
+          <button type="button" class="balance-clase"
+            [class.active]="codigoCuentaSeleccionada?.startsWith('2')"
+            (click)="seleccionarCuenta('2')">
+            <span>2 — Pasivo</span>
+            <strong>{{ dinero(balance.totalPasivo) }}</strong>
+            <small>Ver grupos de 2 dígitos ›</small>
+          </button>
+          <button type="button" class="balance-clase"
+            [class.active]="codigoCuentaSeleccionada?.startsWith('3')"
+            (click)="seleccionarCuenta('3')">
+            <span>3 — Patrimonio</span>
+            <strong>{{ dinero(balance.totalPatrimonio) }}</strong>
+            <small>Ver grupos de 2 dígitos ›</small>
+          </button>
+        </div>
+      </section>
+    }
+    <!-- Gráficas reutilizando el patrón de Cartera: CSS y cálculos TypeScript. -->
+    @if (filtro.tipoDashboard === 'GERENCIAL' || filtro.tipoDashboard === 'RESULTADOS') {
+      <div class="graficas-gerenciales">
+        @if (filtro.tipoDashboard !== 'RESULTADOS') {
+          <app-dashboard-contable-barras
+            titulo="Situación financiera"
+            subtitulo="Comparación de activo, pasivo y patrimonio; no implica que los tres valores sean partes de un mismo total."
+            [data]="barrasSituacion">
+          </app-dashboard-contable-barras>
+        }
+        <app-dashboard-contable-barras
+          titulo="Ingresos y resultado"
+          subtitulo="Ingresos, gastos, costos y resultado acumulado del ejercicio."
+          [data]="barrasResultados">
+        </app-dashboard-contable-barras>
+        @if (distribucionIngresos.length) {
+          <app-dashboard-contable-donut
+            titulo="Distribución de los ingresos"
+            subtitulo="Gastos, costos y excedente; solo se muestra cuando los tres componentes suman los ingresos."
+            [data]="distribucionIngresos">
+          </app-dashboard-contable-donut>
+        }
+      </div>
+    }
+    <!-- Balance General: comparación de saldos a fecha de corte. -->
+    @if (filtro.tipoDashboard === 'BALANCE') {
+      <section class="balance-comparativo">
+        <div class="graficas-gerenciales">
+          <app-dashboard-contable-barras
+            titulo="Situación financiera actual"
+            subtitulo="Activo, pasivo y patrimonio al corte seleccionado."
+            [data]="barrasBalanceActual">
+          </app-dashboard-contable-barras>
+          @if (barrasBalanceMesAnterior.length) {
+            <app-dashboard-contable-barras
+              [titulo]="'Situación financiera · ' + etiquetaMesAnterior"
+              subtitulo="Saldos al cierre del mes anterior."
+              [data]="barrasBalanceMesAnterior">
+            </app-dashboard-contable-barras>
+          }
+          @if (barrasBalanceAnioAnterior.length) {
+            <app-dashboard-contable-barras
+              [titulo]="'Situación financiera · ' + etiquetaAnioAnterior"
+              subtitulo="Saldos del mismo mes del año anterior."
+              [data]="barrasBalanceAnioAnterior">
+            </app-dashboard-contable-barras>
+          }
+        </div>
+        <section class="card section comparativo-contable">
+          <h3>Comparativo del Balance General</h3>
+          <p>
+            Comparación de saldos a fecha de corte. Las referencias sin información
+            se muestran como «—». Los saldos no representan movimientos del mes.
+          </p>
+          @if (comparacionesCargando) {
+            <p>Consultando períodos comparativos...</p>
+          }
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Concepto</th>
+                  <th class="number">Saldo actual</th>
+                  <th class="number">{{ etiquetaMesAnterior }}</th>
+                  <th class="number">Variación mensual</th>
+                  <th class="number">Variación mensual %</th>
+                  <th class="number">{{ etiquetaAnioAnterior }}</th>
+                  <th class="number">Variación anual</th>
+                  <th class="number">Variación anual %</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of filasBalance; track fila) {
+                  <tr>
+                    <td><strong>{{ fila.codigo }} — {{ fila.nombre }}</strong></td>
+                    <td class="number">{{ dinero(fila.actual) }}</td>
+                    <td class="number">{{ dinero(fila.mesAnterior) }}</td>
+                    <td class="number">{{ dinero(diferencia(fila.actual, fila.mesAnterior)) }}</td>
+                    <td class="number">{{ porcentaje(variacion(fila.actual, fila.mesAnterior)) }}</td>
+                    <td class="number">{{ dinero(fila.anioAnterior) }}</td>
+                    <td class="number">{{ dinero(diferencia(fila.actual, fila.anioAnterior)) }}</td>
+                    <td class="number">{{ porcentaje(variacion(fila.actual, fila.anioAnterior)) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    }
+    <!-- Estado de Resultados: comparación acumulada y movimiento mensual. -->
+    @if (filtro.tipoDashboard === 'RESULTADOS') {
+      <section class="card section comparativo-contable">
+        <h3>Comparativo del Estado de Resultados</h3>
+        <p>Acumulado del ejercicio y movimiento individual del mes. Las referencias no disponibles se indican con «—».</p>
+        @if (comparacionesCargando) {
+          <p>Consultando períodos comparativos...</p>
+        }
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Concepto</th>
+                <th class="number">Acumulado actual</th>
+                <th class="number">Acumulado {{ etiquetaMesAnterior }}</th>
+                <th class="number">Variación mes %</th>
+                <th class="number">Acumulado {{ etiquetaAnioAnterior }}</th>
+                <th class="number">Variación anual %</th>
+                <th class="number">Movimiento del mes</th>
+                <th class="number">Movimiento {{ etiquetaMesAnterior }}</th>
+                <th class="number">Variación mensual %</th>
+                <th class="number">Movimiento {{ etiquetaAnioAnterior }}</th>
+                <th class="number">Variación interanual %</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of filasResultados; track fila) {
+                <tr>
+                  <td><strong>{{ fila.nombre }}</strong></td>
+                  <td class="number">{{ dinero(fila.actual) }}</td>
+                  <td class="number">{{ dinero(fila.mesAnterior) }}</td>
+                  <td class="number">{{ porcentaje(variacion(fila.actual, fila.mesAnterior)) }}</td>
+                  <td class="number">{{ dinero(fila.anioAnterior) }}</td>
+                  <td class="number">{{ porcentaje(variacion(fila.actual, fila.anioAnterior)) }}</td>
+                  <td class="number">{{ dinero(fila.actualMes) }}</td>
+                  <td class="number">{{ dinero(fila.anteriorMes) }}</td>
+                  <td class="number">{{ porcentaje(variacion(fila.actualMes, fila.anteriorMes)) }}</td>
+                  <td class="number">{{ dinero(fila.anteriorAnioMes) }}</td>
+                  <td class="number">{{ porcentaje(variacion(fila.actualMes, fila.anteriorAnioMes)) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+    <!-- Navegación jerárquica por cuenta: clase, grupo, cuenta y subcuenta. -->
+    @if (codigoCuentaSeleccionada) {
+      <section class="card section detalle-cuentas">
+        <div class="detalle-encabezado">
+          <div>
+            <p class="eyebrow">Detalle contable</p>
+            <h3>{{ codigoCuentaSeleccionada }} - {{ cuentaActualNombre }}</h3>
+            <p>Seleccione una cuenta para consultar el siguiente nivel.</p>
+            @if (filtro.tipoDashboard === 'BALANCE' && comparacionesCargando) {
+              <p>Consultando períodos comparativos...</p>
+            }
+          </div>
+          <button type="button" class="volver-cuenta" (click)="volverCuenta()">← Volver al nivel anterior</button>
+        </div>
+        @if (cuentasHijas.length) {
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Cuenta contable</th>
+                  <th class="number">Saldo actual</th>
+                  @if (filtro.tipoDashboard === 'BALANCE') {
+                    <th class="number">{{ etiquetaMesAnterior }}</th>
+                  }
+                  @if (filtro.tipoDashboard === 'BALANCE') {
+                    <th class="number">Variación mes</th>
+                  }
+                  @if (filtro.tipoDashboard === 'BALANCE') {
+                    <th class="number">Variación mes %</th>
+                  }
+                  @if (filtro.tipoDashboard === 'BALANCE') {
+                    <th class="number">{{ etiquetaAnioAnterior }}</th>
+                  }
+                  @if (filtro.tipoDashboard === 'BALANCE') {
+                    <th class="number">Variación anual</th>
+                  }
+                  @if (filtro.tipoDashboard === 'BALANCE') {
+                    <th class="number">Variación anual %</th>
+                  }
+                  <th class="number">Participación</th>
+                  <th>Distribución</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (cuenta of cuentasHijas; track cuenta) {
+                  <tr
+                    class="fila-cuenta"
+                    (click)="seleccionarCuenta(cuenta.codigoCuenta)"
+                    (keydown.enter)="seleccionarCuenta(cuenta.codigoCuenta)"
+                    tabindex="0"
+                    role="button"
+                    [attr.aria-label]="'Ver detalle de ' + cuenta.codigoCuenta + ' ' + cuenta.nombreCuenta">
+                    <td><strong>{{ cuenta.codigoCuenta }}</strong></td>
+                    <td>{{ cuenta.nombreCuenta }} @if (cuenta.tieneHijos) {
+                      <span aria-hidden="true">›</span>
+                    }</td>
+                    <td class="number">{{ dinero(cuenta.saldoPresentacion) }}</td>
+                    @if (filtro.tipoDashboard === 'BALANCE') {
+                      <td class="number">{{ dinero(saldoReferencia(cuenta.codigoCuenta, comparacionMes)) }}</td>
+                      <td class="number">{{ dinero(diferencia(cuenta.saldoPresentacion, saldoReferencia(cuenta.codigoCuenta, comparacionMes))) }}</td>
+                      <td class="number">{{ porcentaje(variacion(cuenta.saldoPresentacion, saldoReferencia(cuenta.codigoCuenta, comparacionMes))) }}</td>
+                      <td class="number">{{ dinero(saldoReferencia(cuenta.codigoCuenta, comparacionAnio)) }}</td>
+                      <td class="number">{{ dinero(diferencia(cuenta.saldoPresentacion, saldoReferencia(cuenta.codigoCuenta, comparacionAnio))) }}</td>
+                      <td class="number">{{ porcentaje(variacion(cuenta.saldoPresentacion, saldoReferencia(cuenta.codigoCuenta, comparacionAnio))) }}</td>
+                    }
+                    <td class="number">{{ porcentaje(cuenta.porcentajeParticipacion) }}</td>
+                    <td class="bar-cell">
+                      <div class="bar-track">
+                        <div class="bar-fill" [style.width.%]="altura(cuenta.saldoPresentacion, maximoHijas)"></div>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p>Esta cuenta no tiene subcuentas disponibles en la consulta.</p>
+        }
+      </section>
+    }
+    <!-- Evolución financiera -->
+    @if (filtro.tipoDashboard === 'EVOLUCION') {
+      <section class="card section">
+        <div class="evolucion-encabezado">
+          <h3>Evolución financiera mensual</h3>
+          <label class="evolucion-selector">
+            <span>Indicador a analizar</span>
+            <select [(ngModel)]="indicadorEvolucion" name="indicadorEvolucion">
+              @for (indicador of indicadoresEvolucion; track indicador) {
+                <option [value]="indicador.codigo">
+                  {{ indicador.nombre }}
+                </option>
+              }
+            </select>
+          </label>
+        </div>
+        <!-- Gráfica de líneas con los valores reales del backend. -->
+        @if (puntosEvolucion.length) {
+          <div class="evolucion-lineas">
+            <div class="evolucion-lineas-scroll">
+              <svg
+                class="evolucion-lineas-svg"
+                viewBox="0 0 1000 320"
+                preserveAspectRatio="xMidYMid meet"
+                role="img"
+                [attr.aria-label]="'Evolución mensual de ' + nombreIndicadorEvolucion"
+                >
+                <!-- Eje vertical y líneas de referencia. -->
+                @for (marca of marcasEvolucion; track marca) {
+                  <ng-container>
+                    <line x1="115" [attr.y1]="marca.y" x2="975" [attr.y2]="marca.y"
+                    class="evolucion-rejilla"></line>
+                    <text x="105" [attr.y]="marca.y + 4" text-anchor="end"
+                      class="evolucion-etiqueta-eje">
+                      {{ etiquetaEscalaEvolucion(marca.valor) }}
+                    </text>
+                  </ng-container>
+                }
+                <line x1="115" y1="18" x2="115" y2="255" class="evolucion-eje"></line>
+                <line x1="115" y1="255" x2="975" y2="255" class="evolucion-eje"></line>
+                <!-- Línea que une los períodos. -->
+                @if (puntosEvolucion.length > 1) {
+                  <polyline
+                    [attr.points]="trazadoEvolucion"
+                    fill="none"
+                    class="evolucion-trazado"
+                  ></polyline>
+                }
+                <!-- Cada punto conserva su importe real y estado contable. -->
+                @for (punto of puntosEvolucion; track punto) {
+                  <ng-container>
+                    <circle
+                      [attr.cx]="punto.x"
+                      [attr.cy]="punto.y"
+                      r="5"
+                      class="evolucion-punto"
+                      >
+                      <title>
+                        {{ punto.periodo }}: {{ dinero(punto.valor) }} — {{ punto.estado }}
+                      </title>
+                    </circle>
+                    <text
+                      [attr.x]="punto.x"
+                      y="277"
+                      text-anchor="middle"
+                      class="evolucion-etiqueta-mes"
+                      >
+                      {{ punto.mes }}
+                    </text>
+                    <text
+                      [attr.x]="punto.x"
+                      y="296"
+                      text-anchor="middle"
+                      class="evolucion-etiqueta-estado"
+                      >
+                      {{ punto.definitivo ? 'CERRADO' : 'PROVISIONAL' }}
+                    </text>
+                  </ng-container>
+                }
+              </svg>
+            </div>
+            <p class="evolucion-lineas-nota">
+              Valores en pesos colombianos. Pase el cursor sobre cada punto para ver
+              el saldo y el estado del período.
+            </p>
+          </div>
+        } @else {
+          <p>No se encontraron períodos para graficar.</p>
+        }
+        @if (data.evolucion?.length) {
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Período</th><th>Estado</th><th class="number">Activo</th><th class="number">Pasivo</th><th class="number">Patrimonio</th><th class="number">Resultado del mes</th><th class="number">Resultado acumulado</th></tr></thead>
+              <tbody>@for (item of data.evolucion; track item) {
+                <tr>
+                  <td>{{ etiquetaPeriodoEvolucion(item.anio, item.mes) }}</td><td>{{ item.estadoPeriodo }}</td>
+                  <td class="number">{{ dinero(item.totalActivo) }}</td>
+                  <td class="number">{{ dinero(item.totalPasivo) }}</td>
+                  <td class="number">{{ dinero(item.totalPatrimonio) }}</td>
+                  <td class="number">{{ dinero(item.resultadoMes) }}</td>
+                  <td class="number">{{ dinero(item.resultadoEjercicio) }}</td>
+                </tr>
+              }</tbody>
+            </table>
+          </div>
+        } @else {
+          <p>No se encontraron períodos para comparar.</p>
+        }
+      </section>
+    }
+    <!-- Comparativo de agencias -->
+    @if (filtro.tipoDashboard === 'AGENCIAS') {
+      <section class="card section">
+        <h3>Comparativo de agencias</h3>
+        <p>Compare las agencias autorizadas con una escala común. Los valores negativos
+        conservan su signo y los períodos provisionales se identifican en la tabla.</p>
+        @if (data.agencias?.length) {
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Agencia</th><th>Estado</th><th class="number">Activo</th><th class="number">Pasivo</th><th class="number">Patrimonio</th><th class="number">Ingresos</th><th class="number">Resultado</th><th class="number">% activo</th></tr></thead>
+              <tbody>@for (agencia of data.agencias; track agencia) {
+                <tr>
+                  <td>{{ agencia.codigoAgencia }} - {{ agencia.nombreAgencia }}</td>
+                  <td>{{ agencia.estadoPeriodo }}</td>
+                  <td class="number">{{ dinero(agencia.totalActivo) }}</td>
+                  <td class="number">{{ dinero(agencia.totalPasivo) }}</td>
+                  <td class="number">{{ dinero(agencia.totalPatrimonio) }}</td>
+                  <td class="number">{{ dinero(agencia.totalIngresos) }}</td>
+                  <td class="number">{{ dinero(agencia.resultadoEjercicio) }}</td>
+                  <td class="number">{{ porcentaje(agencia.participacionActivo) }}</td>
+                </tr>
+              }</tbody>
+            </table>
+          </div>
+        } @else {
+          <p>No hay datos de agencias para este período.</p>
+        }
+        @if (data.agencias?.length) {
+          <div class="agencias-graficas">
+            <!-- Todas las magnitudes se muestran simultáneamente. -->
+            <div class="agencias-grafica card agencias-indicadores">
+              <h4>Comparación financiera por agencia</h4>
+              <p>Cada indicador utiliza la misma escala para todas las agencias.</p>
+              @for (indicador of indicadoresAgencias; track indicador) {
+                <section class="agencias-indicador">
+                  <h5>{{ indicador.nombre }}</h5>
+                  @for (agencia of comparativoAgenciasPorIndicador(indicador.codigo); track agencia) {
+                    <div class="agencias-fila"
+                      >
+                      <div class="agencias-fila-etiqueta">
+                        <strong>{{ agencia.nombre }}</strong>
+                        <span>{{ dinero(agencia.valor) }}</span>
+                      </div>
+                      <div class="agencias-pista">
+                        <div class="agencias-barra"
+                          [class.agencias-barra-negativa]="agencia.negativo"
+                        [style.width.%]="agencia.porcentajeBarra"></div>
+                      </div>
+                      <small>{{ agencia.estado }}</small>
+                    </div>
+                  }
+                </section>
+              }
+            </div>
+            <div class="agencias-grafica card">
+              <h4>Participación en el activo consolidado</h4>
+              <p>Distribución porcentual del activo entre las agencias consultadas.</p>
+              @for (agencia of participacionAgencias; track agencia) {
+                <div class="agencias-fila">
+                  <div class="agencias-fila-etiqueta">
+                    <strong>{{ agencia.nombre }}</strong>
+                    <span>{{ porcentaje(agencia.porcentaje) }}</span>
+                  </div>
+                  <div class="agencias-pista">
+                    <div class="agencias-barra agencias-barra-participacion"
+                    [style.width.%]="agencia.porcentaje === null ? 0 : limitarPorcentaje(agencia.porcentaje)"></div>
+                  </div>
+                </div>
+              }
+              <p class="agencias-nota">La participación se calcula sobre el consolidado autorizado.</p>
+            </div>
+          </div>
+        }
+      </section>
+    }
+    <!-- Control contable: días y cierres mensuales -->
+    @if (filtro.tipoDashboard === 'CONTROL') {
+      <section class="card section">
+        <h3>Seguimiento de cierres contables</h3>
+        @if (data.controles?.length) {
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Agencia</th><th>Tipo</th><th>Fecha</th><th>Estado</th><th class="number">Comprobantes</th><th class="number">Movimientos</th><th class="number">Débitos</th><th class="number">Créditos</th><th class="number">Diferencia</th><th>Observación</th></tr></thead>
+              <tbody>@for (control of data.controles; track control) {
+                <tr>
+                  <td>{{ control.codigoAgencia }} - {{ control.nombreAgencia }}</td>
+                  <td>{{ control.tipoControl }}</td><td>{{ control.fecha || 'Mensual' }}</td>
+                  <td>{{ control.estado }}</td>
+                  <td class="number">{{ control.cantidadComprobantes | number:'1.0-0' }}</td>
+                  <td class="number">{{ control.cantidadMovimientos | number:'1.0-0' }}</td>
+                  <td class="number">{{ dinero(control.totalDebitos) }}</td>
+                  <td class="number">{{ dinero(control.totalCreditos) }}</td>
+                  <td class="number">{{ dinero(control.diferencia) }}</td>
+                  <td>{{ control.observacion || '—' }}</td>
+                </tr>
+              }</tbody>
+            </table>
+          </div>
+        } @else {
+          <p>No se encontraron registros de control para el período.</p>
+        }
+      </section>
+    }
+  }
+</section>

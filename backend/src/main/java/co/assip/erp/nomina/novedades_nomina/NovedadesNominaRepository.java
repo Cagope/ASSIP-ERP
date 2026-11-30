@@ -95,6 +95,9 @@ public class NovedadesNominaRepository {
                         .fkAgencia((Integer) rs.getObject("fk_agencia"))
 
                         .documentoEmpleado(rs.getString("documento"))
+                        .nombresEmpleado(rs.getString("nombres"))
+                        .primerApellidoEmpleado(rs.getString("primer_apellido"))
+                        .segundoApellidoEmpleado(rs.getString("segundo_apellido"))
                         .nombreEmpleado(
                                 rs.getString("primer_apellido") + " " +
                                         (rs.getString("segundo_apellido") != null

@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 
@@ -7,19 +7,23 @@ import { HeaderActionsComponent } from '../../../shared/header-actions/header-ac
 import { ConceptosNominaApi, ConceptoNominaFormDTO } from './conceptos-nomina.api';
 import { SessionService } from '../../../core/auth/session.service';
 
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
+
 @Component({
   standalone: true,
   selector: 'app-conceptos-nomina-upsert',
   templateUrl: './conceptos-nomina-upsert.component.html',
   styleUrls: ['./conceptos-nomina-upsert.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     FormsModule,
     RouterModule,
     HeaderActionsComponent
-  ],
+],
 })
 export class ConceptosNominaUpsertComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly api = inject(ConceptosNominaApi);
   private readonly route = inject(ActivatedRoute);
@@ -93,7 +97,7 @@ export class ConceptosNominaUpsertComponent implements OnInit {
       error: (err) => {
         console.error('Error cargando concepto nómina', err);
         this.loading = false;
-        alert('No se pudo cargar el concepto.');
+        this.mensajesUi.informar('No se pudo cargar el concepto.');
         this.volver();
       }
     });
@@ -114,32 +118,32 @@ export class ConceptosNominaUpsertComponent implements OnInit {
     const tipo = (this.form.tipoConcepto ?? '').trim();
 
     if (!codigo) {
-      alert('El código es obligatorio.');
+      this.mensajesUi.informar('El código es obligatorio.');
       return;
     }
 
     if (!nombre) {
-      alert('El nombre es obligatorio.');
+      this.mensajesUi.informar('El nombre es obligatorio.');
       return;
     }
 
     if (!tipo) {
-      alert('El tipo es obligatorio.');
+      this.mensajesUi.informar('El tipo es obligatorio.');
       return;
     }
 
     if (!this.form.tipoCalculo) {
-      alert('El tipo de cálculo es obligatorio.');
+      this.mensajesUi.informar('El tipo de cálculo es obligatorio.');
       return;
     }
 
     if (this.form.smmlvDesde != null && this.form.smmlvDesde < 0) {
-      alert('SMMLV desde no puede ser negativo.');
+      this.mensajesUi.informar('SMMLV desde no puede ser negativo.');
       return;
     }
 
     if (this.form.smmlvHasta != null && this.form.smmlvHasta < 0) {
-      alert('SMMLV hasta no puede ser negativo.');
+      this.mensajesUi.informar('SMMLV hasta no puede ser negativo.');
       return;
     }
 
@@ -148,7 +152,7 @@ export class ConceptosNominaUpsertComponent implements OnInit {
       this.form.smmlvHasta != null &&
       this.form.smmlvHasta < this.form.smmlvDesde
     ) {
-      alert('SMMLV hasta no puede ser menor que SMMLV desde.');
+      this.mensajesUi.informar('SMMLV hasta no puede ser menor que SMMLV desde.');
       return;
     }
 
@@ -175,7 +179,7 @@ export class ConceptosNominaUpsertComponent implements OnInit {
         error: (err) => {
           console.error('Error actualizando concepto', err);
           this.guardando = false;
-          alert('No se pudo actualizar.');
+          this.mensajesUi.informar('No se pudo actualizar.');
         }
       });
 
@@ -189,7 +193,7 @@ export class ConceptosNominaUpsertComponent implements OnInit {
         error: (err) => {
           console.error('Error creando concepto', err);
           this.guardando = false;
-          alert('No se pudo crear.');
+          this.mensajesUi.informar('No se pudo crear.');
         }
       });
 

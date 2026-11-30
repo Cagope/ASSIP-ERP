@@ -1,0 +1,57 @@
+<div class="page">
+  <app-header-actions titulo="Asociados por zona y estado" [mostrarNuevo]="false" [mostrarImprimir]="false" [mostrarExportar]="false"></app-header-actions>
+  <div class="card">
+    <form class="filtros filtros-estandar" (ngSubmit)="ejecutar('consultar')">
+      <div class="f-row">
+        <label for="agencia">AGENCIA</label>
+        <select id="agencia" name="agencia" [(ngModel)]="filtros.agencia" (ngModelChange)="resultado = null" [disabled]="cargando || !catalogo">
+          <option [ngValue]="0">TODAS</option>
+          <option *ngFor="let x of catalogo?.agencias" [ngValue]="x.id">{{ x.nombre }}</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="estado">ESTADO</label>
+        <select id="estado" name="estado" [(ngModel)]="filtros.estado" (ngModelChange)="resultado = null" [disabled]="cargando || !catalogo">
+          <option [ngValue]="''">SELECCIONE</option>
+          <option *ngFor="let x of catalogo?.estados" [ngValue]="x.id">{{ x.nombre }}</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="zona">ZONA</label>
+        <select id="zona" name="zona" [(ngModel)]="filtros.zona" (ngModelChange)="cambiarZona()" [disabled]="cargando || !catalogo">
+          <option [ngValue]="0">TODAS</option>
+          <option *ngFor="let x of catalogo?.zonas" [ngValue]="x.id">{{ x.nombre }}</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="subzona">SUBZONA</label>
+        <select id="subzona" name="subzona" [(ngModel)]="filtros.subzona" (ngModelChange)="resultado = null" [disabled]="cargando || !catalogo">
+          <option [ngValue]="0">TODAS</option>
+          <option *ngFor="let x of subzonas" [ngValue]="x.id">{{ x.nombre }}</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit" [disabled]="cargando || !catalogo || !filtros.estado">CONSULTAR</button>
+        <button class="btn btn--secondary" type="button" (click)="ejecutar('imprimir')" [disabled]="cargando || !resultado?.detalle?.length">IMPRIMIR</button>
+        <button class="btn btn--secondary" type="button" (click)="ejecutar('exportar')" [disabled]="cargando || !resultado?.detalle?.length">EXPORTAR EXCEL</button>
+      </div>
+    </form>
+  </div>
+  <div class="error" *ngIf="error">{{ error }}</div>
+  <div class="loading" *ngIf="cargando">Procesando...</div>
+  <div class="card resultado" *ngIf="resultado as r">
+    <section class="resumen"><h3>Resumen — {{ r.fecha }} — {{ r.estado }}</h3><div class="cards">
+      <div class="card blue"><div class="label">ASOCIADOS</div><div class="value">{{ r.resumen.asociados | number }}</div></div>
+      <div class="card blue"><div class="label">CUENTAS</div><div class="value">{{ r.resumen.cuentas | number }}</div></div>
+      <div class="card blue"><div class="label">ZONAS</div><div class="value">{{ r.resumen.zonas | number }}</div></div>
+      <div class="card blue"><div class="label">SUBZONAS</div><div class="value">{{ r.resumen.subzonas | number }}</div></div>
+      <div class="card blue"><div class="label">APORTES</div><div class="value">{{ r.resumen.aportes | number:'1.2-2' }}</div></div>
+    </div></section>
+    <div class="table-container"><table class="tabla-detalle"><thead><tr>
+<th>AGENCIA</th><th>ZONA</th><th>SUBZONA</th><th>CUENTA</th><th>DOCUMENTO</th><th>ASOCIADO</th><th>APERTURA</th><th>ESTADO</th><th>DIRECCIÓN</th><th>CELULAR</th><th>TELÉFONO</th><th>CORREO</th><th>APORTES</th></tr></thead><tbody><tr *ngFor="let d of r.detalle | slice:pagina*100:(pagina+1)*100">
+<td>{{ d.codigoAgencia }}</td><td>{{ d.zona }}</td><td>{{ d.subzona }}</td><td>{{ d.cuenta }}</td><td>{{ d.documento }}</td><td>{{ d.nombre }}</td><td>{{ d.fechaApertura }}</td><td>{{ d.estado }}</td><td>{{ d.direccion }}</td><td>{{ d.celular }}</td><td>{{ d.telefono }}</td><td>{{ d.correo }}</td><td>{{ d.saldo | number:'1.2-2' }}</td></tr></tbody></table></div>
+    <p *ngIf="!r.detalle.length">No hay registros.</p>
+    <div class="form-actions"><button class="btn btn--secondary" (click)="pagina = pagina - 1" [disabled]="pagina === 0">ANTERIOR</button>
+    <span>Página {{ pagina + 1 }}</span><button class="btn btn--secondary" (click)="pagina = pagina + 1" [disabled]="(pagina+1)*100 >= r.detalle.length">SIGUIENTE</button></div>
+  </div>
+</div>

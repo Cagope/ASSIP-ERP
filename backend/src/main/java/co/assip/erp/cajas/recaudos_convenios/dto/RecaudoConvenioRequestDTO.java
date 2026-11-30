@@ -16,5 +16,6 @@ public class RecaudoConvenioRequestDTO {
     private Long idProvision;
     private Long idConvenio;
     private String documentoSoporte;
+    private String numeroFactura;
     private BigDecimal valorRecaudo;
 }

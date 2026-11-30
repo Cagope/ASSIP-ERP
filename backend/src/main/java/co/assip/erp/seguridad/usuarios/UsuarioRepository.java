@@ -95,4 +95,26 @@ public interface UsuarioRepository
     Optional<Usuario> findByIdForUpdate(
             @Param("idUsuario") Integer idUsuario
     );
+    /** Datos personales vinculados a cada cuenta, exclusivamente para consulta. */
+    interface IdentificacionUsuario {
+        Integer getIdUsuario();
+        String getDocumento();
+        String getNombres();
+        String getPrimerApellido();
+        String getSegundoApellido();
+    }
+
+    @Query(value = """
+            SELECT u.id_usuario AS "idUsuario",
+                   dp.documento AS "documento",
+                   dp.nombres AS "nombres",
+                   dp.primer_apellido AS "primerApellido",
+                   dp.segundo_apellido AS "segundoApellido"
+            FROM seguridad.usuarios u
+            LEFT JOIN hoja_vida.datos_personales dp
+              ON dp.id_datos_personal = u.id_datos_personal
+            ORDER BY u.username
+            """, nativeQuery = true)
+    List<IdentificacionUsuario> listarIdentificaciones();
+
 }

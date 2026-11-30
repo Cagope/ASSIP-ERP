@@ -1,5 +1,6 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, AbstractControl } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -16,11 +17,14 @@ import {
 @Component({
   selector: 'app-datos-personales-upsert',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule],
+  imports: [ReactiveFormsModule, FormsModule],
   templateUrl: './datos-personales-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./datos-personales-upsert.component.scss']
 })
 export class DatosPersonalesUpsertComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
   @Output() formularioValido = new EventEmitter<boolean>();
   @Output() registroCreado = new EventEmitter<number>();  // 👈 NUEVO
   @Input() enWizard = false;
@@ -184,6 +188,7 @@ export class DatosPersonalesUpsertComponent implements OnInit {
       estratoSocial: [null, [Validators.required, Validators.min(0), Validators.max(6)]],
       codigoTipoVivienda: ['', Validators.required],
       numeroHijos: [null, [Validators.required, Validators.min(0), Validators.max(99)]],
+      personasACargo: [null, [Validators.min(0), Validators.max(99)]],
 
       // 💼 Económicos
       codigoOcupacion: ['', Validators.required],
@@ -326,7 +331,7 @@ export class DatosPersonalesUpsertComponent implements OnInit {
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      alert('⚠️ Complete todos los campos obligatorios.');
+      this.mensajesUi.informar('⚠️ Complete todos los campos obligatorios.');
       return;
     }
 
@@ -344,22 +349,22 @@ export class DatosPersonalesUpsertComponent implements OnInit {
     // === 📅 Validaciones de coherencia cronológica ===
 
     if (fechaNac && fechaDoc && fechaDoc < fechaNac) {
-      alert('⚠️ La fecha del documento no puede ser anterior a la fecha de nacimiento.');
+      this.mensajesUi.informar('⚠️ La fecha del documento no puede ser anterior a la fecha de nacimiento.');
       return;
     }
 
     if (fechaApe && fechaNac && fechaApe < fechaNac) {
-      alert('⚠️ La fecha de apertura no puede ser anterior a la fecha de nacimiento.');
+      this.mensajesUi.informar('⚠️ La fecha de apertura no puede ser anterior a la fecha de nacimiento.');
       return;
     }
 
     if (fechaApe && fechaDoc && fechaApe < fechaDoc) {
-      alert('⚠️ La fecha de apertura no puede ser anterior a la fecha del documento.');
+      this.mensajesUi.informar('⚠️ La fecha de apertura no puede ser anterior a la fecha del documento.');
       return;
     }
 
     if (fechaAct && fechaApe && fechaAct < fechaApe) {
-      alert('⚠️ La fecha de última actualización no puede ser anterior a la fecha de apertura.');
+      this.mensajesUi.informar('⚠️ La fecha de última actualización no puede ser anterior a la fecha de apertura.');
       return;
     }
 
@@ -381,7 +386,7 @@ export class DatosPersonalesUpsertComponent implements OnInit {
           this.registroCreado.emit(nuevoId); // 🔗 Notifica al wizard
         }
 
-        alert('✅ Registro guardado correctamente.');
+        this.mensajesUi.informar('✅ Registro guardado correctamente.');
 
         // 🧭 Solo redirige si NO está en el wizard
         if (!this.enWizard) {

@@ -1,9 +1,22 @@
 <div class="form-container">
+  <section class="titular-panel" aria-label="Asociado seleccionado">
+    <h4>ASOCIADO SELECCIONADO</h4>
+    @if (titular) {
+      <div class="titular-grid">
+        <div><span>Nombre completo</span><strong>{{ nombreTitular }}</strong></div>
+        <div><span>Documento</span><strong>{{ titular.documento }}</strong></div>
+      </div>
+    } @else if (errorTitular) {
+      <p class="titular-error">{{ errorTitular }}</p>
+    } @else {
+      <p class="titular-ayuda">Consultando información del asociado...</p>
+    }
+  </section>
   <h3>{{ editando ? 'Editar Referencia Personal' : 'Nueva Referencia Personal' }}</h3>
 
   <!-- ==========================================================
-       FORMULARIO PRINCIPAL — REFERENCIAS PERSONALES
-       ========================================================== -->
+  FORMULARIO PRINCIPAL — REFERENCIAS PERSONALES
+  ========================================================== -->
   <form [formGroup]="form" (ngSubmit)="guardar()" autocomplete="off">
 
     <!-- 🟩 SECCIÓN: DATOS DE LA REFERENCIA -->
@@ -15,10 +28,12 @@
         <div class="form-group full">
           <label>Nombre completo *</label>
           <input type="text" maxlength="100" formControlName="nombreReferenciaPersonal" required />
-          <small class="error-text"
-                 *ngIf="form.get('nombreReferenciaPersonal')?.invalid && form.get('nombreReferenciaPersonal')?.touched">
-            Campo requerido (máx. 100 caracteres)
-          </small>
+          @if (form.get('nombreReferenciaPersonal')?.invalid && form.get('nombreReferenciaPersonal')?.touched) {
+            <small class="error-text"
+              >
+              Campo requerido (máx. 100 caracteres)
+            </small>
+          }
         </div>
       </div>
     </fieldset>
@@ -32,10 +47,12 @@
         <div class="form-group full">
           <label>Dirección *</label>
           <input type="text" maxlength="100" formControlName="direccionReferenciaPersonal" required />
-          <small class="error-text"
-                 *ngIf="form.get('direccionReferenciaPersonal')?.invalid && form.get('direccionReferenciaPersonal')?.touched">
-            Campo requerido (máx. 100 caracteres)
-          </small>
+          @if (form.get('direccionReferenciaPersonal')?.invalid && form.get('direccionReferenciaPersonal')?.touched) {
+            <small class="error-text"
+              >
+              Campo requerido (máx. 100 caracteres)
+            </small>
+          }
         </div>
       </div>
 
@@ -45,8 +62,10 @@
           <label>Departamento</label>
           <select formControlName="idDepartamento">
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let d of departamentos"
-                    [value]="d.idDepartamento">{{ d.nombreDepartamento }}</option>
+            @for (d of departamentos; track d) {
+              <option
+              [value]="d.idDepartamento">{{ d.nombreDepartamento }}</option>
+            }
           </select>
         </div>
 
@@ -54,7 +73,9 @@
           <label>Ciudad</label>
           <select formControlName="idCiudad">
             <option [ngValue]="null">Seleccione...</option>
-            <option *ngFor="let c of ciudades" [value]="c.idCiudad">{{ c.nombreCiudad }}</option>
+            @for (c of ciudades; track c) {
+              <option [value]="c.idCiudad">{{ c.nombreCiudad }}</option>
+            }
           </select>
         </div>
       </div>
@@ -68,19 +89,23 @@
         <div class="form-group sm">
           <label>Teléfono</label>
           <input type="text" maxlength="7" formControlName="telefonoReferenciaPersonal" placeholder="Ej: 6543210" />
-          <small class="error-text"
-                 *ngIf="form.get('telefonoReferenciaPersonal')?.invalid && form.get('telefonoReferenciaPersonal')?.touched">
-            Debe tener 7 dígitos numéricos
-          </small>
+          @if (form.get('telefonoReferenciaPersonal')?.invalid && form.get('telefonoReferenciaPersonal')?.touched) {
+            <small class="error-text"
+              >
+              Debe tener 7 dígitos numéricos
+            </small>
+          }
         </div>
 
         <div class="form-group sm">
           <label>Celular</label>
           <input type="text" maxlength="10" formControlName="celularReferenciaPersonal" />
-          <small class="error-text"
-                 *ngIf="form.get('celularReferenciaPersonal')?.invalid && form.get('celularReferenciaPersonal')?.touched">
-            Debe tener 10 dígitos numéricos
-          </small>
+          @if (form.get('celularReferenciaPersonal')?.invalid && form.get('celularReferenciaPersonal')?.touched) {
+            <small class="error-text"
+              >
+              Debe tener 10 dígitos numéricos
+            </small>
+          }
         </div>
       </div>
     </fieldset>
@@ -95,10 +120,15 @@
         Cancelar
       </button>
 
+      @if (editando && puedeEditar) {
+        <button type="button" class="btn btn--danger" [disabled]="eliminando || !titular"
+          (click)="eliminar()">ELIMINAR</button>
+      }
+
       <button
         type="submit"
         class="btn btn--primary"
-        [disabled]="form.invalid || !puedeEditar">
+        [disabled]="form.invalid || !puedeEditar || !titular || eliminando">
         {{ editando ? 'Actualizar' : 'Guardar' }}
       </button>
 

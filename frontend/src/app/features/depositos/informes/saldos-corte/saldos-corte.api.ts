@@ -11,26 +11,13 @@ export class SaldosCorteApi {
   // ======================================================
   // 🔍 Consulta principal (FUNCIONA Y NO SE TOCA)
   // ======================================================
-  consultar(filtros: { agencia: number; fechaCorte: string }) {
+  consultar(filtros: { agencia: number; fechaCorte: string; codigoForma: string }) {
     return this.http
       .post<any>(`${this.base}/corte`, filtros)
       .toPromise();
   }
 
-  // ======================================================
-  // 🆕 Resumen por agencia y forma
-  // ======================================================
-  resumenPorAgencia(
-    fechaCorte: string,
-    agencia: number
-  ) {
-    return this.http
-      .get<any[]>(`${this.base}/resumen-agencia`, {
-        params: {
-          fechaCorte,
-          agencia
-        }
-      })
-      .toPromise();
+  listarFormasAhorro() {
+    return this.http.get<any[]>(`${environment.apiUrl}/depositos/formas-ahorro`).toPromise();
   }
 }

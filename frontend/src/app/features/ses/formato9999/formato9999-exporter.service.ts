@@ -113,11 +113,11 @@ export class Formato9999ExporterService {
    * Hoja 1: detalle completo SES.
    * Hoja 2: estadísticas por género.
    */
-  exportar(
+  async exportar(
     lista: AsociadoSES[],
     estadistica: EstadisticaAsociados | null,
     codigoFormato: string
-  ): void {
+  ): Promise<void> {
 
     this.validarDatos(lista);
 
@@ -148,7 +148,7 @@ export class Formato9999ExporterService {
       );
     };
 
-    this.excelExport.exportar({
+    await this.excelExport.exportar({
       nombreArchivo,
 
       hojas: [

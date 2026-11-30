@@ -1,14 +1,16 @@
+import { mesesConNumero } from '../../../shared/constants/meses.constants';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   DestroyRef,
   inject,
-  signal
+  signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, firstValueFrom } from 'rxjs';
 
 import { SessionService } from '../../../core/auth/session.service';
 
@@ -55,6 +57,7 @@ interface TotalesFormato9026 {
     FormsModule
   ],
   templateUrl: './formato9026.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './formato9026.component.scss'
 })
 export class Formato9026Component {
@@ -73,20 +76,7 @@ export class Formato9026Component {
 
   readonly mostrarDetalle = signal(false);
 
-  readonly meses: MesContable[] = [
-    { numero: 1, nombre: 'Enero' },
-    { numero: 2, nombre: 'Febrero' },
-    { numero: 3, nombre: 'Marzo' },
-    { numero: 4, nombre: 'Abril' },
-    { numero: 5, nombre: 'Mayo' },
-    { numero: 6, nombre: 'Junio' },
-    { numero: 7, nombre: 'Julio' },
-    { numero: 8, nombre: 'Agosto' },
-    { numero: 9, nombre: 'Septiembre' },
-    { numero: 10, nombre: 'Octubre' },
-    { numero: 11, nombre: 'Noviembre' },
-    { numero: 12, nombre: 'Diciembre' }
-  ];
+  readonly meses: MesContable[] = mesesConNumero();
 
   anoSeleccionado: number;
   mesSeleccionado: number;
@@ -201,7 +191,7 @@ export class Formato9026Component {
    *
    * Valida el permiso SES_FORMATOS_GENERAR.
    */
-  exportarExcel(): void {
+  async exportarExcel(): Promise<void> {
 
     if (!this.validarExportacion()) {
       return;
@@ -212,10 +202,14 @@ export class Formato9026Component {
 
     try {
 
-      this.exporter.exportarExcel(
+      await this.exporter.exportarExcel(
         this.items,
         this.fechaConsultada
       );
+
+      await firstValueFrom(this.api.auditarExportacion(
+        this.fechaConsultada, this.items.length, 'EXCEL'
+      ));
 
       this.mensajeExito.set(
         'Se generó el archivo Excel del Formato 9026.'
@@ -241,7 +235,7 @@ export class Formato9026Component {
    * El exportador valida las 26 columnas SES
    * y los campos regulatorios obligatorios.
    */
-  generarPlano(): void {
+  async generarPlano(): Promise<void> {
 
     if (!this.validarExportacion()) {
       return;
@@ -256,6 +250,10 @@ export class Formato9026Component {
         this.items,
         this.fechaConsultada
       );
+
+      await firstValueFrom(this.api.auditarExportacion(
+        this.fechaConsultada, this.items.length, 'TXT'
+      ));
 
       this.mensajeExito.set(
         'Se generó el archivo TXT del Formato 9026.'

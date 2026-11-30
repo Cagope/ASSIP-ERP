@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -21,6 +21,7 @@ import { NovedadesConceptoInformeExporterService } from './novedades-concepto-in
   selector: 'app-novedades-concepto-informe',
   imports: [CommonModule, FormsModule, EmpleadoAutocompleteComponent],
   templateUrl: './novedades-concepto-informe.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./novedades-concepto-informe.component.scss']
 })
 export class NovedadesConceptoInformeComponent implements OnInit {

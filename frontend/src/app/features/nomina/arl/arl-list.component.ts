@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -15,7 +15,8 @@ import { ArlExporterService } from './arl-exporter.service';
   selector: 'app-arl-list',
   templateUrl: './arl-list.component.html',
   styleUrls: ['./arl-list.component.scss'],
-  imports: [CommonModule, RouterModule, FormsModule, HeaderActionsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [RouterModule, FormsModule, HeaderActionsComponent],
 })
 export class ArlListComponent implements OnInit {
 
@@ -29,7 +30,26 @@ export class ArlListComponent implements OnInit {
   arl: ArlListDTO[] = [];
   loading = false;
 
-  q = '';
+  filtroNombre = '';
+  filtroDocumento = '';
+  filtroEstado = '';
+
+  private nombreAplicado = '';
+  private documentoAplicado = '';
+  private estadoAplicado = '';
+
+  buscar(): void {
+    this.nombreAplicado = this.filtroNombre.trim().toLocaleLowerCase();
+    this.documentoAplicado = this.filtroDocumento.trim().toLocaleLowerCase();
+    this.estadoAplicado = this.filtroEstado;
+  }
+
+  limpiar(): void {
+    this.filtroNombre = '';
+    this.filtroDocumento = '';
+    this.filtroEstado = '';
+    this.buscar();
+  }
 
   get puedeEditar(): boolean {
     return this.session.tienePermiso('NOMINA_PARAMETROS_EDIT');
@@ -56,16 +76,15 @@ export class ArlListComponent implements OnInit {
   }
 
   get arlFiltradas(): ArlListDTO[] {
-    const q = (this.q ?? '').trim().toLowerCase();
-
-    if (!q) {
-      return this.arl;
-    }
-
-    return this.arl.filter(x =>
-      (x.nombreArl ?? '').toLowerCase().includes(q) ||
-      (x.documento ?? '').toLowerCase().includes(q)
-    );
+    return this.arl.filter(x => {
+      const nombre = (x.nombreArl ?? '').toLocaleLowerCase();
+      const documento = (x.documento ?? '').toLocaleLowerCase();
+      const coincideNombre = !this.nombreAplicado || nombre.includes(this.nombreAplicado);
+      const coincideDocumento = !this.documentoAplicado || documento.includes(this.documentoAplicado);
+      const coincideEstado = !this.estadoAplicado ||
+        (this.estadoAplicado === 'ACTIVO' ? x.activo === true : x.activo === false);
+      return coincideNombre && coincideDocumento && coincideEstado;
+    });
   }
 
   // =========================================================

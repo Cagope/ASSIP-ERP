@@ -3,16 +3,16 @@
   <app-header-actions
     titulo="Maestro de Activos Fijos"
     [mostrarNuevo]="false"
-    [mostrarImprimir]="true"
-    [mostrarExportar]="true"
+    [mostrarImprimir]="false"
+    [mostrarExportar]="false"
     (imprimir)="imprimir()"
     (exportar)="exportar()"
   ></app-header-actions>
 
 
   <!-- =========================
-     FILTROS (CLAROS Y SEPARADOS)
-     ========================= -->
+  FILTROS (CLAROS Y SEPARADOS)
+  ========================= -->
   <div class="filters">
 
     <!-- ✅ Agencia (OBLIGATORIA) -->
@@ -20,9 +20,11 @@
       <label>Agencia *</label>
       <select class="form-control" [(ngModel)]="idAgencia">
         <option [ngValue]="null">-- Seleccione agencia --</option>
-        <option *ngFor="let a of agencias" [ngValue]="a.idAgencia">
-          {{ a.nombreAgencia }}
-        </option>
+        @for (a of agencias; track a) {
+          <option [ngValue]="a.idAgencia">
+            {{ a.nombreAgencia }}
+          </option>
+        }
       </select>
     </div>
 
@@ -31,9 +33,11 @@
       <label>Bloque</label>
       <select class="form-control" [(ngModel)]="idBloque">
         <option [ngValue]="null">-- Todos --</option>
-        <option *ngFor="let b of bloques" [ngValue]="b.idBloque">
-          {{ b.nombreBloque }}
-        </option>
+        @for (b of bloques; track b) {
+          <option [ngValue]="b.idBloque">
+            {{ b.nombreBloque }}
+          </option>
+        }
       </select>
     </div>
 
@@ -42,9 +46,11 @@
       <label>Localización</label>
       <select class="form-control" [(ngModel)]="idLocalizacion">
         <option [ngValue]="null">-- Todas --</option>
-        <option *ngFor="let l of localizaciones" [ngValue]="l.idLocalizacion">
-          {{ l.nombre }}
-        </option>
+        @for (l of localizaciones; track l) {
+          <option [ngValue]="l.idLocalizacion">
+            {{ l.nombre }}
+          </option>
+        }
       </select>
     </div>
 
@@ -57,142 +63,174 @@
           type="text"
           class="form-control"
           placeholder="Buscar responsable (mín. 3 letras)..."
-          [(ngModel)]="responsableText"
+          autocomplete="off"
+           autocapitalize="off"
+           [(ngModel)]="responsableText"
           (input)="buscarResponsable()"
-        />
+          />
+
+          @if (idResponsable) {
+            <button
+              type="button"
+              class="btn-clear"
+              (click)="limpiarResponsable()"
+              title="Limpiar"
+              >
+              ✕
+            </button>
+          }
+        </div>
+
+        @if (responsables.length) {
+          <ul class="autocomplete-list">
+            @for (r of responsables; track r) {
+              <li (click)="seleccionarResponsable(r)">
+                <strong>{{ r.nombreCompleto }}</strong>
+                <small> — {{ r.documento }}</small>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <!-- ✅ Proveedor (autocomplete) -->
+      <div class="form-group autocomplete">
+        <label>Proveedor</label>
+
+        <div class="autocomplete-input">
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Buscar proveedor (mín. 3 letras)..."
+            autocomplete="off"
+           autocapitalize="off"
+           [(ngModel)]="proveedorText"
+            (input)="buscarProveedor()"
+            />
+
+            @if (idProveedor) {
+              <button
+                type="button"
+                class="btn-clear"
+                (click)="limpiarProveedor()"
+                title="Limpiar"
+                >
+                ✕
+              </button>
+            }
+          </div>
+
+          @if (proveedores.length) {
+            <ul class="autocomplete-list">
+              @for (p of proveedores; track p) {
+                <li (click)="seleccionarProveedor(p)">
+                  <strong>{{ p.nombreCompleto }}</strong>
+                  <small> — {{ p.documento }}</small>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+      </div>
+
+
+      <!-- =========================
+      ACCIONES
+      ========================= -->
+      <div class="form-actions maestro-actions">
+        <button
+          type="button"
+          class="btn maestro-btn maestro-btn--primary"
+          (click)="consultar()"
+          [disabled]="loading">
+          {{ loading ? 'CONSULTANDO...' : 'CONSULTAR' }}
+        </button>
 
         <button
           type="button"
-          class="btn-clear"
-          *ngIf="idResponsable"
-          (click)="limpiarResponsable()"
-          title="Limpiar"
-        >
-          ✕
+          class="btn maestro-btn maestro-btn--secondary"
+          (click)="limpiarFiltros()"
+          [disabled]="loading">
+          LIMPIAR FILTROS
         </button>
-      </div>
-
-      <ul class="autocomplete-list" *ngIf="responsables.length">
-        <li *ngFor="let r of responsables" (click)="seleccionarResponsable(r)">
-          <strong>{{ r.nombreCompleto }}</strong>
-          <small> — {{ r.documento }}</small>
-        </li>
-      </ul>
-    </div>
-
-    <!-- ✅ Proveedor (autocomplete) -->
-    <div class="form-group autocomplete">
-      <label>Proveedor</label>
-
-      <div class="autocomplete-input">
-        <input
-          type="text"
-          class="form-control"
-          placeholder="Buscar proveedor (mín. 3 letras)..."
-          [(ngModel)]="proveedorText"
-          (input)="buscarProveedor()"
-        />
 
         <button
           type="button"
-          class="btn-clear"
-          *ngIf="idProveedor"
-          (click)="limpiarProveedor()"
-          title="Limpiar"
-        >
-          ✕
+          class="btn maestro-btn maestro-btn--secondary"
+          (click)="imprimir()">
+          IMPRIMIR
+        </button>
+
+        <button
+          type="button"
+          class="btn maestro-btn maestro-btn--secondary"
+          (click)="exportar()">
+          EXPORTAR EXCEL
         </button>
       </div>
 
-      <ul class="autocomplete-list" *ngIf="proveedores.length">
-        <li *ngFor="let p of proveedores" (click)="seleccionarProveedor(p)">
-          <strong>{{ p.nombreCompleto }}</strong>
-          <small> — {{ p.documento }}</small>
-        </li>
-      </ul>
+
+      <!-- =========================
+      MENSAJES
+      ========================= -->
+      @if (errorMsg) {
+        <div class="alert alert-danger">
+          {{ errorMsg }}
+        </div>
+      }
+
+      @if (!loading && !errorMsg) {
+        <div class="summary">
+          <strong>Total:</strong> {{ total }}
+        </div>
+      }
+
+      <!-- =========================
+      TABLA
+      ========================= -->
+      @if (rowsFiltradas.length) {
+        <div class="table-wrap">
+          <table class="table table-striped table-hover maestro-table">
+            <thead>
+              <tr>
+                <th class="col-id">ID</th>
+                <th class="col-placa">Placa</th>
+                <th class="col-activo">Activo</th>
+                <th class="col-agencia">Agencia</th>
+                <th class="col-estado">Estado</th>
+                <th class="col-responsable">Responsable</th>
+                <th class="text-end col-valor">Adquisición</th>
+                <th class="text-end col-valor">Dep. Acum.</th>
+                <th class="text-end col-valor">Neto</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of rowsFiltradas; track r) {
+                <tr>
+                  <td class="col-id">{{ r.id_activo_fijo }}</td>
+                  <td class="col-placa"><strong>{{ r.placa_activo }}</strong></td>
+                  <td class="col-activo">{{ r.nombre_activo }}</td>
+                  <td class="col-agencia">{{ r.nombre_agencia }}</td>
+                  <td class="col-estado">{{ r.nombre_estado }}</td>
+                  <td class="col-responsable">{{ r.nombre_responsable }}</td>
+                  <td class="text-end col-valor">{{ r.valor_adquisicion | number:'1.2-2' }}</td>
+                  <td class="text-end col-valor">{{ r.valor_depreciacion_acumulada | number:'1.2-2' }}</td>
+                  <td class="text-end col-valor">{{ r.valor_neto | number:'1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <!-- =========================
+      EMPTY
+      ========================= -->
+      @if (!loading && !errorMsg && !rowsFiltradas.length) {
+        <div class="empty">
+          No hay datos para mostrar.
+        </div>
+      }
+
     </div>
-
-  </div>
-
-
-  <!-- =========================
-       ACCIONES
-       ========================= -->
-  <div class="form-actions">
-
-    <button
-      type="button"
-      class="btn btn--secondary"
-      (click)="limpiarFiltros()"
-      [disabled]="loading">
-      Limpiar filtros
-    </button>
-
-    <button
-      type="button"
-      class="btn btn--primary"
-      (click)="consultar()"
-      [disabled]="loading">
-      {{ loading ? 'Consultando...' : 'Consultar' }}
-    </button>
-
-  </div>
-
-
-  <!-- =========================
-       MENSAJES
-       ========================= -->
-  <div *ngIf="errorMsg" class="alert alert-danger">
-    {{ errorMsg }}
-  </div>
-
-  <div *ngIf="!loading && !errorMsg" class="summary">
-    <strong>Total:</strong> {{ total }}
-  </div>
-
-  <!-- =========================
-       TABLA
-       ========================= -->
-  <div class="table-wrap" *ngIf="rowsFiltradas.length">
-
-    <table class="table table-striped table-hover">
-      <thead>
-      <tr>
-        <th>ID</th>
-        <th>Placa</th>
-        <th>Activo</th>
-        <th>Agencia</th>
-        <th>Estado</th>
-        <th>Responsable</th>
-        <th class="text-end">Adquisición</th>
-        <th class="text-end">Dep. Acum.</th>
-        <th class="text-end">Neto</th>
-      </tr>
-      </thead>
-
-      <tbody>
-      <tr *ngFor="let r of rowsFiltradas">
-        <td>{{ r.id_activo_fijo }}</td>
-        <td><strong>{{ r.placa_activo }}</strong></td>
-        <td>{{ r.nombre_activo }}</td>
-        <td>{{ r.nombre_agencia }}</td>
-        <td>{{ r.nombre_estado }}</td>
-        <td>{{ r.nombre_responsable }}</td>
-
-        <td class="text-end">{{ r.valor_adquisicion | number:'1.0-0' }}</td>
-        <td class="text-end">{{ r.valor_depreciacion_acumulada | number:'1.0-0' }}</td>
-        <td class="text-end">{{ r.valor_neto | number:'1.0-0' }}</td>
-      </tr>
-      </tbody>
-    </table>
-
-  </div>
-
-  <!-- =========================
-       EMPTY
-       ========================= -->
-  <div *ngIf="!loading && !errorMsg && !rowsFiltradas.length" class="empty">
-    No hay datos para mostrar.
-  </div>
-
-</div>

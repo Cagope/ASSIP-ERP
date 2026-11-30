@@ -7,12 +7,33 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class DocumentosSoporteInformeService {
 
     private final DocumentosSoporteInformeRepository repository;
+
+    public List<Map<String, Object>> tiposSoporte() {
+        return repository.tiposSoporte();
+    }
+
+    public String normalizarTipo(String tipo) {
+        return tipo == null ? "" : tipo.trim();
+    }
+
+    public String descripcionTipo(String tipo) {
+        String codigo = normalizarTipo(tipo);
+        if (codigo.isEmpty()) {
+            return "TODOS";
+        }
+        return tiposSoporte().stream()
+                .filter(t -> codigo.equals(t.get("codigo")))
+                .map(t -> codigo + " - " + t.get("descripcion"))
+                .findFirst()
+                .orElse(codigo);
+    }
 
     public DocumentosSoporteInformeResponseDTO consultar(
             DocumentosSoporteInformeRequestDTO request
@@ -29,6 +50,7 @@ public class DocumentosSoporteInformeService {
         response.setResumen(
                 repository.resumen(
                         agencia,
+                        normalizarTipo(request.getTipoSoporte()),
                         request.getFechaDesde(),
                         request.getFechaHasta()
                 )
@@ -37,6 +59,7 @@ public class DocumentosSoporteInformeService {
         response.setItems(
                 repository.consultar(
                         agencia,
+                        normalizarTipo(request.getTipoSoporte()),
                         request.getFechaDesde(),
                         request.getFechaHasta()
                 )
@@ -54,6 +77,7 @@ public class DocumentosSoporteInformeService {
 
         return repository.resumenPorAgenciaForma(
                 normalizarAgencia(request.getAgencia()),
+                normalizarTipo(request.getTipoSoporte()),
                 request.getFechaDesde(),
                 request.getFechaHasta()
         );

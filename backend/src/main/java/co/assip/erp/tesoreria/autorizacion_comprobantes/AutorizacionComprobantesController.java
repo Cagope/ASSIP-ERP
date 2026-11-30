@@ -5,6 +5,9 @@ import co.assip.erp.tesoreria.autorizacion_comprobantes.dto.ComprobanteDecisionR
 import co.assip.erp.tesoreria.autorizacion_comprobantes.dto.ComprobanteDecisionResponseDTO;
 import co.assip.erp.tesoreria.autorizacion_comprobantes.dto.ComprobanteDetalleDTO;
 import co.assip.erp.tesoreria.autorizacion_comprobantes.dto.ComprobanteResumenDTO;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.seguridad.sesion.UsuarioSesionService;
+import jakarta.servlet.http.HttpServletRequest;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -55,6 +58,8 @@ import java.util.List;
 public class AutorizacionComprobantesController {
 
     private final AutorizacionComprobantesService service;
+    private final LogEventoService logEventoService;
+    private final UsuarioSesionService usuarioSesionService;
 
     // =========================================================
     // LISTAR COMPROBANTES PENDIENTES
@@ -158,7 +163,9 @@ public class AutorizacionComprobantesController {
             @Valid
             @RequestBody
             @NotNull(message = "Debe enviar la decisión.")
-            ComprobanteDecisionRequestDTO solicitud
+            ComprobanteDecisionRequestDTO solicitud,
+
+            HttpServletRequest httpRequest
 
     ) {
 
@@ -167,6 +174,42 @@ public class AutorizacionComprobantesController {
                         idComprobante,
                         solicitud
                 );
+
+        String accion = switch (resultado.decision()) {
+            case "AUTORIZAR" -> "AUTORIZAR COMPROBANTE TESORERIA";
+            case "RECHAZAR" -> "RECHAZAR COMPROBANTE TESORERIA";
+            case "ANULAR" -> "ANULAR COMPROBANTE TESORERIA";
+            default -> throw new IllegalStateException(
+                    "Decisión de Tesorería no reconocida: " + resultado.decision()
+            );
+        };
+
+        String comprobante = resultado.numeroComprobante() != null
+                ? resultado.tipoComprobante() + "-" + resultado.numeroComprobante()
+                : "PENDIENTE (ID=" + resultado.idComprobante() + ")";
+
+        String descripcion = "Agencia=" + String.format("%02d", resultado.idAgencia())
+                + " | Comprobante=" + comprobante
+                + " | ID comprobante=" + resultado.idComprobante()
+                + " | Proceso origen=" + resultado.procesoOrigen()
+                + " | Fecha documento=" + resultado.fechaDocumento()
+                + " | Fecha contable=" + (resultado.fechaContable() == null
+                        ? "NO APLICA" : resultado.fechaContable())
+                + " | Fecha decisión=" + resultado.fechaDecision()
+                + " | Estado=" + resultado.estado()
+                + " | Usuario decisión=" + resultado.idUsuarioDecision();
+
+        if (resultado.motivo() != null && !resultado.motivo().isBlank()) {
+            descripcion += " | Motivo=" + resultado.motivo();
+        }
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "TESORERIA",
+                accion,
+                descripcion,
+                httpRequest
+        );
 
         return ResponseEntity.ok(resultado);
     }

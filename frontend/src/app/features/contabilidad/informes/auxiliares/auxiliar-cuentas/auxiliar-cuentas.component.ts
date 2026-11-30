@@ -1,9 +1,9 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, map, Observable } from 'rxjs';
 import { SessionService } from '../../../../../core/auth/session.service';
 import { environment } from '../../../../../../environments/environment';
 import { AuxiliarCuentasService } from './auxiliar-cuentas.service';
@@ -49,6 +49,7 @@ interface CuentaApi {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './auxiliar-cuentas.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './auxiliar-cuentas.component.scss'
 })
 export class AuxiliarCuentasComponent implements OnInit {
@@ -94,12 +95,21 @@ export class AuxiliarCuentasComponent implements OnInit {
   /** Inicializa agencias autorizadas, agencia activa y período de consulta. */
   ngOnInit(): void {
     this.agencias = this.session.agenciasSig()
-      .filter(agencia => agencia.idAgencia !== null)
+      .filter(agencia => agencia.idAgencia !== null && agencia.idAgencia !== 1 && agencia.codigoAgencia !== '00')
       .map(agencia => ({
         idAgencia: agencia.idAgencia!,
         codigoAgencia: agencia.codigoAgencia ?? '',
         nombreAgencia: agencia.nombreAgencia ?? ''
       }));
+
+    if (this.session.tienePermiso('CONTABILIDAD_AUXILIAR_CUENTAS_VIEW') &&
+        this.session.tienePermiso('CONTABILIDAD_AUXILIAR_CUENTAS_CONSOLIDADO_VIEW')) {
+      this.agencias.unshift({
+        idAgencia: 1,
+        codigoAgencia: '00',
+        nombreAgencia: 'CONSOLIDADO INSTITUCIONAL'
+      });
+    }
 
     const activa = this.session.agenciaActivaSig()?.idAgencia;
     this.filtros.idAgencia = this.agencias.some(
@@ -123,6 +133,27 @@ export class AuxiliarCuentasComponent implements OnInit {
     this.limpiarResultado();
   }
 
+  /** Conserva la búsqueda individual y usa el catálogo institucional autorizado. */
+  private buscarCatalogo(idAgencia: number, q: string): Observable<CuentaApi[]> {
+    const params = new HttpParams().set('idAgencia', idAgencia).set('q', q);
+    if (idAgencia === 1) {
+      return this.http.get<{
+        idCatalogoCuenta: number;
+        codigoCuenta: string;
+        nombreCuenta: string;
+      }[]>(`${this.apiUrl}/contabilidad/informes/auxiliares/cuentas/buscar-consolidado`, { params })
+        .pipe(map(cuentas => cuentas.map(cuenta => ({
+          id: cuenta.idCatalogoCuenta,
+          idAgencia,
+          codigoCuenta: cuenta.codigoCuenta,
+          nombre: cuenta.nombreCuenta,
+          operable: true,
+          controlEntradaSalida: false
+        }))));
+    }
+    return this.http.get<CuentaApi[]>(`${this.apiUrl}/contabilidad/plan-cuentas/buscar`, { params });
+  }
+
   /** Busca cuentas iniciales por código o nombre en la agencia seleccionada. */
   buscarCuentasIniciales(texto: string): void {
     this.textoCuentaInicial = texto;
@@ -138,14 +169,7 @@ export class AuxiliarCuentasComponent implements OnInit {
     }
 
     this.buscandoCuentaInicial = true;
-    this.http.get<CuentaApi[]>(
-      `${this.apiUrl}/contabilidad/plan-cuentas/buscar`,
-      {
-        params: new HttpParams()
-          .set('idAgencia', idAgencia)
-          .set('q', q)
-      }
-    ).pipe(
+    this.buscarCatalogo(idAgencia, q).pipe(
       finalize(() => this.buscandoCuentaInicial = false)
     ).subscribe({
       next: cuentas => {
@@ -186,14 +210,7 @@ export class AuxiliarCuentasComponent implements OnInit {
     }
 
     this.buscandoCuentaFinal = true;
-    this.http.get<CuentaApi[]>(
-      `${this.apiUrl}/contabilidad/plan-cuentas/buscar`,
-      {
-        params: new HttpParams()
-          .set('idAgencia', idAgencia)
-          .set('q', q)
-      }
-    ).pipe(
+    this.buscarCatalogo(idAgencia, q).pipe(
       finalize(() => this.buscandoCuentaFinal = false)
     ).subscribe({
       next: cuentas => {

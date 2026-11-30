@@ -1,6 +1,7 @@
+import { obtenerMensajeErrorHttp } from '../../../shared/utils/error-http';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { NumericFormatDirective } from '../../../shared/utils/numeric-format.directive';
@@ -24,6 +25,7 @@ import {
     NumericFormatDirective
   ],
   templateUrl: './cajas-provision.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './cajas-provision.component.scss'
 })
 export class CajasProvisionComponent implements OnInit {
@@ -132,7 +134,7 @@ export class CajasProvisionComponent implements OnInit {
 
         this.cargando = false;
 
-        this.mensajeError = this.obtenerMensajeError(
+        this.mensajeError = obtenerMensajeErrorHttp(
           error,
           'No fue posible consultar el estado actual de caja.'
         );
@@ -176,7 +178,7 @@ export class CajasProvisionComponent implements OnInit {
 
         this.cargando = false;
 
-        this.mensajeError = this.obtenerMensajeError(
+        this.mensajeError = obtenerMensajeErrorHttp(
           error,
           'No fue posible consultar las cajas disponibles.'
         );
@@ -237,7 +239,7 @@ export class CajasProvisionComponent implements OnInit {
 
         this.vinculando = false;
 
-        this.mensajeError = this.obtenerMensajeError(
+        this.mensajeError = obtenerMensajeErrorHttp(
           error,
           'No fue posible seleccionar la caja.'
         );
@@ -288,7 +290,7 @@ export class CajasProvisionComponent implements OnInit {
 
         this.cargando = false;
 
-        this.mensajeError = this.obtenerMensajeError(
+        this.mensajeError = obtenerMensajeErrorHttp(
           error,
           'No fue posible preparar la apertura de la caja.'
         );
@@ -414,7 +416,7 @@ export class CajasProvisionComponent implements OnInit {
 
         this.abriendo = false;
 
-        this.mensajeError = this.obtenerMensajeError(
+        this.mensajeError = obtenerMensajeErrorHttp(
           error,
           'No fue posible iniciar la caja.'
         );
@@ -488,7 +490,7 @@ export class CajasProvisionComponent implements OnInit {
         this.modoCambio = false;
         this.cargando = false;
 
-        this.mensajeError = this.obtenerMensajeError(
+        this.mensajeError = obtenerMensajeErrorHttp(
           error,
           'No fue posible consultar las cajas disponibles para el cambio.'
         );
@@ -600,7 +602,7 @@ export class CajasProvisionComponent implements OnInit {
 
         this.cambiando = false;
 
-        this.mensajeError = this.obtenerMensajeError(
+        this.mensajeError = obtenerMensajeErrorHttp(
           error,
           'No fue posible cambiar la caja.'
         );
@@ -633,32 +635,5 @@ export class CajasProvisionComponent implements OnInit {
   private limpiarMensajes(): void {
     this.mensajeError = '';
     this.mensajeExito = '';
-  }
-
-
-  private obtenerMensajeError(
-    error: HttpErrorResponse,
-    mensajePredeterminado: string
-  ): string {
-
-    if (
-      typeof error.error === 'string' &&
-      error.error.trim()
-    ) {
-      return error.error;
-    }
-
-
-    if (
-      error.error &&
-      typeof error.error === 'object' &&
-      typeof error.error.message === 'string' &&
-      error.error.message.trim()
-    ) {
-      return error.error.message;
-    }
-
-
-    return mensajePredeterminado;
-  }
+  }
 }

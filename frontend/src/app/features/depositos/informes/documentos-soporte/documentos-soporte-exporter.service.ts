@@ -146,7 +146,8 @@ export class DocumentosSoporteExporterService {
       filtros: [
         ['Agencia', `${ag.codigoAgencia} - ${ag.nombreAgencia}`],
         ['Fecha inicial', filtros.fechaDesde || ''],
-        ['Fecha final', filtros.fechaHasta || '']
+        ['Fecha final', filtros.fechaHasta || ''],
+        ['Tipo de soporte', filtros.descripcionTipo || 'TODOS']
       ],
 
       columnas: [

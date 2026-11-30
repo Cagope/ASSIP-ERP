@@ -52,10 +52,10 @@ public class InteresMensualSMContabilidadService {
                 String.valueOf(forma.get("nombre_forma"));
 
         BigDecimal tasaInteres =
-                (BigDecimal) forma.get("tasa_interes_forma");
+                convertirBigDecimal(forma.get("tasa_interes_forma"));
 
         BigDecimal valorMinimo =
-                (BigDecimal) forma.get("valor_minimo");
+                convertirBigDecimal(forma.get("valor_minimo"));
 
         Integer idCuentaGasto =
                 ((Number) forma.get("cuenta_gasto")).intValue();
@@ -274,4 +274,9 @@ public class InteresMensualSMContabilidadService {
                 ? BigDecimal.ZERO
                 : value;
     }
+    /** Convierte valores numéricos JDBC sin asumir su tipo concreto. */
+    private static BigDecimal convertirBigDecimal(Object valor) {
+        return valor == null ? null : new BigDecimal(valor.toString());
+    }
+
 }

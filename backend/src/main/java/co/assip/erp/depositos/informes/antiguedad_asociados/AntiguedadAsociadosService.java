@@ -21,12 +21,13 @@ public class AntiguedadAsociadosService {
     private final AntiguedadAsociadosRepository repository;
 
     public AntiguedadAsociadosResponseDTO consultar(
-            AntiguedadAsociadosRequestDTO request
+            AntiguedadAsociadosRequestDTO request,
+            List<Integer> agencias
     ) {
         validar(request);
 
         List<AntiguedadAsociadosItemDTO> items =
-                repository.consultar(request);
+                repository.consultar(request, agencias);
 
         List<AntiguedadAsociadosResumenDTO> resumen =
                 construirResumen(items);
@@ -150,7 +151,7 @@ public class AntiguedadAsociadosService {
             throw new RuntimeException("La fecha de corte es obligatoria.");
         }
 
-        if (request.getIdAgencia() == null || request.getIdAgencia() == 0) {
+        if (request.getIdAgencia() == null) {
             throw new RuntimeException("Debe seleccionar una agencia.");
         }
 

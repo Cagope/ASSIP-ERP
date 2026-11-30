@@ -1,12 +1,11 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   HttpErrorResponse
@@ -34,13 +33,12 @@ import {
   selector: 'app-carta-instrucciones',
   standalone: true,
 
-  imports: [
-    CommonModule
-  ],
+  imports: [],
 
   templateUrl:
     './carta-instrucciones.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './carta-instrucciones.component.scss'
 })

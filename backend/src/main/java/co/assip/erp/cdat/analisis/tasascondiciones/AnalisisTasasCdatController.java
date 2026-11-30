@@ -6,6 +6,9 @@ import co.assip.erp.cdat.analisis.tasascondiciones.dto.AnalisisTasasCdatDetalleD
 import co.assip.erp.cdat.analisis.tasascondiciones.dto.AnalisisTasasCdatRangoSaldoDTO;
 import co.assip.erp.cdat.analisis.tasascondiciones.dto.AnalisisTasasCdatResumenDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -29,15 +32,21 @@ public class AnalisisTasasCdatController {
     private final AnalisisTasasCdatService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final JdbcTemplate jdbcTemplate;
 
     public AnalisisTasasCdatController(
             AnalisisTasasCdatService service,
             UsuarioSesionService usuarioSesionService,
-            AccessValidator accessValidator
+            AccessValidator accessValidator,
+            LogEventoService logEventoService,
+            JdbcTemplate jdbcTemplate
     ) {
         this.service = service;
         this.usuarioSesionService = usuarioSesionService;
         this.accessValidator = accessValidator;
+        this.logEventoService = logEventoService;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     // =========================================================
@@ -75,20 +84,47 @@ public class AnalisisTasasCdatController {
             String amortizacion,
 
             @RequestParam(required = false)
-            String rangoSaldo
-    ) {
+            String rangoSaldo,
 
+            @RequestParam(defaultValue = "false")
+            boolean auditarConsulta,
+
+            HttpServletRequest request
+    ) {
         validarAcceso();
 
-        return ResponseEntity.ok(
-                service.obtenerResumen(
-                        fechaCorte,
-                        idAgencia,
-                        plazoMeses,
-                        amortizacion,
-                        rangoSaldo
-                )
+        AnalisisTasasCdatResumenDTO resultado = service.obtenerResumen(
+                fechaCorte,
+                idAgencia,
+                plazoMeses,
+                amortizacion,
+                rangoSaldo
         );
+
+        if (auditarConsulta) {
+            String descripcion = "CONSULTAR TASAS Y CONDICIONES CDAT: fecha corte=" + fechaCorte
+                    + "; agencia=" + (idAgencia == null || idAgencia == 0 ? "TODAS" : codigoAgencia(idAgencia))
+                    + "; plazo meses=" + (plazoMeses == null || plazoMeses == 0 ? "TODOS" : plazoMeses)
+                    + "; amortización=" + (amortizacion == null || amortizacion.isBlank() ? "TODAS" : amortizacion)
+                    + "; rango saldo=" + (rangoSaldo == null || rangoSaldo.isBlank() ? "TODOS" : rangoSaldo)
+                    + "; CDAT=" + resultado.getCantidadCdats()
+                    + "; depositantes=" + resultado.getCantidadDepositantes()
+                    + "; saldo total=" + resultado.getSaldoTotal()
+                    + "; saldo promedio=" + resultado.getSaldoPromedio()
+                    + "; tasa nominal ponderada=" + resultado.getTasaNominalPonderada()
+                    + "; tasa efectiva ponderada=" + resultado.getTasaEfectivaPonderada()
+                    + "; plazo ponderado meses=" + resultado.getPlazoPonderadoMeses() + ".";
+
+            logEventoService.registrarEvento(
+                    usuarioSesionService.idUsuario(),
+                    "CDAT",
+                    "CONSULTAR TASAS Y CONDICIONES CDAT",
+                    descripcion,
+                    request
+            );
+        }
+
+        return ResponseEntity.ok(resultado);
     }
 
     // =========================================================
@@ -214,4 +250,12 @@ public class AnalisisTasasCdatController {
                 PERMISO
         );
     }
+    private String codigoAgencia(Integer idAgencia) {
+        return jdbcTemplate.query(
+                "SELECT codigo_agencia FROM general.agencias WHERE id_agencia = ?",
+                rs -> rs.next() ? rs.getString(1).trim() : "NO DISPONIBLE",
+                idAgencia
+        );
+    }
+
 }

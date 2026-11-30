@@ -26,7 +26,7 @@ public class LogEvento {
     @Column(name = "id_log")
     private Integer idLog;
 
-    @Column(name = "id_usuario", nullable = false)
+    @Column(name = "id_usuario")
     private Integer idUsuario;
 
     @Column(name = "modulo", length = 100, nullable = false)
@@ -46,6 +46,9 @@ public class LogEvento {
 
     @Column(name = "user_agent")
     private String userAgent;
+
+    @Column(name = "resultado", length = 20)
+    private String resultado;
 
     // 🔹 Hook automático: si no se define fechaEvento, se coloca antes de persistir
     @PrePersist

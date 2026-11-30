@@ -1,6 +1,10 @@
 package co.assip.erp.hojavida.financieros;
 
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import co.assip.erp.hojavida.datos_personales.DatosPersonales;
+import co.assip.erp.hojavida.datos_personales.DatosPersonalesRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 
@@ -8,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 🌐 Controlador REST — Financieros
@@ -34,15 +39,21 @@ public class FinancieroController {
     private final FinancieroService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
+    private final DatosPersonalesRepository datosPersonalesRepository;
 
     public FinancieroController(
             FinancieroService service,
             UsuarioSesionService usuarioSesionService,
-            AccessValidator accessValidator
+            AccessValidator accessValidator,
+            LogEventoService logEventoService,
+            DatosPersonalesRepository datosPersonalesRepository
     ) {
         this.service = service;
         this.usuarioSesionService = usuarioSesionService;
         this.accessValidator = accessValidator;
+        this.logEventoService = logEventoService;
+        this.datosPersonalesRepository = datosPersonalesRepository;
     }
 
     // =========================================================
@@ -87,13 +98,16 @@ public class FinancieroController {
 
     @PostMapping
     public ResponseEntity<Financiero> crear(
-            @RequestBody Financiero f
+            @RequestBody Financiero f,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
         try {
-            return ResponseEntity.ok(service.crear(f));
+            Financiero guardado = service.crear(f);
+            registrarAuditoria("CREAR DATOS FINANCIEROS", guardado, request);
+            return ResponseEntity.ok(guardado);
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().build();
         }
@@ -102,26 +116,73 @@ public class FinancieroController {
     @PutMapping("/{id}")
     public ResponseEntity<Financiero> actualizar(
             @PathVariable Integer id,
-            @RequestBody Financiero f
+            @RequestBody Financiero f,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        return service.actualizar(id, f)
-                .map(ResponseEntity::ok)
+        Optional<Financiero> guardado = service.actualizar(id, f);
+        guardado.ifPresent(registro ->
+                registrarAuditoria("MODIFICAR DATOS FINANCIEROS", registro, request)
+        );
+        return guardado.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable Integer id
+            @PathVariable Integer id,
+            HttpServletRequest request
     ) {
 
         validarAcceso(PERMISO_EDIT);
 
-        service.eliminar(id);
+        Optional<Financiero> anterior = service.buscarPorId(id);
+        if (anterior.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
 
-        return ResponseEntity.noContent().build();
+        if (service.eliminar(id)) {
+            registrarAuditoria("ELIMINAR DATOS FINANCIEROS", anterior.get(), request);
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.notFound().build();
+    }
+
+    // =========================================================
+    // AUDITORÍA FUNCIONAL
+    // =========================================================
+
+    private void registrarAuditoria(
+            String accion,
+            Financiero financiero,
+            HttpServletRequest request
+    ) {
+        String titular = datosPersonalesRepository.findById(financiero.getIdDatosPersonal())
+                .map(this::describirTitular)
+                .orElse("persona con identificador " + financiero.getIdDatosPersonal());
+
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "HOJA_VIDA",
+                accion,
+                accion + " del titular " + titular + ".",
+                request
+        );
+    }
+
+    private String describirTitular(DatosPersonales persona) {
+        String nombre = String.join(" ",
+                valor(persona.getNombres()),
+                valor(persona.getPrimerApellido()),
+                valor(persona.getSegundoApellido())
+        ).trim();
+        return nombre + ", documento " + valor(persona.getDocumento());
+    }
+
+    private static String valor(String texto) {
+        return texto == null ? "" : texto.trim();
     }
 
     // =========================================================

@@ -316,3 +316,13 @@ tfoot {
     width: 100%;
   }
 }
+
+/* Estandar institucional: únicamente botones principales de consulta y exportación. */
+.acciones button.primario {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+.acciones button.primario:hover:not(:disabled) {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}

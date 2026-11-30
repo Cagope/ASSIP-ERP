@@ -1,6 +1,6 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, inject } from '@angular/core';
+import { Component, OnDestroy, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
@@ -32,6 +32,7 @@ import {
     ConsultaCreditosBuscadorComponent
   ],
   templateUrl: './reversion-pagos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./reversion-pagos.component.scss']
 })
 export class ReversionPagosComponent implements OnDestroy {

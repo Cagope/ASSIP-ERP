@@ -17,22 +17,31 @@
 
         <select
           [(ngModel)]="filtros.agencia"
-          name="agencia">
+          name="agencia" [disabled]="cargando">
 
           <option [ngValue]="0">
-            Todas
+            TODAS
           </option>
 
-          <option
-            *ngFor="let a of agencias"
-            [ngValue]="a.idAgencia">
-
-            {{ a.nombreAgencia }}
-
-          </option>
+          @for (a of agencias; track a) {
+            <option
+              [ngValue]="a.idAgencia">
+              {{ a.nombreAgencia }}
+            </option>
+          }
 
         </select>
 
+      </div>
+
+      <div class="f-row f-row-agencia">
+        <label>Forma de ahorro</label>
+        <select [(ngModel)]="filtros.codigoForma" name="codigoForma" [disabled]="cargando">
+          <option [ngValue]="'0'">TODAS</option>
+          @for (f of formas; track f.codigoForma) {
+            <option [ngValue]="('00' + f.codigoForma).slice(-2)">{{ f.codigoForma }} - {{ f.nombreForma }}</option>
+          }
+        </select>
       </div>
 
       <div class="f-row f-row-fecha">
@@ -42,158 +51,136 @@
         <input
           type="date"
           [(ngModel)]="filtros.fechaCorte"
-          name="fechaCorte" />
+          name="fechaCorte" [disabled]="cargando" />
 
-      </div>
-
-      <div class="form-actions form-actions-top">
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="limpiar()">
-
-          Limpiar
-
-        </button>
-
-        <button
-          type="submit"
-          class="btn btn--primary">
-
-          Buscar
-
-        </button>
-
-      </div>
-
-    </form>
-
-  </div>
-
-  <div *ngIf="cargando" class="loading">Cargando...</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
-
-  <div class="card" *ngIf="resumen">
-
-    <section class="resumen">
-      <h3>Resumen del informe</h3>
-
-      <div class="cards">
-        <div class="card blue">
-          <div class="label">Cuentas con saldo</div>
-          <div class="value big right">{{ resumen.totalCuentas }}</div>
         </div>
 
-        <div class="card green">
-          <div class="label">Saldo total</div>
-          <div class="value big right">
-            {{ resumen.totalSaldos | number:'1.0-0' }}
-          </div>
+        <div class="form-actions form-actions-top">
+
+          <button
+            type="submit"
+            class="btn btn--primary" [disabled]="cargando">
+            BUSCAR
+          </button>
+
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="limpiar()" [disabled]="cargando">
+            LIMPIAR
+          </button>
+
         </div>
-      </div>
-    </section>
 
-    <p *ngIf="items.length > 0" class="note">
-      Los datos completos se exportan solamente en Excel.
-    </p>
-
-    <div *ngIf="items.length > 0" class="form-actions">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="exportar()"
-        [disabled]="items.length === 0">
-        Exportar Excel
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="imprimir()"
-        [disabled]="resumenAgencias.length === 0">
-        Imprimir
-      </button>
+      </form>
 
     </div>
 
+    @if (cargando) {
+      <div class="loading">Cargando...</div>
+    }
+    @if (error) {
+      <div class="error">{{ error }}</div>
+    }
+
+    @if (resumen) {
+      <div class="card">
+        <section class="resumen">
+          <h3>Resumen del informe</h3>
+          <div class="cards">
+            <div class="card blue">
+              <div class="label">Cuentas con saldo</div>
+              <div class="value big right">{{ resumen.totalCuentas }}</div>
+            </div>
+            <div class="card green">
+              <div class="label">Saldo total</div>
+              <div class="value big right">
+                {{ resumen.totalSaldos | number:'1.0-0' }}
+              </div>
+            </div>
+          </div>
+        </section>
+        @if (items.length > 0) {
+          <p class="note">
+            Los datos completos se exportan solamente en Excel.
+          </p>
+        }
+        @if (items.length > 0) {
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="exportar()"
+              [disabled]="items.length === 0">
+              EXPORTAR EXCEL
+            </button>
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="imprimir()"
+              [disabled]="resumenAgencias.length === 0">
+              IMPRIMIR
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    @if (resumenAgencias.length > 0) {
+      <div class="card resumen-agencias">
+        <h3 class="mt-3">
+          Resumen por agencia y forma
+        </h3>
+        @for (ag of resumenAgencias; track ag) {
+          <h4 class="agencia-title">
+            {{ ag.codigoAgencia }} — {{ ag.nombreAgencia }}
+          </h4>
+          <table class="tabla-resumen">
+            <thead>
+              <tr>
+                <th>Cod. Forma</th>
+                <th>Nombre forma</th>
+                <th class="right">Cuentas</th>
+                <th class="right">Débitos</th>
+                <th class="right">Créditos</th>
+                <th class="right">Saldo</th>
+                <th class="right">Promedio</th>
+                <th class="right">Mínimo</th>
+                <th class="right">Máximo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of ag.formas; track f) {
+                <tr>
+                  <td>{{ f.codigoForma }}</td>
+                  <td>{{ f.nombreForma }}</td>
+                  <td class="right">
+                    {{ f.cantidad | number:'1.0-0' }}
+                  </td>
+                  <td class="right">
+                    {{ f.totalDebitos | number:'1.0-0' }}
+                  </td>
+                  <td class="right">
+                    {{ f.totalCreditos | number:'1.0-0' }}
+                  </td>
+                  <td class="right">
+                    {{ f.saldo | number:'1.0-0' }}
+                  </td>
+                  <td class="right">
+                    {{ f.saldoPromedio | number:'1.0-0' }}
+                  </td>
+                  <td class="right">
+                    {{ f.saldoMinimo | number:'1.0-0' }}
+                  </td>
+                  <td class="right">
+                    {{ f.saldoMaximo | number:'1.0-0' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    }
+
   </div>
-
-  <div *ngIf="resumenAgencias.length > 0" class="card resumen-agencias">
-
-    <h3 class="mt-3">
-      Resumen por agencia y forma
-    </h3>
-
-    <ng-container *ngFor="let ag of resumenAgencias">
-
-      <h4 class="agencia-title">
-        {{ ag.codigoAgencia }} — {{ ag.nombreAgencia }}
-      </h4>
-
-      <table class="tabla-resumen">
-
-        <thead>
-
-        <tr>
-          <th>Cod. Forma</th>
-          <th>Nombre forma</th>
-          <th class="right">Cuentas</th>
-          <th class="right">Débitos</th>
-          <th class="right">Créditos</th>
-          <th class="right">Saldo</th>
-          <th class="right">Promedio</th>
-          <th class="right">Mínimo</th>
-          <th class="right">Máximo</th>
-        </tr>
-
-        </thead>
-
-        <tbody>
-
-        <tr *ngFor="let f of ag.formas">
-
-          <td>{{ f.codigoForma }}</td>
-
-          <td>{{ f.nombreForma }}</td>
-
-          <td class="right">
-            {{ f.cantidad | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ f.totalDebitos | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ f.totalCreditos | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ f.saldo | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ f.saldoPromedio | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ f.saldoMinimo | number:'1.0-0' }}
-          </td>
-
-          <td class="right">
-            {{ f.saldoMaximo | number:'1.0-0' }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </ng-container>
-
-  </div>
-
-</div>

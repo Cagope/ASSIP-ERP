@@ -39,11 +39,12 @@
             Todas
           </option>
 
-          <option
-            *ngFor="let agencia of agencias"
-            [ngValue]="agencia.idAgencia">
-            {{ agencia.nombreAgencia }}
-          </option>
+          @for (agencia of agencias; track agencia) {
+            <option
+              [ngValue]="agencia.idAgencia">
+              {{ agencia.nombreAgencia }}
+            </option>
+          }
 
         </select>
       </div>
@@ -68,28 +69,29 @@
             Todas
           </option>
 
-          <option
-            *ngFor="let forma of formas"
-            [value]="forma.codigoForma">
-            {{ forma.codigoForma }} - {{ forma.nombreForma }}
-          </option>
+          @for (forma of formas; track forma) {
+            <option
+              [value]="forma.codigoForma">
+              {{ forma.codigoForma }} - {{ forma.nombreForma }}
+            </option>
+          }
 
         </select>
       </div>
 
       <div class="form-actions">
         <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="limpiar()">
-          Limpiar
-        </button>
-
-        <button
           type="submit"
           class="btn btn--primary"
           [disabled]="cargando">
           Consultar
+        </button>
+
+        <button
+          type="button"
+          class="btn btn--secondary"
+          (click)="limpiar()">
+          Limpiar
         </button>
       </div>
 
@@ -97,188 +99,173 @@
 
   </div>
 
-  <div
-    *ngIf="cargando"
-    class="loading">
-    Cargando informe...
-  </div>
-
-  <div
-    *ngIf="error"
-    class="error">
-    {{ error }}
-  </div>
-
-  <div
-    class="card"
-    *ngIf="resumen">
-
-    <section class="resumen">
-
-      <h3>Resumen semanal GMF</h3>
-
-      <div class="cards">
-
-        <div class="card resumen-card">
-          <div class="label">Base asumida</div>
-          <div class="value right">
-            {{ resumen.totalBaseAsumido | number:'1.2-2' }}
-          </div>
-          <div class="gmf-line">
-            GMF: {{ resumen.totalGmfAsumido | number:'1.2-2' }}
-          </div>
-        </div>
-
-        <div class="card resumen-card">
-          <div class="label">Base asociado</div>
-          <div class="value right">
-            {{ resumen.totalBaseAsociado | number:'1.2-2' }}
-          </div>
-          <div class="gmf-line">
-            GMF: {{ resumen.totalGmfAsociado | number:'1.2-2' }}
-          </div>
-        </div>
-
-        <div class="card resumen-card">
-          <div class="label">Retiros gravados</div>
-          <div class="value right">
-            {{ resumen.totalBaseRetiro | number:'1.2-2' }}
-          </div>
-          <div class="gmf-line">
-            GMF: {{ resumen.totalGmfRetiro | number:'1.2-2' }}
-          </div>
-        </div>
-
-        <div class="card resumen-card">
-          <div class="label">Valor exento</div>
-          <div class="value right">
-            {{ resumen.totalValorExento | number:'1.2-2' }}
-          </div>
-        </div>
-
-        <div class="card resumen-card">
-          <div class="label">Cheque asumido</div>
-          <div class="value right">
-            {{ resumen.totalBaseChequeAsumido | number:'1.2-2' }}
-          </div>
-          <div class="gmf-line">
-            GMF: {{ resumen.totalGmfChequeAsumido | number:'1.2-2' }}
-          </div>
-        </div>
-
-        <div class="card resumen-card">
-          <div class="label">Cheque exento</div>
-          <div class="value right">
-            {{ resumen.totalBaseChequeExento | number:'1.2-2' }}
-          </div>
-          <div class="gmf-line">
-            GMF: {{ resumen.totalGmfChequeExento | number:'1.2-2' }}
-          </div>
-        </div>
-
-        <div class="card resumen-card total-card">
-          <div class="label">Base gravada total</div>
-          <div class="value right">
-            {{ resumen.totalBaseGravada | number:'1.2-2' }}
-          </div>
-        </div>
-
-        <div class="card resumen-card total-card">
-          <div class="label">GMF total</div>
-          <div class="value right">
-            {{ resumen.totalGmf | number:'1.2-2' }}
-          </div>
-        </div>
-
-      </div>
-
-    </section>
-
+  @if (cargando) {
     <div
-      *ngIf="items.length > 0"
-      class="form-actions-result">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="exportar()">
-        Exportar Excel
-      </button>
-
+      class="loading">
+      Cargando informe...
     </div>
+  }
 
-  </div>
-
-  <div
-    *ngIf="resumen && items.length === 0"
-    class="empty">
-    No se encontraron movimientos para los filtros seleccionados.
-  </div>
-
-  <div
-    class="card"
-    *ngIf="items.length > 0">
-
-    <h3>Detalle</h3>
-
-    <div class="table-container">
-
-      <table class="tabla-detalle">
-
-        <thead>
-        <tr>
-          <th>Fecha</th>
-          <th>Cuenta</th>
-          <th>Movimiento</th>
-          <th>Documento soporte</th>
-          <th>Documento asociado</th>
-          <th>Asociado</th>
-          <th>Forma</th>
-          <th>Estado GMF</th>
-          <th class="right">Base asumida</th>
-          <th class="right">GMF asumido</th>
-          <th class="right">Base asociado</th>
-          <th class="right">GMF asociado</th>
-          <th class="right">Base retiro</th>
-          <th class="right">GMF retiro</th>
-          <th class="right">Valor exento</th>
-          <th class="right">Ch. asumido</th>
-          <th class="right">GMF ch. asumido</th>
-          <th class="right">Ch. exento</th>
-          <th class="right">GMF ch. exento</th>
-        </tr>
-        </thead>
-
-        <tbody>
-        <tr *ngFor="let item of items">
-          <td>{{ item.fechaMovimiento | date:'yyyy-MM-dd' }}</td>
-          <td>{{ item.codigoCuenta }}</td>
-          <td>
-            {{ item.tipoMovimiento }} - {{ item.descripcionMovimiento }}
-          </td>
-          <td>{{ item.documentoSoporte }}</td>
-          <td>{{ item.documentoAsociado }}</td>
-          <td>{{ item.nombreAsociado }}</td>
-          <td>{{ item.codigoForma }} - {{ item.nombreForma }}</td>
-          <td class="center">{{ item.estadoGmfCuenta }}</td>
-          <td class="right">{{ item.baseAsumido | number:'1.2-2' }}</td>
-          <td class="right">{{ item.gmfAsumido | number:'1.2-2' }}</td>
-          <td class="right">{{ item.baseAsociado | number:'1.2-2' }}</td>
-          <td class="right">{{ item.gmfAsociado | number:'1.2-2' }}</td>
-          <td class="right">{{ item.baseRetiro | number:'1.2-2' }}</td>
-          <td class="right">{{ item.gmfRetiro | number:'1.2-2' }}</td>
-          <td class="right">{{ item.valorExento | number:'1.2-2' }}</td>
-          <td class="right">{{ item.baseChequeAsumido | number:'1.2-2' }}</td>
-          <td class="right">{{ item.gmfChequeAsumido | number:'1.2-2' }}</td>
-          <td class="right">{{ item.baseChequeExento | number:'1.2-2' }}</td>
-          <td class="right">{{ item.gmfChequeExento | number:'1.2-2' }}</td>
-        </tr>
-        </tbody>
-
-      </table>
-
+  @if (error) {
+    <div
+      class="error">
+      {{ error }}
     </div>
+  }
 
-  </div>
+  @if (resumen) {
+    <div
+      class="card"
+      >
+      <section class="resumen">
+        <h3>Resumen semanal GMF</h3>
+        <div class="cards">
+          <div class="card resumen-card">
+            <div class="label">Base asumida</div>
+            <div class="value right">
+              {{ resumen.totalBaseAsumido | number:'1.2-2' }}
+            </div>
+            <div class="gmf-line">
+              GMF: {{ resumen.totalGmfAsumido | number:'1.2-2' }}
+            </div>
+          </div>
+          <div class="card resumen-card">
+            <div class="label">Base asociado</div>
+            <div class="value right">
+              {{ resumen.totalBaseAsociado | number:'1.2-2' }}
+            </div>
+            <div class="gmf-line">
+              GMF: {{ resumen.totalGmfAsociado | number:'1.2-2' }}
+            </div>
+          </div>
+          <div class="card resumen-card">
+            <div class="label">Retiros gravados</div>
+            <div class="value right">
+              {{ resumen.totalBaseRetiro | number:'1.2-2' }}
+            </div>
+            <div class="gmf-line">
+              GMF: {{ resumen.totalGmfRetiro | number:'1.2-2' }}
+            </div>
+          </div>
+          <div class="card resumen-card">
+            <div class="label">Valor exento</div>
+            <div class="value right">
+              {{ resumen.totalValorExento | number:'1.2-2' }}
+            </div>
+          </div>
+          <div class="card resumen-card">
+            <div class="label">Cheque asumido</div>
+            <div class="value right">
+              {{ resumen.totalBaseChequeAsumido | number:'1.2-2' }}
+            </div>
+            <div class="gmf-line">
+              GMF: {{ resumen.totalGmfChequeAsumido | number:'1.2-2' }}
+            </div>
+          </div>
+          <div class="card resumen-card">
+            <div class="label">Cheque exento</div>
+            <div class="value right">
+              {{ resumen.totalBaseChequeExento | number:'1.2-2' }}
+            </div>
+            <div class="gmf-line">
+              GMF: {{ resumen.totalGmfChequeExento | number:'1.2-2' }}
+            </div>
+          </div>
+          <div class="card resumen-card total-card">
+            <div class="label">Base gravada total</div>
+            <div class="value right">
+              {{ resumen.totalBaseGravada | number:'1.2-2' }}
+            </div>
+          </div>
+          <div class="card resumen-card total-card">
+            <div class="label">GMF total</div>
+            <div class="value right">
+              {{ resumen.totalGmf | number:'1.2-2' }}
+            </div>
+          </div>
+        </div>
+      </section>
+      @if (items.length > 0) {
+        <div
+          class="form-actions-result">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="exportar()">
+            Exportar Excel
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  @if (resumen && items.length === 0) {
+    <div
+      class="empty">
+      No se encontraron movimientos para los filtros seleccionados.
+    </div>
+  }
+
+  @if (items.length > 0) {
+    <div
+      class="card"
+      >
+      <h3>Detalle</h3>
+      <div class="table-container">
+        <table class="tabla-detalle">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Cuenta</th>
+              <th>Movimiento</th>
+              <th>Documento soporte</th>
+              <th>Documento asociado</th>
+              <th>Asociado</th>
+              <th>Forma</th>
+              <th>Estado GMF</th>
+              <th class="right">Base asumida</th>
+              <th class="right">GMF asumido</th>
+              <th class="right">Base asociado</th>
+              <th class="right">GMF asociado</th>
+              <th class="right">Base retiro</th>
+              <th class="right">GMF retiro</th>
+              <th class="right">Valor exento</th>
+              <th class="right">Ch. asumido</th>
+              <th class="right">GMF ch. asumido</th>
+              <th class="right">Ch. exento</th>
+              <th class="right">GMF ch. exento</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items; track item) {
+              <tr>
+                <td>{{ item.fechaMovimiento | date:'yyyy-MM-dd' }}</td>
+                <td>{{ item.codigoCuenta }}</td>
+                <td>
+                  {{ item.tipoMovimiento }} - {{ item.descripcionMovimiento }}
+                </td>
+                <td>{{ item.documentoSoporte }}</td>
+                <td>{{ item.documentoAsociado }}</td>
+                <td>{{ item.nombreAsociado }}</td>
+                <td>{{ item.codigoForma }} - {{ item.nombreForma }}</td>
+                <td class="center">{{ item.estadoGmfCuenta }}</td>
+                <td class="right">{{ item.baseAsumido | number:'1.2-2' }}</td>
+                <td class="right">{{ item.gmfAsumido | number:'1.2-2' }}</td>
+                <td class="right">{{ item.baseAsociado | number:'1.2-2' }}</td>
+                <td class="right">{{ item.gmfAsociado | number:'1.2-2' }}</td>
+                <td class="right">{{ item.baseRetiro | number:'1.2-2' }}</td>
+                <td class="right">{{ item.gmfRetiro | number:'1.2-2' }}</td>
+                <td class="right">{{ item.valorExento | number:'1.2-2' }}</td>
+                <td class="right">{{ item.baseChequeAsumido | number:'1.2-2' }}</td>
+                <td class="right">{{ item.gmfChequeAsumido | number:'1.2-2' }}</td>
+                <td class="right">{{ item.baseChequeExento | number:'1.2-2' }}</td>
+                <td class="right">{{ item.gmfChequeExento | number:'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
 
 </div>

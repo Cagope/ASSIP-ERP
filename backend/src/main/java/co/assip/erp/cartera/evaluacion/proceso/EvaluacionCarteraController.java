@@ -2,9 +2,11 @@ package co.assip.erp.cartera.evaluacion.proceso;
 
 import co.assip.erp.cartera.evaluacion.proceso.dto.EvaluacionCarteraDTO;
 import co.assip.erp.cartera.evaluacion.proceso.motor.dto.EvaluacionCreditoResultadoDTO;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
@@ -30,6 +32,7 @@ public class EvaluacionCarteraController {
     private final EvaluacionCarteraService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
     // =========================================================
     // LISTAR
@@ -85,14 +88,21 @@ public class EvaluacionCarteraController {
 
     @PostMapping
     public EvaluacionCarteraDTO crear(
-            @RequestBody EvaluacionCarteraDTO dto
+            @RequestBody EvaluacionCarteraDTO dto,
+            HttpServletRequest request
     ) {
 
         validarEdicion();
 
-        return service.crear(
-                dto
-        );
+        EvaluacionCarteraDTO resultado = service.crear(dto);
+
+        auditar("CREAR EVALUACION DE CARTERA",
+                "id evaluacion=" + resultado.getIdEvaluacionCartera()
+                        + "; fecha corte=" + resultado.getFechaCorte()
+                        + "; estado=" + resultado.getEstado(),
+                request);
+
+        return resultado;
     }
 
     // =========================================================
@@ -102,15 +112,23 @@ public class EvaluacionCarteraController {
     @PutMapping("/{idEvaluacionCartera}")
     public EvaluacionCarteraDTO actualizar(
             @PathVariable Integer idEvaluacionCartera,
-            @RequestBody EvaluacionCarteraDTO dto
+            @RequestBody EvaluacionCarteraDTO dto,
+            HttpServletRequest request
     ) {
 
         validarEdicion();
 
-        return service.actualizar(
-                idEvaluacionCartera,
-                dto
-        );
+        EvaluacionCarteraDTO resultado = service.actualizar(idEvaluacionCartera, dto);
+
+        auditar("ACTUALIZAR EVALUACION DE CARTERA",
+                "id evaluacion=" + resultado.getIdEvaluacionCartera()
+                        + "; fecha corte=" + resultado.getFechaCorte()
+                        + "; estado=" + resultado.getEstado()
+                        + "; acta riesgos=" + resultado.getNumeroActaRiesgos()
+                        + "; acta consejo=" + resultado.getNumeroActaConsejo(),
+                request);
+
+        return resultado;
     }
 
     // =========================================================
@@ -121,14 +139,27 @@ public class EvaluacionCarteraController {
 
     @PostMapping("/{idEvaluacionCartera}/ejecutar")
     public List<EvaluacionCreditoResultadoDTO> ejecutarEvaluacion(
-            @PathVariable Integer idEvaluacionCartera
+            @PathVariable Integer idEvaluacionCartera,
+            HttpServletRequest request
     ) {
 
         validarEdicion();
 
-        return service.ejecutarEvaluacion(
-                idEvaluacionCartera
-        );
+        List<EvaluacionCreditoResultadoDTO> resultados =
+                service.ejecutarEvaluacion(idEvaluacionCartera);
+        EvaluacionCarteraDTO evaluacion = service.buscarPorId(idEvaluacionCartera);
+
+        auditar("EJECUTAR EVALUACION DE CARTERA",
+                "id evaluacion=" + idEvaluacionCartera
+                        + "; fecha corte=" + evaluacion.getFechaCorte()
+                        + "; estado=" + evaluacion.getEstado()
+                        + "; resultados devueltos=" + resultados.size()
+                        + "; cantidad creditos=" + evaluacion.getCantidadCreditos()
+                        + "; cantidad asociados=" + evaluacion.getCantidadAsociados()
+                        + "; saldo total evaluado=" + evaluacion.getSaldoTotalEvaluado(),
+                request);
+
+        return resultados;
     }
 
     // =========================================================
@@ -137,14 +168,22 @@ public class EvaluacionCarteraController {
 
     @PutMapping("/{idEvaluacionCartera}/definitiva")
     public EvaluacionCarteraDTO marcarDefinitiva(
-            @PathVariable Integer idEvaluacionCartera
+            @PathVariable Integer idEvaluacionCartera,
+            HttpServletRequest request
     ) {
 
         validarEdicion();
 
-        return service.marcarDefinitiva(
-                idEvaluacionCartera
-        );
+        EvaluacionCarteraDTO resultado = service.marcarDefinitiva(idEvaluacionCartera);
+
+        auditar("MARCAR DEFINITIVA EVALUACION DE CARTERA",
+                "id evaluacion=" + resultado.getIdEvaluacionCartera()
+                        + "; fecha corte=" + resultado.getFechaCorte()
+                        + "; estado=" + resultado.getEstado()
+                        + "; cantidad creditos=" + resultado.getCantidadCreditos(),
+                request);
+
+        return resultado;
     }
 
     // =========================================================
@@ -177,4 +216,23 @@ public class EvaluacionCarteraController {
 
         return usuarioActual;
     }
+
+    // =========================================================
+    // AUDITORÍA FUNCIONAL
+    // =========================================================
+
+    private void auditar(
+            String accion,
+            String detalle,
+            HttpServletRequest request
+    ) {
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CARTERA",
+                accion,
+                accion + ": " + detalle,
+                request
+        );
+    }
+
 }

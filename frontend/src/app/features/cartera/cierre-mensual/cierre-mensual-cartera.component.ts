@@ -1,10 +1,10 @@
-import {
-  CommonModule
-} from '@angular/common';
+import { NOMBRES_MESES } from '../../../shared/constants/meses.constants';
+
 
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -46,16 +46,16 @@ import {
   standalone: true,
 
   imports: [
-    CommonModule,
     FormsModule,
     ProcesamientoCierreComponent,
     ValidacionCierreComponent,
     CuadreCierreComponent
-  ],
+],
 
   templateUrl:
     './cierre-mensual-cartera.component.html',
 
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:
     './cierre-mensual-cartera.component.scss'
 })
@@ -66,7 +66,44 @@ export class CierreMensualCarteraComponent
   // FILTRO / PROCESO
   // =========================================================
 
-  fechaCorte = '';
+  // Captura mensual: el backend sigue recibiendo la fecha de corte ISO.
+  ano: number | null = new Date().getFullYear();
+  mes: number | null = null;
+
+  readonly meses = NOMBRES_MESES;
+
+  get fechaCorte(): string {
+    const ano = Number(this.ano);
+    const mes = Number(this.mes);
+
+    if (this.ano === null || this.mes === null
+        || !Number.isInteger(ano) || ano < 1900 || ano > 9999
+        || !Number.isInteger(mes) || mes < 1 || mes > 12) {
+      return '';
+    }
+
+    const ultimoDia = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+    return `${String(ano).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`;
+  }
+
+  set fechaCorte(valor: string) {
+    const coincidencia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor ?? '');
+    if (!coincidencia) {
+      this.ano = null;
+      this.mes = null;
+      return;
+    }
+    this.ano = Number(coincidencia[1]);
+    this.mes = Number(coincidencia[2]);
+  }
+
+  cambiarPeriodo(): void {
+    // Evitar mostrar el resumen de otro mes después de cambiar el filtro.
+    if (this.cierreSeleccionado?.fechaCorte !== this.fechaCorte) {
+      this.cierreSeleccionado = null;
+    }
+    this.limpiarMensajes();
+  }
 
 
   // =========================================================
@@ -849,21 +886,7 @@ export class CierreMensualCarteraComponent
     const mes =
       Number(partes[1]);
 
-    const meses = [
-      '',
-      'Enero',
-      'Febrero',
-      'Marzo',
-      'Abril',
-      'Mayo',
-      'Junio',
-      'Julio',
-      'Agosto',
-      'Septiembre',
-      'Octubre',
-      'Noviembre',
-      'Diciembre'
-    ];
+    const meses = ['', ...NOMBRES_MESES];
 
     if (mes < 1 || mes > 12) {
       return '';

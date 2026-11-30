@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { HeaderActionsComponent } from '../../../../shared/header-actions/header-actions.component';
@@ -26,6 +26,7 @@ import {
     NumericFormatDirective
   ],
   templateUrl: './antiguedad-asociados.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./antiguedad-asociados.component.scss']
 })
 export class AntiguedadAsociadosComponent implements OnInit {
@@ -49,12 +50,26 @@ export class AntiguedadAsociadosComponent implements OnInit {
 
   cargando = false;
   error = '';
+  fechaConsultada = '';
+  agenciaConsultada = '';
 
   resumen: AntiguedadAsociadosResumen[] = [];
 
   mayoresAntiguedad: AntiguedadAsociadosItem[] = [];
 
   itemsExcel: AntiguedadAsociadosItem[] = [];
+
+  get totalAsociados(): number {
+    return this.resumen.reduce((total, item) => total + Number(item.cantidadAsociados || 0), 0);
+  }
+
+  get totalAportes(): number {
+    return this.resumen.reduce((total, item) => total + Number(item.saldoTotalAportes || 0), 0);
+  }
+
+  get promedioGeneral(): number {
+    return this.totalAsociados > 0 ? this.totalAportes / this.totalAsociados : 0;
+  }
 
   async ngOnInit(): Promise<void> {
     await this.cargarAgencias();
@@ -95,11 +110,6 @@ export class AntiguedadAsociadosComponent implements OnInit {
       return;
     }
 
-    if (!this.filtros.idAgencia) {
-      this.error = 'Debe seleccionar una agencia.';
-      return;
-    }
-
     if (!limite || limite <= 0) {
       this.error = 'Debe indicar un límite válido.';
       return;
@@ -110,16 +120,24 @@ export class AntiguedadAsociadosComponent implements OnInit {
       return;
     }
 
+    const consulta = {
+      fechaCorte: this.filtros.fechaCorte,
+      idAgencia: Number(this.filtros.idAgencia),
+      limitePantalla: limite
+    };
+    const agencia = consulta.idAgencia === 0
+      ? 'TODAS LAS AUTORIZADAS'
+      : (this.agencias.find(a => a.idAgencia === consulta.idAgencia)?.nombreAgencia || String(consulta.idAgencia));
+
     this.cargando = true;
 
     try {
 
       const response =
-        await this.api.consultar({
-          fechaCorte: this.filtros.fechaCorte,
-          idAgencia: Number(this.filtros.idAgencia),
-          limitePantalla: limite
-        });
+        await this.api.consultar(consulta);
+
+      this.fechaConsultada = consulta.fechaCorte;
+      this.agenciaConsultada = agencia;
 
       this.resumen =
         response.resumen || [];
@@ -159,6 +177,8 @@ export class AntiguedadAsociadosComponent implements OnInit {
     this.mayoresAntiguedad = [];
 
     this.itemsExcel = [];
+    this.fechaConsultada = '';
+    this.agenciaConsultada = '';
 
     this.error = '';
 
@@ -169,7 +189,8 @@ export class AntiguedadAsociadosComponent implements OnInit {
     this.exporter.exportarExcel(
       this.resumen,
       this.itemsExcel,
-      this.filtros.fechaCorte
+      this.fechaConsultada,
+      this.agenciaConsultada
     );
 
   }

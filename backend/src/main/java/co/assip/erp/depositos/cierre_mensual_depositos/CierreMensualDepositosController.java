@@ -7,6 +7,8 @@ import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
 import co.assip.erp.seguridad.usuarios.Usuario;
 import lombok.RequiredArgsConstructor;
+import co.assip.erp.seguridad.auditoria.LogEventoService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,6 +24,7 @@ public class CierreMensualDepositosController {
     private final CierreMensualDepositosService service;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
+    private final LogEventoService logEventoService;
 
 
     // =========================================================
@@ -55,14 +58,18 @@ public class CierreMensualDepositosController {
 
     @PostMapping("/generar")
     public CierreMensualDepositosApplyResponseDTO generar(
-            @RequestBody CierreMensualDepositosRequestDTO request
+            @RequestBody CierreMensualDepositosRequestDTO request,
+            HttpServletRequest httpRequest
     ) {
 
         validarAcceso();
 
-        return service.generar(
-                request
-        );
+        CierreMensualDepositosApplyResponseDTO resultado = service.generar(request);
+        registrarAuditoria("GENERAR FOTOGRAFIA MENSUAL DE DEPOSITOS",
+                "fecha corte=" + request.getFechaCierre()
+                        + "; id cierre=" + resultado.getIdCierreMensual()
+                        + "; mensaje=" + resultado.getMensaje(), httpRequest);
+        return resultado;
     }
 
 
@@ -76,14 +83,18 @@ public class CierreMensualDepositosController {
 
     @PostMapping("/{idCierre}/regenerar")
     public CierreMensualDepositosApplyResponseDTO regenerar(
-            @PathVariable Long idCierre
+            @PathVariable Long idCierre,
+            HttpServletRequest httpRequest
     ) {
 
         validarAcceso();
 
-        return service.regenerar(
-                idCierre
-        );
+        CierreMensualDepositosApplyResponseDTO resultado = service.regenerar(idCierre);
+        registrarAuditoria("REGENERAR FOTOGRAFIA MENSUAL DE DEPOSITOS",
+                "id cierre solicitado=" + idCierre
+                        + "; id cierre=" + resultado.getIdCierreMensual()
+                        + "; mensaje=" + resultado.getMensaje(), httpRequest);
+        return resultado;
     }
 
 
@@ -97,14 +108,18 @@ public class CierreMensualDepositosController {
 
     @PostMapping("/{idCierre}/cerrar")
     public CierreMensualDepositosApplyResponseDTO cerrarFotografia(
-            @PathVariable Long idCierre
+            @PathVariable Long idCierre,
+            HttpServletRequest httpRequest
     ) {
 
         validarAcceso();
 
-        return service.cerrarFotografia(
-                idCierre
-        );
+        CierreMensualDepositosApplyResponseDTO resultado = service.cerrarFotografia(idCierre);
+        registrarAuditoria("CERRAR FOTOGRAFIA MENSUAL DE DEPOSITOS",
+                "id cierre solicitado=" + idCierre
+                        + "; id cierre=" + resultado.getIdCierreMensual()
+                        + "; mensaje=" + resultado.getMensaje(), httpRequest);
+        return resultado;
     }
 
 
@@ -146,20 +161,32 @@ public class CierreMensualDepositosController {
 
     @DeleteMapping("/{idCierre}")
     public void eliminar(
-            @PathVariable Long idCierre
+            @PathVariable Long idCierre,
+            HttpServletRequest httpRequest
     ) {
 
         validarAcceso();
 
-        service.eliminar(
-                idCierre
-        );
+        service.eliminar(idCierre);
+        registrarAuditoria("ELIMINAR PRECIERRE MENSUAL DE DEPOSITOS",
+                "id cierre eliminado=" + idCierre, httpRequest);
     }
 
 
     // =========================================================
     // SEGURIDAD
     // =========================================================
+
+    // Auditoría institucional: cierre consolidado de todas las agencias.
+    private void registrarAuditoria(String accion, String detalle, HttpServletRequest request) {
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "DEPOSITOS",
+                accion,
+                detalle + "; alcance=todas las agencias",
+                request
+        );
+    }
 
     private void validarAcceso() {
 

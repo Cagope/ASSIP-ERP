@@ -31,12 +31,6 @@ button {
   transition: background-color .15s ease, border-color .15s ease;
 }
 button:disabled { opacity: .55; cursor: not-allowed; }
-.encabezado > button {
-  border-color: #047857;
-  background: #047857;
-  color: white;
-}
-.encabezado > button:hover:not(:disabled) { background: #065f46; }
 .filtros {
   display: flex;
   flex-direction: column;
@@ -125,14 +119,17 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .acciones {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   flex-wrap: wrap;
   gap: 10px;
 }
-.btn-consultar { border-color: #047857; background: #047857; color: #fff; }
-.btn-consultar:hover:not(:disabled) { background: #065f46; }
+.btn-consultar { border-color: #2563eb; background: #2563eb; color: #fff; }
+.btn-consultar:hover:not(:disabled) { background: #1d4ed8; }
 .btn-limpiar { border-color: #cbd5e1; background: #fff; color: #374151; }
 .btn-limpiar:hover:not(:disabled) { background: #f3f4f6; }
+.btn-exportar { border-color: #cbd5e1; background: #fff; color: #374151; }
+.btn-exportar:hover:not(:disabled) { background: #f3f4f6; }
+.acciones button { height: 36px; min-height: 36px; padding: 0 14px; text-transform: uppercase; }
 .error {
   margin: 0;
   padding: 12px 14px;

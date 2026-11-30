@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -19,12 +19,12 @@ import { ConceptosNominaExporterService } from './conceptos-nomina-exporter.serv
   selector: 'app-conceptos-nomina-list',
   templateUrl: './conceptos-nomina-list.component.html',
   styleUrls: ['./conceptos-nomina-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     RouterModule,
     FormsModule,
     HeaderActionsComponent
-  ],
+],
 })
 export class ConceptosNominaListComponent implements OnInit {
 
@@ -38,7 +38,30 @@ export class ConceptosNominaListComponent implements OnInit {
   items: ConceptoNominaListDTO[] = [];
   loading = false;
 
-  q = '';
+  filtroCodigo = '';
+  filtroNombre = '';
+  filtroTipo = '';
+  private codigoAplicado = '';
+  private nombreAplicado = '';
+  private tipoAplicado = '';
+
+  get tiposDisponibles(): string[] {
+    return [...new Set(this.items.map(x => x.tipoConcepto).filter((x): x is string => !!x))]
+      .sort((a, b) => a.localeCompare(b));
+  }
+
+  buscar(): void {
+    this.codigoAplicado = this.filtroCodigo.trim().toLowerCase();
+    this.nombreAplicado = this.filtroNombre.trim().toLowerCase();
+    this.tipoAplicado = this.filtroTipo;
+  }
+
+  limpiar(): void {
+    this.filtroCodigo = '';
+    this.filtroNombre = '';
+    this.filtroTipo = '';
+    this.buscar();
+  }
 
   // =========================================================
   // PERMISOS
@@ -81,19 +104,12 @@ export class ConceptosNominaListComponent implements OnInit {
   // =========================================================
 
   get filtrados(): ConceptoNominaListDTO[] {
-    const q = this.q.trim().toLowerCase();
-
-    if (!q) {
-      return this.items;
-    }
-
     return this.items.filter(x =>
-      x.codigoConcepto.toLowerCase().includes(q) ||
-      x.nombreConcepto.toLowerCase().includes(q) ||
-      x.tipoConcepto.toLowerCase().includes(q)
+      (!this.codigoAplicado || (x.codigoConcepto ?? '').toLowerCase().includes(this.codigoAplicado)) &&
+      (!this.nombreAplicado || (x.nombreConcepto ?? '').toLowerCase().includes(this.nombreAplicado)) &&
+      (!this.tipoAplicado || x.tipoConcepto === this.tipoAplicado)
     );
   }
-
   // =========================================================
   // HEADER
   // =========================================================

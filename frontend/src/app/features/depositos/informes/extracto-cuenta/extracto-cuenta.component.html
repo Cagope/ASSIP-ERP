@@ -7,7 +7,7 @@
     [mostrarExportar]="false">
   </app-header-actions>
 
-  <div class="card no-print">
+  <div class="card no-print card-consulta">
 
     <form
       class="filtros-busqueda"
@@ -19,451 +19,362 @@
         <input
           type="text"
           [(ngModel)]="filtrosBusqueda.documento"
-          name="documento">
-      </div>
-
-      <div class="f-row">
-        <label>Nombres</label>
-
-        <input
-          type="text"
-          [(ngModel)]="filtrosBusqueda.nombres"
-          name="nombres">
-      </div>
-
-      <div class="f-row">
-        <label>Primer apellido</label>
-
-        <input
-          type="text"
-          [(ngModel)]="filtrosBusqueda.primerApellido"
-          name="primerApellido">
-      </div>
-
-      <div class="f-row">
-        <label>Segundo apellido</label>
-
-        <input
-          type="text"
-          [(ngModel)]="filtrosBusqueda.segundoApellido"
-          name="segundoApellido">
-      </div>
-
-      <div class="f-row">
-        <label>Código cuenta</label>
-
-        <input
-          type="text"
-          [(ngModel)]="filtrosBusqueda.codigoCuenta"
-          name="codigoCuenta">
-      </div>
-
-      <div class="form-actions">
-
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="limpiar()">
-          Limpiar
-        </button>
-
-        <button
-          type="submit"
-          class="btn btn--primary"
-          [disabled]="cargandoBusqueda">
-          Buscar
-        </button>
-
-      </div>
-
-    </form>
-
-  </div>
-
-  <div
-    *ngIf="cargandoBusqueda"
-    class="loading no-print">
-    Buscando cuentas...
-  </div>
-
-  <div
-    *ngIf="error"
-    class="error no-print">
-    {{ error }}
-  </div>
-
-  <div
-    *ngIf="cuentas.length > 0"
-    class="card no-print">
-
-    <h3>Cuentas encontradas</h3>
-
-    <div class="table-container">
-
-      <table class="tabla-resumen">
-
-        <thead>
-        <tr>
-          <th>Cuenta</th>
-          <th>Documento</th>
-          <th>Nombre</th>
-          <th>Forma</th>
-          <th>Agencia</th>
-          <th class="right">Saldo actual</th>
-          <th></th>
-        </tr>
-        </thead>
-
-        <tbody>
-
-        <tr
-          *ngFor="let c of cuentas"
-          [class.selected]="cuentaSeleccionada?.idCuentaAhorro === c.idCuentaAhorro">
-
-          <td>{{ c.codigoCuenta }}</td>
-          <td>{{ c.documento }}</td>
-          <td>{{ c.nombreCompleto }}</td>
-          <td>{{ c.codigoForma }} - {{ c.nombreForma }}</td>
-          <td>{{ c.nombreAgencia }}</td>
-
-          <td class="right">
-            {{ c.saldoActual | number:'1.2-2' }}
-          </td>
-
-          <td class="right">
-            <button
-              type="button"
-              class="btn btn--secondary"
-              (click)="seleccionarCuenta(c)">
-              Seleccionar
-            </button>
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-  </div>
-
-  <div
-    *ngIf="cuentaSeleccionada"
-    class="card no-print">
-
-    <h3>Cuenta seleccionada</h3>
-
-    <div class="cuenta-box">
-
-      <div>
-        <span>Cuenta</span>
-        <strong>{{ cuentaSeleccionada.codigoCuenta }}</strong>
-      </div>
-
-      <div>
-        <span>Documento</span>
-        <strong>{{ cuentaSeleccionada.documento }}</strong>
-      </div>
-
-      <div>
-        <span>Nombre</span>
-        <strong>{{ cuentaSeleccionada.nombreCompleto }}</strong>
-      </div>
-
-      <div>
-        <span>Forma</span>
-        <strong>
-          {{ cuentaSeleccionada.codigoForma }} -
-          {{ cuentaSeleccionada.nombreForma }}
-        </strong>
-      </div>
-
-      <div>
-        <span>Agencia</span>
-        <strong>{{ cuentaSeleccionada.nombreAgencia }}</strong>
-      </div>
-
-      <div>
-        <span>Saldo actual</span>
-        <strong>{{ cuentaSeleccionada.saldoActual | number:'1.2-2' }}</strong>
-      </div>
-
-    </div>
-
-    <form
-      class="filtros-extracto"
-      (ngSubmit)="consultar()">
-
-      <div class="f-row">
-        <label>Fecha inicial</label>
-
-        <input
-          type="date"
-          [(ngModel)]="filtros.fechaInicial"
-          name="fechaInicial">
-      </div>
-
-      <div class="f-row">
-        <label>Fecha final</label>
-
-        <input
-          type="date"
-          [(ngModel)]="filtros.fechaFinal"
-          name="fechaFinal">
-      </div>
-
-      <div class="form-actions">
-
-        <button
-          type="submit"
-          class="btn btn--primary"
-          [disabled]="cargando">
-          Consultar extracto
-        </button>
-
-      </div>
-
-    </form>
-
-  </div>
-
-  <div
-    *ngIf="cargando"
-    class="loading no-print">
-    Consultando extracto...
-  </div>
-
-  <div
-    *ngIf="resumen"
-    id="extracto-pdf"
-    class="card extracto-print">
-
-    <div class="extracto-header">
-
-      <div>
-        <h2>EXTRACTO DE MOVIMIENTOS</h2>
-        <p>ERP ASSIP SOLIDARIA Y FINANCIERA</p>
-      </div>
-
-      <div class="periodo">
-        <span>Desde</span>
-        <strong>{{ filtros.fechaInicial | date:'yyyy-MM-dd' }}</strong>
-
-        <span>Hasta</span>
-        <strong>{{ filtros.fechaFinal | date:'yyyy-MM-dd' }}</strong>
-      </div>
-
-    </div>
-
-    <div class="datos-asociado">
-
-      <div>
-        <span>Señor(a)</span>
-        <strong>{{ resumen.nombreCompleto }}</strong>
-      </div>
-
-      <div>
-        <span>Documento</span>
-        <strong>{{ resumen.documento }}</strong>
-      </div>
-
-      <div>
-        <span>Dirección</span>
-        <strong>{{ resumen.direccion || '-' }}</strong>
-      </div>
-
-      <div>
-        <span>Cuenta número</span>
-        <strong>{{ resumen.codigoCuenta }}</strong>
-      </div>
-
-      <div>
-        <span>Tipo de depósito</span>
-        <strong>{{ resumen.codigoForma }} - {{ resumen.nombreForma }}</strong>
-      </div>
-
-      <div>
-        <span>Agencia</span>
-        <strong>{{ resumen.nombreAgencia }}</strong>
-      </div>
-
-    </div>
-
-    <div class="resumen-extracto">
-
-      <div>
-        <span>Saldo inicial</span>
-        <strong>{{ resumen.saldoInicial | number:'1.2-2' }}</strong>
-      </div>
-
-      <div>
-        <span>Total créditos</span>
-        <strong>{{ resumen.totalCreditos | number:'1.2-2' }}</strong>
-      </div>
-
-      <div>
-        <span>Total débitos</span>
-        <strong>{{ resumen.totalDebitos | number:'1.2-2' }}</strong>
-      </div>
-
-      <div>
-        <span>Nuevo saldo</span>
-        <strong>{{ resumen.saldoFinal | number:'1.2-2' }}</strong>
-      </div>
-
-    </div>
-
-    <div
-      *ngIf="movimientos.length > 0"
-      class="acciones-extracto no-print">
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="imprimir()">
-        Imprimir
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="exportar()">
-        Exportar Excel
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--secondary"
-        (click)="generarPdf()">
-
-        PDF
-
-      </button>
-
-    </div>
-
-    <div
-      *ngIf="movimientos.length > 0"
-      class="table-container">
-
-      <table class="tabla-extracto">
-
-        <thead>
-
-        <tr>
-
-          <th rowspan="2">
-            Fecha
-          </th>
-
-          <th colspan="2">
-            Concepto
-          </th>
-
-          <th colspan="2">
-            Comprobante
-          </th>
-
-          <th
-            rowspan="2"
-            class="right">
-
-            Débito
-
-          </th>
-
-          <th
-            rowspan="2"
-            class="right">
-
-            Crédito
-
-          </th>
-
-          <th
-            rowspan="2"
-            class="right">
-
-            Saldo
-
-          </th>
-
-        </tr>
-
-        <tr>
-
-          <th>
-            Tipo
-          </th>
-
-          <th>
-            Descripción
-          </th>
-
-          <th>
-            Tipo
-          </th>
-
-          <th>
-            Número
-          </th>
-
-        </tr>
-
-        </thead>
-
-        <tbody>
-
-        <tr *ngFor="let m of movimientos">
-
-          <td>
-            {{ m.fechaMovimiento | date:'yyyy-MM-dd' }}
-          </td>
-
-          <td>
-            {{ m.tipoMovimiento }}
-          </td>
-
-          <td>
-            {{ m.descripcionMovimiento }}
-          </td>
-
-          <td>
-            {{ m.tipoComprobante }}
-          </td>
-
-          <td>
-            {{ m.numeroComprobante }}
-          </td>
-
-          <td class="right">
-            {{ m.debito | number:'1.2-2' }}
-          </td>
-
-          <td class="right">
-            {{ m.credito | number:'1.2-2' }}
-          </td>
-
-          <td class="right">
-            {{ m.saldo | number:'1.2-2' }}
-          </td>
-
-        </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-    <div
-      *ngIf="movimientos.length === 0"
-      class="empty">
-      No hay movimientos en el rango seleccionado.
-    </div>
-
-  </div>
-
-</div>
+          name="documento"
+          autocomplete="on">
+        </div>
+
+        <div class="f-row">
+          <label>Nombres</label>
+
+          <input
+            type="text"
+            [(ngModel)]="filtrosBusqueda.nombres"
+            name="nombres">
+          </div>
+
+          <div class="f-row">
+            <label>Primer apellido</label>
+
+            <input
+              type="text"
+              [(ngModel)]="filtrosBusqueda.primerApellido"
+              name="primerApellido">
+            </div>
+
+            <div class="f-row">
+              <label>Segundo apellido</label>
+
+              <input
+                type="text"
+                [(ngModel)]="filtrosBusqueda.segundoApellido"
+                name="segundoApellido">
+              </div>
+
+              <div class="f-row">
+                <label>Código cuenta</label>
+
+                <input
+                  type="text"
+                  [(ngModel)]="filtrosBusqueda.codigoCuenta"
+                  name="codigoCuenta">
+                </div>
+
+                <div class="form-actions">
+
+                  <button
+                    type="button"
+                    class="btn btn--secondary"
+                    (click)="limpiar()">
+                    Limpiar
+                  </button>
+
+                  <button
+                    type="submit"
+                    class="btn btn--primary"
+                    [disabled]="cargandoBusqueda">
+                    Buscar
+                  </button>
+
+                </div>
+
+              </form>
+
+            </div>
+
+            @if (cargandoBusqueda) {
+              <div
+                class="loading no-print">
+                Buscando cuentas...
+              </div>
+            }
+
+            @if (error) {
+              <div
+                class="error no-print">
+                {{ error }}
+              </div>
+            }
+
+            @if (cuentas.length > 0) {
+              <div
+                class="card no-print">
+                <h3>CUENTAS ENCONTRADAS <small>({{ cuentas.length }})</small></h3>
+                <div class="table-container">
+                  <table class="tabla-resumen tabla-cuentas">
+                    <thead>
+                      <tr>
+                        <th>Cuenta</th>
+                        <th>Documento</th>
+                        <th>Nombre</th>
+                        <th>Forma</th>
+                        <th>Agencia</th>
+                        <th class="right">Saldo actual</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (c of cuentas; track c) {
+                        <tr
+                          [class.selected]="cuentaSeleccionada?.idCuentaAhorro === c.idCuentaAhorro">
+                          <td>{{ c.codigoCuenta?.trim() }}</td>
+                          <td>{{ c.documento }}</td>
+                          <td>{{ c.nombreCompleto }}</td>
+                          <td>{{ c.codigoForma }} - {{ c.nombreForma }}</td>
+                          <td>{{ c.nombreAgencia }}</td>
+                          <td class="right">
+                            {{ c.saldoActual | number:'1.2-2' }}
+                          </td>
+                          <td class="right">
+                            <button
+                              type="button"
+                              class="btn btn--secondary"
+                              (click)="seleccionarCuenta(c)">
+                              Seleccionar
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+
+            @if (cuentaSeleccionada) {
+              <div
+                class="card no-print">
+                <h3>CUENTA SELECCIONADA</h3>
+                <div class="cuenta-box">
+                  <div>
+                    <span>Cuenta</span>
+                    <strong>{{ cuentaSeleccionada.codigoCuenta?.trim() }}</strong>
+                  </div>
+                  <div>
+                    <span>Documento</span>
+                    <strong>{{ cuentaSeleccionada.documento }}</strong>
+                  </div>
+                  <div>
+                    <span>Nombre</span>
+                    <strong>{{ cuentaSeleccionada.nombreCompleto }}</strong>
+                  </div>
+                  <div>
+                    <span>Forma</span>
+                    <strong>
+                      {{ cuentaSeleccionada.codigoForma }} -
+                      {{ cuentaSeleccionada.nombreForma }}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Agencia</span>
+                    <strong>{{ cuentaSeleccionada.nombreAgencia }}</strong>
+                  </div>
+                  <div>
+                    <span>Saldo actual</span>
+                    <strong>{{ cuentaSeleccionada.saldoActual | number:'1.2-2' }}</strong>
+                  </div>
+                </div>
+                <form
+                  class="filtros-extracto"
+                  (ngSubmit)="consultar()">
+                  <div class="f-row">
+                    <label>Fecha inicial</label>
+                    <input
+                      type="date"
+                      [(ngModel)]="filtros.fechaInicial"
+                      name="fechaInicial">
+                    </div>
+                    <div class="f-row">
+                      <label>Fecha final</label>
+                      <input
+                        type="date"
+                        [(ngModel)]="filtros.fechaFinal"
+                        name="fechaFinal">
+                      </div>
+                      <div class="form-actions">
+                        <button
+                          type="submit"
+                          class="btn btn--primary"
+                          [disabled]="cargando">
+                          Consultar extracto
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                }
+
+                @if (cargando) {
+                  <div
+                    class="loading no-print">
+                    Consultando extracto...
+                  </div>
+                }
+
+                @if (resumen) {
+                  <div
+                    id="extracto-pdf"
+                    class="card extracto-print extracto-documento">
+                    <div class="extracto-header">
+                      <div>
+                        <h2>EXTRACTO DE MOVIMIENTOS</h2>
+                        <p>ERP ASSIP SOLIDARIA Y FINANCIERA</p>
+                      </div>
+                      <div class="periodo">
+                        <span>Desde</span>
+                        <strong>{{ filtros.fechaInicial | date:'yyyy-MM-dd' }}</strong>
+                        <span>Hasta</span>
+                        <strong>{{ filtros.fechaFinal | date:'yyyy-MM-dd' }}</strong>
+                      </div>
+                    </div>
+                    <div class="datos-asociado">
+                      <div>
+                        <span>Señor(a)</span>
+                        <strong>{{ resumen.nombreCompleto }}</strong>
+                      </div>
+                      <div>
+                        <span>Documento</span>
+                        <strong>{{ resumen.documento }}</strong>
+                      </div>
+                      <div>
+                        <span>Dirección</span>
+                        <strong>{{ resumen.direccion || '-' }}</strong>
+                      </div>
+                      <div>
+                        <span>Cuenta número</span>
+                        <strong>{{ resumen.codigoCuenta?.trim() }}</strong>
+                      </div>
+                      <div>
+                        <span>Tipo de depósito</span>
+                        <strong>{{ resumen.codigoForma }} - {{ resumen.nombreForma }}</strong>
+                      </div>
+                      <div>
+                        <span>Agencia</span>
+                        <strong>{{ resumen.nombreAgencia }}</strong>
+                      </div>
+                    </div>
+                    <div class="resumen-extracto">
+                      <div>
+                        <span>Saldo inicial</span>
+                        <strong>{{ resumen.saldoInicial | number:'1.2-2' }}</strong>
+                      </div>
+                      <div>
+                        <span>Total créditos</span>
+                        <strong>{{ resumen.totalCreditos | number:'1.2-2' }}</strong>
+                      </div>
+                      <div>
+                        <span>Total débitos</span>
+                        <strong>{{ resumen.totalDebitos | number:'1.2-2' }}</strong>
+                      </div>
+                      <div>
+                        <span>Nuevo saldo</span>
+                        <strong>{{ resumen.saldoFinal | number:'1.2-2' }}</strong>
+                      </div>
+                    </div>
+                    @if (movimientos.length > 0) {
+                      <div class="acciones-extracto no-print">
+                        <div class="acciones-extracto-botones">
+                          <button type="button" class="btn btn--primary extracto-pdf-btn" (click)="generarPdf()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h8" />
+                            </svg>
+                            GENERAR PDF
+                          </button>
+                          <button type="button" class="btn btn--secondary extracto-excel-btn" (click)="exportar()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                              <rect x="4" y="3" width="16" height="18" rx="2" />
+                              <path d="M4 9h16 M4 15h16 M12 9v12" />
+                            </svg>
+                            EXPORTAR EXCEL
+                          </button>
+                        </div>
+                        <small class="extracto-seguridad">PDF protegido con el documento del titular.</small>
+                      </div>
+                    }
+                    @if (movimientos.length > 0) {
+                      <div
+                        class="table-container">
+                        <table class="tabla-extracto tabla-movimientos">
+                          <thead>
+                            <tr>
+                              <th rowspan="2">
+                                Fecha
+                              </th>
+                              <th colspan="2">
+                                Concepto
+                              </th>
+                              <th colspan="2">
+                                Comprobante
+                              </th>
+                              <th
+                                rowspan="2"
+                                class="right">
+                                Débito
+                              </th>
+                              <th
+                                rowspan="2"
+                                class="right">
+                                Crédito
+                              </th>
+                              <th
+                                rowspan="2"
+                                class="right">
+                                Saldo
+                              </th>
+                            </tr>
+                            <tr>
+                              <th>
+                                Tipo
+                              </th>
+                              <th>
+                                Descripción
+                              </th>
+                              <th>
+                                Tipo
+                              </th>
+                              <th>
+                                Número
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (m of movimientos; track m) {
+                              <tr>
+                                <td>
+                                  {{ m.fechaMovimiento | date:'yyyy-MM-dd' }}
+                                </td>
+                                <td>
+                                  {{ m.tipoMovimiento }}
+                                </td>
+                                <td>
+                                  {{ m.descripcionMovimiento }}
+                                </td>
+                                <td>
+                                  {{ m.tipoComprobante }}
+                                </td>
+                                <td>
+                                  {{ m.numeroComprobante }}
+                                </td>
+                                <td class="right">
+                                  {{ m.debito | number:'1.2-2' }}
+                                </td>
+                                <td class="right">
+                                  {{ m.credito | number:'1.2-2' }}
+                                </td>
+                                <td class="right">
+                                  {{ m.saldo | number:'1.2-2' }}
+                                </td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    }
+                    @if (movimientos.length === 0) {
+                      <div
+                        class="empty">
+                        No hay movimientos en el rango seleccionado.
+                      </div>
+                    }
+                  </div>
+                }
+
+              </div>

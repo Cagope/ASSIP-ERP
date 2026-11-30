@@ -2,6 +2,7 @@
 package co.assip.erp.contabilidad.informes.pyg.individual;
 
 import co.assip.erp.contabilidad.informes.pyg.comparado.PyGComparadoService;
+import co.assip.erp.contabilidad.informes.balances.balance_detallado_mensual.BalanceDetalladoMensualRepository;
 import co.assip.erp.contabilidad.informes.pyg.sin_formato.PyGSinFormatoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ public class PyGIndividualService {
     private static final BigDecimal CERO = BigDecimal.ZERO;
 
     private final PyGSinFormatoRepository repository;
+    private final BalanceDetalladoMensualRepository balanceRepository;
     private final PyGComparadoService comparadoService;
 
     public record FilaPyG(
@@ -56,9 +58,19 @@ public class PyGIndividualService {
 
         int nivelMaximo = incluirDetalle ? 6 : 3;
 
+        boolean consolidado = balanceRepository.listarAgencias().stream()
+                .anyMatch(a -> a.idAgencia().equals(idAgencia) && "00".equals(a.codigo()));
+        List<Integer> agencias = consolidado
+                ? balanceRepository.listarAgenciasOperativas().stream()
+                    .map(BalanceDetalladoMensualRepository.Agencia::idAgencia).toList()
+                : List.of(idAgencia);
+        if (agencias.isEmpty()) {
+            throw new IllegalArgumentException("No existen agencias operativas para consolidar.");
+        }
+
         List<PyGSinFormatoRepository.CuentaResultado> cuentas =
                 repository.consultarCuentas(
-                        List.of(idAgencia),
+                        agencias,
                         ano,
                         mes,
                         nivelMaximo

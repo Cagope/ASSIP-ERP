@@ -221,10 +221,13 @@
   grid-template-columns:
     repeat(auto-fit, minmax(280px, 1fr));
   gap: 0.75rem;
+  align-items: stretch;
 }
 
 .deudor-card {
   width: 100%;
+  min-width: 0;
+  height: 100%;
   padding: 0.85rem;
   background: #ffffff;
   border: 1px solid #d1d5db;
@@ -263,10 +266,20 @@
 
   > div {
     min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .estado-badge {
+    flex: 0 0 auto;
+    max-width: 45%;
+    white-space: normal;
+    text-align: center;
   }
 
   strong {
     display: block;
+    overflow-wrap: anywhere;
+    white-space: normal;
     font-size: 0.88rem;
     color: #1f2937;
   }
@@ -301,11 +314,10 @@
 
   strong {
     display: block;
-    overflow: hidden;
     font-size: 0.8rem;
     color: #1f2937;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }
 
@@ -871,4 +883,14 @@
     flex-direction: column;
     gap: 0.2rem;
   }
+}
+
+/* Espacio de desplazamiento para acceder a las acciones inferiores.
+   Se limita a Originación / Análisis, sin afectar el layout general. */
+.page {
+  padding-bottom: 180px;
+}
+
+.page-footer-actions {
+  scroll-margin-bottom: 24px;
 }

@@ -1,7 +1,8 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { interpretarNumeroColombiano, presentarNumeroColombiano } from '../../../../shared/utils/numero-colombiano';
 import { Observable, Subject, takeUntil } from 'rxjs';
 import {
   ConsultaCreditosAsociado,
@@ -24,6 +25,7 @@ import {
     ConsultaCreditosBuscadorComponent
   ],
   templateUrl: './administracion-seguros.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./administracion-seguros.component.scss']
 })
 export class AdministracionSegurosComponent implements OnDestroy {
@@ -37,6 +39,9 @@ export class AdministracionSegurosComponent implements OnDestroy {
   seguroSeleccionado: AdministracionSegurosSeguro | null = null;
   configuracion: AdministracionSegurosConfiguracion = this.configuracionVacia();
 
+  textoPorcentajeBase = '0';
+  textoExtraprima = '0';
+
   activo = true;
   cargando = false;
   guardando = false;
@@ -44,6 +49,41 @@ export class AdministracionSegurosComponent implements OnDestroy {
   aviso: string | null = null;
 
   constructor(private readonly api: AdministracionSegurosApi) {}
+
+  /** Mantiene la presentación colombiana separada del valor numérico del API. */
+  private sincronizarPorcentajes(): void {
+    this.textoPorcentajeBase = presentarNumeroColombiano(
+      this.configuracion.porcentajeBaseSeguro, 6
+    );
+    this.textoExtraprima = presentarNumeroColombiano(
+      this.configuracion.porcentajeExtraprima, 2
+    );
+  }
+
+  cambiarPorcentaje(campo: 'base' | 'extraprima', evento: Event): void {
+    const texto = (evento.target as HTMLInputElement).value;
+    const valor = interpretarNumeroColombiano(texto);
+    if (campo === 'base') {
+      this.textoPorcentajeBase = texto;
+      this.configuracion.porcentajeBaseSeguro = valor ?? Number.NaN;
+    } else {
+      this.textoExtraprima = texto;
+      this.configuracion.porcentajeExtraprima = valor ?? Number.NaN;
+    }
+    this.calcularPorcentajeAplicar();
+  }
+
+  normalizarPorcentaje(campo: 'base' | 'extraprima', evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const valor = campo === 'base'
+      ? this.configuracion.porcentajeBaseSeguro
+      : this.configuracion.porcentajeExtraprima;
+    if (!Number.isFinite(valor)) return;
+    const texto = presentarNumeroColombiano(valor, campo === 'base' ? 6 : 2);
+    input.value = texto;
+    if (campo === 'base') this.textoPorcentajeBase = texto;
+    else this.textoExtraprima = texto;
+  }
 
   /** Busca los créditos activos con saldo del asociado seleccionado. */
   seleccionarAsociado(asociado: ConsultaCreditosAsociado): void {
@@ -148,6 +188,7 @@ export class AdministracionSegurosComponent implements OnDestroy {
           this.seguros = seguros ?? [];
           this.seguroSeleccionado = null;
           this.configuracion = this.configuracionVacia();
+          this.sincronizarPorcentajes();
           this.activo = true;
 
           if (this.seguros.length === 1) {
@@ -185,6 +226,7 @@ export class AdministracionSegurosComponent implements OnDestroy {
             this.error = 'El porcentaje base parametrizado no es válido.';
           } else {
             this.configuracion.porcentajeBaseSeguro = valor;
+            this.sincronizarPorcentajes();
             this.calcularPorcentajeAplicar();
           }
 
@@ -219,6 +261,7 @@ export class AdministracionSegurosComponent implements OnDestroy {
     };
 
     this.activo = seguro.activo;
+    this.sincronizarPorcentajes();
     this.calcularPorcentajeAplicar();
     this.error = null;
   }
@@ -330,6 +373,7 @@ export class AdministracionSegurosComponent implements OnDestroy {
     this.seguros = [];
     this.seguroSeleccionado = null;
     this.configuracion = this.configuracionVacia();
+    this.sincronizarPorcentajes();
     this.activo = true;
   }
 

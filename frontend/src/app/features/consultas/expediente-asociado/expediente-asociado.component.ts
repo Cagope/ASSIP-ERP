@@ -1,8 +1,9 @@
-import { CommonModule, Location } from '@angular/common';
+import { Location } from '@angular/common';
 
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -81,7 +82,6 @@ type SeccionExpediente =
   selector: 'app-expediente-asociado',
   standalone: true,
   imports: [
-    CommonModule,
     ExpedienteEncabezadoComponent,
     ExpedienteIndicadoresComponent,
     ExpedienteResumenComponent,
@@ -94,8 +94,9 @@ type SeccionExpediente =
     ExpedienteCreditosComponent,
     ExpedienteBienesComponent,
     ExpedienteAlertasComponent
-  ],
+],
   templateUrl: './expediente-asociado.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./expediente-asociado.component.scss']
 })
 export class ExpedienteAsociadoComponent implements OnInit {

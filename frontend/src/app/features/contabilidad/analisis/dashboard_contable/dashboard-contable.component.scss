@@ -1,0 +1,659 @@
+:host {
+  display: block;
+}
+
+.dashboard-page {
+  padding: 24px;
+  color: #243347;
+}
+
+.page-header {
+  margin-bottom: 20px;
+
+  h1 {
+    margin: 4px 0 6px;
+    font-size: 26px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: #66768a;
+  }
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e1e8f0;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(20, 35, 60, 0.035);
+}
+
+.dashboard-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+
+  button {
+    padding: 10px 14px;
+    border: 1px solid #dce4ed;
+    border-radius: 7px;
+    background: #fff;
+    color: #43566e;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  button:hover:not(.active) {
+    background: #f8fafc;
+  }
+
+  button.active:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
+
+  button.active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+  }
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  padding: 18px;
+  margin-bottom: 20px;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 120px;
+    flex: 1;
+  }
+
+  label:first-child {
+    flex: 2;
+    min-width: 240px;
+  }
+
+  span {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  select,
+  input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #cdd8e4;
+    border-radius: 6px;
+    background: #fff;
+    color: #253a50;
+  }
+}
+
+.primary {
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #1d4ed8;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.message,
+.observations {
+  padding: 14px 16px;
+  border: 1px solid #d9e3ee;
+  border-radius: 8px;
+  background: #f5f8fc;
+  color: #52677d;
+}
+
+.error {
+  border-color: #e8b5b5;
+  background: #fff6f6;
+  color: #9c2c2c;
+}
+
+.result-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0;
+
+  h2 {
+    margin: 0 0 5px;
+    font-size: 22px;
+  }
+
+  p {
+    margin: 0;
+    color: #718095;
+  }
+}
+
+.period-status {
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #fff1d5;
+  color: #7d5900;
+  font-weight: 700;
+  font-size: 12px;
+
+  &.final {
+    background: #e5f3eb;
+    color: #216744;
+  }
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.metric {
+  padding: 18px;
+
+  span {
+    display: block;
+    margin-bottom: 10px;
+    color: #66788d;
+    font-size: 13px;
+  }
+
+  strong {
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+}
+
+.secondary .metric strong {
+  font-size: 17px;
+}
+
+.section {
+  margin-top: 18px;
+  padding: 20px;
+
+  h3 {
+    margin: 0 0 18px;
+    font-size: 17px;
+  }
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th,
+  td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #e9edf3;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  th {
+    background: #f4f7fa;
+    color: #52677b;
+  }
+
+  .number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bar-cell {
+  min-width: 140px;
+}
+
+.bar-track {
+  height: 9px;
+  background: #eaf0f5;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: #317bb3;
+  border-radius: 8px;
+}
+
+.chart {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  overflow-x: auto;
+  min-height: 250px;
+  margin-bottom: 24px;
+  padding: 16px 0;
+}
+
+.chart-column {
+  display: flex;
+  flex: 1;
+  min-width: 95px;
+  align-items: center;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.chart-value {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.chart-track {
+  height: 150px;
+  width: 38px;
+  display: flex;
+  align-items: end;
+  background: #edf3f8;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.chart-bar {
+  width: 100%;
+  background: #317bb3;
+  border-radius: 5px 5px 0 0;
+}
+
+@media (max-width: 768px) {
+  .dashboard-page {
+    padding: 12px;
+  }
+
+  .section {
+    padding: 12px;
+  }
+}
+
+/* Gráficas del módulo de Análisis Contable. */
+.graficas-gerenciales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.metric-label {
+  display: flex !important;
+  align-items: center;
+  gap: 7px;
+}
+
+.info-help {
+  width: 18px;
+  height: 18px;
+  border: 1px solid #b8cadc;
+  border-radius: 50%;
+  background: #f4f8fc;
+  color: #174c78;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: help;
+}
+
+.info-help:focus-visible {
+  outline: 2px solid #174c78;
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .graficas-gerenciales { grid-template-columns: 1fr; }
+}
+
+/* Balance General: explorador de clases contables */
+.balance-explorador {
+  margin-top: 16px;
+}
+
+.balance-clases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.balance-clase {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 16px;
+  background: #fff;
+  color: #143553;
+  border: 1px solid #d7e2ee;
+  border-radius: 9px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.balance-clase strong {
+  font-size: 1.08rem;
+  overflow-wrap: anywhere;
+}
+
+.balance-clase small {
+  color: #42698d;
+}
+
+.balance-clase:hover,
+.balance-clase:focus-visible,
+.balance-clase.active {
+  border-color: #1c5685;
+  background: #edf5fb;
+}
+
+@media (max-width: 760px) {
+  .balance-clases {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Navegación contable: acción visible y alineada a la derecha. */
+.detalle-encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.volver-cuenta {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border: 1px solid #1b507b;
+  border-radius: 7px;
+  background: #1b507b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.volver-cuenta:hover,
+.volver-cuenta:focus-visible {
+  background: #123b5e;
+  outline-offset: 3px;
+}
+
+.comparativo-contable .table-scroll,
+.detalle-cuentas .table-scroll {
+  overflow-x: auto;
+}
+
+.comparativo-contable th,
+.comparativo-contable td,
+.detalle-cuentas th,
+.detalle-cuentas td {
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .detalle-encabezado { flex-wrap: wrap; }
+  .volver-cuenta { margin-left: auto; }
+}
+
+/* Evolución: selección del indicador sin alterar los filtros del dashboard. */
+.evolucion-encabezado {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.evolucion-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 230px;
+  color: #344b63;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.evolucion-selector select {
+  border: 1px solid #cdd8e4;
+  border-radius: 6px;
+  background: #fff;
+  color: #243347;
+  padding: 10px;
+}
+
+
+/* Evolución financiera: gráfica de líneas institucional. */
+.evolucion-lineas {
+  margin: 18px 0 24px;
+}
+
+.evolucion-lineas-scroll {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.evolucion-lineas-svg {
+  display: block;
+  min-width: 680px;
+  width: 100%;
+  height: auto;
+}
+
+.evolucion-rejilla {
+  stroke: #dbe5ef;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.evolucion-eje {
+  stroke: #b9c8d7;
+  stroke-width: 1;
+}
+
+.evolucion-trazado {
+  stroke: #317bb3;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.evolucion-punto {
+  fill: #317bb3;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.evolucion-etiqueta-eje {
+  fill: #53697e;
+  font-size: 12px;
+}
+
+.evolucion-etiqueta-mes {
+  fill: #173a59;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.evolucion-etiqueta-estado {
+  fill: #64788b;
+  font-size: 9px;
+}
+
+.evolucion-lineas-nota {
+  margin: 0;
+  color: #64788b;
+  font-size: 12px;
+}
+
+
+/* Informe 6: comparación visual de agencias. */
+.agencias-graficas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.agencias-grafica {
+  padding: 18px;
+  min-width: 0;
+}
+
+.agencias-grafica h4 {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.agencias-grafica p,
+.agencias-nota {
+  color: #64788b;
+  font-size: 12px;
+}
+
+.agencias-grafica-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+
+.agencias-grafica-titulo label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.agencias-grafica-titulo select {
+  border: 1px solid #cbd8e5;
+  border-radius: 6px;
+  background: white;
+  padding: 8px;
+  color: #173a59;
+}
+
+.agencias-fila {
+  margin: 16px 0;
+}
+
+.agencias-fila-etiqueta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+
+.agencias-fila-etiqueta strong {
+  font-weight: 600;
+}
+
+.agencias-fila-etiqueta span {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.agencias-pista {
+  height: 12px;
+  overflow: hidden;
+  background: #e7eef5;
+  border-radius: 6px;
+}
+
+.agencias-barra {
+  height: 100%;
+  background: #317bb3;
+  border-radius: inherit;
+  transition: width 180ms ease;
+}
+
+.agencias-barra-negativa {
+  background: #b26c55;
+}
+
+.agencias-barra-participacion {
+  background: #15856d;
+}
+
+.agencias-fila small {
+  display: block;
+  margin-top: 5px;
+  color: #64788b;
+  font-size: 10px;
+}
+
+@media (max-width: 850px) {
+  .agencias-graficas {
+    grid-template-columns: 1fr;
+  }
+
+  .agencias-fila-etiqueta {
+    flex-wrap: wrap;
+  }
+}
+
+/* Informe 6: se muestran todas las magnitudes, sin desplegable. */
+.agencias-indicadores {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.agencias-indicador {
+  padding: 14px 0;
+  border-top: 1px solid #e3ebf3;
+}
+
+.agencias-indicador h5 {
+  margin: 0 0 10px;
+  color: #173a59;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.agencias-indicador .agencias-fila {
+  margin: 10px 0;
+}

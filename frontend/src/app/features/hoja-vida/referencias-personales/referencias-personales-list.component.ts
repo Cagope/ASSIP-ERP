@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -50,6 +50,7 @@ type ReferenciaPersonalInforme =
     HeaderActionsComponent
   ],
   templateUrl: './referencias-personales-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./referencias-personales-list.component.scss']
 })
 export class ReferenciasPersonalesListComponent

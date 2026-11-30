@@ -6,46 +6,87 @@
     (exportar)="exportarExcel()">
   </app-header-actions>
 
-  <table id="tabla-subzonas" *ngIf="!cargando && subzonas.length > 0" class="table table-striped">
-    <thead>
-    <tr>
-      <th>código</th>
-      <th>nombre</th>
-      <th>zona</th>
-      <th>comentario</th>
-      <th>acciones</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr *ngFor="let s of subzonas">
-      <td>{{ s.codigoSubZona }}</td>
-      <td>{{ s.nombreSubZona }}</td>
-      <td>{{ s.zona?.nombreZona }}</td>
-      <td>{{ s.comentarioSubZona }}</td>
-      <td>
-        <div class="acciones">
-          <button
-            class="btn-action-edit"
-            type="button"
-            (click)="editarSubZona(s.idSubZona!)"
-            title="Editar">
-            ✏️
-          </button>
+  <section class="filtros-subzonas" aria-label="Filtros de subzonas">
+    <div class="campo-filtro">
+      <label for="filtro-zona-subzona">Zona</label>
+      <select id="filtro-zona-subzona" [(ngModel)]="filtroZona">
+        <option value="">Todas las zonas</option>
+        @for (zona of zonas; track zona.idZona) {
+          <option [value]="zona.idZona">{{ zona.codigoZona }} - {{ zona.nombreZona }}</option>
+        }
+      </select>
+    </div>
 
-          <button
-            class="btn-action-delete"
-            type="button"
-            (click)="eliminarSubZona(s.idSubZona!)"
-            title="Eliminar">
-            🗑️
-          </button>
-        </div>
-      </td>
-    </tr>
-    </tbody>
-  </table>
+    <div class="campo-filtro">
+      <label for="filtro-codigo-subzona">Código de subzona</label>
+      <input id="filtro-codigo-subzona" type="text" [(ngModel)]="filtroCodigo"
+             (keyup.enter)="buscar()" placeholder="Código" />
+    </div>
 
-  <div *ngIf="cargando" class="loading">Cargando...</div>
-  <div *ngIf="!cargando && subzonas.length === 0" class="empty">No hay subzonas registradas.</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
+    <div class="campo-filtro">
+      <label for="filtro-nombre-subzona">Nombre de subzona</label>
+      <input id="filtro-nombre-subzona" type="text" [(ngModel)]="filtroNombre"
+             (keyup.enter)="buscar()" placeholder="Nombre" />
+    </div>
+
+    <div class="acciones-filtros">
+      <button type="button" class="btn-buscar" (click)="buscar()">BUSCAR</button>
+      <button type="button" class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+    </div>
+  </section>
+
+  @if (!cargando && subzonasFiltradas.length > 0) {
+    <table id="tabla-subzonas" class="table table-striped">
+      <thead>
+        <tr>
+          <th>zona</th>
+          <th>código</th>
+          <th>nombre</th>
+          <th>comentario</th>
+          <th>acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of subzonasFiltradas; track s.idSubZona) {
+          <tr>
+            <td>{{ mostrarZona(s) }}</td>
+            <td>{{ s.codigoSubZona }}</td>
+            <td>{{ s.nombreSubZona }}</td>
+            <td>{{ s.comentarioSubZona }}</td>
+            <td>
+              <div class="acciones">
+                <button
+                  class="btn-action-edit"
+                  type="button"
+                  (click)="editarSubZona(s.idSubZona!)"
+                  title="Editar">
+                  ✏️
+                </button>
+                <button
+                  class="btn-action-delete"
+                  type="button"
+                  (click)="eliminarSubZona(s.idSubZona!)"
+                  title="Eliminar">
+                  🗑️
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (cargando) {
+    <div class="loading">Cargando...</div>
+  }
+  @if (!cargando && subzonas.length === 0) {
+    <div class="empty">No hay subzonas registradas.</div>
+  }
+  @if (!cargando && subzonas.length > 0 && subzonasFiltradas.length === 0) {
+    <div class="empty">No se encontraron subzonas con los filtros seleccionados.</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
 </div>

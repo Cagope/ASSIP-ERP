@@ -1,0 +1,108 @@
+<section class="uiaf-page">
+  <header class="page-header">
+    <h1>TRANSACCIONES UIAF</h1>
+    <p>OFICIAL DE CUMPLIMIENTO / INFORMES PARA UIAF</p>
+  </header>
+
+  <div class="panel filtros">
+    <div class="campo">
+      <label for="transacciones-anio">AÑO</label>
+      <select id="transacciones-anio" [(ngModel)]="anio" (ngModelChange)="invalidar()">
+        @for (valor of anios; track valor) {
+          <option [ngValue]="valor">{{ valor }}</option>
+        }
+      </select>
+    </div>
+    <div class="campo">
+      <label for="transacciones-mes">MES</label>
+      <select id="transacciones-mes" [(ngModel)]="mes" (ngModelChange)="invalidar()">
+        @for (nombre of meses; track $index) {
+          <option [ngValue]="$index + 1">{{ nombre }}</option>
+        }
+      </select>
+    </div>
+    <button type="button" class="principal" (click)="consultar()" [disabled]="cargando || exportando">
+      {{ cargando ? 'CONSULTANDO...' : 'CONSULTAR' }}
+    </button>
+    <button type="button" (click)="exportarDiagnostico()" [disabled]="!puedeExportar">
+      EXPORTAR EXCEL DIAGNÓSTICO
+    </button>
+  </div>
+
+  <p class="aviso">INFORME EN CONSTRUCCIÓN: LOS RESULTADOS Y EL EXCEL SON DIAGNÓSTICOS Y NO DEBEN PRESENTARSE A LA UIAF.</p>
+  @if (error) { <p class="alerta error" role="alert">{{ error }}</p> }
+  @if (mensaje) { <p class="alerta correcto" role="status">{{ mensaje }}</p> }
+
+  @if (consultado) {
+    <section class="resumen" aria-label="Resumen de transacciones">
+      <div class="indicador"><span>MOVIMIENTOS</span><strong>{{ totalRegistros | number:'1.0-0':'es-CO' }}</strong></div>
+      <div class="indicador"><span>INDIVIDUALES</span><strong>{{ totalIndividuales | number:'1.0-0':'es-CO' }}</strong></div>
+      <div class="indicador"><span>MÚLTIPLES</span><strong>{{ totalMultiples | number:'1.0-0':'es-CO' }}</strong></div>
+      <div class="indicador"><span>ENTRADAS</span><strong>{{ totalEntradas | number:'1.2-2':'es-CO' }}</strong></div>
+      <div class="indicador"><span>SALIDAS</span><strong>{{ totalSalidas | number:'1.2-2':'es-CO' }}</strong></div>
+    </section>
+
+    <section class="detalle">
+      <div class="detalle-encabezado">
+        <div>
+          <h2>DETALLE DE TRANSACCIONES</h2>
+          <p>{{ totalRegistros | number:'1.0-0':'es-CO' }} REGISTROS · CONSOLIDADO AUTORIZADO</p>
+        </div>
+        <button type="button" (click)="alternarDetalle()" [attr.aria-expanded]="mostrarDetalle">
+          {{ mostrarDetalle ? 'OCULTAR DETALLE' : 'MOSTRAR DETALLE' }}
+        </button>
+      </div>
+      @if (mostrarDetalle) {
+        <div class="panel tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>CSC</th><th>FECHA</th><th>AGENCIA</th><th>PRODUCTO</th>
+                <th>TIPO</th><th>INFORME</th><th>MEDIO</th><th>CUENTA</th>
+                <th>DOCUMENTO</th><th>TITULAR</th><th>MÓDULO</th><th>REFERENCIA</th>
+                <th class="numero">VALOR</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of registrosPagina; track $index) {
+                <tr>
+                  <td>{{ fila.consecutivo }}</td>
+                  <td>{{ fila.fecha }}</td>
+                  <td>{{ fila.oficina }}</td>
+                  <td>{{ fila.producto }}</td>
+                  <td>{{ fila.tipoTransaccion === '1' ? 'SALIDA' : fila.tipoTransaccion === '2' ? 'ENTRADA' : fila.tipoTransaccion }}</td>
+                  <td>{{ fila.tipoInforme === 'I' ? 'INDIVIDUAL' : fila.tipoInforme === 'M' ? 'MÚLTIPLE' : fila.tipoInforme }}</td>
+                  <td>{{ fila.medioPago }}</td>
+                  <td>{{ fila.cuenta }}</td>
+                  <td>{{ fila.documento }}</td>
+                  <td>{{ fila.razonSocial || (fila.nombres + ' ' + fila.apellidos) }}</td>
+                  <td>{{ fila.moduloOrigen }}</td>
+                  <td>{{ fila.referenciaOperacion }}</td>
+                  <td class="numero">{{ fila.valor | number:'1.2-2':'es-CO' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="13" class="sin-datos">NO SE ENCONTRARON TRANSACCIONES PARA EL PERÍODO.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="paginacion">
+          <div class="paginacion-cantidad">
+            <label for="transacciones-tamano">REGISTROS POR PÁGINA</label>
+            <select id="transacciones-tamano" [(ngModel)]="tamanoPagina" (ngModelChange)="cambiarTamanoPagina()">
+              @for (tamano of tamanosPagina; track tamano) { <option [ngValue]="tamano">{{ tamano }}</option> }
+            </select>
+          </div>
+          <span>{{ primerRegistro | number:'1.0-0':'es-CO' }}–{{ ultimoRegistro | number:'1.0-0':'es-CO' }} DE {{ totalRegistros | number:'1.0-0':'es-CO' }}</span>
+          <div class="paginacion-botones">
+            <button type="button" (click)="irAPagina(1)" [disabled]="paginaActual === 1">«</button>
+            <button type="button" (click)="irAPagina(paginaActual - 1)" [disabled]="paginaActual === 1">‹</button>
+            <span>PÁGINA {{ paginaActual }} DE {{ totalPaginas }}</span>
+            <button type="button" (click)="irAPagina(paginaActual + 1)" [disabled]="paginaActual === totalPaginas">›</button>
+            <button type="button" (click)="irAPagina(totalPaginas)" [disabled]="paginaActual === totalPaginas">»</button>
+          </div>
+        </div>
+      }
+    </section>
+  }
+</section>

@@ -1,15 +1,15 @@
+import { MensajesUiService } from '../../../shared/services/mensajes-ui.service';
 // src/app/features/seguridad/usuarios/usuarios-upsert.component.ts
 
 import {
   Component,
   OnInit,
   inject,
-  signal
+  signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+
 
 import {
   FormBuilder,
@@ -57,13 +57,15 @@ import {
   selector: 'app-usuarios-upsert',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule
-  ],
+],
   templateUrl: './usuarios-upsert.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./usuarios-upsert.component.scss'],
 })
 export class UsuariosUpsertComponent implements OnInit {
+  private readonly mensajesUi = inject(MensajesUiService);
+
 
   private readonly fb =
     inject(FormBuilder);
@@ -888,7 +890,7 @@ export class UsuariosUpsertComponent implements OnInit {
 
       this.form.markAllAsTouched();
 
-      alert(
+      this.mensajesUi.informar(
         'Debe completar los campos obligatorios.'
       );
 
@@ -897,7 +899,7 @@ export class UsuariosUpsertComponent implements OnInit {
 
     if (!this.vigenciaValida()) {
 
-      alert(
+      this.mensajesUi.informar(
         'La fecha fin de vigencia no puede ser anterior a la fecha de inicio.'
       );
 
@@ -908,7 +910,7 @@ export class UsuariosUpsertComponent implements OnInit {
       this.form.controls.idDatosPersonal.value == null
     ) {
 
-      alert(
+      this.mensajesUi.informar(
         'Debe seleccionar una persona.'
       );
 
@@ -917,7 +919,7 @@ export class UsuariosUpsertComponent implements OnInit {
 
     if (this.agenciasUsuario().length === 0) {
 
-      alert(
+      this.mensajesUi.informar(
         'Debe seleccionar al menos una agencia autorizada.'
       );
 
@@ -926,7 +928,7 @@ export class UsuariosUpsertComponent implements OnInit {
 
     if (!this.agenciaPrincipalAutorizada()) {
 
-      alert(
+      this.mensajesUi.informar(
         'La agencia principal debe estar incluida entre las agencias autorizadas.'
       );
 
@@ -935,7 +937,7 @@ export class UsuariosUpsertComponent implements OnInit {
 
     if (this.rolesUsuario().length === 0) {
 
-      alert(
+      this.mensajesUi.informar(
         'Debe seleccionar al menos un rol.'
       );
 
@@ -1005,7 +1007,7 @@ export class UsuariosUpsertComponent implements OnInit {
           if (idUsuario == null) {
             this.guardando.set(false);
 
-            alert(
+            this.mensajesUi.informar(
               'El usuario fue creado correctamente, pero no fue posible ' +
               'obtener su identificador para generar el PDF de activación.'
             );
@@ -1090,7 +1092,7 @@ export class UsuariosUpsertComponent implements OnInit {
 
               this.guardando.set(false);
 
-              alert(
+              this.mensajesUi.informar(
                 'El usuario fue creado correctamente, ' +
                 'pero el documento PDF llegó vacío.'
               );
@@ -1106,7 +1108,7 @@ export class UsuariosUpsertComponent implements OnInit {
 
             this.guardando.set(false);
 
-            alert(
+            this.mensajesUi.informar(
               'Usuario creado correctamente.\n\n' +
               'Se solicitó la descarga del documento de gestión de contraseña.\n\n' +
               'Contraseña para abrir el PDF: número de documento ' +
@@ -1125,7 +1127,7 @@ export class UsuariosUpsertComponent implements OnInit {
 
             this.guardando.set(false);
 
-            alert(
+            this.mensajesUi.informar(
               'El usuario fue creado correctamente, ' +
               'pero no fue posible generar o descargar ' +
               'el documento de gestión de contraseña.\n\n' +
@@ -1163,7 +1165,7 @@ export class UsuariosUpsertComponent implements OnInit {
         || `ID ${idUsuario}`;
 
       const confirmado =
-        window.confirm(
+        this.mensajesUi.confirmar(
           `Se generará un nuevo documento de gestión de contraseña ` +
           `para el usuario "${username}".\n\n` +
           `Si existe un código de recuperación anterior, dejará de ser válido.\n\n` +
@@ -1185,7 +1187,7 @@ export class UsuariosUpsertComponent implements OnInit {
 
               this.generandoDocumento.set(false);
 
-              alert(
+              this.mensajesUi.informar(
                 'El documento PDF generado está vacío.'
               );
 
@@ -1199,7 +1201,7 @@ export class UsuariosUpsertComponent implements OnInit {
 
             this.generandoDocumento.set(false);
 
-            alert(
+            this.mensajesUi.informar(
               'Documento generado correctamente.\n\n' +
               'Contraseña para abrir el PDF: número de documento ' +
               'de identidad del usuario.\n\n' +
@@ -1217,7 +1219,7 @@ export class UsuariosUpsertComponent implements OnInit {
 
             this.generandoDocumento.set(false);
 
-            alert(
+            this.mensajesUi.informar(
               err?.error?.error
               ?? err?.error?.message
               ?? err?.message
@@ -1273,7 +1275,7 @@ export class UsuariosUpsertComponent implements OnInit {
       err
     );
 
-    alert(
+    this.mensajesUi.informar(
       err?.error?.error
       ?? err?.error?.message
       ?? err?.message

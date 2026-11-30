@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,9 +12,7 @@ import {
 @Component({
   selector: 'app-expediente-sarlaft',
   standalone: true,
-  imports: [
-    CommonModule
-  ],
+  imports: [],
   templateUrl: './expediente-sarlaft.component.html',
   styleUrls: ['./expediente-sarlaft.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

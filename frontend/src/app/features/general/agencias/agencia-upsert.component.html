@@ -30,9 +30,11 @@
       <label for="idDepartamento">departamento</label>
       <select id="idDepartamento" formControlName="idDepartamento">
         <option value="">-- seleccione --</option>
-        <option *ngFor="let d of departamentos" [value]="d.idDepartamento">
-          {{ d.nombreDepartamento }}
-        </option>
+        @for (d of departamentos; track d) {
+          <option [value]="d.idDepartamento">
+            {{ d.nombreDepartamento }}
+          </option>
+        }
       </select>
     </div>
 
@@ -40,9 +42,11 @@
       <label for="idCiudad">ciudad</label>
       <select id="idCiudad" formControlName="idCiudad">
         <option value="">-- seleccione --</option>
-        <option *ngFor="let c of ciudades" [value]="c.idCiudad">
-          {{ c.nombreCiudad }}
-        </option>
+        @for (c of ciudades; track c) {
+          <option [value]="c.idCiudad">
+            {{ c.nombreCiudad }}
+          </option>
+        }
       </select>
     </div>
 
@@ -80,6 +84,10 @@
     </div>
   </form>
 
-  <div *ngIf="cargando" class="loading">procesando...</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
+  @if (cargando) {
+    <div class="loading">procesando...</div>
+  }
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
 </div>
