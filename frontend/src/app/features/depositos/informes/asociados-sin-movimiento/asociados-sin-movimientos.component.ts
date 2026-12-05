@@ -58,6 +58,71 @@ export class AsociadosSinMovimientosComponent {
   resumen: AsociadosSinMovimientosResumen | null = null;
   items: AsociadosSinMovimientosItem[] = [];
 
+  orden = 'original';
+  private version = 0;
+
+  rangos = this.crearRangos();
+
+  private crearRangos() {
+    return [
+      { nombre: '0 a 89 días', min: 0, max: 89, color: '#64748b' },
+      { nombre: '90 a 179 días', min: 90, max: 179, color: '#1e6095' },
+      { nombre: '180 a 364 días', min: 180, max: 364, color: '#e58b25' },
+      { nombre: '365 a 729 días', min: 365, max: 729, color: '#8649b5' },
+      { nombre: '730 días o más', min: 730, max: Infinity, color: '#cf4545' }
+    ].map(r => ({ ...r, cantidad: 0, saldo: 0 }));
+  }
+
+  private actualizarRangos(): void {
+    this.rangos = this.crearRangos();
+    for (const item of this.items) {
+      const rango = this.rangos.find(r => item.diasSinMovimiento >= r.min && item.diasSinMovimiento <= r.max);
+      if (rango) {
+        rango.cantidad++;
+        rango.saldo += Number(item.saldoActual);
+      }
+    }
+  }
+
+  get totalRangos(): number {
+    return this.rangos.reduce((total, r) => total + r.cantidad, 0);
+  }
+
+  get saldoRangos(): number {
+    return this.rangos.reduce((total, r) => total + r.saldo, 0);
+  }
+
+  get detalleOrdenado(): AsociadosSinMovimientosItem[] {
+    if (this.orden === 'original') return this.items;
+    return [...this.items].sort((a, b) => this.orden === 'dias'
+      ? b.diasSinMovimiento - a.diasSinMovimiento
+      : b.saldoActual - a.saldoActual);
+  }
+
+  ancho(valor: number, campo: 'cantidad' | 'saldo'): number {
+    const max = Math.max(1, ...this.rangos.map(r => Math.abs(r[campo])));
+    return Math.abs(valor) / max * 100;
+  }
+
+  porcentaje(valor: number, total: number): number {
+    return total > 0 ? valor / total * 100 : 0;
+  }
+
+  numero(valor: number, decimales = 0): string {
+    return valor.toLocaleString('es-CO', {
+      minimumFractionDigits: decimales,
+      maximumFractionDigits: decimales
+    });
+  }
+
+  invalidar(): void {
+    this.version++;
+    this.resumen = null;
+    this.items = [];
+    this.rangos = this.crearRangos();
+    this.error = '';
+  }
+
   constructor() {
     this.cargarCatalogos();
   }
@@ -95,7 +160,9 @@ export class AsociadosSinMovimientosComponent {
 
   async consultar(): Promise<void> {
 
-    this.error = '';
+    if (this.cargando) return;
+    this.invalidar();
+    const version = this.version;
 
     if (!this.filtros.fechaCorte) {
       this.error = 'Debe seleccionar la fecha de corte.';
@@ -121,14 +188,17 @@ export class AsociadosSinMovimientosComponent {
           saldoMinimo: Number(this.filtros.saldoMinimo || 0)
         });
 
+      if (version !== this.version) return;
       this.resumen =
         response.resumen;
 
       this.items =
         response.items || [];
+      this.actualizarRangos();
 
     } catch (e: any) {
 
+      if (version !== this.version) return;
       console.error('Error consultando asociados sin movimientos:', e);
 
       this.error =
@@ -143,6 +213,7 @@ export class AsociadosSinMovimientosComponent {
   }
 
   limpiar(): void {
+    this.invalidar();
 
     this.filtros = {
       fechaCorte: this.fechaHoy(),
@@ -159,9 +230,10 @@ export class AsociadosSinMovimientosComponent {
   }
 
   exportar(): void {
+    if (!this.resumen || this.cargando) return;
 
     this.exporter.exportarExcel(
-      this.items,
+      this.detalleOrdenado,
       this.resumen,
       this.filtros.fechaCorte
     );

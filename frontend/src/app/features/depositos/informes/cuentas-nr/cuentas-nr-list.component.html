@@ -16,6 +16,7 @@
 
         <select
           [(ngModel)]="filtros.agencia"
+          (ngModelChange)="invalidar()"
           name="agencia">
 
           <option [ngValue]="'0'">
@@ -37,6 +38,7 @@
 
         <select
           [(ngModel)]="filtros.forma"
+          (ngModelChange)="invalidar()"
           name="forma">
 
           <option [ngValue]="'0'">
@@ -58,6 +60,7 @@
 
         <select
           [(ngModel)]="filtros.tipoInforme"
+          (ngModelChange)="invalidar()"
           name="tipoInforme">
 
           <option value="NUEVAS">
@@ -77,6 +80,7 @@
         <input
           type="date"
           [(ngModel)]="filtros.fechaInicial"
+          (ngModelChange)="invalidar()"
           name="fechaInicial">
         </div>
 
@@ -86,6 +90,7 @@
           <input
             type="date"
             [(ngModel)]="filtros.fechaFinal"
+          (ngModelChange)="invalidar()"
             name="fechaFinal">
           </div>
 
@@ -134,11 +139,40 @@
                   Total registros
                 </div>
                 <div class="value right">
-                  {{ resultados.length | number:'1.0-0' }}
+                  {{ numero(resultados.length) }}
                 </div>
+              </div>
+              <div class="card blue">
+                <div class="label">Titulares identificados únicos</div>
+                <div class="value right">{{ numero(titulares) }}</div>
+              </div>
+              <div class="card blue">
+                <div class="label">{{ filtros.tipoInforme === 'NUEVAS' ? 'Saldo inicial total' : 'Último saldo total' }}</div>
+                <div class="value right">{{ dinero(saldoTotal) }}</div>
               </div>
             </div>
           </section>
+          @if (filtros.tipoInforme === 'RETIRADAS') {
+            <p class="nr-nota">Cuentas retiradas según el criterio existente de saldo cero; no equivale necesariamente a cancelación contractual.</p>
+          }
+          <div class="nr-graficas">
+            @for (grupo of resumen; track grupo.titulo) {
+              <section class="nr-grafica">
+                <h3>{{ grupo.titulo }}</h3>
+                @for (fila of grupo.filas; track fila.nombre) {
+                  <div class="nr-fila">
+                    <div class="nr-etiqueta">
+                      <span>{{ fila.nombre }}</span>
+                      <strong>{{ numero(fila.cantidad) }} · {{ participacion(fila.cantidad) }}</strong>
+                    </div>
+                    <div class="nr-pista">
+                      <div class="nr-barra" [style.width.%]="ancho(fila.cantidad, grupo.filas)" [style.background]="fila.color"></div>
+                    </div>
+                  </div>
+                }
+              </section>
+            }
+          </div>
           <div class="form-actions form-actions-result">
             <button
               type="button"
@@ -203,7 +237,7 @@
                       </td>
                     }
                     <td class="right">
-                      {{ (x.saldo_inicial ?? x.ultimo_saldo) | number:'1.2-2' }}
+                      {{ dinero((filtros.tipoInforme === 'NUEVAS' ? x.saldo_inicial : x.ultimo_saldo) ?? 0) }}
                     </td>
                   </tr>
                 }

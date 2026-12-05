@@ -19,6 +19,7 @@
         <input
           type="date"
           [(ngModel)]="filtros.fechaCorte"
+            (ngModelChange)="invalidar()"
           name="fechaCorte">
         </div>
 
@@ -27,6 +28,7 @@
 
           <select
             [(ngModel)]="filtros.idAgencia"
+            (ngModelChange)="invalidar()"
             name="idAgencia">
 
             <option [ngValue]="0">
@@ -48,6 +50,7 @@
 
           <select
             [(ngModel)]="filtros.codigoForma"
+            (ngModelChange)="invalidar()"
             name="codigoForma">
 
             <option [ngValue]="'0'">
@@ -72,6 +75,7 @@
             numericFormat
             class="input-number"
             [(ngModel)]="filtros.diasMinimos"
+            (ngModelChange)="invalidar()"
             name="diasMinimos">
           </div>
 
@@ -80,6 +84,7 @@
 
             <select
               [(ngModel)]="filtros.tipoSaldo"
+            (ngModelChange)="invalidar()"
               name="tipoSaldo">
 
               <option [ngValue]="0">
@@ -105,6 +110,7 @@
               numericFormat
               class="input-number"
               [(ngModel)]="filtros.saldoMinimo"
+            (ngModelChange)="invalidar()"
               name="saldoMinimo">
             </div>
 
@@ -151,25 +157,25 @@
                 <div class="card gray">
                   <div class="label">Total cuentas</div>
                   <div class="value right">
-                    {{ resumen.totalCuentas | number:'1.0-0' }}
+                    {{ numero(resumen.totalCuentas, 0) }}
                   </div>
                 </div>
                 <div class="card green">
                   <div class="label">Con saldo</div>
                   <div class="value right">
-                    {{ resumen.totalConSaldo | number:'1.0-0' }}
+                    {{ numero(resumen.totalConSaldo, 0) }}
                   </div>
                 </div>
                 <div class="card red">
                   <div class="label">Sin saldo</div>
                   <div class="value right">
-                    {{ resumen.totalSinSaldo | number:'1.0-0' }}
+                    {{ numero(resumen.totalSinSaldo, 0) }}
                   </div>
                 </div>
                 <div class="card blue">
                   <div class="label">Saldo total</div>
                   <div class="value right">
-                    {{ resumen.saldoTotal | number:'1.2-2' }}
+                    {{ numero(resumen.saldoTotal, 2) }}
                   </div>
                 </div>
               </div>
@@ -188,10 +194,79 @@
           </div>
         }
 
+        @if (resumen; as r) {
+          @if (items.length > 0) {
+            <div class="analisis-grid">
+              <section class="card grafica">
+                <h3>Cuentas por tiempo de inactividad</h3>
+                @for (rango of rangos; track rango.nombre) {
+                  <div class="barra-fila">
+                    <div class="barra-etiqueta"><span>{{ rango.nombre }}</span><strong>{{ numero(rango.cantidad) }}</strong></div>
+                    <div class="barra-fondo"><div [style.width.%]="ancho(rango.cantidad, 'cantidad')" [style.background]="rango.color"></div></div>
+                  </div>
+                }
+              </section>
+              <section class="card grafica">
+                <h3>Cuentas con saldo y sin saldo</h3>
+                <div class="anillo-layout">
+                  <svg viewBox="0 0 180 180" role="img" aria-label="Distribución de cuentas por saldo">
+                    <circle cx="90" cy="90" r="68" fill="none" stroke="#64748b" stroke-width="28" />
+                    <circle cx="90" cy="90" r="68" fill="none" stroke="#26966f" stroke-width="28" pathLength="100" [attr.stroke-dasharray]="porcentaje(r.totalConSaldo, r.totalConSaldo + r.totalSinSaldo) + ' 100'" transform="rotate(-90 90 90)" />
+                    <text x="90" y="89" text-anchor="middle" font-size="20" font-weight="700">{{ numero(r.totalCuentas) }}</text>
+                    <text x="90" y="106" text-anchor="middle" font-size="12">Cuentas</text>
+                  </svg>
+                  <div class="leyenda">
+                    <div><i style="background:#26966f"></i><span>Con saldo ({{ numero(r.totalConSaldo) }})</span><strong>{{ numero(porcentaje(r.totalConSaldo, r.totalConSaldo + r.totalSinSaldo), 2) }} %</strong></div>
+                    <div><i style="background:#64748b"></i><span>Sin saldo ({{ numero(r.totalSinSaldo) }})</span><strong>{{ numero(porcentaje(r.totalSinSaldo, r.totalConSaldo + r.totalSinSaldo), 2) }} %</strong></div>
+                  </div>
+                </div>
+              </section>
+              <section class="card grafica">
+                <h3>Saldo acumulado por inactividad</h3>
+                @for (rango of rangos; track rango.nombre) {
+                  <div class="barra-fila">
+                    <div class="barra-etiqueta"><span>{{ rango.nombre }}</span><strong>$ {{ numero(rango.saldo, 2) }}</strong></div>
+                    <div class="barra-fondo"><div [style.width.%]="ancho(rango.saldo, 'saldo')" [style.background]="rango.color"></div></div>
+                  </div>
+                }
+              </section>
+              <section class="card grafica">
+                <h3>Resumen por inactividad</h3>
+                <div class="table-container">
+                  <table class="tabla">
+                    <thead><tr><th>Rango</th><th class="right">Cuentas</th><th class="right">Participación</th><th class="right">Saldo</th></tr></thead>
+                    <tbody>
+                      @for (rango of rangos; track rango.nombre) {
+                        <tr><td>{{ rango.nombre }}</td><td class="right">{{ numero(rango.cantidad) }}</td><td class="right">{{ numero(porcentaje(rango.cantidad, totalRangos), 2) }} %</td><td class="right">{{ numero(rango.saldo, 2) }}</td></tr>
+                      }
+                    </tbody>
+                    <tfoot><tr><th>Total</th><th class="right">{{ numero(totalRangos) }}</th><th class="right">{{ totalRangos ? '100,00 %' : '0,00 %' }}</th><th class="right">{{ numero(saldoRangos, 2) }}</th></tr></tfoot>
+                  </table>
+                </div>
+                <p class="nota">Distribución de las cuentas del detalle consultado. Los rangos son analíticos.</p>
+                @if (totalRangos !== r.totalCuentas) {
+                  <p class="nota">El detalle clasificado no coincide con el total general de cuentas.</p>
+                }
+              </section>
+            </div>
+          } @else {
+            <div class="card nota">No se encontraron cuentas con los filtros seleccionados.</div>
+          }
+        }
+
         @if (items.length > 0) {
           <div
             class="card">
-            <h3>Detalle</h3>
+            <div class="detalle-cabecera">
+              <h3>Detalle</h3>
+              <label>Ordenar por
+                <select [(ngModel)]="orden">
+                  <option value="original">Orden original</option>
+                  <option value="dias">Mayor inactividad</option>
+                  <option value="saldo">Mayor saldo</option>
+                </select>
+              </label>
+            </div>
             <div class="table-container">
               <table class="tabla">
                 <thead>
@@ -213,7 +288,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (item of items; track item) {
+                  @for (item of detalleOrdenado; track item) {
                     <tr>
                       <td>
                         {{ item.codigoAgencia }} - {{ item.nombreAgencia }}
@@ -239,10 +314,10 @@
                       <td
                         class="right"
                         [ngClass]="claseDias(item.diasSinMovimiento)">
-                        {{ item.diasSinMovimiento | number:'1.0-0' }}
+                        {{ numero(item.diasSinMovimiento, 0) }}
                       </td>
                       <td class="right">
-                        {{ item.saldoActual | number:'1.2-2' }}
+                        {{ numero(item.saldoActual, 2) }}
                       </td>
                       <td>
                         {{ item.estadoCuenta }}

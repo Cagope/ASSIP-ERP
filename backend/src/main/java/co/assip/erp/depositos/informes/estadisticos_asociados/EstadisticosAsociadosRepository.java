@@ -21,8 +21,12 @@ public class EstadisticosAsociadosRepository {
             EstadisticosAsociadosRequestDTO request
     ) {
 
-        List<EstadisticosAsociadosRow> rows =
-                consultarRows(request);
+        return consultar(consultarRows(request));
+    }
+
+    List<EstadisticosAsociadosItemDTO> consultar(
+            List<EstadisticosAsociadosRow> rows
+    ) {
 
         List<EstadisticosAsociadosItemDTO> resultado =
                 new ArrayList<>();
@@ -42,8 +46,12 @@ public class EstadisticosAsociadosRepository {
             EstadisticosAsociadosRequestDTO request
     ) {
 
-        List<EstadisticosAsociadosRow> rows =
-                consultarRows(request);
+        return consultarDetalle(consultarRows(request));
+    }
+
+    List<EstadisticosAsociadosDetalleDTO> consultarDetalle(
+            List<EstadisticosAsociadosRow> rows
+    ) {
 
         List<EstadisticosAsociadosDetalleDTO> detalle =
                 new ArrayList<>();
@@ -59,7 +67,7 @@ public class EstadisticosAsociadosRepository {
         return detalle;
     }
 
-    private List<EstadisticosAsociadosRow> consultarRows(
+    List<EstadisticosAsociadosRow> consultarRows(
             EstadisticosAsociadosRequestDTO request
     ) {
 

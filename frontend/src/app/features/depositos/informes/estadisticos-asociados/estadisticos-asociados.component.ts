@@ -261,6 +261,14 @@ export class EstadisticosAsociadosComponent implements OnInit, OnDestroy {
       );
   }
 
+  // Suma los porcentajes informados por la API, sin normalizarlos.
+  porcentajeGrupo(grupo: string): number {
+    return this.itemsPorGrupo(grupo).reduce(
+      (total, item) => total + Number(item.porcentaje || 0),
+      0
+    );
+  }
+
   saldoGrupo(
     grupo: string
   ): number {

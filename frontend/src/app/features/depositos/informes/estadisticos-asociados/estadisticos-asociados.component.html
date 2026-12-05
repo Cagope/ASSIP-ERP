@@ -70,7 +70,7 @@
             type="submit"
             class="btn btn--primary"
             [disabled]="cargando">
-            Buscar
+            Consultar
           </button>
 
           <button
@@ -193,9 +193,14 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (item of itemsPorGrupo(grupo); track item) {
+                  @for (item of itemsPorGrupo(grupo); track item; let i = $index) {
                     <tr>
-                      <td>{{ item.categoria }}</td>
+                      <td>
+                        <span class="categoria-tabla">
+                          <span class="muestra" [style.background]="color(i)" aria-hidden="true"></span>
+                          <span>{{ item.categoria }}</span>
+                        </span>
+                      </td>
                       <td class="right">
                         {{ numero(item.cantidad, 0) }}
                       </td>
@@ -208,6 +213,14 @@
                     </tr>
                   }
                 </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total del bloque</th>
+                    <td class="right">{{ numero(totalGrupo(grupo), 0) }}</td>
+                    <td class="right">{{ numero(porcentajeGrupo(grupo), 2) }} %</td>
+                    <td class="right">{{ numero(saldoGrupo(grupo), 2) }}</td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           </div>

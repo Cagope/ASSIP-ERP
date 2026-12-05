@@ -1,4 +1,5 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, registerLocaleData } from '@angular/common';
+import localeEsCo from '@angular/common/locales/es-CO';
 import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -15,6 +16,8 @@ import {
 import {
   AntiguedadAsociadosExporterService
 } from './antiguedad-asociados-exporter.service';
+
+registerLocaleData(localeEsCo);
 
 @Component({
   selector: 'app-antiguedad-asociados',
@@ -69,6 +72,36 @@ export class AntiguedadAsociadosComponent implements OnInit {
 
   get promedioGeneral(): number {
     return this.totalAsociados > 0 ? this.totalAportes / this.totalAsociados : 0;
+  }
+
+  // Las participaciones se calculan sobre el resumen completo, no sobre el detalle limitado.
+  participacion(valor: number, total: number): number {
+    return total > 0 ? Number(valor || 0) * 100 / total : 0;
+  }
+
+  readonly colores = ['#64748b', '#1e6095', '#26966f', '#e58b25', '#8649b5', '#cf4545', '#d6b400'];
+
+  color(indice: number): string {
+    return this.colores[indice % this.colores.length];
+  }
+
+  ancho(valor: number, campo: 'cantidadAsociados' | 'saldoPromedioAportes'): number {
+    const maximo = Math.max(0, ...this.resumen.map(item => Math.abs(Number(item[campo] || 0))));
+    return maximo > 0 ? Math.abs(Number(valor || 0)) * 100 / maximo : 0;
+  }
+
+  get anilloValido(): boolean {
+    return this.totalAportes > 0 && this.resumen.every(item => Number(item.saldoTotalAportes) >= 0);
+  }
+
+  get segmentos(): { color: string; porcentaje: number; inicio: number }[] {
+    let inicio = 0;
+    return this.resumen.map((item, indice) => {
+      const porcentaje = this.participacion(item.saldoTotalAportes, this.totalAportes);
+      const segmento = { color: this.color(indice), porcentaje, inicio };
+      inicio += porcentaje;
+      return segmento;
+    });
   }
 
   async ngOnInit(): Promise<void> {
@@ -129,6 +162,9 @@ export class AntiguedadAsociadosComponent implements OnInit {
       ? 'TODAS LAS AUTORIZADAS'
       : (this.agencias.find(a => a.idAgencia === consulta.idAgencia)?.nombreAgencia || String(consulta.idAgencia));
 
+    this.resumen = [];
+    this.mayoresAntiguedad = [];
+    this.itemsExcel = [];
     this.cargando = true;
 
     try {

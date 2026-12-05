@@ -1,0 +1,113 @@
+<section class="panel">
+  <h2>Cartera remitida a abogados</h2>
+  <fieldset [disabled]="ocupado">
+    <div class="filtros">
+      <label>Agencia
+        <select [(ngModel)]="filtro.idAgencia" (ngModelChange)="cambiarAgencia()">
+          <option [ngValue]="null">Todas las autorizadas</option>
+          @for (a of agencias; track a.id_agencia) {
+            <option [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+          }
+        </select>
+      </label>
+      <label>Fecha inicial de remisión
+        <input type="date" [(ngModel)]="filtro.desde" (ngModelChange)="invalidar()" />
+      </label>
+      <label>Fecha final de remisión
+        <input type="date" [(ngModel)]="filtro.hasta" (ngModelChange)="invalidar()" />
+      </label>
+      <label>Abogado
+        <select [(ngModel)]="filtro.idAbogado" (ngModelChange)="invalidar()">
+          <option [ngValue]="null">Todos</option>
+          @for (a of opciones.abogados; track a.id_abogado) {
+            <option [ngValue]="a.id_abogado">{{ a.nombre_abogado }}</option>
+          }
+        </select>
+      </label>
+      <label>Estado actual del crédito
+        <select [(ngModel)]="filtro.estadoCredito" (ngModelChange)="invalidar()">
+          <option value="">Todos</option>
+          <option value="A">Activo</option>
+        </select>
+      </label>
+    </div>
+    <div class="acciones">
+      <button type="button" (click)="consultar()" >Consultar</button>
+      <button type="button" (click)="limpiar()">Limpiar</button>
+      <button type="button" class="excel" (click)="exportar('excel')" [disabled]="!aplicado">Excel</button>
+      <button type="button" class="pdf" (click)="exportar('pdf')" [disabled]="!aplicado">PDF</button>
+    </div>
+  </fieldset>
+  @if (ocupado) { <p role="status">Procesando información…</p> }
+  @if (aviso) { <p class="nota">{{ aviso }}</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (informe; as datos) {
+    <nav class="pestanas" aria-label="Secciones del informe">
+      <button [class.activa]="pestana === 'resumen'" (click)="seleccionarPestana('resumen')">Resumen</button>
+      <button [class.activa]="pestana === 'recuperacion'" (click)="seleccionarPestana('recuperacion')">Recuperación ({{ datos.recuperacion.length }})</button>
+      <button [class.activa]="pestana === 'seguimiento'" (click)="seleccionarPestana('seguimiento')">Seguimiento ({{ datos.seguimiento.length }})</button>
+      <button [class.activa]="pestana === 'detalle'" (click)="seleccionarPestana('detalle')">Detalle ({{ datos.detalle.length }})</button>
+    </nav>
+    <p class="nota">Las fechas filtran la última remisión de cada crédito. Saldos, mora y recaudos se evalúan hasta hoy. Los pagos posteriores no implican atribución causal al abogado.</p>
+    @if (pestana === 'resumen') {
+      <div class="indicadores">
+        @for (i of indicadores; track i[0]) {
+          <div class="indicador">
+            <span>{{ i[1] }}</span>
+            <strong>{{ mostrar(datos.indicadores[i[0]], esMoneda(i[0])) }}</strong>
+          </div>
+        }
+      </div>
+      <h3>Distribución del saldo al remitir por agencia</h3>
+      @for (r of datos.porAgencia; track $index) {
+        <div class="barra">
+          <span>{{ r['codigo_agencia'] }} - {{ r['nombre_agencia'] }}</span>
+          <div class="pista"><div [style.width.%]="100 * cantidad(r['saldo_al_remitir']) / (datos.indicadores['saldo_al_remitir'] || 1)"></div></div>
+          <strong>{{ mostrar(r['saldo_al_remitir'], true) }}</strong>
+        </div>
+      }
+      @for (grupo of [{titulo: 'Por abogado', filas: datos.porAbogado, clave: 'nombre_abogado'}, {titulo: 'Por agencia', filas: datos.porAgencia, clave: 'nombre_agencia'}]; track grupo.clave) {
+        <h3>{{ grupo.titulo }}</h3>
+        <div class="tabla">
+          <table>
+            <thead>
+              <tr><th>Nombre</th><th>Créditos</th><th>Saldo al remitir</th><th>Saldo actual</th><th>Capital recuperado</th><th>Total recaudado</th><th>Recuperación (%)</th></tr>
+            </thead>
+            <tbody>
+              @for (r of grupo.filas; track $index) {
+                <tr>
+                  <td>{{ r[grupo.clave] }}</td>
+                  <td>{{ r['creditos_remitidos'] }}</td>
+                  @for (clave of ['saldo_al_remitir', 'saldo_actual', 'capital_recuperado', 'total_recaudado', 'porcentaje_recuperacion']; track clave) {
+                    <td class="numero">{{ celda(r, clave) }}</td>
+                  }
+                </tr>
+              } @empty {
+                <tr><td colspan="7">No hay registros.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+    <h3>{{ pestana === 'detalle' ? 'Detalle de créditos' : pestana === 'seguimiento' ? 'Seguimiento por crédito' : 'Recuperación por crédito' }}</h3>
+    <div class="tabla">
+      <table>
+        <thead><tr>@for (c of columnas; track c[0]) { <th [class.numero]="esMoneda(c[0])">{{ c[1] }}</th> }</tr></thead>
+        <tbody>
+          @for (r of filas; track $index) {
+            <tr>@for (c of columnas; track c[0]) { <td [class.numero]="esMoneda(c[0])" [class.observacion]="c[0].startsWith('observacion')">{{ celda(r, c[0]) }}</td> }</tr>
+          } @empty {
+            <tr><td [attr.colspan]="columnas.length">No hay registros para los filtros seleccionados.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="paginacion">
+      <span>{{ detalleFiltrado.length }} registros · Página {{ pagina }} de {{ paginas }}</span>
+      <button (click)="pagina = pagina - 1" [disabled]="pagina <= 1">Anterior</button>
+      <button (click)="pagina = pagina + 1" [disabled]="pagina >= paginas">Siguiente</button>
+    </div>
+    }
+  }
+</section>

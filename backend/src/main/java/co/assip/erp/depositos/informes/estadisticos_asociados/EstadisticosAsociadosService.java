@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -20,23 +22,22 @@ public class EstadisticosAsociadosService {
 
         validar(request);
 
-        List<EstadisticosAsociadosItemDTO> items =
-                repository.consultar(request);
+        // Una sola población para el resumen, los bloques y el detalle.
+        List<EstadisticosAsociadosRow> rows = repository.consultarRows(request);
+        List<EstadisticosAsociadosItemDTO> items = repository.consultar(rows);
+        List<EstadisticosAsociadosDetalleDTO> detalle = repository.consultarDetalle(rows);
 
-        List<EstadisticosAsociadosDetalleDTO> detalle =
-                repository.consultarDetalle(request);
+        Integer totalAsociados = rows.size();
+        BigDecimal totalAportes = rows.stream()
+                .map(EstadisticosAsociadosRow::getSaldoAportes)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        Integer totalAsociados =
-                items.stream()
-                        .map(EstadisticosAsociadosItemDTO::getCantidad)
-                        .max(Integer::compareTo)
-                        .orElse(0);
-
-        BigDecimal totalAportes =
-                items.stream()
-                        .map(EstadisticosAsociadosItemDTO::getSaldoTotal)
-                        .max(BigDecimal::compareTo)
-                        .orElse(BigDecimal.ZERO);
+        // Cada bloque puede excluir personas sin categoría informada.
+        Map<String, Integer> totalesPorGrupo = items.stream()
+                .collect(Collectors.groupingBy(
+                        EstadisticosAsociadosItemDTO::getGrupo,
+                        Collectors.summingInt(EstadisticosAsociadosItemDTO::getCantidad)
+                ));
 
         List<EstadisticosAsociadosItemDTO> itemsFinal =
                 items.stream()
@@ -47,12 +48,12 @@ public class EstadisticosAsociadosService {
                                         .cantidad(item.getCantidad())
                                         .saldoTotal(item.getSaldoTotal())
                                         .porcentaje(
-                                                totalAsociados == 0
+                                                totalesPorGrupo.get(item.getGrupo()) == 0
                                                         ? BigDecimal.ZERO
                                                         : BigDecimal.valueOf(item.getCantidad())
                                                         .multiply(BigDecimal.valueOf(100))
                                                         .divide(
-                                                                BigDecimal.valueOf(totalAsociados),
+                                                                BigDecimal.valueOf(totalesPorGrupo.get(item.getGrupo())),
                                                                 2,
                                                                 RoundingMode.HALF_UP
                                                         )

@@ -185,3 +185,84 @@
   .grafica-estadistica.anillo { grid-template-columns: 1fr; }
 }
 @media print { .selector-grafica { display: none; } }
+
+/* Tablas estadísticas: ancho completo y lectura financiera. */
+.stat-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.stat-grid .table-container {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid #dbe2ea;
+  border-radius: 8px;
+}
+
+.stat-grid .tabla-resumen {
+  width: 100%;
+  min-width: 580px;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th, td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .right {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  thead th {
+    background: #eef2f6;
+    color: #24364a;
+    font-weight: 600;
+  }
+
+  tbody tr:nth-child(even) {
+    background: #f8fafc;
+  }
+
+  tbody tr:hover {
+    background: #edf5fb;
+  }
+
+  tfoot th, tfoot td {
+    background: #eaf1f7;
+    color: #1e4668;
+    font-weight: 700;
+    border-top: 2px solid #cbd5e1;
+    border-bottom: 0;
+  }
+
+  .categoria-tabla {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: normal;
+
+    .muestra {
+      flex: 0 0 12px;
+    }
+  }
+}
+
+@media print {
+  .stat-grid .table-container {
+    overflow: visible;
+  }
+
+  .stat-grid .tabla-resumen {
+    min-width: 0;
+    th, td {
+      padding: 6px 8px;
+    }
+  }
+}

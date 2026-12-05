@@ -31,7 +31,7 @@
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn--primary" [disabled]="cargando">BUSCAR</button>
+        <button type="submit" class="btn btn--primary" [disabled]="cargando">CONSULTAR</button>
         <button type="button" class="btn btn--secondary" (click)="limpiar()" [disabled]="cargando">LIMPIAR</button>
       </div>
     </form>
@@ -57,16 +57,60 @@
       <div class="indicadores">
         <div class="indicador">
           <span>Asociados</span>
-          <strong>{{ totalAsociados | number:'1.0-0' }}</strong>
+          <strong>{{ totalAsociados | number:'1.0-0':'es-CO' }}</strong>
         </div>
         <div class="indicador">
           <span>Saldo total de aportes</span>
-          <strong>{{ totalAportes | number:'1.2-2' }}</strong>
+          <strong>{{ totalAportes | number:'1.2-2':'es-CO' }}</strong>
         </div>
         <div class="indicador">
           <span>Rangos de antigüedad</span>
-          <strong>{{ resumen.length | number:'1.0-0' }}</strong>
+          <strong>{{ resumen.length | number:'1.0-0':'es-CO' }}</strong>
         </div>
+        <div class="indicador">
+          <span>Aporte promedio general</span>
+          <strong>{{ promedioGeneral | number:'1.2-2':'es-CO' }}</strong>
+        </div>
+      </div>
+
+      <div class="graficas-antiguedad">
+        <article class="grafica">
+          <h3>Distribución de asociados</h3>
+          @for (item of resumen; track item.rangoAntiguedad; let i = $index) {
+            <div class="barra-fila">
+              <div class="barra-etiqueta"><span>{{ item.rangoAntiguedad }}</span><strong>{{ item.cantidadAsociados | number:'1.0-0':'es-CO' }}</strong></div>
+              <div class="barra-fondo"><div class="barra-valor" [style.width.%]="ancho(item.cantidadAsociados, 'cantidadAsociados')" [style.background]="color(i)"></div></div>
+            </div>
+          }
+        </article>
+        <article class="grafica">
+          <h3>Participación en aportes sociales</h3>
+          @if (anilloValido) {
+            <div class="anillo-layout">
+              <svg viewBox="0 0 180 180" role="img" aria-label="Distribución de aportes por antigüedad">
+                @for (segmento of segmentos; track $index) {
+                  <circle cx="90" cy="90" r="68" fill="none" stroke-width="28" pathLength="100" transform="rotate(-90 90 90)" [attr.stroke]="segmento.color" [attr.stroke-dasharray]="segmento.porcentaje + ' ' + (100 - segmento.porcentaje)" [attr.stroke-dashoffset]="-segmento.inicio"></circle>
+                }
+              </svg>
+              <div class="leyenda">
+                @for (item of resumen; track item.rangoAntiguedad; let i = $index) {
+                  <div class="leyenda-fila"><span class="muestra" [style.background]="color(i)"></span><span>{{ item.rangoAntiguedad }}</span><strong>{{ participacion(item.saldoTotalAportes, totalAportes) | number:'1.2-2':'es-CO' }} %</strong></div>
+                }
+              </div>
+            </div>
+          } @else {
+            <p>No hay una distribución de saldos no negativos con total positivo. Consulte la tabla.</p>
+          }
+        </article>
+        <article class="grafica grafica-completa">
+          <h3>Saldo promedio de aportes por antigüedad</h3>
+          @for (item of resumen; track item.rangoAntiguedad; let i = $index) {
+            <div class="barra-fila">
+              <div class="barra-etiqueta"><span>{{ item.rangoAntiguedad }}</span><strong>$ {{ item.saldoPromedioAportes | number:'1.2-2':'es-CO' }}</strong></div>
+              <div class="barra-fondo"><div class="barra-valor" [style.width.%]="ancho(item.saldoPromedioAportes, 'saldoPromedioAportes')" [style.background]="item.saldoPromedioAportes < 0 ? '#cf4545' : color(i)"></div></div>
+            </div>
+          }
+        </article>
       </div>
 
       <div class="table-container tabla-scroll">
@@ -75,28 +119,34 @@
             <tr>
               <th>Rango de antigüedad</th>
               <th class="right">Asociados</th>
+              <th class="right">Participación asociados</th>
               <th class="right">Saldo total de aportes</th>
+              <th class="right">Participación aportes</th>
               <th class="right">Saldo promedio</th>
               <th class="right">Edad promedio</th>
             </tr>
           </thead>
           <tbody>
-            @for (item of resumen; track item.rangoAntiguedad) {
+            @for (item of resumen; track item.rangoAntiguedad; let i = $index) {
               <tr>
-                <td class="principal">{{ item.rangoAntiguedad }}</td>
-                <td class="right">{{ item.cantidadAsociados | number:'1.0-0' }}</td>
-                <td class="right moneda">{{ item.saldoTotalAportes | number:'1.2-2' }}</td>
-                <td class="right moneda">{{ item.saldoPromedioAportes | number:'1.2-2' }}</td>
-                <td class="right">{{ item.edadPromedio | number:'1.0-0' }}</td>
+                <td class="principal"><span class="muestra" [style.background]="color(i)"></span> {{ item.rangoAntiguedad }}</td>
+                <td class="right">{{ item.cantidadAsociados | number:'1.0-0':'es-CO' }}</td>
+                <td class="right">{{ totalAsociados > 0 ? (participacion(item.cantidadAsociados, totalAsociados) | number:'1.2-2':'es-CO') + ' %' : '—' }}</td>
+                <td class="right moneda">{{ item.saldoTotalAportes | number:'1.2-2':'es-CO' }}</td>
+                <td class="right">{{ totalAportes > 0 ? (participacion(item.saldoTotalAportes, totalAportes) | number:'1.2-2':'es-CO') + ' %' : '—' }}</td>
+                <td class="right moneda">{{ item.saldoPromedioAportes | number:'1.2-2':'es-CO' }}</td>
+                <td class="right">{{ item.edadPromedio | number:'1.0-0':'es-CO' }}</td>
               </tr>
             }
           </tbody>
           <tfoot>
             <tr>
               <td>TOTAL GENERAL</td>
-              <td class="right">{{ totalAsociados | number:'1.0-0' }}</td>
-              <td class="right moneda">{{ totalAportes | number:'1.2-2' }}</td>
-              <td class="right moneda">{{ promedioGeneral | number:'1.2-2' }}</td>
+              <td class="right">{{ totalAsociados | number:'1.0-0':'es-CO' }}</td>
+              <td class="right">{{ totalAsociados > 0 ? '100,00 %' : '—' }}</td>
+              <td class="right moneda">{{ totalAportes | number:'1.2-2':'es-CO' }}</td>
+              <td class="right">{{ totalAportes > 0 ? '100,00 %' : '—' }}</td>
+              <td class="right moneda">{{ promedioGeneral | number:'1.2-2':'es-CO' }}</td>
               <td class="right">—</td>
             </tr>
           </tfoot>
@@ -116,7 +166,7 @@
           <h3>Asociados con mayor antigüedad</h3>
           <p>Listado de los asociados con más años de vinculación.</p>
         </div>
-        <span class="section-meta">{{ mayoresAntiguedad.length | number:'1.0-0' }} registros visibles</span>
+        <span class="section-meta">{{ mayoresAntiguedad.length | number:'1.0-0':'es-CO' }} registros visibles</span>
       </div>
 
       <div class="table-container tabla-scroll">
@@ -141,9 +191,9 @@
                 <td class="principal">{{ item.nombreCompleto }}</td>
                 <td>{{ item.ciudad || '—' }}</td>
                 <td>{{ item.departamento || '—' }}</td>
-                <td class="right">{{ item.aniosAsociado | number:'1.0-0' }}</td>
-                <td class="right">{{ item.edad | number:'1.0-0' }}</td>
-                <td class="right moneda">{{ item.saldoAportes | number:'1.2-2' }}</td>
+                <td class="right">{{ item.aniosAsociado | number:'1.0-0':'es-CO' }}</td>
+                <td class="right">{{ item.edad | number:'1.0-0':'es-CO' }}</td>
+                <td class="right moneda">{{ item.saldoAportes | number:'1.2-2':'es-CO' }}</td>
               </tr>
             }
           </tbody>

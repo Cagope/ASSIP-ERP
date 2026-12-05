@@ -256,6 +256,14 @@ export const CARTERA_ROUTES: Routes = [
         .then(m => m.ResultadosLlamadasComponent)
   },
   {
+    path: 'gestion-cobro/informes/cartera-abogados',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW' },
+    loadComponent: () =>
+      import('./gestion-cobro/informes/cartera-abogados/cartera-abogados.component')
+        .then(m => m.CarteraAbogadosComponent)
+  },
+  {
     path: 'gestion-cobro/informes/seguimiento-cartas',
     canActivate: [permisoGuard],
     data: { permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW' },

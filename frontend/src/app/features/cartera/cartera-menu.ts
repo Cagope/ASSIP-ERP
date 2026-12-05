@@ -253,6 +253,11 @@ export const carteraMenu = {
               label: 'Seguimiento a cartas de cobro',
               route: '/cartera/gestion-cobro/informes/seguimiento-cartas',
               permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW'
+            },
+            {
+              label: 'Cartera remitida a abogados',
+              route: '/cartera/gestion-cobro/informes/cartera-abogados',
+              permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW'
             }
           ]
         },
