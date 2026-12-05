@@ -1,0 +1,72 @@
+<section class="informe">
+  <h2>DIAN – Formato 1009</h2>
+  <p class="subtitulo">Saldos de cuentas por pagar al cierre del año gravable</p>
+
+  <p class="subtitulo">Saldo inicial acreedor al cierre del año anterior más créditos y menos débitos del año gravable. Verifique que los saldos iniciales correspondan al corte anterior; la tabla no registra fecha de corte.</p>
+
+  <div class="filtros">
+    <label>
+      Año gravable
+      <input type="number" min="2000" max="9998" step="1"
+        [(ngModel)]="filtro.anoGravable" (ngModelChange)="limpiar()" (change)="cargarConceptos()" [disabled]="ocupado" />
+    </label>
+    <label>
+      Agencia
+      <select [(ngModel)]="filtro.idAgencia" (ngModelChange)="limpiar()" [disabled]="ocupado">
+        <option [ngValue]="0">00 - TODAS</option>
+        <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">
+          {{ a.codigo_agencia }} - {{ a.nombre_agencia }}
+        </option>
+      </select>
+    </label>
+    <label>
+      Concepto
+      <select [(ngModel)]="filtro.concepto" (ngModelChange)="limpiar()" [disabled]="ocupado">
+        <option value="TODOS">TODOS</option>
+        <option *ngFor="let c of conceptos" [value]="c.codigo_concepto">
+          {{ c.codigo_concepto }} - {{ c.nombre_concepto }}
+        </option>
+      </select>
+    </label>
+    <div class="acciones">
+      <button type="button" (click)="consultar()" [disabled]="!valido || ocupado">CONSULTAR</button>
+      <button type="button" class="excel" (click)="exportar('FORMATO')" [disabled]="!resultado?.saldosDisponibles || ocupado">EXCEL FORMATO 1009</button>
+      <button type="button" class="excel" (click)="exportar('SOPORTE')" [disabled]="!resultado?.saldosDisponibles || ocupado">EXCEL SOPORTE CONTABLE</button>
+      <button type="button" class="excel" (click)="exportar('INCONSISTENCIAS')" [disabled]="!resultado?.saldosDisponibles || ocupado">EXCEL INCONSISTENCIAS</button>
+    </div>
+  </div>
+
+  <p *ngIf="ocupado" role="status">Procesando información...</p>
+  <p *ngIf="error" class="error" role="alert">{{ error }}</p>
+
+  <ng-container *ngIf="resultado as r">
+    <p class="subtitulo">Agencia: {{ r.agencia }}</p>
+    <p *ngIf="!r.saldosDisponibles" role="status">No existen saldos disponibles para los filtros seleccionados.</p>
+    <div class="resumen" *ngIf="r.saldosDisponibles">
+      <div class="indicador"><span>Registros</span><strong>{{ r.registros | number:'1.0-0' }}</strong></div>
+      <div class="indicador"><span>Alertas</span><strong>{{ r.alertas | number:'1.0-0' }}</strong></div>
+      <div class="indicador" *ngFor="let c of monetarias">
+        <span>{{ c.titulo }}</span>
+        <strong>{{ r.totales[c.campo] | number:'1.2-2' }}</strong>
+      </div>
+    </div>
+    <p *ngIf="r.saldosDisponibles">Vista previa: {{ r.filas.length }} de {{ r.registros }} registros. Excel incluye la consulta completa.</p>
+    <div class="tabla" *ngIf="r.filas.length; else sinDatos">
+      <table>
+        <thead>
+          <tr>
+            <th *ngFor="let c of identificacion">{{ c.titulo }}</th>
+            <th *ngFor="let c of monetarias" class="numero">{{ c.titulo }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let fila of r.filas">
+            <td *ngFor="let c of identificacion">{{ fila[c.campo] }}</td>
+            <td *ngFor="let c of monetarias" class="numero">{{ fila[c.campo] | number:'1.2-2' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #sinDatos><p>{{ r.saldosDisponibles ? "No hay saldos positivos reportables." : "Pendiente de población de saldos." }}</p></ng-template>
+  </ng-container>
+</section>

@@ -1,0 +1,230 @@
+:host {
+  display: block;
+}
+
+.page {
+  padding: 16px;
+  color: #1f2937;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+p {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+}
+
+.form-card {
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+h3 {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+input:not([type=checkbox]) {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+}
+
+// Interruptor estándar de los informes de balances.
+.estado {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+
+  &:has(input:focus-visible) {
+    outline: 2px solid #23639a;
+    outline-offset: 2px;
+  }
+
+  input[type='checkbox'] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    box-sizing: border-box;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 22px;
+    margin: 0;
+    border: 1px solid #b9c5d1;
+    border-radius: 20px;
+    background: #cbd5df;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      transition: transform 0.2s;
+    }
+
+    &:checked {
+      background: #1e6095;
+      border-color: #1e6095;
+
+      &::before {
+        transform: translateX(16px);
+      }
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
+
+// Los botones de tabla reutilizan styles/buttons.scss.
+.acciones-titulo {
+  text-align: center;
+}
+
+.acciones button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn {
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: #14532d;
+  border-color: #14532d;
+  color: white;
+}
+
+.btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.form-actions, .search-row, .signature {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.form-actions {
+  justify-content: flex-end;
+}
+
+.person {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+th, td {
+  padding: 10px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+th {
+  background: #f8fafc;
+}
+
+.status {
+  color: #166534;
+  font-weight: 700;
+}
+
+.status.inactive {
+  color: #64748b;
+}
+
+.alert {
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+}
+
+.alert-error {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.alert-success {
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.firma {
+  display: block;
+  max-width: 320px;
+  max-height: 180px;
+  object-fit: contain;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } .signature { flex-wrap: wrap; } }

@@ -1,0 +1,116 @@
+<section class="panel">
+  <h2>Seguimiento a cartas de cobro</h2>
+  <fieldset [disabled]="ocupado">
+    <div class="filtros">
+      <label>Agencia
+        <select [(ngModel)]="filtro.idAgencia" (ngModelChange)="cambiarAgencia()">
+          <option [ngValue]="null">Todas las autorizadas</option>
+          @for (a of agencias; track a.id_agencia) {
+            <option [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+          }
+        </select>
+      </label>
+      <label>Fecha inicial de gestión
+        <input type="date" [(ngModel)]="filtro.desde" (ngModelChange)="invalidar()" />
+      </label>
+      <label>Fecha final de gestión
+        <input type="date" [(ngModel)]="filtro.hasta" (ngModelChange)="invalidar()" />
+      </label>
+      <label>Tipo de carta
+        <select [(ngModel)]="filtro.tipoCarta" (ngModelChange)="invalidar()">
+          <option value="">Todos</option>
+          @for (t of opciones.tipos; track t.codigo) {
+            <option [value]="t.codigo">{{ t.codigo }} - {{ t.descripcion }}</option>
+          }
+        </select>
+      </label>
+      <label>Funcionario registrador
+        <select [(ngModel)]="filtro.idFuncionario" (ngModelChange)="invalidar()">
+          <option [ngValue]="null">Todos</option>
+          @for (u of opciones.funcionarios; track u.id_usuario) {
+            <option [ngValue]="u.id_usuario">{{ u.nombre_completo }}</option>
+          }
+        </select>
+      </label>
+      <label>Tipo de deudor
+        <select [(ngModel)]="filtro.tipoDeudor" (ngModelChange)="invalidar()">
+          <option value="">Todos</option><option value="P">Titular</option><option value="C">Codeudor</option>
+        </select>
+      </label>
+      <label>Estado actual del crédito
+        <select [(ngModel)]="filtro.estadoCredito" (ngModelChange)="invalidar()">
+          <option value="">Todos</option>
+          <option value="A">Activo</option>
+        </select>
+      </label>
+    </div>
+    <div class="acciones">
+      <button type="button" (click)="consultar()" >Consultar</button>
+      <button type="button" (click)="limpiar()">Limpiar</button>
+      <button type="button" class="excel" (click)="exportar('excel')" [disabled]="!aplicado">Excel</button>
+      <button type="button" class="pdf" (click)="exportar('pdf')" [disabled]="!aplicado">PDF</button>
+    </div>
+  </fieldset>
+  @if (ocupado) { <p role="status">Procesando información…</p> }
+  @if (aviso) { <p class="nota">{{ aviso }}</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (informe; as datos) {
+    <nav class="pestanas" aria-label="Secciones del informe">
+      <button [class.activa]="pestana === 'resultados'" (click)="seleccionarPestana('resultados')">Resultados</button>
+      <button [class.activa]="pestana === 'evolucion'" (click)="seleccionarPestana('evolucion')">Evolución ({{ datos.evolucion.length }})</button>
+      <button [class.activa]="pestana === 'seguimiento'" (click)="seleccionarPestana('seguimiento')">Seguimiento ({{ datos.seguimiento.length }})</button>
+      <button [class.activa]="pestana === 'detalle'" (click)="seleccionarPestana('detalle')">Detalle ({{ datos.detalle.length }})</button>
+    </nav>
+    <p class="nota">Las fechas filtran las cartas generadas. La mora y el saldo corresponden a la situación actual. Evolución y seguimiento incluyen la última carta real cuando coincide con los filtros. Generación no implica entrega.</p>
+    @if (pestana === 'resultados') {
+      <div class="indicadores">
+        @for (i of indicadores; track i[0]) {
+          <div class="indicador">
+            <span>{{ i[1] }}</span>
+            <strong>{{ mostrar(datos.indicadores[i[0]], false) }}</strong>
+          </div>
+        }
+      </div>
+      <h3>Distribución por tipo de carta</h3>
+      @for (r of datos.porTipo; track $index) {
+        <div class="barra">
+          <span>{{ r['tipo_gestion'] }}</span>
+          <div class="pista"><div [style.width.%]="100 * cantidad(r['total_cartas']) / (datos.indicadores['total_cartas'] || 1)"></div></div>
+          <strong>{{ r['total_cartas'] }}</strong>
+        </div>
+      }
+      @for (grupo of [{titulo: 'Por funcionario', filas: datos.porFuncionario, clave: 'funcionario'}, {titulo: 'Por agencia', filas: datos.porAgencia, clave: 'nombre_agencia'}]; track grupo.clave) {
+        <h3>{{ grupo.titulo }}</h3>
+        <div class="tabla">
+          <table>
+            <thead><tr><th>Nombre</th><th>Cartas</th><th>Titulares</th><th>Codeudores</th><th>Créditos</th><th>Personas</th></tr></thead>
+            <tbody>
+              @for (r of grupo.filas; track $index) {
+                <tr><td>{{ mostrar(r[grupo.clave], false) }}</td><td>{{ r['total_cartas'] }}</td><td>{{ r['cartas_titulares'] }}</td><td>{{ r['cartas_codeudores'] }}</td><td>{{ r['creditos_gestionados'] }}</td><td>{{ r['personas_gestionadas'] }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+    <h3>{{ pestana === 'detalle' ? 'Detalle de cartas' : pestana === 'seguimiento' ? 'Seguimiento por crédito' : 'Evolución por crédito' }}</h3>
+    <div class="tabla">
+      <table>
+        <thead><tr>@for (c of columnas; track c[0]) { <th [class.numero]="esMoneda(c[0])">{{ c[1] }}</th> }</tr></thead>
+        <tbody>
+          @for (r of filas; track $index) {
+            <tr>@for (c of columnas; track c[0]) { <td [class.numero]="esMoneda(c[0])" [class.observacion]="c[0].startsWith('observacion')">{{ celda(r, c[0]) }}</td> }</tr>
+          } @empty {
+            <tr><td [attr.colspan]="columnas.length">No hay registros para los filtros seleccionados.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="paginacion">
+      <span>{{ detalleFiltrado.length }} registros · Página {{ pagina }} de {{ paginas }}</span>
+      <button (click)="pagina = pagina - 1" [disabled]="pagina <= 1">Anterior</button>
+      <button (click)="pagina = pagina + 1" [disabled]="pagina >= paginas">Siguiente</button>
+    </div>
+    }
+  }
+</section>

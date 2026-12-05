@@ -1,0 +1,129 @@
+<div class="page">
+  <div class="page-header">
+    <h2>Cajas — Informe por departamento</h2>
+    <p>Movimientos registrados por departamento y forma de ahorro.</p>
+  </div>
+  @if (error) {
+    <div class="alert alert--error">{{ error }}</div>
+  }
+  <section class="card">
+    <h3>Filtros de consulta</h3>
+    <div class="filters-grid">
+      <div class="form-field">
+        <label for="agencia">Agencia</label>
+        <select id="agencia" [(ngModel)]="idAgencia" (ngModelChange)="cambiarAgencia()" [disabled]="exportando || ocupado">
+          <option [ngValue]="null">Seleccione agencia</option>
+          @for (a of agencias; track a.idAgencia) {
+            <option [ngValue]="a.idAgencia">{{ a.codigoAgencia }} - {{ a.nombreAgencia }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="fecha">Fecha</label>
+        <input id="fecha" type="date" [(ngModel)]="fecha" (ngModelChange)="invalidarConsulta()" [disabled]="exportando || ocupado">
+      </div>
+      <div class="form-field">
+        <label for="caja">Caja</label>
+        <select id="caja" [(ngModel)]="idCaja" (ngModelChange)="invalidarConsulta()" [disabled]="exportando || ocupado || idAgencia === null">
+          <option [ngValue]="null">TODAS</option>
+          @for (c of cajas; track c.idCaja) {
+            <option [ngValue]="c.idCaja">{{ c.codigoCaja }} - {{ c.nombreCaja }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="departamento">Departamento / Forma de ahorro</label>
+        <select id="departamento" [(ngModel)]="departamento" (ngModelChange)="invalidarConsulta()" [disabled]="ocupado || exportando || !filtrosListos">
+          <option value="TODOS">TODOS</option>
+          @for (d of departamentos; track d.clave + d.nombre) {
+            <option [value]="d.clave">{{ d.codigo }} {{ d.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn--primary" (click)="consultar()" [disabled]="exportando || ocupado || idAgencia === null || !fecha || !filtrosListos">
+          {{ ocupado ? 'CARGANDO...' : 'CONSULTAR' }}
+        </button>
+        <button type="button" class="btn btn--secondary" (click)="limpiar()" [disabled]="ocupado || exportando">
+          LIMPIAR
+        </button>
+        <button type="button" class="btn btn--exportar" (click)="exportarExcel()" [disabled]="!puedeExportar">
+          {{ exportando ? 'EXPORTANDO...' : 'EXPORTAR EXCEL' }}
+        </button>
+      </div>
+    </div>
+  </section>
+  @if (resultado; as r) {
+    <section class="card">
+      <h3>Agencia {{ r.agencia }} | {{ r.fecha }} | {{ r.caja }} | {{ r.departamento }}</h3>
+      <p>Movimientos registrados: {{ r.cantidadMovimientos }}</p>
+      <div class="tabs">
+        <button [class.active]="pestana === 'resumen'" (click)="pestana = 'resumen'">RESUMEN POR DEPARTAMENTO</button>
+        <button [class.active]="pestana === 'detalle'" (click)="pestana = 'detalle'">DETALLE DE MOVIMIENTOS</button>
+      </div>
+      @if (pestana === 'resumen') {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Departamento</th>
+                <th class="right">Ingresos efectivo</th>
+                <th class="right">Ingresos cheques</th>
+                <th class="right">Ingresos otros</th>
+                <th class="right">Egresos efectivo</th>
+                <th class="right">Egresos cheques</th>
+                <th class="right">Egresos otros</th>
+                <th class="right">Movimientos</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of r.resumen; track $index) {
+                <tr>
+                  <td>{{ f.codigo }}</td>
+                  <td>{{ f.departamento }}</td>
+                  <td class="right">{{ f.ingresosEfectivo | number:'1.2-2' }}</td>
+                  <td class="right">{{ f.ingresosCheques | number:'1.2-2' }}</td>
+                  <td class="right">{{ f.ingresosOtros | number:'1.2-2' }}</td>
+                  <td class="right">{{ f.egresosEfectivo | number:'1.2-2' }}</td>
+                  <td class="right">{{ f.egresosCheques | number:'1.2-2' }}</td>
+                  <td class="right">{{ f.egresosOtros | number:'1.2-2' }}</td>
+                  <td class="right">{{ f.cantidadMovimientos }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="9">No hay movimientos registrados.</td></tr>
+              }
+              <tr class="total">
+                <td colspan="2">TOTAL GENERAL</td>
+                <td class="right">{{ r.totales.ingresosEfectivo | number:'1.2-2' }}</td>
+                <td class="right">{{ r.totales.ingresosCheques | number:'1.2-2' }}</td>
+                <td class="right">{{ r.totales.ingresosOtros | number:'1.2-2' }}</td>
+                <td class="right">{{ r.totales.egresosEfectivo | number:'1.2-2' }}</td>
+                <td class="right">{{ r.totales.egresosCheques | number:'1.2-2' }}</td>
+                <td class="right">{{ r.totales.egresosOtros | number:'1.2-2' }}</td>
+                <td class="right">{{ r.cantidadMovimientos }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Caja</th><th>Hora</th><th>Departamento</th><th>Operación</th><th>Documento soporte</th><th>Referencia</th><th>Concepto</th><th>Medio de pago</th><th>Ingresos</th><th>Egresos</th><th>Comprobante</th></tr></thead>
+            <tbody>
+              @for (m of r.movimientos; track $index) {
+                <tr>
+                  <td>{{ m.codigoCaja }}</td><td>{{ m.hora }}</td><td>{{ m.codigo }} - {{ m.departamento }}</td><td>{{ m.operacion }}</td>
+                  <td>{{ m.documento }}</td><td>{{ m.referencia }}</td><td>{{ m.concepto }}</td><td>{{ m.medioPago }}</td>
+                  <td class="right">{{ m.ingresos | number:'1.2-2' }}</td><td class="right">{{ m.egresos | number:'1.2-2' }}</td><td>{{ m.tipoComprobante }} {{ m.numeroComprobante }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="11">No hay movimientos registrados.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

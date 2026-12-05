@@ -106,7 +106,7 @@ export class ConsultaCdatsDetalleComponent implements OnInit {
 
       this.movimientos =
         await this.consultaCdatsService.consultarExtracto(
-          String(this.cdat.codigo_cdat),
+          String(this.cdat.id_cuenta_cdat),
           this.fechaInicial,
           this.fechaFinal
         );

@@ -1,0 +1,78 @@
+ :host { display: block; }
+.base-social { padding: 20px; color: #24364b; }
+h2, h3 { margin: 0 0 10px; }
+header p, .nota, .periodo { color: #64748b; }
+.filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 20px 0; }
+label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+select, input { border: 1px solid #cbd5e1; border-radius: 6px; padding: 9px; background: white; color: inherit; }
+input { width: 100px; }
+button { border: 0; border-radius: 6px; padding: 11px 18px; color: white; background: #1e6095; cursor: pointer; }
+button.excel { background: #087443; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.error { color: #cf4545; }
+.kpis, .graficas { display: grid; gap: 14px; margin: 16px 0; }
+.kpis { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.kpis article, .panel { background: white; border: 1px solid #dce4ec; border-radius: 9px; padding: 16px; min-width: 0; }
+.kpis span { display: block; color: #64748b; font-size: 13px; }
+.kpis strong { display: block; margin-top: 8px; font-size: 21px; color: #1e6095; }
+.graficas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+svg { width: 100%; display: block; }
+svg text { font-size: 18px; fill: #475569; }
+.guia { stroke: #dce4ec; stroke-dasharray: 4 4; }
+.linea { fill: none; stroke: #1e6095; stroke-width: 2.5; }
+.punto { fill: #1e6095; }
+.leyenda { display: flex; gap: 14px; font-size: 12px; }
+.leyenda span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; background: #26966f; }
+.leyenda span:nth-child(2)::before { background: #1e6095; }
+.leyenda span:nth-child(3)::before { background: #cf4545; }
+.barras { display: flex; gap: 5px; overflow-x: auto; padding-top: 12px; }
+.grupo { flex: 1; min-width: 28px; text-align: center; }
+.columnas { display: flex; height: 150px; align-items: end; justify-content: center; gap: 2px; border-bottom: 1px solid #cbd5e1; }
+.columnas i { width: 7px; background: #26966f; }
+.columnas i:nth-child(2) { background: #1e6095; }
+.columnas i:nth-child(3) { background: #cf4545; }
+.grupo small { font-size: 12px; color: #475569; }
+.tabla { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: right; }
+th { background: #edf3f8; }
+th:first-child, td:first-child { text-align: left; }
+@media (max-width: 1000px) { .graficas { grid-template-columns: 1fr; } }
+
+.subtitulo { color: #64748b; font-size: 12px; }
+.variacion { display: grid; grid-template-columns: 72px 1fr 60px; align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; }
+.variacion strong { text-align: right; }
+.divergente { display: flex; height: 15px; background: #f1f5f9; }
+.mitad { width: 50%; display: flex; }
+.negativa { justify-content: flex-end; border-right: 1px solid #94a3b8; }
+.negativa i { background: #cf4545; }
+.positiva i { background: #26966f; }
+.composicion { display: grid; grid-template-columns: minmax(90px, 35%) 1fr; align-items: center; gap: 16px; }
+.leyenda-anillo { display: grid; gap: 12px; }
+.fila-anillo { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 8px; font-size: 12px; }
+.fila-anillo i { width: 10px; height: 10px; border-radius: 2px; }
+.fila-anillo small { display: block; color: #64748b; }
+summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+details[open] summary { margin-bottom: 12px; }
+
+/* Once indicadores: seis en la primera fila y cinco en la segunda. */
+.kpis { grid-template-columns: repeat(30, minmax(0, 1fr)); }
+.kpis article { grid-column: span 5; }
+.kpis article:nth-child(n+7) { grid-column: span 6; }
+.kpis strong { font-size: clamp(15px, 1.25vw, 21px); overflow-wrap: anywhere; }
+.sin-movimientos {
+  min-height: 170px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: #475569;
+  font-size: 13px;
+}
+@media (max-width: 1200px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis article, .kpis article:nth-child(n+7) { grid-column: auto; }
+  .kpis article:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 550px) {
+  .kpis { grid-template-columns: 1fr; }
+}

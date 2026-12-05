@@ -1,0 +1,147 @@
+<div class="page">
+  <h2>Planta de personal</h2>
+  <p class="subtitle">Consulta de empleados y contratos laborales.</p>
+  <div class="card">
+    <fieldset [disabled]="!filtrosListos || preparando || cargando || exportando">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="idAgencia">Agencia</label>
+          <select id="idAgencia" class="form-control" [(ngModel)]="filtros.idAgencia">
+            <option [ngValue]="0">Todos</option>
+            @for (a of agencias; track a.id_agencia) {
+              <option [ngValue]="a.id_agencia">{{ a.codigo_agencia + ' - ' + a.nombre_agencia }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="idSeccion">Sección</label>
+          <select id="idSeccion" class="form-control" [(ngModel)]="filtros.idSeccion">
+            <option [ngValue]="0">Todos</option>
+            @for (a of secciones; track a.idSeccion) {
+              <option [ngValue]="a.idSeccion">{{ a.nombreSeccion }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="idCargo">Cargo</label>
+          <select id="idCargo" class="form-control" [(ngModel)]="filtros.idCargo">
+            <option [ngValue]="0">Todos</option>
+            @for (a of cargos; track a.idCargo) {
+              <option [ngValue]="a.idCargo">{{ a.nombreCargo }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="idTipoContrato">Tipo de contrato</label>
+          <select id="idTipoContrato" class="form-control" [(ngModel)]="filtros.idTipoContrato">
+            <option [ngValue]="0">Todos</option>
+            @for (a of tipos; track a.idTipoContrato) {
+              <option [ngValue]="a.idTipoContrato">{{ a.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="estado">Estado</label>
+          <select id="estado" class="form-control" [(ngModel)]="filtros.estado">
+            <option value="ACTIVOS">Activos</option>
+            <option value="INACTIVOS">Inactivos</option>
+            <option value="TODOS">Todos</option>
+          </select>
+        </div>
+      </div>
+    </fieldset>
+    <div class="actions-process">
+      <button type="button" class="btn-consultar"
+          (click)="consultar()" [disabled]="!filtrosListos || preparando || cargando || exportando">
+          {{ cargando ? 'Consultando...' : 'CONSULTAR' }}
+        </button>
+      <button type="button" class="btn-limpiar"
+          (click)="limpiar()" [disabled]="preparando || cargando || exportando">
+          LIMPIAR
+        </button>
+      <button type="button" class="btn-exportar"
+          (click)="exportar()" [disabled]="!resultado?.filas?.length || preparando || cargando || exportando">
+          {{ exportando ? 'Generando Excel...' : 'EXPORTAR EXCEL' }}
+        </button>
+    </div>
+  </div>
+  @if (preparando) {
+    <div class="loading">Cargando filtros...</div>
+  }
+  @if (error) {
+    <div class="alert alert-danger" role="alert">
+      {{ error }}
+      @if (!filtrosListos && !preparando) {
+        <button type="button" class="btn btn--secondary" (click)="cargarFiltros()">
+          Reintentar filtros
+        </button>
+      }
+    </div>
+  }
+  @if (resultado; as r) {
+    <div class="indicadores">
+      <div class="card indicador"><span>Empleados activos</span><strong>{{ r.empleados }}</strong></div>
+      <div class="card indicador"><span>Contratos activos</span><strong>{{ r.contratos }}</strong></div>
+      <div class="card indicador"><span>Salarios base mensuales activos</span><strong>{{ '$ ' + (r.totalSalarios | number:'1.0-0') }}</strong></div>
+      <div class="card indicador"><span>Administrativos activos</span><strong>{{ r.administrativos }}</strong></div>
+      <div class="card indicador"><span>Operativos activos</span><strong>{{ r.operativos }}</strong></div>
+    </div>
+    <div class="distribuciones">
+      <div class="card">
+        <h3>Empleados activos por agencia</h3>
+        @for (a of r.porAgencia | keyvalue; track a.key) {
+          <div class="barra-fila"><span>{{ a.key }}</span><div class="pista"><div class="barra" [style.width.%]="r.empleados ? a.value / r.empleados * 100 : 0"></div></div><strong>{{ a.value }}</strong></div>
+        }
+      </div>
+      <div class="card">
+        <h3>Contratos activos por tipo</h3>
+        @for (t of r.porTipoContrato | keyvalue; track t.key) {
+          <div class="barra-fila"><span>{{ t.key }}</span><div class="pista"><div class="barra" [style.width.%]="r.contratos ? t.value / r.contratos * 100 : 0"></div></div><strong>{{ t.value }}</strong></div>
+        }
+      </div>
+    </div>
+    <div class="card tabla-card">
+      <div class="detalle">Registros: {{ r.filas.length }}</div>
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr>
+            <th>Agencia</th>
+            <th>Documento</th>
+            <th>Empleado</th>
+            <th>Cargo</th>
+            <th>Sección</th>
+            <th>Tipo contrato</th>
+            <th>Ingreso</th>
+            <th>Terminación</th>
+            <th>Antigüedad</th>
+            <th>Salario base</th>
+            <th>Periodicidad</th>
+            <th>Estado</th>
+          </tr></thead>
+          <tbody>
+            @for (f of r.filas; track $index) {
+              <tr>
+                <td>{{ f.agencia }}</td>
+                <td>{{ f.documento }}</td>
+                <td>{{ f.nombre }}</td>
+                <td>{{ f.cargo }}</td>
+                <td>{{ f.seccion }}</td>
+                <td>{{ f.tipoContrato }}</td>
+                <td>{{ f.fechaInicio | date:'dd/MM/yyyy' }}</td>
+                <td>{{ f.fechaFin | date:'dd/MM/yyyy' }}</td>
+                <td>{{ antiguedad(f.antiguedadMeses) }}</td>
+                <td class="text-end">{{ f.salarioBase | number:'1.0-0' }}</td>
+                <td>{{ f.periodoPago }}</td>
+                <td>{{ f.estado }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="12" class="empty">No hay registros para mostrar.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else {
+    <div class="card empty">{{ cargando ? 'Consultando...' : 'Seleccione los filtros y consulte.' }}</div>
+  }
+</div>

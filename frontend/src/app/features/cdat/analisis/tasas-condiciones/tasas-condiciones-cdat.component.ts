@@ -148,7 +148,20 @@ export class TasasCondicionesCdatComponent implements OnInit {
   // FILTROS
   // =========================================================
 
+  actual = true;
+
   fechaCorte = '';
+
+  fechaConsultada = '';
+
+  get fechaActual(): string {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Bogota',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+  }
 
   idAgencia = 0;
 
@@ -198,6 +211,7 @@ export class TasasCondicionesCdatComponent implements OnInit {
     this.cargarAgencias();
 
     this.cargarCortes();
+    this.consultar(false);
   }
 
 
@@ -233,49 +247,33 @@ export class TasasCondicionesCdatComponent implements OnInit {
 
 
   private cargarCortes(): void {
-
-    this.api
-      .listarCortes()
-      .subscribe({
-
-        next: (cortes) => {
-
-          this.cortes =
-            cortes ?? [];
-
-          if (this.cortes.length > 0) {
-
-            this.fechaCorte =
-              this.cortes[0].fechaCorte;
-
-            this.consultar(false);
-
-          } else {
-
-            this.fechaCorte = '';
-
-            this.error =
-              'No existen cortes mensuales CDAT disponibles para analizar.';
-
-            this.limpiarResultado();
-          }
-        },
-
-        error: (err) => {
-
-          this.cortes = [];
-
-          this.fechaCorte = '';
-
-          this.limpiarResultado();
-
-          this.error =
-            this.obtenerMensajeError(err);
+    this.api.listarCortes().subscribe({
+      next: (cortes) => {
+        this.cortes = cortes ?? [];
+        this.fechaCorte = this.cortes[0]?.fechaCorte ?? '';
+      },
+      error: (err) => {
+        this.cortes = [];
+        this.fechaCorte = '';
+        if (!this.actual) {
+          this.error = this.obtenerMensajeError(err);
         }
-
-      });
+      }
+    });
   }
 
+  cambiarModalidad(actual: boolean): void {
+    if (this.cargando || this.actual === actual) {
+      return;
+    }
+    this.actual = actual;
+    this.invalidarConsulta();
+  }
+
+  invalidarConsulta(): void {
+    this.limpiarResultado();
+    this.error = '';
+  }
 
   // =========================================================
   // CONSULTAR
@@ -285,7 +283,7 @@ export class TasasCondicionesCdatComponent implements OnInit {
 
     this.error = '';
 
-    if (!this.fechaCorte) {
+    if (!this.actual && !this.fechaCorte) {
 
       this.limpiarResultado();
 
@@ -298,6 +296,8 @@ export class TasasCondicionesCdatComponent implements OnInit {
     const filtros =
       this.obtenerFiltros();
 
+    this.limpiarResultado();
+    this.fechaConsultada = this.actual ? this.fechaActual : this.fechaCorte;
     this.cargando = true;
     this.consultado = false;
 
@@ -364,7 +364,7 @@ export class TasasCondicionesCdatComponent implements OnInit {
       this.condiciones,
       this.rangos,
       this.detalle,
-      this.fechaCorte,
+      this.fechaConsultada,
       this.obtenerNombreCorte(),
       this.obtenerNombreAgencia(),
       this.plazoMeses,
@@ -389,7 +389,7 @@ export class TasasCondicionesCdatComponent implements OnInit {
 
     this.error = '';
 
-    if (this.fechaCorte) {
+    if (this.actual || this.fechaCorte) {
       this.consultar();
     } else {
       this.limpiarResultado();
@@ -405,6 +405,8 @@ export class TasasCondicionesCdatComponent implements OnInit {
     TasasCondicionesCdatFiltros {
 
     return {
+
+      actual: this.actual,
 
       fechaCorte:
         this.fechaCorte ?? '',
@@ -431,6 +433,10 @@ export class TasasCondicionesCdatComponent implements OnInit {
 
   obtenerNombreCorte(): string {
 
+    if (this.actual) {
+      return 'A la fecha';
+    }
+
     if (!this.fechaCorte) {
       return '';
     }
@@ -446,7 +452,7 @@ export class TasasCondicionesCdatComponent implements OnInit {
       return this.fechaCorte;
     }
 
-    return `${this.obtenerNombreMes(corte.mes)} ${corte.anio}`;
+    return `Por corte - ${this.obtenerNombreMes(corte.mes)} ${corte.anio}`;
   }
 
 

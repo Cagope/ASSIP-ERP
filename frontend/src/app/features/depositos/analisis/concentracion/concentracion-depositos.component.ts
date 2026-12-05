@@ -233,6 +233,8 @@ export class ConcentracionDepositosComponent implements OnInit {
 
   cambiarAgencia(): void {
 
+    this.invalidar();
+
     this.idFormaAhorro = 0;
 
     if (!this.idAgencia) {
@@ -294,6 +296,7 @@ export class ConcentracionDepositosComponent implements OnInit {
       idFormaAhorro: this.idFormaAhorro
     };
 
+    this.limpiarResultado();
     this.cargando = true;
     this.consultado = false;
 
@@ -348,7 +351,7 @@ export class ConcentracionDepositosComponent implements OnInit {
 
   exportar(): void {
 
-    if (!this.resultado) {
+    if (!this.resultado || this.cargando || this.cargandoCatalogos) {
       return;
     }
 
@@ -440,6 +443,86 @@ export class ConcentracionDepositosComponent implements OnInit {
 
   }
 
+
+  // Gráficas derivadas exclusivamente de la respuesta existente.
+  invalidar(): void {
+    this.limpiarResultado();
+    this.consultado = false;
+    this.error = '';
+  }
+
+  formato(valor: number | null | undefined, decimales = 0): string {
+    return new Intl.NumberFormat('es-CO', {
+      minimumFractionDigits: decimales,
+      maximumFractionDigits: decimales
+    }).format(valor ?? 0);
+  }
+
+  ancho(valor: number): number {
+    return Math.max(0, Math.min(100, valor));
+  }
+
+  colorForma(nombre: string): string {
+    const colores: Record<string, string> = {
+      'APORTES SOCIALES': '#1e6095',
+      'AHORRO ORDINARIO': '#26966f',
+      'AHORRO ESCOLAR': '#e58b25',
+      'CON ORDEN DE PAGO': '#d6b400',
+      'AHORRO PAGA DIARIO': '#8649b5',
+      'TARJETA DEBITO': '#cf4545',
+      'T.A.C. PROYECTAMOS': '#64748b'
+    };
+    return colores[nombre.trim().toUpperCase()] ?? '#94a3b8';
+  }
+
+  get recursos() {
+    const captaciones = this.resumen?.saldoCaptaciones ?? 0;
+    const aportes = this.resumen?.saldoAportes ?? 0;
+    const total = captaciones + aportes;
+    if (total <= 0 || captaciones < 0 || aportes < 0) return [];
+    return [
+      { nombre: 'Captaciones', valor: captaciones * 100 / total, color: '#26966f' },
+      { nombre: 'Aportes sociales', valor: aportes * 100 / total, color: '#1e6095' }
+    ];
+  }
+
+  get tramos() {
+    const diez = this.obtenerTop('TOP_10');
+    const veinte = this.obtenerTop('TOP_20');
+    const cincuenta = this.obtenerTop('TOP_50');
+    const resto = this.obtenerTop('RESTO');
+    if (!diez || !veinte || !cincuenta || !resto) return [];
+    const a = diez.saldo, b = veinte.saldo, c = cincuenta.saldo;
+    const total = c + resto.saldo;
+    if (total <= 0 || a < 0 || b < a || c < b || resto.saldo < 0) return [];
+    return [
+      { nombre: 'Primeros 10', valor: a * 100 / total, color: '#1e6095' },
+      { nombre: 'Posiciones 11 a 20', valor: (b - a) * 100 / total, color: '#26966f' },
+      { nombre: 'Posiciones 21 a 50', valor: (c - b) * 100 / total, color: '#e58b25' },
+      { nombre: 'Demás asociados', valor: resto.saldo * 100 / total, color: '#64748b' }
+    ];
+  }
+
+  anillo(items: { valor: number; color: string }[]): string {
+    let inicio = 0;
+    const segmentos = items.filter(item => item.valor > 0).map(item => {
+      const fin = inicio + item.valor;
+      const segmento = `${item.color} ${inicio}% ${fin}%`;
+      inicio = fin;
+      return segmento;
+    });
+    return segmentos.length ? `conic-gradient(${segmentos.join(', ')})` : '#e5e7eb';
+  }
+
+  get maxPosicion(): number {
+    return Math.max(1, this.asociados[this.asociados.length - 1]?.posicion ?? 0);
+  }
+
+  get curva(): string {
+    return ['65,190', ...this.asociados.map(item =>
+      `${65 + 495 * item.posicion / this.maxPosicion},${190 - 160 * item.porcentajeAcumulado / 100}`
+    )].join(' ');
+  }
 
   // =========================================================
   // TOP

@@ -1,6 +1,10 @@
 package co.assip.erp.cdat.informes.consulta_cdats;
 
+import co.assip.erp.seguridad.sesion.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.Collections;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -38,6 +42,14 @@ public class ConsultaCdatsRepository {
                 """);
 
         List<Object> parametros = new ArrayList<>();
+        List<Integer> agencias = SecurityUtils.getAgencias();
+        if (agencias.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sin agencias autorizadas");
+        }
+        sql.append(" AND id_agencia IN (")
+                .append(String.join(",", Collections.nCopies(agencias.size(), "?")))
+                .append(")");
+        parametros.addAll(agencias);
 
         if (tieneValor(documento)) {
             sql.append("""
@@ -100,30 +112,11 @@ public class ConsultaCdatsRepository {
      * cdat.vw_cdat_extractos_total
      */
     public List<Map<String, Object>> consultarExtracto(
-            String codigoCdat,
+            long idCuentaCdat,
             LocalDate fechaInicial,
             LocalDate fechaFinal
     ) {
-
-        String sql = """
-                SELECT *
-                FROM cdat.vw_cdat_extractos_total
-                WHERE CAST(codigo_cdat AS TEXT) = ?
-                  AND fecha_movimiento >= ?
-                  AND fecha_movimiento <= ?
-                ORDER BY
-                    fecha_movimiento ASC,
-                    hora_movimiento ASC
-                LIMIT ?
-                """;
-
-        return jdbc.queryForList(
-                sql,
-                codigoCdat,
-                fechaInicial,
-                fechaFinal,
-                LIMITE_RESULTADOS
-        );
+        return movimientosParaPdf(idCuentaCdat, fechaInicial, fechaFinal);
     }
 
     public List<Map<String, Object>> buscarParaPdf(long id) {

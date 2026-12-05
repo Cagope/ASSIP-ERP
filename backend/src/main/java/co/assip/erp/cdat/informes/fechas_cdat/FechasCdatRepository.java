@@ -7,6 +7,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
 
 @Repository
 @RequiredArgsConstructor
@@ -15,13 +17,15 @@ public class FechasCdatRepository {
     private final JdbcTemplate jdbc;
 
     public List<FechasCdatItemDTO> consultar(
-            FechasCdatRequestDTO request
+            FechasCdatRequestDTO request, List<Integer> agencias
     ) {
 
         String condicion = obtenerCondicion(
                 request.getTipoInforme()
         );
 
+        String filtroAgencias = " AND v.id_agencia IN ("
+                + String.join(",", Collections.nCopies(agencias.size(), "?")) + ")";
         String sql = """
                 SELECT
                     v.id_cuenta_cdat,
@@ -50,7 +54,9 @@ public class FechasCdatRepository {
 
                     v.tasa_nominal_anual,
 
-                    v.saldo_actual_cdat,
+                    CASE WHEN ? IN ('NUEVOS', 'CANCELADOS')
+                         THEN c.valor_apertura_cdat ELSE v.saldo_actual_cdat END AS saldo_actual_cdat,
+                    v.fecha_cancelacion_cdat,
 
                     COALESCE(
                         v.descripcion_estado_cdat,
@@ -59,13 +65,20 @@ public class FechasCdatRepository {
 
                 FROM cdat.vw_cdat_cuentas_total_extendida v
 
+                JOIN cdat.cuentas_cdats c ON c.id_cuenta_cdat = v.id_cuenta_cdat
                 WHERE 1 = 1
-                """ + condicion + """
+                """ + condicion + filtroAgencias + """
 
                 ORDER BY
                     v.fecha_apertura_cdat DESC,
                     v.codigo_cdat DESC
                 """;
+
+        List<Object> parametros = new ArrayList<>();
+        parametros.add(request.getTipoInforme());
+        parametros.add(request.getFechaInicial());
+        parametros.add(request.getFechaFinal());
+        parametros.addAll(agencias);
 
         return jdbc.query(
                 sql,
@@ -96,6 +109,7 @@ public class FechasCdatRepository {
                                                 ? null
                                                 : rs.getDate("fecha_vencimiento_cdat").toLocalDate()
                                 )
+                                .fechaCancelacion(rs.getObject("fecha_cancelacion_cdat", java.time.LocalDate.class))
                                 .plazoMeses(
                                         rs.getInt("plazo_meses")
                                 )
@@ -109,8 +123,7 @@ public class FechasCdatRepository {
                                         rs.getString("estado_cdat")
                                 )
                                 .build(),
-                request.getFechaInicial(),
-                request.getFechaFinal()
+                parametros.toArray()
         );
     }
 
@@ -134,6 +147,7 @@ public class FechasCdatRepository {
 
             case "CANCELADOS" -> """
                     
+                    AND c.estado_cdat = 'C'
                     AND v.fecha_cancelacion_cdat IS NOT NULL
                     
                     AND v.fecha_cancelacion_cdat
@@ -145,8 +159,8 @@ public class FechasCdatRepository {
                     AND v.fecha_vencimiento_cdat
                         BETWEEN ? AND ?
                     
-                    AND UPPER(v.descripcion_estado_cdat)
-                        = 'ACTIVO'
+                    AND c.estado_cdat = 'A'
+                    AND v.fecha_vencimiento_cdat >= (CURRENT_TIMESTAMP AT TIME ZONE 'America/Bogota')::date
                     """;
 
             case "VENCIDOS" -> """
@@ -154,17 +168,11 @@ public class FechasCdatRepository {
                     AND v.fecha_vencimiento_cdat
                         BETWEEN ? AND ?
                     
-                    AND UPPER(v.descripcion_estado_cdat)
-                        <> 'ACTIVO'
+                    AND c.estado_cdat = 'A'
+                    AND v.fecha_vencimiento_cdat < (CURRENT_TIMESTAMP AT TIME ZONE 'America/Bogota')::date
                     """;
 
-            case "RENOVADOS" -> """
-                    
-                    AND v.fecha_renovacion_cdat IS NOT NULL
-                    
-                    AND v.fecha_renovacion_cdat
-                        BETWEEN ? AND ?
-                    """;
+
 
             default -> throw new RuntimeException(
                     "Tipo informe no válido: "

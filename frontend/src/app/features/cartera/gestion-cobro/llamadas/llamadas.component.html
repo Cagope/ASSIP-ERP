@@ -1,0 +1,192 @@
+<section class="pagina">
+  <h2>Gestión de cobro — Llamadas</h2>
+  <fieldset [disabled]="ocupado">
+    <legend>Filtros de consulta</legend>
+    <form (ngSubmit)="consultar()">
+      <div class="filtros">
+        <label>Agencia
+          <select name="agencia" [(ngModel)]="agencia" (ngModelChange)="invalidar()">
+            <option [ngValue]="null">Seleccione</option>
+            <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">
+              {{ a.codigo_agencia }} — {{ a.nombre_agencia }}
+            </option>
+          </select>
+        </label>
+        <label>Fecha de corte
+          <input type="date" [value]="corte" readonly>
+        </label>
+        <label>Documento, asociado o pagaré
+          <input name="buscar" [(ngModel)]="buscar" (ngModelChange)="invalidar()"
+                 placeholder="Vacío: listado general en mora">
+        </label>
+      </div>
+      <div class="acciones">
+        <button class="btn-consultar" type="submit" [disabled]="agencia === null">Consultar</button>
+        <button type="button" class="btn-limpiar" (click)="buscar = ''; invalidar()">Limpiar</button>
+      </div>
+    </form>
+  </fieldset>
+  <p *ngIf="ocupado">Consultando información...</p>
+  <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+  <ng-container *ngIf="resultado">
+    <div class="bloque filtros">
+      <label>Línea de crédito
+        <select [(ngModel)]="linea" (ngModelChange)="seleccionado = null; cerrarHistorial()" [disabled]="ocupado">
+          <option value="">TODAS</option>
+          <option *ngFor="let l of lineas" [value]="l.codigo_linea_credito">{{ l.nombre_linea_credito }}</option>
+        </select>
+      </label>
+      <label>Días de mora
+        <select [(ngModel)]="rango" (ngModelChange)="seleccionado = null; cerrarHistorial()" [disabled]="ocupado">
+          <option value="">Todos los rangos</option>
+          <option value="0-0">Sin mora</option>
+          <option value="1-30">1 a 30</option>
+          <option value="31-60">31 a 60</option>
+          <option value="61-90">61 a 90</option>
+          <option value="91-180">91 a 180</option>
+          <option value="181-999999">Más de 180</option>
+        </select>
+      </label>
+    </div>
+    <div class="acciones">
+      <button type="button" class="btn-consultar" [disabled]="ocupado || !filas.length" (click)="exportar('pdf')">Imprimir PDF</button>
+      <button type="button" class="btn-limpiar" [disabled]="ocupado || !filas.length" (click)="exportar('xlsx')">Exportar Excel</button>
+    </div>
+    <div class="indicadores">
+      <div>Créditos<strong>{{ filas.length }}</strong></div>
+      <div>Gestionados hoy<strong>{{ gestionados }}</strong></div>
+      <div>Sin gestionar hoy<strong>{{ filas.length - gestionados }}</strong></div>
+    </div>
+    <p class="aviso">Capital e intereses estimados, pendientes de validación financiera. No constituyen liquidación de pago.</p>
+    <div class="bloque tabla">
+      <table>
+        <thead><tr>
+          <th>Agencia</th><th>Línea</th><th>Pagaré</th><th>Documento</th><th>Asociado</th>
+          <th>Teléfono / celular</th><th>Mora</th><th>Saldo</th><th>Capital estimado</th>
+          <th>Interés estimado</th><th>Subtotal estimado</th><th>Última llamada</th><th>Acción</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let f of filas">
+            <td>{{ f.codigo_agencia }}</td><td>{{ f.nombre_linea_credito }}</td>
+            <td>{{ f.pagare }}</td><td>{{ f.documento }}</td><td>{{ f.asociado }}</td>
+            <td>{{ f.celular_uno || f.celular_dos || f.telefono || 'Sin teléfono' }}</td>
+            <td>{{ f.dias_mora }}</td><td class="moneda">{{ f.saldo_actual | number:'1.2-2' }}</td>
+            <td class="moneda">{{ f.capital_vencido == null ? '—' : (f.capital_vencido | number:'1.2-2') }}</td>
+            <td class="moneda">{{ f.interes_corriente_estimado == null ? '—' : (f.interes_corriente_estimado | number:'1.2-2') }}</td>
+            <td class="moneda" [title]="f.alerta_calculo || ''">{{ f.subtotal_estimado == null ? '—' : (f.subtotal_estimado | number:'1.2-2') }}</td>
+            <td>{{ f.ultima_llamada || 'Sin llamada' }}</td>
+            <td class="acciones-fila">
+              <button class="btn-limpiar" [disabled]="ocupado" (click)="gestionar(f)">Gestionar</button>
+              <button class="btn-limpiar" [disabled]="ocupado" (click)="consultarHistorial(f)">Historial</button>
+            </td>
+          </tr>
+          <tr *ngIf="!filas.length"><td colspan="13">No hay créditos para los filtros seleccionados.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <section class="bloque" *ngIf="creditoHistorial as credito">
+      <h3>Historial de gestiones — Pagaré {{ credito.pagare }}</h3>
+      <p>{{ credito.asociado }} | {{ credito.nombre_linea_credito }}</p>
+      <p *ngIf="!ocupado && !historial.length">Sin gestiones registradas.</p>
+      <div class="tabla historial-tabla" *ngIf="historial.length">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha y hora</th><th>Tipo de gestión</th><th>Deudor / persona</th>
+              <th>Teléfono</th><th>Resultado</th><th>Observaciones</th>
+              <th>Compromiso</th><th>Próximo contacto</th><th>Funcionario</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let h of historial">
+              <td>{{ h.fecha_gestion | date:'dd/MM/yyyy':'UTC' }} {{ h.hora_gestion?.slice(0, 8) || '' }}</td>
+              <td>{{ h.tipo_gestion }}</td>
+              <td>{{ h.tipo_deudor === 'P' ? 'Titular' : h.tipo_deudor === 'C' ? 'Codeudor' : h.tipo_deudor }}<br>{{ h.persona || '—' }}</td>
+              <td>{{ h.telefono_contactado || '—' }}</td>
+              <td>{{ h.resultado || 'Sin resultado registrado' }}</td>
+              <td class="historial-notas">{{ h.comentario_1 || '—' }}<p *ngIf="h.comentario_2">{{ h.comentario_2 }}</p></td>
+              <td>
+                <ng-container *ngIf="h.fecha_compromiso; else sinCompromiso">
+                  {{ h.fecha_compromiso | date:'dd/MM/yyyy':'UTC' }}<br>
+                  ${{ h.valor_compromiso | number:'1.2-2' }}<br>
+                  {{ h.cumplido ? 'Cumplido' : 'Sin cumplimiento registrado' }}
+                  <p *ngIf="h.fecha_cumplimiento">{{ h.fecha_cumplimiento | date:'dd/MM/yyyy':'UTC' }}</p>
+                  <p *ngIf="h.observaciones_compromiso">{{ h.observaciones_compromiso }}</p>
+                </ng-container>
+                <ng-template #sinCompromiso>—</ng-template>
+              </td>
+              <td>{{ h.fecha_proximo_contacto ? (h.fecha_proximo_contacto | date:'dd/MM/yyyy':'UTC') : '—' }}</td>
+              <td>{{ h.funcionario || 'Sin usuario identificado' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="acciones">
+        <button class="btn-limpiar" [disabled]="ocupado" (click)="cerrarHistorial()">Cerrar historial</button>
+      </div>
+    </section>
+    <section class="bloque" *ngIf="seleccionado as f">
+      <h3>{{ f.asociado }} — Pagaré {{ f.pagare }}</h3>
+      <p>{{ f.nombre_linea_credito }} | Saldo: {{ f.saldo_actual | number:'1.2-2' }} | Mora: {{ f.dias_mora }} días</p>
+      <p *ngIf="f.alerta_calculo" class="error">{{ f.alerta_calculo }}</p>
+      <h4>Titular</h4>
+      <p>{{ f.documento }} | Teléfono: {{ f.telefono || '—' }} | Celulares: {{ f.celular_uno || '—' }} / {{ f.celular_dos || '—' }}</p>
+      <h4>Codeudores</h4>
+      <p *ngFor="let c of f.codeudores">{{ c.asociado }} — {{ c.documento }} | {{ c.telefono || '—' }} / {{ c.celular_uno || '—' }} / {{ c.celular_dos || '—' }}</p>
+      <p *ngIf="!f.codeudores.length">Sin codeudores registrados.</p>
+      <form *ngIf="gestion as g" (ngSubmit)="guardarGestion()">
+        <fieldset [disabled]="ocupado">
+          <legend>Registrar llamada</legend>
+          <div class="filtros">
+            <label>Contacto
+              <select name="persona" [(ngModel)]="g.persona" (ngModelChange)="cambiarContacto()">
+                <option [ngValue]="f.id_datos_personal">Titular — {{ f.asociado }}</option>
+                <option *ngFor="let c of f.codeudores" [ngValue]="c.id_datos_personal">Codeudor — {{ c.asociado }}</option>
+              </select>
+            </label>
+            <label>Persona contactada
+              <input name="nombre" [(ngModel)]="g.nombre" (blur)="sugerirObservacion()" [required]="!!resultadoGestion?.contacto_efectivo">
+            </label>
+            <label>Teléfono contactado
+              <input name="telefono" [(ngModel)]="g.telefono" (blur)="sugerirObservacion()" required>
+            </label>
+            <label>Resultado
+              <select name="resultado" [(ngModel)]="g.resultado" (ngModelChange)="cambiarResultado()" required>
+                <option [ngValue]="0">Seleccione</option>
+                <option *ngFor="let r of resultadosGestion" [ngValue]="r.id_resultado_gestion_cobro">{{ r.descripcion }}</option>
+              </select>
+            </label>
+            <label *ngIf="resultadoGestion?.requiere_compromiso">Fecha compromiso
+              <input type="date" name="fechaCompromiso" [(ngModel)]="g.fechaCompromiso" (blur)="sugerirObservacion()" [min]="corte" required>
+            </label>
+            <label *ngIf="resultadoGestion?.requiere_compromiso">Valor compromiso
+              <input
+                type="text"
+                numericFormat
+                name="valor"
+                inputmode="decimal"
+                autocomplete="off"
+                [(ngModel)]="g.valorCompromiso"
+                (blur)="sugerirObservacion()"
+                required>
+            </label>
+            <label *ngIf="resultadoGestion?.requiere_proximo_contacto">Próximo contacto
+              <input type="date" name="proximo" [(ngModel)]="g.proximoContacto" (blur)="sugerirObservacion()" [min]="corte" required>
+            </label>
+          </div>
+          <label>Observaciones
+            <textarea name="observaciones" [(ngModel)]="g.observaciones" required rows="4"></textarea>
+          </label>
+          <div class="acciones">
+            <button class="btn-consultar" type="submit" [disabled]="!resultadoGestion">Guardar</button>
+            <button class="btn-limpiar" type="button" (click)="gestion = null">Cancelar</button>
+          </div>
+        </fieldset>
+      </form>
+      <p role="status" *ngIf="mensaje">{{ mensaje }}</p>
+      <h4>Última llamada</h4>
+      <p>{{ f.ultima_llamada || 'Sin llamada' }} — {{ f.ultima_observacion || 'Sin observaciones' }}</p>
+      <button class="btn-limpiar" [disabled]="ocupado" (click)="seleccionado = null; gestion = null">Cerrar detalle</button>
+    </section>
+  </ng-container>
+</section>

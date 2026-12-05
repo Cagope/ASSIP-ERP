@@ -4,6 +4,9 @@ import co.assip.erp.cdat.analisis.concentracion.dto.ConcentracionCdatDepositante
 import co.assip.erp.cdat.analisis.concentracion.dto.ConcentracionCdatDetalleDTO;
 import co.assip.erp.cdat.analisis.concentracion.dto.ConcentracionCdatResumenDTO;
 import org.springframework.stereotype.Service;
+import co.assip.erp.seguridad.sesion.SecurityUtils;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -26,7 +29,7 @@ public class ConcentracionCdatService {
     // =========================================================
 
     public List<LocalDate> listarCortes() {
-        return repository.cortes();
+        return repository.cortes(agenciasAutorizadas(null));
     }
 
     // =========================================================
@@ -35,13 +38,18 @@ public class ConcentracionCdatService {
 
     public ConcentracionCdatResumenDTO consultarResumen(
             LocalDate fechaCorte,
-            Integer idAgencia
+            Integer idAgencia,
+            boolean actual
     ) {
-        LocalDate corte = resolverCorte(fechaCorte);
+        List<Integer> agencias = agenciasAutorizadas(idAgencia);
+        LocalDate corte = actual
+                ? LocalDate.now(java.time.ZoneId.of("America/Bogota"))
+                : resolverCorte(fechaCorte, agencias);
 
         return repository.resumen(
                 corte,
-                idAgencia
+                agencias,
+                actual
         );
     }
 
@@ -51,13 +59,18 @@ public class ConcentracionCdatService {
 
     public List<ConcentracionCdatDepositanteDTO> consultarRanking(
             LocalDate fechaCorte,
-            Integer idAgencia
+            Integer idAgencia,
+            boolean actual
     ) {
-        LocalDate corte = resolverCorte(fechaCorte);
+        List<Integer> agencias = agenciasAutorizadas(idAgencia);
+        LocalDate corte = actual
+                ? LocalDate.now(java.time.ZoneId.of("America/Bogota"))
+                : resolverCorte(fechaCorte, agencias);
 
         return repository.ranking(
                 corte,
-                idAgencia
+                agencias,
+                actual
         );
     }
 
@@ -68,7 +81,8 @@ public class ConcentracionCdatService {
     public List<ConcentracionCdatDetalleDTO> consultarDetalle(
             LocalDate fechaCorte,
             Long idDatosPersonal,
-            Integer idAgencia
+            Integer idAgencia,
+            boolean actual
     ) {
         if (idDatosPersonal == null || idDatosPersonal <= 0) {
             throw new IllegalArgumentException(
@@ -76,12 +90,16 @@ public class ConcentracionCdatService {
             );
         }
 
-        LocalDate corte = resolverCorte(fechaCorte);
+        List<Integer> agencias = agenciasAutorizadas(idAgencia);
+        LocalDate corte = actual
+                ? LocalDate.now(java.time.ZoneId.of("America/Bogota"))
+                : resolverCorte(fechaCorte, agencias);
 
         return repository.detalle(
                 corte,
                 idDatosPersonal,
-                idAgencia
+                agencias,
+                actual
         );
     }
 
@@ -89,28 +107,35 @@ public class ConcentracionCdatService {
     // RESOLUCIÓN Y VALIDACIÓN DEL CORTE
     // =========================================================
 
-    private LocalDate resolverCorte(LocalDate fechaCorte) {
+    private List<Integer> agenciasAutorizadas(Integer idAgencia) {
+        List<Integer> autorizadas = SecurityUtils.getAgencias().stream().distinct().toList();
+        if (autorizadas.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "El usuario no tiene agencias autorizadas.");
+        }
+        if (idAgencia == null) {
+            return autorizadas;
+        }
+        if (!autorizadas.contains(idAgencia)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Agencia no autorizada.");
+        }
+        return List.of(idAgencia);
+    }
 
+    private LocalDate resolverCorte(LocalDate fechaCorte, List<Integer> agencias) {
         LocalDate corte = fechaCorte;
-
         if (corte == null) {
-            corte = repository.ultimoCorte();
+            corte = repository.cortes(agencias).stream()
+                    .filter(fecha -> repository.agenciasConCierre(fecha, agencias)
+                            .containsAll(agencias))
+                    .findFirst().orElse(null);
         }
-
-        if (corte == null) {
-            throw new IllegalStateException(
-                    "No existen cierres mensuales de CDAT generados."
-            );
+        if (corte == null || !repository.agenciasConCierre(corte, agencias)
+                .containsAll(agencias)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No existe un cierre completo de CDAT para todas las agencias seleccionadas.");
         }
-
-        if (!repository.existeCorte(corte)) {
-            throw new IllegalArgumentException(
-                    "No existe un cierre mensual de CDAT generado para la fecha "
-                            + corte
-                            + "."
-            );
-        }
-
         return corte;
     }
 }

@@ -10,6 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import co.assip.erp.seguridad.sesion.SecurityUtils;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 @Service
@@ -31,7 +34,7 @@ public class AnalisisTasasCdatService {
 
     public List<AnalisisTasasCdatCorteDTO> listarCortes() {
 
-        return repository.listarCortes();
+        return repository.listarCortes(agenciasAutorizadas(null));
     }
 
 
@@ -41,17 +44,21 @@ public class AnalisisTasasCdatService {
 
     public AnalisisTasasCdatResumenDTO obtenerResumen(
             LocalDate fechaCorte,
+            boolean actual,
             Integer idAgencia,
             Integer plazoMeses,
             String amortizacion,
             String rangoSaldo
     ) {
 
-        validarFechaCorte(fechaCorte);
+        List<Integer> agencias = agenciasAutorizadas(idAgencia);
+        if (!actual) {
+            validarFechaCorte(fechaCorte, agencias);
+        }
 
         return repository.obtenerResumen(
-                fechaCorte,
-                normalizarId(idAgencia),
+                actual ? null : fechaCorte,
+                agencias,
                 normalizarId(plazoMeses),
                 normalizarTexto(amortizacion),
                 normalizarTexto(rangoSaldo)
@@ -65,17 +72,21 @@ public class AnalisisTasasCdatService {
 
     public List<AnalisisTasasCdatCondicionDTO> obtenerCondiciones(
             LocalDate fechaCorte,
+            boolean actual,
             Integer idAgencia,
             Integer plazoMeses,
             String amortizacion,
             String rangoSaldo
     ) {
 
-        validarFechaCorte(fechaCorte);
+        List<Integer> agencias = agenciasAutorizadas(idAgencia);
+        if (!actual) {
+            validarFechaCorte(fechaCorte, agencias);
+        }
 
         return repository.obtenerCondiciones(
-                fechaCorte,
-                normalizarId(idAgencia),
+                actual ? null : fechaCorte,
+                agencias,
                 normalizarId(plazoMeses),
                 normalizarTexto(amortizacion),
                 normalizarTexto(rangoSaldo)
@@ -89,17 +100,21 @@ public class AnalisisTasasCdatService {
 
     public List<AnalisisTasasCdatRangoSaldoDTO> obtenerRangosSaldo(
             LocalDate fechaCorte,
+            boolean actual,
             Integer idAgencia,
             Integer plazoMeses,
             String amortizacion,
             String rangoSaldo
     ) {
 
-        validarFechaCorte(fechaCorte);
+        List<Integer> agencias = agenciasAutorizadas(idAgencia);
+        if (!actual) {
+            validarFechaCorte(fechaCorte, agencias);
+        }
 
         return repository.obtenerRangosSaldo(
-                fechaCorte,
-                normalizarId(idAgencia),
+                actual ? null : fechaCorte,
+                agencias,
                 normalizarId(plazoMeses),
                 normalizarTexto(amortizacion),
                 normalizarTexto(rangoSaldo)
@@ -113,17 +128,21 @@ public class AnalisisTasasCdatService {
 
     public List<AnalisisTasasCdatDetalleDTO> obtenerDetalle(
             LocalDate fechaCorte,
+            boolean actual,
             Integer idAgencia,
             Integer plazoMeses,
             String amortizacion,
             String rangoSaldo
     ) {
 
-        validarFechaCorte(fechaCorte);
+        List<Integer> agencias = agenciasAutorizadas(idAgencia);
+        if (!actual) {
+            validarFechaCorte(fechaCorte, agencias);
+        }
 
         return repository.obtenerDetalle(
-                fechaCorte,
-                normalizarId(idAgencia),
+                actual ? null : fechaCorte,
+                agencias,
                 normalizarId(plazoMeses),
                 normalizarTexto(amortizacion),
                 normalizarTexto(rangoSaldo)
@@ -135,17 +154,24 @@ public class AnalisisTasasCdatService {
     // VALIDACIÓN
     // =========================================================
 
-    private void validarFechaCorte(
-            LocalDate fechaCorte
-    ) {
-
-        if (fechaCorte == null) {
-            throw new IllegalArgumentException(
-                    "La fecha de corte es obligatoria"
-            );
+    private List<Integer> agenciasAutorizadas(Integer idAgencia) {
+        List<Integer> autorizadas = SecurityUtils.getAgencias().stream().distinct().toList();
+        if (autorizadas.isEmpty() || (idAgencia != null && idAgencia != 0
+                && !autorizadas.contains(idAgencia))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Agencia no autorizada.");
         }
+        return idAgencia == null || idAgencia == 0 ? autorizadas : List.of(idAgencia);
     }
 
+    private void validarFechaCorte(LocalDate fechaCorte, List<Integer> agencias) {
+        if (fechaCorte == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Seleccione un corte mensual.");
+        }
+        if (!repository.agenciasConCierre(fechaCorte, agencias).containsAll(agencias)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No existe un cierre completo para todas las agencias seleccionadas.");
+        }
+    }
 
     // =========================================================
     // NORMALIZACIÓN DE FILTROS

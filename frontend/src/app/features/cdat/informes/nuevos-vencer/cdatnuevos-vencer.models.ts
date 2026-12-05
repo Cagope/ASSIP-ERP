@@ -1,5 +1,5 @@
 export interface Agencia { id_agencia: number; codigo_agencia: string; nombre_agencia: string; }
-export interface Solicitud { idAgencia: number | null; tipo: string; desde: string; hasta: string; comparar: boolean; }
+export interface Solicitud { idAgencia: number | null; tipo: string; desde: string; hasta: string; comparar: boolean; incluirVencidos: boolean; }
 export interface Fila {
   departamento_residencia: string | null;
   ciudad_residencia: string | null;
@@ -13,7 +13,7 @@ export interface Fila {
   correo_personal: string | null;
 
   id_cuenta_cdat: number; id_datos_personal: number; codigo_agencia: string; codigo_cdat: string;
-  documento: string | null; titular: string; descripcion_estado_cdat: string;
+  documento: string | null; titular: string; descripcion_estado_cdat: string; situacion_vencimiento: string;
   fecha_apertura_cdat: string; fecha_vencimiento_cdat: string; fecha_cancelacion_cdat: string | null;
   fecha_referencia: string; plazo_meses: number; plazo_dias: number; nombre_amortizacion: string;
   tasa_nominal_anual: number | null; valor_apertura_cdat: number; saldo_actual_cdat: number; valor_informe: number;

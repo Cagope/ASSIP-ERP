@@ -10,15 +10,15 @@
 
       <p>
         Concentración de las captaciones CDAT por depositante
-        para una fecha de corte.
+        con saldos actuales o al cierre mensual seleccionado.
       </p>
     </div>
 
-    @if (filtros.fechaCorte) {
+    @if (resumen) {
       <div
         class="corte"
         >
-        Corte {{ filtros.fechaCorte }}
+        {{ filtros.actual ? "A la fecha" : "Corte" }} {{ resumen.fechaCorte }}
       </div>
     }
 
@@ -30,29 +30,34 @@
   ===================================================== -->
   <section class="card filtros">
 
-    <div class="f-row">
-
-      <label>
-        Fecha de corte
-      </label>
-
-      <select
-        [(ngModel)]="filtros.fechaCorte"
-        (change)="cambiarCorte()">
-
-        @for (
-          corte of cortes; track trackByCorte($index,
-          corte)) {
-          <option
-            [value]="corte">
-            {{ corte }}
-          </option>
-        }
-
-      </select>
-
+    <div class="f-row modalidad">
+      <label id="modalidad-label">Modalidad de consulta</label>
+      <div class="modalidad-selector" role="group" aria-labelledby="modalidad-label">
+        <button type="button" [class.activo]="filtros.actual"
+                [attr.aria-pressed]="filtros.actual"
+                [disabled]="cargando || exportando"
+                (click)="cambiarModalidad(true)">A la fecha</button>
+        <button type="button" [class.activo]="!filtros.actual"
+                [attr.aria-pressed]="!filtros.actual"
+                [disabled]="cargando || exportando"
+                (click)="cambiarModalidad(false)">Por corte</button>
+      </div>
     </div>
 
+    <div class="f-row fecha-consulta">
+      <label for="fecha-consulta">Fecha de corte</label>
+      @if (filtros.actual) {
+        <input id="fecha-consulta" type="text" readonly
+               [value]="resumen?.fechaCorte || 'Fecha actual'">
+      } @else {
+        <select id="fecha-consulta" [disabled]="cargando || exportando"
+                [(ngModel)]="filtros.fechaCorte" (change)="cambiarCorte()">
+          @for (corte of cortes; track corte) {
+            <option [value]="corte">{{ corte }}</option>
+          }
+        </select>
+      }
+    </div>
 
     <div class="f-row">
 
@@ -61,10 +66,12 @@
       </label>
 
       <select
-        [(ngModel)]="filtros.idAgencia">
+        [disabled]="cargando || exportando"
+        [(ngModel)]="filtros.idAgencia"
+        (ngModelChange)="invalidarConsulta()">
 
         <option [ngValue]="null">
-          Todas
+          Todas las autorizadas
         </option>
 
         @for (
@@ -86,7 +93,7 @@
       <button
         type="button"
         class="btn btn--primary"
-        [disabled]="cargando"
+        [disabled]="cargando || exportando"
         (click)="consultar()">
 
         CONSULTAR
@@ -97,7 +104,7 @@
       <button
         type="button"
         class="btn btn--secondary btn--clear"
-        [disabled]="cargando"
+        [disabled]="cargando || exportando"
         (click)="limpiar()">
 
         LIMPIAR
@@ -109,7 +116,7 @@
         type="button"
         class="btn btn--secondary"
         [disabled]="
-          cargando
+          cargando || exportando
           || !resumen
           || ranking.length === 0
         "
@@ -316,6 +323,29 @@
         </article>
       </div>
     </section>
+    <section class="card concentracion-grafica">
+      <div class="section-header">
+        <div>
+          <h3>Participación acumulada</h3>
+          <p>Capital concentrado en los mayores depositantes.</p>
+        </div>
+      </div>
+      @for (grupo of [
+        { nombre: 'Top 10', valor: resumen.participacionTop10 },
+        { nombre: 'Top 20', valor: resumen.participacionTop20 },
+        { nombre: 'Top 50', valor: resumen.participacionTop50 }
+      ]; track grupo.nombre) {
+        <div class="barra-fila">
+          <span>{{ grupo.nombre }}</span>
+          <div class="barra-pista" role="meter" aria-valuemin="0" aria-valuemax="100"
+               [attr.aria-label]="grupo.nombre" [attr.aria-valuenow]="grupo.valor">
+            <div class="barra-valor" [style.width.%]="grupo.valor"></div>
+          </div>
+          <strong>{{ porcentaje(grupo.valor) }}</strong>
+        </div>
+      }
+      <p class="nota-hhi">HHI: suma de los cuadrados de las participaciones porcentuales de los depositantes. Un valor mayor indica mayor concentración; no constituye por sí solo una calificación de riesgo.</p>
+    </section>
     <!-- ===================================================
     RANKING DE DEPOSITANTES
     =================================================== -->
@@ -519,7 +549,7 @@
               type="button"
               class="btn btn--secondary"
             [disabled]="
-              cargandoDetalle
+              cargandoDetalle || exportando
               || detalle.length === 0
             "
               (click)="exportarDetalle()">

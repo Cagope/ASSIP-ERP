@@ -1,0 +1,84 @@
+<section class="informe-general">
+  <header class="encabezado">
+    <h2>Composición de saldos por perfil del asociado</h2>
+    <p>Distribución financiera de asociados con aportes positivos.</p>
+  </header>
+  <form class="filtros" (ngSubmit)="consultar()">
+    <fieldset [disabled]="ocupado || exportando || cargando">
+      <label>Agencia
+        <select name="agencia" [(ngModel)]="filtros.idAgencia" (ngModelChange)="invalidar()">
+          <option [ngValue]="0">Todas las autorizadas</option>
+          @for (a of agencias; track a.idAgencia) {
+            <option [ngValue]="a.idAgencia">{{ a.codigoAgencia }} - {{ a.nombreAgencia }}</option>
+          }
+        </select>
+      </label>
+      <label>Modalidad
+        <select name="modalidad" [(ngModel)]="modalidad" (ngModelChange)="invalidar()">
+          <option value="ACTUAL">A hoy</option>
+          <option value="CORTE">Por corte</option>
+        </select>
+      </label>
+      <label>Fecha de corte
+        <input type="date" name="corte" [(ngModel)]="filtros.corte" [max]="hoy"
+          [disabled]="modalidad === 'ACTUAL'" (ngModelChange)="invalidar()" required>
+      </label>
+      <label>Tipo de informe
+        <select name="tipo" [(ngModel)]="filtros.tipo" (ngModelChange)="invalidar()">
+          @for (tipo of tipos; track tipo) {
+            <option [value]="tipo">Composición por {{ etiquetas[tipo] || tipo }}</option>
+          }
+        </select>
+      </label>
+      <button class="btn-consultar" type="submit" [disabled]="!tipos.length || !agencias.length || !filtros.corte || filtros.corte > hoy">Consultar</button>
+    </fieldset>
+  </form>
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (cargando || ocupado) { <p class="vacio">{{ cargando ? 'Cargando filtros…' : 'Consultando saldos…' }}</p> }
+  @if (aplicado) {
+    <p class="nota">Corte: {{ aplicado.corte }} · {{ etiquetas[aplicado.tipo] || aplicado.tipo }}. La caracterización utiliza la hoja de vida reciente.</p>
+    @for (bloque of bloques; track bloque.producto) {
+      <section class="panel-resumen">
+        <header class="bloque-header">
+          <h3>{{ bloque.titulo }}</h3>
+          <button type="button" class="btn-exportar" (click)="excel(bloque)" [disabled]="exportando || !!bloque.error || !bloque.graficas.length">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 12l6 6 M14 12l-6 6"/>
+            </svg>
+            Exportar Excel
+          </button>
+        </header>
+        @if (bloque.error) { <p class="error">{{ bloque.error }}</p> }
+        @else if (!bloque.graficas.length) { <p class="vacio">Sin registros devueltos para este producto.</p> }
+        <div class="graficas">
+          @for (g of bloque.graficas; track g.codigo) {
+            <article class="grafico">
+              <h4>{{ bloque.producto === 'DEPOSITOS' ? g.codigo + ' - ' + (g.nombreForma || 'Forma de ahorro') : bloque.titulo }}</h4>
+              <div class="saldo">$ {{ g.total | number:'1.2-2' }}</div>
+              <div class="barras">
+                @for (f of g.filas; track f.categoria) {
+                  <div class="barra-fila">
+                    <span>{{ f.categoria }}</span>
+                    <div class="barra-pista"><div class="barra" [style.width.%]="f.porcentaje" [style.background]="f.color"></div></div>
+                    <small>{{ f.porcentaje | number:'1.2-2' }}%</small>
+                  </div>
+                }
+              </div>
+              <div class="tabla-contenedor">
+                <table>
+                  <thead><tr><th>Categoría</th><th>Personas</th><th>Saldo</th><th>%</th></tr></thead>
+                  <tbody>
+                    @for (f of g.filas; track f.categoria) {
+                      <tr><td>{{ f.categoria }}</td><td>{{ f.personas | number }}</td><td>{{ f.saldo | number:'1.2-2' }}</td><td>{{ f.porcentaje | number:'1.2-2' }}</td></tr>
+                    }
+                  </tbody>
+                  <tfoot><tr><td>Total saldo</td><td></td><td>{{ g.total | number:'1.2-2' }}</td><td>{{ g.total > 0 ? '100' : '0' }}</td></tr></tfoot>
+                </table>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+    }
+  }
+</section>

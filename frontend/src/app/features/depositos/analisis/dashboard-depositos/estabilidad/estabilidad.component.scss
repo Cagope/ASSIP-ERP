@@ -1,0 +1,122 @@
+ :host { display: block; }
+.estabilidad { padding: 20px; color: #24364b; }
+h2, h3 { margin: 0 0 10px; }
+header p, .nota, .periodo { color: #64748b; }
+.filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 20px 0; }
+label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+select, input { border: 1px solid #cbd5e1; border-radius: 6px; padding: 9px; background: white; color: inherit; }
+input { width: 100px; }
+button { border: 0; border-radius: 6px; padding: 11px 18px; color: white; background: #1e6095; cursor: pointer; }
+button.excel { background: #087443; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.error { color: #b91c1c; }
+.kpis, .graficas { display: grid; gap: 14px; margin: 16px 0; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.kpis article, .panel { background: white; border: 1px solid #dce4ec; border-radius: 9px; padding: 16px; min-width: 0; }
+.kpis span { display: block; color: #64748b; font-size: 13px; }
+.kpis strong { display: block; margin-top: 8px; font-size: 21px; color: #1e6095; }
+.graficas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+svg { width: 100%; display: block; }
+svg text { font-size: 11px; fill: #64748b; }
+.guia { stroke: #dce4ec; stroke-dasharray: 4 4; }
+.linea { fill: none; stroke: #1e6095; stroke-width: 2.5; }
+.punto { fill: #1e6095; }
+.leyenda { display: flex; gap: 14px; font-size: 12px; }
+.leyenda span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; background: #15803d; }
+.leyenda span:nth-child(2)::before { background: #1e6095; }
+.leyenda span:nth-child(3)::before { background: #b91c1c; }
+.barras { display: flex; gap: 5px; overflow-x: auto; padding-top: 12px; }
+.grupo { flex: 1; min-width: 28px; text-align: center; }
+.columnas { display: flex; height: 150px; align-items: end; justify-content: center; gap: 2px; border-bottom: 1px solid #cbd5e1; }
+.columnas i { width: 7px; background: #15803d; }
+.columnas i:nth-child(2) { background: #1e6095; }
+.columnas i:nth-child(3) { background: #b91c1c; }
+.grupo small { font-size: 10px; }
+.tabla { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: right; }
+th { background: #edf3f8; }
+th:first-child, td:first-child { text-align: left; }
+@media (max-width: 1000px) { .graficas { grid-template-columns: 1fr; } }
+input[type='date'] { width: auto; }
+.grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.grupo-resumen {
+  text-align: left;
+  display: grid;
+  gap: 8px;
+  background: white;
+  color: #24364b;
+  border: 1px solid #dce4ec;
+  padding: 16px;
+}
+.grupo-resumen.activo { border: 2px solid #1e6095; }
+.grupo-resumen strong { font-size: 20px; color: #1e6095; }
+.kpis strong { font-size: 18px; overflow-wrap: anywhere; }
+.positivo { color: #15803d !important; }
+.negativo { color: #b91c1c !important; }
+.variacion { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 13px; }
+.indicador { margin: 12px 0; }
+.indicador > strong { font-size: 13px; }
+.pista { height: 8px; background: #edf3f8; border-radius: 4px; overflow: hidden; }
+.pista i { display: block; height: 100%; background: #1e6095; }
+.pista.volatilidad i { background: #c28a35; }
+.columna { flex: 1; min-width: 48px; text-align: center; }
+.columna small { font-size: 10px; }
+.columnas i:nth-child(2), .leyenda span:nth-child(2)::before { background: #b91c1c; }
+.tabla { margin-bottom: 14px; }
+
+/* Gráficas y tablas de análisis */
+.panel-ancho {
+  grid-column: 1 / -1;
+}
+.rejilla {
+  stroke: #e2e8f0;
+  stroke-width: 1;
+}
+.guia {
+  stroke: #64748b;
+}
+.divergente {
+  position: relative;
+  height: 10px;
+  background: #edf3f8;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.divergente::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  border-left: 1px solid #64748b;
+}
+.divergente i {
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  background: #26966f;
+}
+.divergente i.caida {
+  left: auto;
+  right: 50%;
+  background: #cf4545;
+}
+.columnas i {
+  background: #26966f;
+}
+.columnas i:nth-child(2), .leyenda span:nth-child(2)::before {
+  background: #cf4545;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 0;
+}
+details[open] summary {
+  margin-bottom: 12px;
+}

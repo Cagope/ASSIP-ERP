@@ -1,0 +1,15 @@
+<section class="grafica-card" aria-label="Gráfico de barras de nómina">
+  <h3>{{ titulo }}</h3>
+  <p class="subtitulo">{{ subtitulo }}</p>
+  @for (item of data; track item) {
+    <div class="fila">
+      <div class="fila-texto">
+        <span>{{ item.etiqueta }}</span>
+        <strong>{{ dinero(item.valor) }}</strong>
+      </div>
+      <div class="pista" [attr.aria-label]="item.etiqueta + ': ' + dinero(item.valor)">
+        <div class="barra" [class.negativa]="item.valor < 0" [style.width.%]="ancho(item.valor)"></div>
+      </div>
+    </div>
+  }
+</section>

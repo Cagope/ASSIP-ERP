@@ -25,6 +25,11 @@ public class CdatCausacionMensualInteresesService {
     public CdatCausacionMensualInteresesResponseDTO consultar(CdatCausacionMensualInteresesRequestDTO r) {
         if (r.anio()==null || r.anio()<1 || r.anio()>9999 || r.mes()==null || r.mes()<1 || r.mes()>12)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Período inválido");
-        return new CdatCausacionMensualInteresesResponseDTO(r,repository.detalle(ids(r.idAgencia()),r.anio(),r.mes()));
+        var agencias = ids(r.idAgencia());
+        return new CdatCausacionMensualInteresesResponseDTO(
+                r,
+                repository.detalle(agencias, r.anio(), r.mes()),
+                repository.cobertura(agencias, r.anio(), r.mes())
+        );
     }
 }

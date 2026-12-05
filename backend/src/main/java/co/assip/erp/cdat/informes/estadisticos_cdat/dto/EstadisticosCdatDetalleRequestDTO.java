@@ -7,6 +7,8 @@ import lombok.Setter;
 @Setter
 public class EstadisticosCdatDetalleRequestDTO {
 
+    private boolean actual;
+
     private String fechaCorte;
 
     private String tipoBloque;

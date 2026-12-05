@@ -24,23 +24,26 @@ public class CdatNuevosVencerService {
     @Transactional(readOnly = true)
     public CdatNuevosVencerResponseDTO consultar(CdatNuevosVencerRequestDTO r) {
         String tipo = r.tipo() == null ? "NUEVOS" : r.tipo().trim().toUpperCase(Locale.ROOT);
-        if (!Set.of("NUEVOS", "CANCELADOS", "POR_VENCER", "VENCIDOS", "RENOVADOS").contains(tipo)
+        if (!Set.of("NUEVOS", "CANCELADOS", "POR_VENCER", "VENCIDOS").contains(tipo)
                 || r.desde() == null || r.hasta() == null || r.desde().isAfter(r.hasta())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tipo o rango de fechas inválido");
         }
         var agencias = ids(r.idAgencia());
         var hoy = LocalDate.now(ZoneId.of("America/Bogota"));
         boolean comparar = Boolean.TRUE.equals(r.comparar());
-        var solicitud = new CdatNuevosVencerRequestDTO(r.idAgencia(), tipo, r.desde(), r.hasta(), comparar);
-        var detalle = repository.detalle(agencias, tipo, r.desde(), r.hasta(), hoy);
+        boolean incluirVencidos = "POR_VENCER".equals(tipo)
+                && !Boolean.FALSE.equals(r.incluirVencidos());
+        var solicitud = new CdatNuevosVencerRequestDTO(
+                r.idAgencia(), tipo, r.desde(), r.hasta(), comparar, incluirVencidos);
+        var detalle = repository.detalle(agencias, tipo, r.desde(), r.hasta(), hoy, incluirVencidos);
         List<Map<String,Object>> anterior = List.of();
         Map<String,Object> resumenAnterior = null;
         String aviso = null;
         if (comparar) {
-            if (Set.of("POR_VENCER", "VENCIDOS", "RENOVADOS").contains(tipo)) {
+            if (Set.of("POR_VENCER", "VENCIDOS").contains(tipo)) {
                 aviso = "Comparativo no disponible: no se ha definido una fuente histórica comparable para esta modalidad.";
             } else {
-                anterior = repository.detalle(agencias, tipo, r.desde().minusYears(1), r.hasta().minusYears(1), hoy);
+                anterior = repository.detalle(agencias, tipo, r.desde().minusYears(1), r.hasta().minusYears(1), hoy, false);
                 resumenAnterior = resumen(anterior);
             }
         }

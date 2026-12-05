@@ -17,6 +17,7 @@
         <input
           type="date"
           [(ngModel)]="filtros.fechaCorte"
+            (ngModelChange)="invalidar()"
           name="fechaCorte">
         </div>
 
@@ -24,6 +25,7 @@
           <label>Agencia</label>
           <select
             [(ngModel)]="filtros.idAgencia"
+            (ngModelChange)="invalidar()"
             name="idAgencia">
 
             <option [ngValue]="0">
@@ -45,6 +47,7 @@
 
           <select
             [(ngModel)]="filtros.codigoForma"
+            (ngModelChange)="invalidar()"
             name="codigoForma">
 
             <option [ngValue]="'0'">
@@ -103,19 +106,19 @@
             <div class="mini-card gray">
               <div class="label">Total asociados</div>
               <div class="value right">
-                {{ resumen.totalAsociados | number:'1.0-0' }}
+                {{ numero(resumen.totalAsociados, 0) }}
               </div>
             </div>
             <div class="mini-card green">
               <div class="label">Valor de saldos</div>
               <div class="value right">
-                {{ resumen.totalAportes | number:'1.2-2' }}
+                {{ numero(resumen.totalAportes, 2) }}
               </div>
             </div>
             <div class="mini-card blue">
               <div class="label">Bloques estadísticos</div>
               <div class="value right">
-                {{ grupos().length | number:'1.0-0' }}
+                {{ numero(grupos().length, 0) }}
               </div>
             </div>
           </div>
@@ -125,7 +128,7 @@
             type="button"
             class="btn btn--secondary"
             (click)="exportar()"
-            [disabled]="items.length === 0">
+            [disabled]="cargando || items.length === 0">
             Exportar Excel
           </button>
         </div>
@@ -133,6 +136,13 @@
     }
 
     @if (items.length > 0) {
+      <div class="card selector-grafica">
+        <label for="variable-grafica">Variable de las gráficas</label>
+        <select id="variable-grafica" [ngModel]="modo" (ngModelChange)="cambiarModo($event)">
+          <option value="cantidad">Cantidad de asociados</option>
+          <option value="saldo">Valor de saldos</option>
+        </select>
+      </div>
       @for (grupo of grupos(); track grupo) {
         <div
           class="card"
@@ -147,17 +157,30 @@
             <div class="totales-detalle compact">
               <span>
                 Asociados
-                <strong>{{ totalGrupo(grupo) | number:'1.0-0' }}</strong>
+                <strong>{{ numero(totalGrupo(grupo), 0) }}</strong>
               </span>
               <span>
                 Saldo
-                <strong>{{ saldoGrupo(grupo) | number:'1.2-2' }}</strong>
+                <strong>{{ numero(saldoGrupo(grupo), 2) }}</strong>
               </span>
             </div>
           </div>
           <div class="stat-grid">
-            <div class="chart-box">
-              <canvas [id]="chartId(grupo)"></canvas>
+            <div class="grafica-estadistica" [class.anillo]="esAnillo(grupo)">
+              <div class="chart-box" [style.height.px]="esAnillo(grupo) ? 210 : 80 + itemsPorGrupo(grupo).length * 32">
+                <canvas [id]="chartId(grupo)"></canvas>
+              </div>
+              @if (esAnillo(grupo)) {
+                <div class="leyenda-anillo">
+                  @for (item of itemsPorGrupo(grupo); track item; let i = $index) {
+                    <div class="leyenda-fila">
+                      <span class="muestra" [style.background]="color(i)"></span>
+                      <span>{{ item.categoria }}</span>
+                      <strong>{{ participacion(grupo, item) }}</strong>
+                    </div>
+                  }
+                </div>
+              }
             </div>
             <div class="table-container">
               <table class="tabla-resumen">
@@ -174,13 +197,13 @@
                     <tr>
                       <td>{{ item.categoria }}</td>
                       <td class="right">
-                        {{ item.cantidad | number:'1.0-0' }}
+                        {{ numero(item.cantidad, 0) }}
                       </td>
                       <td class="right">
-                        {{ item.porcentaje | number:'1.2-2' }} %
+                        {{ numero(item.porcentaje, 2) }} %
                       </td>
                       <td class="right">
-                        {{ item.saldoTotal | number:'1.2-2' }}
+                        {{ numero(item.saldoTotal, 2) }}
                       </td>
                     </tr>
                   }

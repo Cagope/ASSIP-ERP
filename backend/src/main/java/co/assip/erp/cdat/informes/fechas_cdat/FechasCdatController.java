@@ -19,6 +19,7 @@ public class FechasCdatController {
             "CDAT_INFORMES_VIEW";
 
     private final FechasCdatService service;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final UsuarioSesionService usuarioSesionService;
     private final AccessValidator accessValidator;
     private final LogEventoService logEventoService;
@@ -35,6 +36,7 @@ public class FechasCdatController {
 
         String descripcion = "CONSULTAR FECHAS CDAT: tipo informe="
                 + valor(request.getTipoInforme())
+                + "; agencia=" + codigoAgencia(request)
                 + "; fecha inicial=" + request.getFechaInicial()
                 + "; fecha final=" + request.getFechaFinal()
                 + "; CDAT=" + (respuesta.getResumen() != null
@@ -57,6 +59,37 @@ public class FechasCdatController {
         );
 
         return respuesta;
+    }
+
+    @GetMapping("/agencias")
+    public java.util.List<java.util.Map<String, Object>> agencias() {
+        validarAcceso();
+        var ids = co.assip.erp.seguridad.sesion.SecurityUtils.getAgencias();
+        if (ids.isEmpty()) return java.util.List.of();
+        return jdbc.queryForList("SELECT id_agencia, codigo_agencia, nombre_agencia FROM general.datos_agencias WHERE id_agencia IN ("
+                + String.join(",", java.util.Collections.nCopies(ids.size(), "?")) + ") ORDER BY codigo_agencia", ids.toArray());
+    }
+
+    @PostMapping("/auditoria/{tipo}")
+    public org.springframework.http.ResponseEntity<Void> auditar(
+            @PathVariable String tipo, @RequestBody FechasCdatRequestDTO request,
+            HttpServletRequest httpRequest) {
+        validarAcceso();
+        if (!java.util.List.of("excel", "impresion").contains(tipo)) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
+        }
+        var respuesta = service.consultar(request);
+        logEventoService.registrarEvento(usuarioSesionService.idUsuario(), "CDAT",
+                tipo.equals("excel") ? "EXPORTAR EXCEL FECHAS CDAT" : "SOLICITAR IMPRESION FECHAS CDAT",
+                "Tipo=" + request.getTipoInforme() + "; Agencia=" + codigoAgencia(request)
+                + "; Desde=" + request.getFechaInicial() + "; Hasta=" + request.getFechaFinal()
+                + "; CDAT=" + respuesta.getResumen().getCantidad(), httpRequest);
+        return org.springframework.http.ResponseEntity.noContent().build();
+    }
+
+    private String codigoAgencia(FechasCdatRequestDTO request) {
+        if (request.getIdAgencia() == null) return "TODAS AUTORIZADAS";
+        return jdbc.queryForObject("SELECT codigo_agencia FROM general.datos_agencias WHERE id_agencia = ?", String.class, request.getIdAgencia());
     }
 
     private String valor(String texto) {

@@ -18,7 +18,7 @@ public class EstadisticosCdatRepository {
     private final JdbcTemplate jdbc;
 
     public EstadisticosCdatResumenDTO obtenerResumen(
-            LocalDate fechaCorte
+            LocalDate fechaCorte, boolean actual, List<Integer> agencias
     ) {
 
         String sql = """
@@ -45,12 +45,12 @@ public class EstadisticosCdatRepository {
                               BETWEEN ?
                               AND (? + INTERVAL '30 DAY')
                     ) AS vencen_30
-                FROM cdat.cuentas_cdats c
+                FROM %s c
                 WHERE c.fecha_apertura_cdat <= ?
                 """;
 
         return jdbc.queryForObject(
-                sql,
+                sql.replace("%s", fuente(fechaCorte, actual, agencias, false)),
                 (rs, rowNum) ->
                         EstadisticosCdatResumenDTO.builder()
                                 .totalCdats(
@@ -76,7 +76,7 @@ public class EstadisticosCdatRepository {
     }
 
     public List<EstadisticosCdatGrupoDTO> obtenerRangos(
-            LocalDate fechaCorte
+            LocalDate fechaCorte, boolean actual, List<Integer> agencias
     ) {
 
         String sql = """
@@ -109,7 +109,7 @@ public class EstadisticosCdatRepository {
                     c.saldo_actual_cdat,
                     c.tasa_nominal_anual,
                     c.plazo_meses
-                FROM cdat.cuentas_cdats c
+                FROM %s c
                 WHERE c.fecha_apertura_cdat <= ?
             ),
             agrupado AS (
@@ -144,7 +144,7 @@ public class EstadisticosCdatRepository {
             """;
 
         return jdbc.query(
-                sql,
+                sql.replace("%s", fuente(fechaCorte, actual, agencias, false)),
                 (rs, rowNum) ->
                         EstadisticosCdatGrupoDTO.builder()
                                 .concepto(rs.getString("concepto"))
@@ -159,7 +159,7 @@ public class EstadisticosCdatRepository {
     }
 
     public List<EstadisticosCdatGrupoDTO> obtenerAmortizacion(
-            LocalDate fechaCorte
+            LocalDate fechaCorte, boolean actual, List<Integer> agencias
     ) {
 
         String sql = """
@@ -177,7 +177,7 @@ public class EstadisticosCdatRepository {
                     c.saldo_actual_cdat,
                     c.tasa_nominal_anual,
                     c.plazo_meses
-                FROM cdat.cuentas_cdats c
+                FROM %s c
                 WHERE c.fecha_apertura_cdat <= ?
             ),
 
@@ -216,7 +216,7 @@ public class EstadisticosCdatRepository {
             """;
 
         return jdbc.query(
-                sql,
+                sql.replace("%s", fuente(fechaCorte, actual, agencias, false)),
                 (rs, rowNum) ->
                         EstadisticosCdatGrupoDTO.builder()
                                 .concepto(rs.getString("concepto"))
@@ -231,7 +231,7 @@ public class EstadisticosCdatRepository {
     }
 
     public List<EstadisticosCdatGrupoDTO> obtenerPlazos(
-            LocalDate fechaCorte
+            LocalDate fechaCorte, boolean actual, List<Integer> agencias
     ) {
 
         String sql = """
@@ -262,7 +262,7 @@ public class EstadisticosCdatRepository {
                     c.saldo_actual_cdat,
                     c.tasa_nominal_anual,
                     c.plazo_meses
-                FROM cdat.cuentas_cdats c
+                FROM %s c
                 WHERE c.fecha_apertura_cdat <= ?
             ),
             agrupado AS (
@@ -297,7 +297,7 @@ public class EstadisticosCdatRepository {
             """;
 
         return jdbc.query(
-                sql,
+                sql.replace("%s", fuente(fechaCorte, actual, agencias, false)),
                 (rs, rowNum) ->
                         EstadisticosCdatGrupoDTO.builder()
                                 .concepto(rs.getString("concepto"))
@@ -312,7 +312,7 @@ public class EstadisticosCdatRepository {
     }
 
     public List<EstadisticosCdatTasaDTO> obtenerTasas(
-            LocalDate fechaCorte
+            LocalDate fechaCorte, boolean actual, List<Integer> agencias
     ) {
 
         String sql = """
@@ -333,7 +333,7 @@ public class EstadisticosCdatRepository {
 
                     c.saldo_actual_cdat,
                     c.plazo_meses
-                FROM cdat.cuentas_cdats c
+                FROM %s c
                 WHERE c.fecha_apertura_cdat <= ?
             ),
 
@@ -389,7 +389,7 @@ public class EstadisticosCdatRepository {
             """;
 
         return jdbc.query(
-                sql,
+                sql.replace("%s", fuente(fechaCorte, actual, agencias, false)),
                 (rs, rowNum) ->
                         EstadisticosCdatTasaDTO.builder()
                                 .tasa(
@@ -413,7 +413,7 @@ public class EstadisticosCdatRepository {
     }
 
     public List<EstadisticosCdatGrupoDTO> obtenerPlazosDetalle(
-            LocalDate fechaCorte
+            LocalDate fechaCorte, boolean actual, List<Integer> agencias
     ) {
 
         String sql = """
@@ -482,7 +482,7 @@ public class EstadisticosCdatRepository {
             """;
 
         return jdbc.query(
-                sql,
+                sql.replace("%s", fuente(fechaCorte, actual, agencias, false)),
                 (rs, rowNum) ->
                         EstadisticosCdatGrupoDTO.builder()
                                 .concepto(rs.getString("concepto"))
@@ -497,7 +497,7 @@ public class EstadisticosCdatRepository {
     }
 
     public List<EstadisticosCdatTasaDTO> obtenerTasasDetalle(
-            LocalDate fechaCorte
+            LocalDate fechaCorte, boolean actual, List<Integer> agencias
     ) {
 
         String sql = """
@@ -563,7 +563,7 @@ public class EstadisticosCdatRepository {
             """;
 
         return jdbc.query(
-                sql,
+                sql.replace("%s", fuente(fechaCorte, actual, agencias, false)),
                 (rs, rowNum) ->
                         EstadisticosCdatTasaDTO.builder()
                                 .tasa(rs.getString("tasa"))
@@ -577,7 +577,7 @@ public class EstadisticosCdatRepository {
     }
 
     public List<EstadisticosCdatDetalleDTO> obtenerDetalle(
-            LocalDate fechaCorte,
+            LocalDate fechaCorte, boolean actual, List<Integer> agencias,
             String tipoBloque,
             String concepto
     ) {
@@ -590,8 +590,7 @@ public class EstadisticosCdatRepository {
                 v.codigo_cdat,
                 COALESCE(v.documento, '') AS documento,
                 COALESCE(
-                    v.nombre_completo_apellidos,
-                    v.nombre_completo_nombres,
+                    v.nombre_completo,
                     ''
                 ) AS nombre_completo,
                 COALESCE(v.nombre_agencia, '') AS agencia,
@@ -600,17 +599,17 @@ public class EstadisticosCdatRepository {
                 v.plazo_meses,
                 v.tasa_nominal_anual,
                 v.saldo_actual_cdat,
-                COALESCE(v.descripcion_estado_cdat, '') AS estado_cdat
-            FROM cdat.vw_cdat_cuentas_total_extendida v
+                'ACTIVO' AS estado_cdat
+            FROM %s v
             WHERE v.fecha_apertura_cdat <= ?
-            """ + condicion + """
+            """.replace("%s", fuente(fechaCorte, actual, agencias, true)) + condicion + """
             ORDER BY
                 v.fecha_apertura_cdat,
                 v.codigo_cdat
             """;
 
         return jdbc.query(
-                sql,
+                sql.replace("%s", fuente(fechaCorte, actual, agencias, false)),
                 (rs, rowNum) ->
                         EstadisticosCdatDetalleDTO.builder()
                                 .idCuentaCdat(rs.getLong("id_cuenta_cdat"))
@@ -639,6 +638,33 @@ public class EstadisticosCdatRepository {
     }
 
 
+
+    // Los valores interpolados son exclusivamente fechas LocalDate e IDs enteros del JWT.
+    private String fuente(LocalDate fecha, boolean actual, List<Integer> agencias, boolean detalle) {
+        String ids = agencias.stream().map(String::valueOf)
+                .collect(java.util.stream.Collectors.joining(","));
+        if (actual) {
+            if (detalle) {
+                return "(SELECT v.*, COALESCE(v.nombre_completo_apellidos, v.nombre_completo_nombres, '') AS nombre_completo "
+                        + "FROM cdat.vw_cdat_cuentas_total_extendida v JOIN cdat.cuentas_cdats c ON c.id_cuenta_cdat = v.id_cuenta_cdat "
+                        + "WHERE c.estado_cdat = 'A' AND c.id_agencia IN (" + ids + "))";
+            }
+            return "(SELECT * FROM cdat.cuentas_cdats WHERE estado_cdat = 'A' AND id_agencia IN (" + ids + "))";
+        }
+        return "(SELECT d.*, a.nombre_agencia FROM cdat.cierres_mensuales_cdats_detalle d "
+                + "JOIN cdat.cierres_mensuales_cdats h ON h.id_cierre_mensual_cdat = d.id_cierre_mensual_cdat "
+                + "JOIN general.datos_agencias a ON a.id_agencia = d.id_agencia "
+                + "WHERE h.estado = 'GENERADO' AND h.fecha_corte = DATE '" + fecha + "' "
+                + "AND d.estado_cdat = 'A' AND d.id_agencia IN (" + ids + "))";
+    }
+
+    public List<Integer> agenciasConCierre(LocalDate fecha, List<Integer> agencias) {
+        String ids = agencias.stream().map(String::valueOf)
+                .collect(java.util.stream.Collectors.joining(","));
+        return jdbc.queryForList("SELECT id_agencia FROM cdat.cierres_mensuales_cdats "
+                + "WHERE fecha_corte = ? AND estado = 'GENERADO' AND id_agencia IN (" + ids + ") "
+                + "GROUP BY id_agencia HAVING COUNT(*) = 1", Integer.class, fecha);
+    }
 
     private String obtenerCondicionDetalleVista(String tipoBloque) {
 

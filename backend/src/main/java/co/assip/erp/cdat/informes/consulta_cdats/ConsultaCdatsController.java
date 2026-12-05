@@ -65,9 +65,9 @@ public class ConsultaCdatsController {
         return resultado;
     }
 
-    @GetMapping("/{codigoCdat}/extracto")
+    @GetMapping("/{idCuentaCdat}/extracto")
     public List<Map<String, Object>> consultarExtracto(
-            @PathVariable String codigoCdat,
+            @PathVariable long idCuentaCdat,
 
             @RequestParam
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -82,12 +82,12 @@ public class ConsultaCdatsController {
         validarAcceso();
 
         List<Map<String, Object>> resultado = service.consultarExtracto(
-                codigoCdat,
+                idCuentaCdat,
                 fechaInicial,
                 fechaFinal
         );
 
-        String descripcion = "CONSULTAR EXTRACTO CDAT: número=" + codigoCdat
+        String descripcion = "CONSULTAR EXTRACTO CDAT: número=" + service.codigoCdat(idCuentaCdat)
                 + "; fecha inicial=" + fechaInicial
                 + "; fecha final=" + fechaFinal
                 + "; movimientos=" + resultado.size() + ".";

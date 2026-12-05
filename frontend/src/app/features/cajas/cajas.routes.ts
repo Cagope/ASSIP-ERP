@@ -21,5 +21,21 @@ export const CAJAS_ROUTES: Routes = [
   { path: 'ventanilla', children: CAJAS_VENTANILLA_ROUTES },
   { path: 'cierres', children: CAJAS_CIERRE_ROUTES },
   { path: 'salida-cheques', canActivate: [permisoGuard], data: { permiso: 'CAJAS_SALIDA_CHEQUES_EJECUTAR' },
-    loadComponent: () => import('./salida-cheques/cajas-salida-cheques.component').then(m => m.CajasSalidaChequesComponent) }
+    loadComponent: () => import('./salida-cheques/cajas-salida-cheques.component').then(m => m.CajasSalidaChequesComponent) },
+  {
+    path: 'informes/general',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CAJAS_INFORME_GENERAL_VIEW' },
+    loadComponent: () =>
+      import('./informes/general/general.component')
+        .then(m => m.GeneralComponent)
+  },
+  {
+    path: 'informes/departamento',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CAJAS_INFORME_DEPARTAMENTO_VIEW' },
+    loadComponent: () =>
+      import('./informes/departamento/departamento.component')
+        .then(m => m.DepartamentoComponent)
+  }
 ];

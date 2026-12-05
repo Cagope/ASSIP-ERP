@@ -125,7 +125,7 @@
               type="text"
               numericFormat
               class="input-number"
-              [(ngModel)]="model.valorCdat">
+              [(ngModel)]="model.valorCdat" (ngModelChange)="invalidarSimulacion()">
             </div>
             <div class="f-row">
               <label>Tasa nominal anual</label>
@@ -134,7 +134,7 @@
                 numericFormat
                 class="input-number"
                 [(ngModel)]="model.tasaNominalAnual"
-                (ngModelChange)="calcularTasaEfectivaAnual()">
+                (ngModelChange)="invalidarSimulacion(); calcularTasaEfectivaAnual()">
               </div>
               <div class="f-row">
                 <label>Tasa efectiva anual</label>
@@ -150,7 +150,7 @@
                   <input
                     type="date"
                     [(ngModel)]="model.fechaApertura"
-                    (change)="calcularFechaVencimiento()">
+                    (ngModelChange)="invalidarSimulacion(); calcularFechaVencimiento()">
                   </div>
                   <div class="f-row">
                     <label>Plazo meses</label>
@@ -159,7 +159,7 @@
                       numericFormat
                       class="input-number"
                       [(ngModel)]="model.plazoMeses"
-                      (ngModelChange)="calcularFechaVencimiento()">
+                      (ngModelChange)="invalidarSimulacion(); calcularFechaVencimiento()">
                     </div>
                     <div class="f-row">
                       <label>Fecha vencimiento</label>
@@ -170,14 +170,14 @@
                       </div>
                       <div class="f-row">
                         <label>Pago de intereses</label>
-                        <select [(ngModel)]="model.formaPagoInteres">
+                        <select [(ngModel)]="model.formaPagoInteres" (ngModelChange)="invalidarSimulacion()">
                           <option value="MENSUAL">Mensual</option>
                           <option value="VENCIMIENTO">Al vencimiento</option>
                         </select>
                       </div>
                       <div class="f-row">
                         <label>Aplica Retención en la fuente.?</label>
-                        <select [(ngModel)]="model.aplicaRetencion">
+                        <select [(ngModel)]="model.aplicaRetencion" (ngModelChange)="invalidarSimulacion()">
                           <option [ngValue]="true">Sí</option>
                           <option [ngValue]="false">No</option>
                         </select>
@@ -228,6 +228,9 @@
                           Exportar Excel
                         </button>
                       </div>
+                      @if (errorSimulacion) {
+                        <p role="alert">{{ errorSimulacion }}</p>
+                      }
                       <!-- RESULTADO -->
                       @if (flujo.length > 0) {
                         <div class="persona-box full resultado-panel">

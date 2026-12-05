@@ -1,0 +1,9 @@
+.grafica-card { height: 100%; padding: 20px; background: #fff; border: 1px solid #e1e8f0; border-radius: 10px; }
+h3 { margin: 0 0 6px; font-size: 17px; }
+.subtitulo { margin: 0 0 20px; color: #66788d; font-size: 12px; line-height: 1.5; }
+.fila { margin-bottom: 17px; }
+.fila-texto { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: 13px; }
+.fila-texto strong { font-variant-numeric: tabular-nums; text-align: right; }
+.pista { height: 13px; background: #eaf0f5; border-radius: 8px; overflow: hidden; }
+.barra { height: 100%; background: #317bb3; border-radius: 8px; }
+.barra.negativa { background: #c05656; }

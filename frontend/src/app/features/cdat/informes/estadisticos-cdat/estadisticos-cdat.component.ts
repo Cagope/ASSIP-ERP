@@ -32,8 +32,9 @@ import { EstadisticosCdatExporterService } from './estadisticos-cdat-exporter.se
 })
 export class EstadisticosCdatComponent {
 
+  actual = true;
   fechaCorteActual =
-    new Date().toISOString().substring(0, 10);
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
 
   fechaCorteAnterior = '';
 
@@ -63,6 +64,21 @@ export class EstadisticosCdatComponent {
   ) {
   }
 
+  cambiarFiltro(): void {
+    this.resumen = null;
+    this.rangos = [];
+    this.amortizacion = [];
+    this.plazos = [];
+    this.plazosDetalle = [];
+    this.tasas = [];
+    this.tasasDetalle = [];
+    this.limpiarDetalle();
+    this.error = '';
+    if (this.actual) {
+      this.fechaCorteActual = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
+    }
+  }
+
   consultar(): void {
 
     this.error = '';
@@ -81,6 +97,7 @@ export class EstadisticosCdatComponent {
     this.limpiarDetalle();
 
     this.api.consultar({
+      actual: this.actual,
       fechaCorteActual: this.fechaCorteActual,
       fechaCorteAnterior: this.fechaCorteAnterior || null
     }).subscribe({
@@ -96,6 +113,8 @@ export class EstadisticosCdatComponent {
         this.tasasDetalle = resp.tasasDetalle || [];
       },
       error: err => {
+        this.cargando = false;
+        this.cargandoDetalle = false;
 
         this.error =
           err.error?.message
@@ -120,6 +139,7 @@ export class EstadisticosCdatComponent {
     this.detalleTitulo = concepto;
 
     this.api.detalle({
+      actual: this.actual,
       fechaCorte: this.fechaCorteActual,
       tipoBloque,
       concepto
@@ -128,6 +148,8 @@ export class EstadisticosCdatComponent {
         this.detalle = resp || [];
       },
       error: err => {
+        this.cargando = false;
+        this.cargandoDetalle = false;
         this.errorDetalle =
           err.error?.message
           || 'No fue posible consultar el detalle del bloque.';
@@ -159,6 +181,7 @@ export class EstadisticosCdatComponent {
       const concepto = obtenerConcepto(registro);
 
       return this.api.detalle({
+      actual: this.actual,
         fechaCorte: this.fechaCorteActual,
         tipoBloque,
         concepto
@@ -204,6 +227,8 @@ export class EstadisticosCdatComponent {
         // En el siguiente paso conectamos el print service de bloque.
       },
       error: err => {
+        this.cargando = false;
+        this.cargandoDetalle = false;
 
         this.errorDetalle =
           err.error?.message
@@ -238,6 +263,8 @@ export class EstadisticosCdatComponent {
         // En el siguiente paso conectamos el exporter service de bloque.
       },
       error: err => {
+        this.cargando = false;
+        this.cargandoDetalle = false;
 
         this.errorDetalle =
           err.error?.message

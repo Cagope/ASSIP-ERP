@@ -111,7 +111,111 @@ public class AnalisisTasasCdatRepository {
                 AND c.estado = 'GENERADO'
                 AND d.estado_cdat = 'A'
                 AND d.saldo_actual_cdat > 0
-                AND (:idAgencia IS NULL OR :idAgencia = 0 OR d.id_agencia = :idAgencia)
+                AND d.id_agencia IN (:agencias)
+
+                AND (
+                       :plazoMeses IS NULL
+                    OR :plazoMeses = 0
+                    OR d.plazo_meses = :plazoMeses
+                )
+
+                AND (
+                       :amortizacion IS NULL
+                    OR :amortizacion = ''
+                    OR d.amortizacion_deposito =
+                       :amortizacion
+                )
+        ),
+
+        poblacion AS (
+            SELECT *
+            FROM base
+            WHERE
+                (
+                       :rangoSaldo IS NULL
+                    OR :rangoSaldo = ''
+                    OR rango_saldo = :rangoSaldo
+                )
+        )
+        """;
+
+
+    private static final String BASE_ACTUAL = """
+        WITH base AS (
+            SELECT
+                d.id_cuenta_cdat,
+
+                d.id_agencia,
+                a.codigo_agencia,
+                a.nombre_agencia,
+
+                d.codigo_cdat,
+
+                d.id_datos_personal,
+
+                dp.tipo_documento,
+
+                dp.documento,
+                CASE WHEN dp.tipo_persona = '2' THEN TRIM(COALESCE(dp.nombres, ''))
+                     ELSE TRIM(CONCAT_WS(' ', dp.primer_apellido, dp.segundo_apellido, dp.nombres))
+                END AS nombre_completo,
+
+                d.fecha_apertura_cdat,
+                d.fecha_vencimiento_cdat,
+
+                d.plazo_meses,
+                d.plazo_dias,
+
+                d.amortizacion_deposito,
+
+                COALESCE(
+                    am.nombre_amortizacion,
+                    d.amortizacion_deposito
+                ) AS nombre_amortizacion,
+
+                d.valor_apertura_cdat,
+                d.saldo_actual_cdat,
+
+                d.tasa_nominal_anual,
+                d.tasa_efectiva_anual,
+
+                CASE
+                    WHEN d.saldo_actual_cdat < 10000000
+                        THEN '01. MENOR A 10 MILLONES'
+
+                    WHEN d.saldo_actual_cdat < 50000000
+                        THEN '02. 10 A 50 MILLONES'
+
+                    WHEN d.saldo_actual_cdat < 100000000
+                        THEN '03. 50 A 100 MILLONES'
+
+                    WHEN d.saldo_actual_cdat < 250000000
+                        THEN '04. 100 A 250 MILLONES'
+
+                    WHEN d.saldo_actual_cdat < 500000000
+                        THEN '05. 250 A 500 MILLONES'
+
+                    ELSE
+                        '06. 500 MILLONES O MAS'
+                END AS rango_saldo
+
+            FROM cdat.cuentas_cdats d
+
+            LEFT JOIN general.datos_agencias a
+                   ON a.id_agencia = d.id_agencia
+
+            LEFT JOIN hoja_vida.datos_personales dp
+                   ON dp.id_datos_personal =
+                      d.id_datos_personal
+
+            LEFT JOIN cdat.amortizaciones_cdats am
+                   ON am.codigo_amortizacion =
+                      d.amortizacion_deposito
+
+            WHERE
+                d.estado_cdat = 'A'
+                AND d.saldo_actual_cdat > 0
+                AND d.id_agencia IN (:agencias)
 
                 AND (
                        :plazoMeses IS NULL
@@ -144,7 +248,7 @@ public class AnalisisTasasCdatRepository {
     // CORTES DISPONIBLES
     // =========================================================
 
-    public List<AnalisisTasasCdatCorteDTO> listarCortes() {
+    public List<AnalisisTasasCdatCorteDTO> listarCortes(List<Integer> agencias) {
 
         String sql = """
             SELECT
@@ -162,6 +266,7 @@ public class AnalisisTasasCdatRepository {
             FROM cdat.cierres_mensuales_cdats c
 
             WHERE c.estado = 'GENERADO'
+              AND c.id_agencia IN (:agencias)
 
             GROUP BY
                 c.fecha_corte,
@@ -174,6 +279,7 @@ public class AnalisisTasasCdatRepository {
 
         return jdbc.query(
                 sql,
+                new MapSqlParameterSource("agencias", agencias),
                 (rs, rowNum) -> {
 
                     AnalisisTasasCdatCorteDTO dto =
@@ -212,19 +318,32 @@ public class AnalisisTasasCdatRepository {
     }
 
 
+    public List<Integer> agenciasConCierre(LocalDate fechaCorte, List<Integer> agencias) {
+        return jdbc.queryForList("""
+                SELECT id_agencia
+                FROM cdat.cierres_mensuales_cdats
+                WHERE fecha_corte = :fechaCorte
+                  AND estado = 'GENERADO'
+                  AND id_agencia IN (:agencias)
+                GROUP BY id_agencia
+                HAVING COUNT(*) = 1
+                """, new MapSqlParameterSource("fechaCorte", Date.valueOf(fechaCorte))
+                .addValue("agencias", agencias), Integer.class);
+    }
+
     // =========================================================
     // RESUMEN GENERAL
     // =========================================================
 
     public AnalisisTasasCdatResumenDTO obtenerResumen(
             LocalDate fechaCorte,
-            Integer idAgencia,
+            List<Integer> agencias,
             Integer plazoMeses,
             String amortizacion,
             String rangoSaldo
     ) {
 
-        String sql = BASE_SQL + """
+        String sql = (fechaCorte == null ? BASE_ACTUAL : BASE_SQL) + """
             SELECT
                 COUNT(*) AS cantidad_cdats,
 
@@ -285,7 +404,7 @@ public class AnalisisTasasCdatRepository {
                 sql,
                 parametros(
                         fechaCorte,
-                        idAgencia,
+                        agencias,
                         plazoMeses,
                         amortizacion,
                         rangoSaldo
@@ -350,13 +469,13 @@ public class AnalisisTasasCdatRepository {
 
     public List<AnalisisTasasCdatCondicionDTO> obtenerCondiciones(
             LocalDate fechaCorte,
-            Integer idAgencia,
+            List<Integer> agencias,
             Integer plazoMeses,
             String amortizacion,
             String rangoSaldo
     ) {
 
-        String sql = BASE_SQL + """
+        String sql = (fechaCorte == null ? BASE_ACTUAL : BASE_SQL) + """
             ,
             total AS (
                 SELECT
@@ -433,7 +552,7 @@ public class AnalisisTasasCdatRepository {
                 sql,
                 parametros(
                         fechaCorte,
-                        idAgencia,
+                        agencias,
                         plazoMeses,
                         amortizacion,
                         rangoSaldo
@@ -503,13 +622,13 @@ public class AnalisisTasasCdatRepository {
 
     public List<AnalisisTasasCdatRangoSaldoDTO> obtenerRangosSaldo(
             LocalDate fechaCorte,
-            Integer idAgencia,
+            List<Integer> agencias,
             Integer plazoMeses,
             String amortizacion,
             String rangoSaldo
     ) {
 
-        String sql = BASE_SQL + """
+        String sql = (fechaCorte == null ? BASE_ACTUAL : BASE_SQL) + """
             ,
             total AS (
                 SELECT
@@ -591,7 +710,7 @@ public class AnalisisTasasCdatRepository {
                 sql,
                 parametros(
                         fechaCorte,
-                        idAgencia,
+                        agencias,
                         plazoMeses,
                         amortizacion,
                         rangoSaldo
@@ -661,13 +780,13 @@ public class AnalisisTasasCdatRepository {
 
     public List<AnalisisTasasCdatDetalleDTO> obtenerDetalle(
             LocalDate fechaCorte,
-            Integer idAgencia,
+            List<Integer> agencias,
             Integer plazoMeses,
             String amortizacion,
             String rangoSaldo
     ) {
 
-        String sql = BASE_SQL + """
+        String sql = (fechaCorte == null ? BASE_ACTUAL : BASE_SQL) + """
             SELECT
                 id_cuenta_cdat,
                 codigo_cdat,
@@ -707,7 +826,7 @@ public class AnalisisTasasCdatRepository {
                 sql,
                 parametros(
                         fechaCorte,
-                        idAgencia,
+                        agencias,
                         plazoMeses,
                         amortizacion,
                         rangoSaldo
@@ -850,7 +969,7 @@ public class AnalisisTasasCdatRepository {
 
     private MapSqlParameterSource parametros(
             LocalDate fechaCorte,
-            Integer idAgencia,
+            List<Integer> agencias,
             Integer plazoMeses,
             String amortizacion,
             String rangoSaldo
@@ -867,9 +986,8 @@ public class AnalisisTasasCdatRepository {
                 )
 
                 .addValue(
-                        "idAgencia",
-                        idAgencia,
-                        Types.INTEGER
+                        "agencias",
+                        agencias
                 )
 
                 .addValue(

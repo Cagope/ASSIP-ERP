@@ -1,0 +1,42 @@
+<section class="panel">
+  <h2>Cobro prejurídico</h2>
+  <fieldset [disabled]="ocupado">
+    <div class="filtros">
+      <label>Actuación<select [(ngModel)]="actuacion" (ngModelChange)="invalidar()"><option value="08">Remisión al abogado</option><option value="05">Cartas de cobro prejurídico</option></select></label>
+      <label>Agencia<select [(ngModel)]="agencia" (ngModelChange)="invalidar()"><option [ngValue]="null">Seleccione</option><option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{a.codigo_agencia}} - {{a.nombre_agencia}}</option></select></label>
+      <label>Fecha del proceso<input type="date" [(ngModel)]="corte" (ngModelChange)="invalidar()"></label>
+      <label *ngIf="actuacion === '05'">Fecha límite<input type="date" [(ngModel)]="plazo" [min]="corte"></label>
+      <label>Abogado<select [(ngModel)]="abogado"><option [ngValue]="null">Seleccione</option><option *ngFor="let a of abogados" [ngValue]="a.id_abogado">{{a.nombre}}</option></select></label>
+      <label>Documento, pagaré o nombre<input [(ngModel)]="buscar" (ngModelChange)="invalidar()" (keyup.enter)="consultar()"></label>
+      <button type="button" (click)="consultar()" [disabled]="agencia === null">Consultar</button>
+    </div>
+    <div class="resumen">
+      <span>Créditos: {{filas.length}}</span><span>Inconsistencias: {{errores}}</span><span>Seleccionados: {{seleccion.size}}</span>
+      <label>Estado<select [(ngModel)]="estado" (ngModelChange)="seleccion.clear()"><option value="">Todos</option><option value="validos">Válidos</option><option value="errores">Inconsistencias</option></select></label>
+      <button type="button" (click)="marcarTodos(true)">Seleccionar pendientes</button>
+      <button type="button" (click)="marcarTodos(false)">Desmarcar</button>
+      <button type="button" (click)="generar()" [disabled]="!listo || !seleccion.size">Generar bloque</button>
+    </div>
+    <div class="tabla"><table>
+      <thead><tr><th>Agencia / línea / pagaré</th><th>Asociado / destinatarios</th><th>Mora</th><th>Saldo capital</th><th>Capital vencido</th><th>Interés corriente</th><th>Interés mora</th><th>Total vencido</th><th>Total obligación</th><th>Aportes</th><th>Ahorros</th></tr></thead>
+      <tbody><tr *ngFor="let f of visibles" [class.invalido]="!valido(f)">
+        <td>{{f.codigo_agencia}} / {{f.codigo_linea_credito}} / {{f.pagare}}<small>{{f.nombre_linea_credito}}</small><small *ngIf="f.alerta_calculo">{{f.alerta_calculo}}</small></td>
+        <td><div class="persona" *ngFor="let p of personas(f)"><label class="seleccion-switch">
+          <input
+            type="checkbox"
+            role="switch"
+            [attr.aria-label]="'Seleccionar ' + p.asociado"
+            [checked]="seleccion.has(clave(f,p))"
+            [disabled]="!valido(f) || p.gestionado_hoy"
+            (change)="marcar(f,p,$any($event.target).checked)"
+          >
+          <span class="seleccion-switch-pista" aria-hidden="true"></span>
+        </label><div>{{p.asociado}}<small>{{p.documento}} · {{p === f ? 'Titular' : 'Codeudor'}} · {{p.gestionado_hoy ? 'Gestionado' : 'Pendiente'}}</small></div><button type="button" [disabled]="!listo || !valido(f) || p.gestionado_hoy" (click)="generar(f,p)">Generar</button></div></td>
+        <td>{{f.dias_mora}}</td><td class="numero">{{f.saldo_actual | number:'1.0-0'}}</td><td class="numero">{{f.capital_vencido | number:'1.0-0'}}</td><td class="numero">{{f.interes_corriente_estimado | number:'1.0-0'}}</td><td class="numero">{{f.interes_moratorio_estimado | number:'1.0-0'}}</td><td class="numero">{{f.total_vencido | number:'1.0-0'}}</td><td class="numero">{{f.total_obligacion | number:'1.0-0'}}</td><td class="numero">{{f.aportes | number:'1.0-0'}}</td><td class="numero">{{f.ahorros | number:'1.0-0'}}</td>
+      </tr></tbody>
+    </table></div>
+  </fieldset>
+  <p *ngIf="ocupado">Procesando, espere a que finalice la operación…</p>
+  <p class="error" *ngIf="error" role="alert">{{error}}</p><p *ngIf="mensaje" role="status">{{mensaje}}</p>
+  <div class="descargas"><button type="button" *ngFor="let a of archivos" (click)="descargar(a)">Descargar {{a.nombre}}</button></div>
+</section>

@@ -1,0 +1,97 @@
+<section class="pagina">
+  <header>
+    <h2>Sobrantes y faltantes de Caja</h2>
+    <p>Contabilización directa de diferencias de efectivo por Tesorería.</p>
+  </header>
+  <fieldset [disabled]="ocupado || !!resultado">
+    <div class="campos">
+      <label>Agencia
+        <select [(ngModel)]="idAgencia" (ngModelChange)="cargarCajas()">
+          <option [ngValue]="null">Seleccione</option>
+          @for (a of agencias; track a.idAgencia) {
+            <option [ngValue]="a.idAgencia">{{ a.codigoAgencia }} - {{ a.nombreAgencia }}</option>
+          }
+        </select>
+      </label>
+      <label>Fecha contable
+        <input type="date" [(ngModel)]="fecha" (ngModelChange)="cargarCajas()">
+      </label>
+      <label>Caja con provisión abierta
+        <select [ngModel]="idCaja" (ngModelChange)="idCaja = $event; sugerirConcepto()">
+          <option [ngValue]="null">Seleccione</option>
+          @for (c of cajas; track c.idProvision) {
+            <option [ngValue]="c.idCaja">{{ c.codigoCaja }} - {{ c.nombreCaja }}</option>
+          }
+        </select>
+      </label>
+      <label>Tipo de ajuste
+        <select [ngModel]="tipo" (ngModelChange)="tipo = $event; sugerirConcepto()">
+          <option value="SOBRANTE">SOBRANTE</option>
+          <option value="FALTANTE">FALTANTE</option>
+        </select>
+      </label>
+      <label>Valor del ajuste
+        <input
+          type="text"
+          numericFormat
+          inputmode="decimal"
+          autocomplete="off"
+          name="valorAjuste"
+          [(ngModel)]="valor"
+          (ngModelChange)="invalidar()"
+        >
+      </label>
+      <label>Cuenta de contrapartida
+        <div class="campo-busqueda">
+          <input type="text" [ngModel]="textoCuenta" (ngModelChange)="buscarCuenta($event)"
+                 placeholder="Código o nombre de cuenta" autocomplete="off">
+          @if (cuentas.length) {
+            <div class="resultados-busqueda">
+              @for (c of cuentas; track c.id) {
+                <button type="button" (click)="seleccionar(c)">
+                  {{ c.codigoCuenta }} - {{ c.nombre }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </label>
+      <label>Tercero — Cajero responsable
+        <input type="text" [value]="textoTercero" readonly
+               placeholder="Seleccione una caja">
+      </label>
+    </div>
+    @if (caja) { <p>Saldo de efectivo: {{ caja.efectivoDisponible | number:'1.2-2' }}</p> }
+    @if (caja && !caja.cajero) {
+      <p class="error">La caja no tiene una asignación activa de cajero única.</p>
+    }
+    <label>Concepto del comprobante
+      <textarea maxlength="100" rows="2" [ngModel]="concepto" (ngModelChange)="editarConcepto($event)"></textarea>
+    </label>
+    <p>La cuenta de Caja se obtiene automáticamente de su parametrización.</p>
+    <button type="button" [disabled]="!caja?.cajero" (click)="previsualizar()">VISTA PREVIA</button>
+  </fieldset>
+  @if (preview; as p) {
+    <div class="panel">
+      <h3>Comprobante {{ p.tipoComprobante }} · Vista contable</h3>
+      <p>Tercero: {{ textoTercero }}</p>
+      <table>
+        <thead><tr><th>Cuenta</th><th>Nombre</th><th>Débito</th><th>Crédito</th></tr></thead>
+        <tbody>
+          @for (m of p.partidas; track m.idCuenta) {
+            <tr><td>{{ m.codigo }}</td><td>{{ m.nombre }}</td><td>{{ m.debito | number:'1.2-2' }}</td><td>{{ m.credito | number:'1.2-2' }}</td></tr>
+          }
+        </tbody>
+      </table>
+      <button type="button" [disabled]="ocupado || !!resultado" (click)="guardar()">GUARDAR</button>
+    </div>
+  }
+  @if (ocupado) { <p>Procesando...</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (resultado; as r) {
+    <div class="exito" role="status">
+      Comprobante {{ r.tipoComprobante }} - {{ r.numeroComprobante }} registrado. Caja {{ r.caja }}.
+      <button type="button" (click)="nuevo()">NUEVO AJUSTE</button>
+    </div>
+  }
+</section>

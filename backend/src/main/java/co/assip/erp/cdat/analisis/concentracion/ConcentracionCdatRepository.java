@@ -59,10 +59,28 @@ public class ConcentracionCdatRepository {
                   AND c.estado = 'GENERADO'
                   AND d.estado_cdat = 'A'
                   AND COALESCE(d.saldo_actual_cdat, 0) > 0
-                  AND (
-                        :idAgencia IS NULL
-                        OR d.id_agencia = :idAgencia
-                  )
+                  AND c.id_agencia IN (:agencias)
+                  AND d.id_agencia = c.id_agencia
+            )
+            """;
+
+    private static final String BASE_ACTUAL = """
+            WITH base AS MATERIALIZED (
+                SELECT d.id_cuenta_cdat, d.codigo_cdat, d.id_datos_personal,
+                       dp.documento,
+                       CASE WHEN dp.tipo_persona = '2' THEN TRIM(COALESCE(dp.nombres, ''))
+                            ELSE TRIM(CONCAT_WS(' ', dp.primer_apellido,
+                                               dp.segundo_apellido, dp.nombres))
+                       END AS nombre_completo,
+                       d.id_agencia, d.fecha_apertura_cdat, d.fecha_vencimiento_cdat,
+                       d.plazo_meses, d.plazo_dias, d.tasa_nominal_anual,
+                       d.valor_apertura_cdat, d.saldo_actual_cdat
+                FROM cdat.cuentas_cdats d
+                LEFT JOIN hoja_vida.datos_personales dp
+                  ON dp.id_datos_personal = d.id_datos_personal
+                WHERE d.estado_cdat = 'A'
+                  AND COALESCE(d.saldo_actual_cdat, 0) > 0
+                  AND d.id_agencia IN (:agencias)
             )
             """;
 
@@ -70,66 +88,31 @@ public class ConcentracionCdatRepository {
     // CORTES DISPONIBLES
     // =========================================================
 
-    public List<LocalDate> cortes() {
-
+    public List<LocalDate> cortes(List<Integer> agencias) {
         String sql = """
-                SELECT DISTINCT
-                    c.fecha_corte
-                FROM cdat.cierres_mensuales_cdats c
-                WHERE c.estado = 'GENERADO'
-                  AND c.fecha_corte IS NOT NULL
-                ORDER BY c.fecha_corte DESC
+                SELECT DISTINCT fecha_corte
+                FROM cdat.cierres_mensuales_cdats
+                WHERE estado = 'GENERADO'
+                  AND fecha_corte IS NOT NULL
+                  AND id_agencia IN (:agencias)
+                ORDER BY fecha_corte DESC
                 """;
-
-        return jdbc.query(
-                sql,
-                new MapSqlParameterSource(),
-                (rs, rowNum) ->
-                        rs.getObject(
-                                "fecha_corte",
-                                LocalDate.class
-                        )
-        );
+        return jdbc.query(sql,
+                new MapSqlParameterSource("agencias", agencias),
+                (rs, rowNum) -> rs.getObject("fecha_corte", LocalDate.class));
     }
 
-    public LocalDate ultimoCorte() {
-
+    public List<Integer> agenciasConCierre(LocalDate corte, List<Integer> agencias) {
         String sql = """
-                SELECT MAX(c.fecha_corte)
-                FROM cdat.cierres_mensuales_cdats c
-                WHERE c.estado = 'GENERADO'
+                SELECT id_agencia
+                FROM cdat.cierres_mensuales_cdats
+                WHERE estado = 'GENERADO'
+                  AND fecha_corte = :fechaCorte
+                  AND id_agencia IN (:agencias)
+                GROUP BY id_agencia
+                HAVING COUNT(*) = 1
                 """;
-
-        return jdbc.queryForObject(
-                sql,
-                new MapSqlParameterSource(),
-                LocalDate.class
-        );
-    }
-
-    public boolean existeCorte(LocalDate fechaCorte) {
-
-        String sql = """
-                SELECT EXISTS (
-                    SELECT 1
-                    FROM cdat.cierres_mensuales_cdats c
-                    WHERE c.fecha_corte = :fechaCorte
-                      AND c.estado = 'GENERADO'
-                )
-                """;
-
-        Boolean existe = jdbc.queryForObject(
-                sql,
-                new MapSqlParameterSource()
-                        .addValue(
-                                "fechaCorte",
-                                fechaCorte,
-                                Types.DATE
-                        ),
-                Boolean.class
-        );
-
-        return Boolean.TRUE.equals(existe);
+        return jdbc.queryForList(sql, parametros(corte, agencias), Integer.class);
     }
 
     // =========================================================
@@ -138,10 +121,11 @@ public class ConcentracionCdatRepository {
 
     public ConcentracionCdatResumenDTO resumen(
             LocalDate fechaCorte,
-            Integer idAgencia
+            List<Integer> agencias,
+            boolean actual
     ) {
 
-        String sql = BASE_CTE + """
+        String sql = (actual ? BASE_ACTUAL : BASE_CTE) + """
                 ,
                 depositantes AS MATERIALIZED (
                     SELECT
@@ -437,7 +421,7 @@ public class ConcentracionCdatRepository {
                 sql,
                 parametros(
                         fechaCorte,
-                        idAgencia
+                        agencias
                 ),
                 (rs, rowNum) ->
                         ConcentracionCdatResumenDTO.builder()
@@ -531,10 +515,11 @@ public class ConcentracionCdatRepository {
 
     public List<ConcentracionCdatDepositanteDTO> ranking(
             LocalDate fechaCorte,
-            Integer idAgencia
+            List<Integer> agencias,
+            boolean actual
     ) {
 
-        String sql = BASE_CTE + """
+        String sql = (actual ? BASE_ACTUAL : BASE_CTE) + """
                 ,
                 depositantes AS MATERIALIZED (
                     SELECT
@@ -669,7 +654,7 @@ public class ConcentracionCdatRepository {
                 sql,
                 parametros(
                         fechaCorte,
-                        idAgencia
+                        agencias
                 ),
                 (rs, rowNum) ->
                         ConcentracionCdatDepositanteDTO.builder()
@@ -749,10 +734,11 @@ public class ConcentracionCdatRepository {
     public List<ConcentracionCdatDetalleDTO> detalle(
             LocalDate fechaCorte,
             Long idDatosPersonal,
-            Integer idAgencia
+            List<Integer> agencias,
+            boolean actual
     ) {
 
-        String sql = BASE_CTE + """
+        String sql = (actual ? BASE_ACTUAL : BASE_CTE) + """
                 ,
                 total_depositante AS MATERIALIZED (
                     SELECT
@@ -817,7 +803,7 @@ public class ConcentracionCdatRepository {
         MapSqlParameterSource p =
                 parametros(
                         fechaCorte,
-                        idAgencia
+                        agencias
                 )
                         .addValue(
                                 "idDatosPersonal",
@@ -937,7 +923,7 @@ public class ConcentracionCdatRepository {
 
     private MapSqlParameterSource parametros(
             LocalDate fechaCorte,
-            Integer idAgencia
+            List<Integer> agencias
     ) {
 
         return new MapSqlParameterSource()
@@ -949,9 +935,8 @@ public class ConcentracionCdatRepository {
                 )
 
                 .addValue(
-                        "idAgencia",
-                        idAgencia,
-                        Types.INTEGER
+                        "agencias",
+                        agencias
                 );
     }
 }

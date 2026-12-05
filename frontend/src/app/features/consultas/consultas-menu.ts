@@ -7,6 +7,16 @@ export const consultasMenu = {
   title: 'Gestión Gerencial',
   items: [
     {
+      label: 'Informes',
+      children: [
+        {
+          label: 'Control de operaciones pendientes',
+          route: '/tesoreria/informes/operaciones-pendientes',
+          permiso: 'TESORERIA_OPERACIONES_PENDIENTES_VIEW'
+        }
+      ]
+    },
+    {
       label: 'Consultas',
       children: [
         {
@@ -18,6 +28,11 @@ export const consultasMenu = {
           label: 'Expediente Integral del Asociado',
           route: '/consultas/expediente-asociado',
           permiso: 'EXPEDIENTE_ASOCIADO_VIEW'
+        },
+        {
+          label: 'Composición de saldos por perfil del asociado',
+          route: '/consultas/composicion-saldos',
+          permiso: 'GERENCIA_COMPOSICION_SALDOS_VIEW'
         },
         {
           label: 'Cartera',

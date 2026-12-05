@@ -1,0 +1,85 @@
+<section class="general">
+  <h2>Costo financiero de CDAT</h2>
+  <div class="filtros">
+    <label>Agencia
+      <select [(ngModel)]="filtros.idAgencia" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option [ngValue]="0">Todas las autorizadas</option>
+        @for (a of agencias; track a.idAgencia) {
+          <option [ngValue]="a.idAgencia">{{ a.nombreAgencia }}</option>
+        }
+      </select>
+    </label>
+    <label>Fecha de corte
+      <input type="date" [(ngModel)]="filtros.fechaCorte" [max]="hoy" (ngModelChange)="invalidar()" [disabled]="ocupado" />
+    </label>
+    <label>Histórico (meses)
+      <select [(ngModel)]="filtros.meses" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        @for (h of horizontes; track h) { <option [ngValue]="h">{{ h }}</option> }
+      </select>
+    </label>
+    <button (click)="consultar()" [disabled]="ocupado || !valido">Consultar</button>
+    <button class="excel" (click)="exportar()" [disabled]="ocupado || !aplicado">Excel</button>
+  </div>
+  @if (ocupado) { <p role="status">Procesando…</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (datos; as d) {
+    @if (ultimo; as r) {
+      <p class="nota">{{ d.agencia }} · Corte {{ d.fechaCorte }} · {{ r.fuente }}</p>
+      <div class="indicadores">
+        <article><span>Capital al corte</span><strong>{{ dinero(r.capital) }}</strong></article>
+        <article><span>Capital promedio mensual</span><strong>{{ dinero(r.capitalPromedio) }}</strong></article>
+        <article><span>Intereses del período</span><strong>{{ dinero(r.intereses) }}</strong></article>
+        <article><span>Tasa nominal ponderada (%)</span><strong>{{ numero(r.tasaNominal, 4) }}</strong></article>
+        <article><span>Costo mensual (%)</span><strong>{{ numero(r.costoMensual, 4) }}</strong></article>
+        <article><span>Costo anualizado (%)</span><strong>{{ numero(r.costoAnualizado, 4) }}</strong></article>
+      </div>
+    }
+    <p class="nota">S/D: información no disponible. Los intereses incluyen reversiones; los períodos incompletos o pendientes de revisión no tienen costo porcentual calculado.</p>
+    @for (campo of ['intereses', 'costoMensual']; track campo) {
+      <article class="panel">
+        <h3>{{ campo === 'intereses' ? 'Evolución de intereses (millones de pesos)' : 'Evolución del costo mensual (%)' }}</h3>
+        <div class="grafica">
+          @for (r of d.periodos; track r.fecha) {
+            <div class="columna">
+              <div class="area">
+                @if ((campo === 'intereses' ? r.intereses : r.costoMensual) !== null) {
+                  <div class="barra" [class.negativa]="(campo === 'intereses' ? (r.intereses ?? 0) : (r.costoMensual ?? 0)) < 0" [style.height.%]="campo === 'intereses' ? altura(r.intereses, 'intereses') : altura(r.costoMensual, 'costoMensual')">
+                    <span>{{ campo === 'intereses' ? numero((r.intereses ?? 0) / 1000000, 2) : numero(r.costoMensual, 4) }}</span>
+                  </div>
+                } @else { <span class="sin-dato">S/D</span> }
+              </div>
+              <span>{{ r.fecha.slice(0, 7) }}</span>
+            </div>
+          }
+        </div>
+        <p class="nota">Las barras rojas indican valores negativos; su altura representa la magnitud absoluta.</p>
+      </article>
+    }
+    <article class="panel">
+      <h3>Comparativo por agencia al corte</h3>
+      <div class="tabla">
+        <table>
+          <thead><tr><th>Agencia</th><th>Fecha</th><th>Capital</th><th>Capital promedio</th><th>Intereses</th><th>Tasa nominal (%)</th><th>Costo mensual (%)</th><th>Anualizado (%)</th><th>Fuente</th></tr></thead>
+          <tbody>
+            @for (r of d.agencias; track $index) {
+              <tr><td>{{ r.agencia }}</td><td>{{ r.fecha }}</td><td>{{ dinero(r.capital) }}</td><td>{{ dinero(r.capitalPromedio) }}</td><td>{{ dinero(r.intereses) }}</td><td>{{ numero(r.tasaNominal, 4) }}</td><td>{{ numero(r.costoMensual, 4) }}</td><td>{{ numero(r.costoAnualizado, 4) }}</td><td>{{ r.fuente }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </article>
+    <article class="panel">
+      <h3>Histórico mensual</h3>
+      <div class="tabla">
+        <table>
+          <thead><tr><th>Agencia</th><th>Fecha</th><th>Capital</th><th>Capital promedio</th><th>Intereses</th><th>Tasa nominal (%)</th><th>Costo mensual (%)</th><th>Anualizado (%)</th><th>Fuente</th></tr></thead>
+          <tbody>
+            @for (r of d.periodos; track $index) {
+              <tr><td>{{ r.agencia }}</td><td>{{ r.fecha }}</td><td>{{ dinero(r.capital) }}</td><td>{{ dinero(r.capitalPromedio) }}</td><td>{{ dinero(r.intereses) }}</td><td>{{ numero(r.tasaNominal, 4) }}</td><td>{{ numero(r.costoMensual, 4) }}</td><td>{{ numero(r.costoAnualizado, 4) }}</td><td>{{ r.fuente }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </article>
+  }
+</section>

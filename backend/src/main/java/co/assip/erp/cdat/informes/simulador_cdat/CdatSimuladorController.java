@@ -18,7 +18,7 @@ import java.util.Map;
 public class CdatSimuladorController {
 
     private static final String PERMISO =
-            "CDAT_INFORMES_VIEW";
+            "CDAT_SIMULADOR_VIEW";
 
     private final CdatSimuladorService service;
     private final UsuarioSesionService usuarioSesionService;
@@ -102,6 +102,32 @@ public class CdatSimuladorController {
         );
 
         return resultado;
+    }
+
+    @PostMapping("/auditoria/{formato}")
+    public void auditarExportacion(
+            @PathVariable String formato,
+            @RequestBody CdatSimuladorEntradaDTO input,
+            HttpServletRequest request
+    ) {
+        validarAcceso();
+        if (!"EXCEL".equals(formato) && !"IMPRESION".equals(formato)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Formato inválido");
+        }
+        CdatSimuladorPreviewDTO resultado = service.generarPreview(
+                input, usuarioSesionService.agenciaPrincipal());
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(), "CDAT",
+                "EXPORTAR " + formato + " SIMULACION CDAT",
+                "Capital=" + resultado.getCapital()
+                        + " | Tasa nominal anual=" + resultado.getTasaNominalAnual()
+                        + " | Apertura=" + resultado.getFechaApertura()
+                        + " | Vencimiento=" + resultado.getFechaVencimiento()
+                        + " | Plazo meses=" + resultado.getPlazoMeses()
+                        + " | Forma de pago=" + resultado.getFormaPagoInteres()
+                        + " | Aplica retención=" + input.getAplicaRetencion(),
+                request);
     }
 
     private String filtro(String valor) {

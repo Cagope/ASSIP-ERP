@@ -2,11 +2,11 @@ export type FechasCdatTipoInforme =
   | 'NUEVOS'
   | 'CANCELADOS'
   | 'VENCER'
-  | 'VENCIDOS'
-  | 'RENOVADOS';
+  | 'VENCIDOS';
 
 export interface FechasCdatRequest {
   tipoInforme: FechasCdatTipoInforme;
+  idAgencia?: number | null;
   fechaInicial: string;
   fechaFinal: string;
 }

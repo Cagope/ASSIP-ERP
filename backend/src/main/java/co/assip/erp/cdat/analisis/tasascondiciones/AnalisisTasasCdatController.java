@@ -70,9 +70,12 @@ public class AnalisisTasasCdatController {
     @GetMapping("/resumen")
     public ResponseEntity<AnalisisTasasCdatResumenDTO> obtenerResumen(
 
-            @RequestParam
+            @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate fechaCorte,
+
+            @RequestParam(defaultValue = "false")
+            boolean actual,
 
             @RequestParam(required = false)
             Integer idAgencia,
@@ -95,6 +98,7 @@ public class AnalisisTasasCdatController {
 
         AnalisisTasasCdatResumenDTO resultado = service.obtenerResumen(
                 fechaCorte,
+                actual,
                 idAgencia,
                 plazoMeses,
                 amortizacion,
@@ -102,8 +106,9 @@ public class AnalisisTasasCdatController {
         );
 
         if (auditarConsulta) {
-            String descripcion = "CONSULTAR TASAS Y CONDICIONES CDAT: fecha corte=" + fechaCorte
-                    + "; agencia=" + (idAgencia == null || idAgencia == 0 ? "TODAS" : codigoAgencia(idAgencia))
+            String descripcion = "Modalidad=" + (actual ? "A LA FECHA" : "POR CORTE")
+                    + "; fecha=" + (actual ? LocalDate.now(java.time.ZoneId.of("America/Bogota")) : fechaCorte)
+                    + "; agencia=" + (idAgencia == null || idAgencia == 0 ? "TODAS LAS AUTORIZADAS" : codigoAgencia(idAgencia))
                     + "; plazo meses=" + (plazoMeses == null || plazoMeses == 0 ? "TODOS" : plazoMeses)
                     + "; amortización=" + (amortizacion == null || amortizacion.isBlank() ? "TODAS" : amortizacion)
                     + "; rango saldo=" + (rangoSaldo == null || rangoSaldo.isBlank() ? "TODOS" : rangoSaldo)
@@ -134,9 +139,12 @@ public class AnalisisTasasCdatController {
     @GetMapping("/condiciones")
     public ResponseEntity<List<AnalisisTasasCdatCondicionDTO>> obtenerCondiciones(
 
-            @RequestParam
+            @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate fechaCorte,
+
+            @RequestParam(defaultValue = "false")
+            boolean actual,
 
             @RequestParam(required = false)
             Integer idAgencia,
@@ -156,6 +164,7 @@ public class AnalisisTasasCdatController {
         return ResponseEntity.ok(
                 service.obtenerCondiciones(
                         fechaCorte,
+                        actual,
                         idAgencia,
                         plazoMeses,
                         amortizacion,
@@ -171,9 +180,12 @@ public class AnalisisTasasCdatController {
     @GetMapping("/rangos-saldo")
     public ResponseEntity<List<AnalisisTasasCdatRangoSaldoDTO>> obtenerRangosSaldo(
 
-            @RequestParam
+            @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate fechaCorte,
+
+            @RequestParam(defaultValue = "false")
+            boolean actual,
 
             @RequestParam(required = false)
             Integer idAgencia,
@@ -193,6 +205,7 @@ public class AnalisisTasasCdatController {
         return ResponseEntity.ok(
                 service.obtenerRangosSaldo(
                         fechaCorte,
+                        actual,
                         idAgencia,
                         plazoMeses,
                         amortizacion,
@@ -208,9 +221,12 @@ public class AnalisisTasasCdatController {
     @GetMapping("/detalle")
     public ResponseEntity<List<AnalisisTasasCdatDetalleDTO>> obtenerDetalle(
 
-            @RequestParam
+            @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate fechaCorte,
+
+            @RequestParam(defaultValue = "false")
+            boolean actual,
 
             @RequestParam(required = false)
             Integer idAgencia,
@@ -230,6 +246,7 @@ public class AnalisisTasasCdatController {
         return ResponseEntity.ok(
                 service.obtenerDetalle(
                         fechaCorte,
+                        actual,
                         idAgencia,
                         plazoMeses,
                         amortizacion,
@@ -252,7 +269,7 @@ public class AnalisisTasasCdatController {
     }
     private String codigoAgencia(Integer idAgencia) {
         return jdbcTemplate.query(
-                "SELECT codigo_agencia FROM general.agencias WHERE id_agencia = ?",
+                "SELECT codigo_agencia FROM general.datos_agencias WHERE id_agencia = ?",
                 rs -> rs.next() ? rs.getString(1).trim() : "NO DISPONIBLE",
                 idAgencia
         );

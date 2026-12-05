@@ -21,19 +21,19 @@ export class SimuladorCdatExporterService {
   ) {
   }
 
-  exportar(
+  async exportar(
     persona: SimuladorAsociado | null,
     model: SimuladorCdatModel,
     flujo: SimuladorFlujoItem[],
     resumen: SimuladorResumen | null
-  ): void {
+  ): Promise<void> {
 
     if (!flujo || flujo.length === 0) {
       alert('No hay información para exportar.');
       return;
     }
 
-    this.excelExport.exportar({
+    await this.excelExport.exportar({
 
       nombreArchivo:
         `simulacion-cdat-${persona?.documento || 'cliente'}.xlsx`,

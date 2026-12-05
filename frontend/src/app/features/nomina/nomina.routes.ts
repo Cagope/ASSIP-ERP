@@ -25,6 +25,11 @@ import { NOVEDADES_CONCEPTO_INFORME_ROUTES } from './informes/novedades-concepto
 import { CONSOLIDADO_CONCEPTOS_INFORME_ROUTES } from './informes/consolidado-conceptos/consolidado-conceptos.routes';
 
 export const NOMINA_ROUTES: Routes = [
+  {
+    path: 'analisis/dashboard-nomina',
+    loadChildren: () => import('./analisis/dashboard-nomina/dashboard-nomina.routes')
+      .then(m => m.DASHBOARD_NOMINA_ROUTES)
+  },
 
   // =========================
   // 🏗 ESTRUCTURA HUMANA
@@ -169,6 +174,12 @@ export const NOMINA_ROUTES: Routes = [
   // =========================
   // 📊 INFORMES
   // =========================
+
+  {
+    path: 'informes/planta-personal',
+    loadChildren: () => import('./informes/planta-personal/planta-personal.routes')
+      .then(m => m.PLANTA_PERSONAL_ROUTES)
+  },
 
   {
     path: 'informes/novedades-empleado',

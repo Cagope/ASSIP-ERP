@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import {
+  SimuladorCdatEntrada,
   SimuladorAsociado,
   SimuladorBusquedaFiltros,
   SimuladorCdatModel,
@@ -30,6 +31,9 @@ import { SimuladorCdatExporterService } from './simulador-cdat-exporter.service'
 export class SimuladorCdatComponent {
 
   paso = 1;
+  private revision = 0;
+  private entradaVigente: SimuladorCdatEntrada | null = null;
+  errorSimulacion = '';
 
   cargandoBusqueda = false;
   errorBusqueda = '';
@@ -132,8 +136,7 @@ export class SimuladorCdatComponent {
     this.persona = persona;
     this.cuentaAportes = persona;
 
-    this.flujo = [];
-    this.resumen = null;
+    this.invalidarSimulacion();
 
     this.paso = 2;
   }
@@ -141,8 +144,7 @@ export class SimuladorCdatComponent {
   volver(): void {
 
     this.paso = 1;
-    this.flujo = [];
-    this.resumen = null;
+    this.invalidarSimulacion();
   }
 
   volverListado(): void {
@@ -171,11 +173,16 @@ export class SimuladorCdatComponent {
       return;
     }
 
-    const fecha = new Date(this.model.fechaApertura + 'T00:00:00');
-
-    fecha.setMonth(fecha.getMonth() + Number(this.model.plazoMeses));
-
-    this.model.fechaVencimiento = fecha.toISOString().substring(0, 10);
+    const [anio, mes, dia] = this.model.fechaApertura.split('-').map(Number);
+    const plazo = Number(this.model.plazoMeses);
+    if (!Number.isInteger(plazo) || plazo <= 0 || plazo > 1200) {
+      this.model.fechaVencimiento = '';
+      return;
+    }
+    const destino = new Date(Date.UTC(anio, mes - 1 + plazo, 1));
+    const ultimoDia = new Date(Date.UTC(destino.getUTCFullYear(), destino.getUTCMonth() + 1, 0)).getUTCDate();
+    destino.setUTCDate(Math.min(dia, ultimoDia));
+    this.model.fechaVencimiento = destino.toISOString().substring(0, 10);
   }
 
   generarSimulacion(): void {
@@ -184,31 +191,30 @@ export class SimuladorCdatComponent {
 
   generarFlujo(): void {
 
-    this.flujo = [];
-    this.resumen = null;
+    this.invalidarSimulacion();
 
     this.calcularTasaEfectivaAnual();
 
-    if (
-      !this.persona ||
-      !this.model.valorCdat ||
-      !this.model.tasaNominalAnual ||
-      !this.model.fechaApertura ||
-      !this.model.plazoMeses
-    ) {
-      return;
-    }
-
-    this.api.generarPreview({
+    const entrada: SimuladorCdatEntrada = {
       valorCdat: Number(this.model.valorCdat),
       tasaNominalAnual: Number(this.model.tasaNominalAnual),
       fechaApertura: this.model.fechaApertura,
       plazoMeses: Number(this.model.plazoMeses),
       formaPagoInteres: this.model.formaPagoInteres,
       aplicaRetencion: this.model.aplicaRetencion
-    }).subscribe({
+    };
+    if (!this.persona || !Number.isFinite(entrada.valorCdat) || entrada.valorCdat <= 0
+      || !Number.isFinite(entrada.tasaNominalAnual) || entrada.tasaNominalAnual <= 0
+      || !entrada.fechaApertura || !Number.isInteger(entrada.plazoMeses)
+      || entrada.plazoMeses <= 0 || entrada.plazoMeses > 1200) {
+      this.errorSimulacion = 'Ingrese capital, tasa, fecha y plazo válidos.';
+      return;
+    }
+    const revision = this.revision;
+    this.api.generarPreview(entrada).subscribe({
       next: preview => {
-
+        if (revision !== this.revision) return;
+        this.entradaVigente = entrada;
         this.model.baseRetencion = preview.baseRetencion;
         this.model.porcentajeRetencion = preview.porcentajeRetencion;
         this.model.fechaVencimiento = preview.fechaVencimiento;
@@ -225,9 +231,12 @@ export class SimuladorCdatComponent {
         };
       },
       error: () => {
+        if (revision !== this.revision) return;
         this.flujo = [];
         this.resumen = null;
-        this.errorBusqueda = 'No fue posible generar la simulación del CDAT.';
+        if (revision === this.revision) {
+          this.errorSimulacion = 'No fue posible generar la simulación del CDAT.';
+        }
       }
     });
   }
@@ -241,24 +250,40 @@ export class SimuladorCdatComponent {
     );
   }
 
+  invalidarSimulacion(): void {
+    this.revision++;
+    this.entradaVigente = null;
+    this.flujo = [];
+    this.resumen = null;
+    this.model.baseRetencion = null;
+    this.model.porcentajeRetencion = null;
+    this.errorSimulacion = '';
+  }
+
+  private auditar(formato: 'EXCEL' | 'IMPRESION', entrada: SimuladorCdatEntrada): void {
+    this.api.auditarExportacion(formato, entrada).subscribe({
+      error: () => {
+        this.errorSimulacion = 'No fue posible registrar la auditoría de exportación.';
+      }
+    });
+  }
+
   imprimir(): void {
-
-    this.printService.imprimir(
-      this.persona,
-      this.model,
-      this.flujo,
-      this.resumen
-    );
+    const entrada = this.entradaVigente;
+    if (!entrada || !this.resumen || !this.flujo.length) return;
+    if (this.printService.imprimir(this.persona, this.model, this.flujo, this.resumen)) {
+      this.auditar('IMPRESION', entrada);
+    }
   }
 
-  exportarExcel(): void {
-
-    this.exporterService.exportar(
-      this.persona,
-      this.model,
-      this.flujo,
-      this.resumen
-    );
+  async exportarExcel(): Promise<void> {
+    const entrada = this.entradaVigente;
+    if (!entrada || !this.resumen || !this.flujo.length) return;
+    try {
+      await this.exporterService.exportar(this.persona, this.model, this.flujo, this.resumen);
+      this.auditar('EXCEL', entrada);
+    } catch {
+      this.errorSimulacion = 'No fue posible exportar la simulación.';
+    }
   }
-
 }

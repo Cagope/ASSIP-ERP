@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
-import { finalize, forkJoin, timeout } from 'rxjs';
+import { finalize, forkJoin, timeout, firstValueFrom } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -22,6 +22,12 @@ export class CausacionMensualInteresesComponent implements OnInit {
   nombres=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   get anios() { return [...new Set(this.periodos.map(p=>p.anio))]; }
   get meses() { return this.periodos.filter(p=>p.anio===this.anio).map(p=>p.mes); }
+  get pendientes() {
+    return (this.resultado?.cobertura ?? []).filter(a => !a.generado);
+  }
+  get generadas() {
+    return (this.resultado?.cobertura ?? []).filter(a => a.generado);
+  }
   get totales() { return total(this.resultado?.detalle ?? []); }
   ngOnInit() {
     this.ocupado = true;
@@ -54,7 +60,25 @@ export class CausacionMensualInteresesComponent implements OnInit {
       .subscribe({next:r=>this.resultado=r,error:e=>this.fallo(e)});
   }
   limpiar() { this.agencia=null; this.cargarPeriodos(); }
-  async excel() { if(!this.resultado)return; this.ocupado=true; try {await exportar(this.resultado);} catch(e) {this.fallo(e);} finally {this.terminar();} }
+  async excel() {
+    const resultado = this.resultado;
+    if (!resultado || this.ocupado) return;
+    this.ocupado = true;
+    this.error = '';
+    try {
+      await exportar(resultado);
+      try {
+        await firstValueFrom(this.api.auditarExcel(resultado.solicitud)
+          .pipe(timeout(60000), takeUntilDestroyed(this.destroy)));
+      } catch {
+        this.error = 'Excel generado, pero no fue posible registrar la auditoría.';
+      }
+    } catch (e) {
+      this.fallo(e);
+    } finally {
+      this.terminar();
+    }
+  }
   pdf() { if(!this.resultado)return; this.ocupado=true; this.api.pdf(this.resultado.solicitud).pipe(timeout(60000), takeUntilDestroyed(this.destroy), finalize(() => this.terminar()))
       .subscribe({next:b=>descargar(b,'CAUSACION_MENSUAL_CDAT.pdf'),error:e=>this.fallo(e)}); }
 }

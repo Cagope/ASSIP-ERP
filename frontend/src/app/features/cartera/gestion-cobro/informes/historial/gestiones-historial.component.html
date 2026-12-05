@@ -1,0 +1,118 @@
+<section class="panel">
+  <h2>Historial de gestión de cobro</h2>
+  <fieldset [disabled]="ocupado">
+    <div class="filtros">
+      <label>Consultar por
+        <select [(ngModel)]="filtro.modalidad" (ngModelChange)="cambiarModalidad()">
+          <option value="CEDULA">Cédula</option>
+          <option value="PAGARE">Pagaré</option>
+        </select>
+      </label>
+      <label>{{ filtro.modalidad === 'CEDULA' ? 'Número de documento' : 'Número de pagaré' }}
+        <input type="text" inputmode="numeric" maxlength="30" [(ngModel)]="filtro.valor" (ngModelChange)="invalidar()" (keyup.enter)="consultar()" />
+      </label>
+      @if (filtro.modalidad === 'PAGARE' && agencias.length > 1) {
+        <label>Agencia (opcional)
+          <select [(ngModel)]="filtro.idAgencia" (ngModelChange)="cambiarAgencia()">
+            <option [ngValue]="null">Todas las autorizadas</option>
+            @for (a of agencias; track a.id_agencia) {
+              <option [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+            }
+          </select>
+        </label>
+      }
+      <label>Fecha inicial (opcional)
+        <input type="date" [(ngModel)]="filtro.desde" (ngModelChange)="invalidar()" />
+      </label>
+      <label>Fecha final (opcional)
+        <input type="date" [(ngModel)]="filtro.hasta" (ngModelChange)="invalidar()" />
+      </label>
+      <label>Tipo de gestión
+        <select [(ngModel)]="filtro.tipoGestion" (ngModelChange)="invalidar()">
+          <option value="">Todos</option>
+          @for (t of opciones.tipos; track t.codigo) {
+            <option [value]="t.codigo">{{ t.codigo }} - {{ t.descripcion }}</option>
+          }
+        </select>
+      </label>
+      <label>Funcionario registrador
+        <select [(ngModel)]="filtro.idFuncionario" (ngModelChange)="invalidar()">
+          <option [ngValue]="null">Todos</option>
+          @for (u of opciones.funcionarios; track u.id_usuario) {
+            <option [ngValue]="u.id_usuario">{{ u.nombre_completo }}</option>
+          }
+        </select>
+      </label>
+      <label>Tipo de deudor
+        <select [(ngModel)]="filtro.tipoDeudor" (ngModelChange)="invalidar()">
+          <option value="">Todos</option><option value="P">Titular</option><option value="C">Codeudor</option>
+        </select>
+      </label>
+      <label>Abogado
+        <select [(ngModel)]="filtro.idAbogado" (ngModelChange)="invalidar()">
+          <option [ngValue]="null">Todos</option>
+          @for (a of opciones.abogados; track a.id_abogado) {
+            <option [ngValue]="a.id_abogado">{{ a.nombre }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    <div class="acciones">
+      <button type="button" (click)="consultar()" [disabled]="!filtro.valor.trim()">Consultar</button>
+      <button type="button" [disabled]="ocupado" (click)="limpiar()">Limpiar</button>
+      <button type="button" class="excel" (click)="exportar('excel')" [disabled]="!aplicado">Excel</button>
+      <button type="button" class="pdf" (click)="exportar('pdf')" [disabled]="!aplicado">PDF</button>
+    </div>
+  </fieldset>
+  @if (ocupado) { <p role="status">Procesando información…</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (informe; as datos) {
+    <h3>Resumen de la consulta</h3>
+    <p>{{ aplicado?.modalidad }}: {{ aplicado?.valor }}</p>
+    <div class="indicadores">
+      @for (k of indicadores; track k[0]) {
+        <div class="indicador"><span>{{ k[1] }}</span><strong>{{ datos.indicadores[k[0]] || 0 }}</strong></div>
+      }
+    </div>
+    <h3>Historial de gestiones</h3>
+    <p class="nota">Seleccione Ver detalle para consultar la información histórica y los compromisos registrados.</p>
+    <div class="tabla"><table>
+      <thead><tr><th>Fecha</th><th>Agencia</th><th>Pagaré</th><th>Persona gestionada</th><th>Deudor</th><th>Gestión</th><th>Mora</th><th>Detalle</th></tr></thead>
+      <tbody>
+        @for (r of filas; track $index) {
+          <tr>
+            @for (k of ['fecha_gestion','codigo_agencia','pagare','nombre_gestionado','tipo_deudor','tipo_gestion','dias_mora']; track k) {
+              <td>{{ mostrar(r[k], false) }}</td>
+            }
+            <td><button type="button" (click)="seleccion = r">Ver detalle</button></td>
+          </tr>
+        } @empty { <tr><td colspan="8">No se encontraron gestiones.</td></tr> }
+      </tbody>
+    </table></div>
+    <div class="paginacion">
+      <span>{{ datos.detalle.length }} registros · Página {{ pagina }} de {{ paginas }}</span>
+      <button type="button" [disabled]="pagina <= 1" (click)="pagina = pagina - 1; seleccion = null">Anterior</button>
+      <button type="button" [disabled]="pagina >= paginas" (click)="pagina = pagina + 1; seleccion = null">Siguiente</button>
+    </div>
+    @if (seleccion; as r) {
+      <section class="detalle">
+        <div class="acciones"><h3>Detalle de la gestión</h3><button type="button" (click)="seleccion = null">Cerrar</button></div>
+        <div class="filtros">
+          @for (c of columnas; track c.clave) {
+            <div class="campo"><strong>{{ c.titulo }}</strong><span>{{ mostrar(r[c.clave], c.moneda) }}</span></div>
+          }
+          <div class="campo"><strong>Estado del crédito (código)</strong><span>{{ mostrar(r['codigo_estado_cartera'], false) }}</span></div>
+        </div>
+        <h3>Compromisos de pago</h3>
+        @for (cp of r.compromisos || []; track $index) {
+          <div class="campo">
+            <span>Fecha: {{ mostrar(cp['fecha_compromiso'], false) }} · Valor: {{ mostrar(cp['valor_compromiso'], true) }}</span>
+            <span>Cumplido (estado registrado): {{ mostrar(cp['cumplido'], false) }}</span>
+            <span>Fecha cumplimiento: {{ mostrar(cp['fecha_cumplimiento'], false) }}</span>
+            <span>Observaciones: {{ mostrar(cp['observaciones'], false) }}</span>
+          </div>
+        } @empty { <p>Sin compromisos registrados.</p> }
+      </section>
+    }
+  }
+</section>

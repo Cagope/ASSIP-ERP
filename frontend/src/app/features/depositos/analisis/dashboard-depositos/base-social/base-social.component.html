@@ -1,0 +1,162 @@
+<section class="base-social">
+  <header>
+    <h2>Evolución de la base social</h2>
+    <p>Forma de ahorro 01 — Aportes</p>
+  </header>
+  <div class="filtros">
+    <label>Agencia
+      <select [(ngModel)]="filtros.idAgencia" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option [ngValue]="0">Todas las autorizadas</option>
+        @for (a of agencias; track a.idAgencia) {
+          <option [ngValue]="a.idAgencia">{{ a.nombreAgencia }}</option>
+        }
+      </select>
+    </label>
+    <label>Modalidad
+      <select [(ngModel)]="filtros.modalidad" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option value="ANUAL">Por año</option>
+        <option value="MENSUAL">Por mes</option>
+      </select>
+    </label>
+    <label>Año
+      <input type="number" min="1900" [max]="anoActual" [(ngModel)]="filtros.ano" (ngModelChange)="invalidar()" [disabled]="ocupado">
+    </label>
+    @if (filtros.modalidad === 'MENSUAL') {
+      <label>Mes
+        <select [(ngModel)]="filtros.mes" (ngModelChange)="invalidar()" [disabled]="ocupado">
+          @for (mes of meses; track mes; let i = $index) {
+            <option [ngValue]="i + 1" [disabled]="filtros.ano === anoActual && i + 1 > mesActual">{{ mes }}</option>
+          }
+        </select>
+      </label>
+    }
+    <button type="button" (click)="consultar()" [disabled]="ocupado || !valido">Consultar</button>
+    <button type="button" class="excel" (click)="exportar()" [disabled]="ocupado || !aplicado">Exportar Excel</button>
+  </div>
+  @if (ocupado) { <p role="status">Procesando solicitud...</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (datos; as d) {
+    <p class="periodo">{{ d.agencia }} | {{ d.fechaInicial }} — {{ d.fechaFinal }}</p>
+    <div class="kpis">
+      <article><span>Asociados iniciales</span><strong>{{ formatear(d.inicial.asociados, 0) }}</strong></article>
+      <article><span>Asociados finales</span><strong>{{ formatear(d.cierre.asociados, 0) }}</strong></article>
+      <article><span>Crecimiento neto</span><strong>{{ formatear(d.crecimientoNeto, 0) }}</strong></article>
+      <article><span>Ingresos</span><strong>{{ formatear(d.ingresos, 0) }}</strong></article>
+      <article><span>Reingresos</span><strong>{{ formatear(d.reingresos, 0) }}</strong></article>
+      <article><span>Salidas</span><strong>{{ formatear(d.salidas, 0) }}</strong></article>
+      <article><span>Saldo inicial aportes</span><strong>{{ formatear(d.inicial.saldoAportes, 2) }}</strong></article>
+      <article><span>Saldo final aportes</span><strong>{{ formatear(d.cierre.saldoAportes, 2) }}</strong></article>
+      <article><span>Variación de aportes</span><strong>{{ formatear(d.variacionAportes, 2) }}</strong></article>
+      <article><span>Crecimiento población (%)</span><strong>{{ formatear(d.crecimientoPorcentual, 2) }}</strong></article>
+      <article><span>Aporte promedio final</span><strong>{{ formatear(d.cierre.aportePromedio, 2) }}</strong></article>
+    </div>
+    <div class="graficas">
+      @for (g of graficas; track g.campo) {
+        <article class="panel">
+          <h3>{{ g.titulo }}</h3>
+          @if (g.campo === 'saldoAportes') { <p class="subtitulo">Millones de pesos</p> }
+          <svg viewBox="0 0 780 240" role="img" [attr.aria-label]="g.titulo">
+            @for (nivel of [0, 1, 2, 3, 4]; track nivel) {
+              <line x1="112" [attr.y1]="30 + nivel * 40" x2="740" [attr.y2]="30 + nivel * 40" class="guia" />
+              <text x="102" [attr.y]="34 + nivel * 40" text-anchor="end">{{ etiquetaEje(g.campo, nivel) }}</text>
+            }
+            <polyline [attr.points]="linea(g.campo)" class="linea" />
+            @for (p of d.evolucion; track p.fecha; let i = $index) {
+              <circle [attr.cx]="x(i)" [attr.cy]="y(p, g.campo)" r="3.5" class="punto">
+                <title>{{ p.fecha }}: {{ formatear(p[g.campo], 2) }}</title>
+              </circle>
+              @if (i === 0 || i === d.evolucion.length - 1 || (i % intervaloEtiquetas(d.evolucion.length) === 0 && i < d.evolucion.length - 2)) {
+                <text [attr.x]="x(i)" y="225" text-anchor="middle">{{ etiqueta(p.fecha) }}</text>
+              }
+            }
+          </svg>
+        </article>
+      }
+      <article class="panel">
+        <h3>Ingresos, reingresos y salidas</h3>
+        <div class="leyenda"><span>Ingresos</span><span>Reingresos</span><span>Salidas</span></div>
+        @if (hayMovimientos) {
+        <div class="barras">
+          @for (p of d.evolucion.slice(1); track p.fecha) {
+            <div class="grupo" [title]="p.fecha + ': ' + p.ingresos + ' ingresos, ' + p.reingresos + ' reingresos, ' + p.salidas + ' salidas'">
+              <div class="columnas">
+                <i [style.height.px]="altura(p.ingresos)"></i>
+                <i [style.height.px]="altura(p.reingresos)"></i>
+                <i [style.height.px]="altura(p.salidas)"></i>
+              </div>
+              <small>{{ etiqueta(p.fecha) }}</small>
+            </div>
+          }
+        </div>
+        } @else {
+          <div class="sin-movimientos">Sin movimientos durante el período seleccionado.</div>
+        }
+      </article>
+      <article class="panel">
+        <h3>Variación de la base social</h3>
+        <p class="subtitulo">Cambio de asociados respecto al punto anterior</p>
+        @for (p of variaciones; track p.fecha) {
+          <div class="variacion">
+            <span>{{ etiqueta(p.fecha) }}</span>
+            <div class="divergente">
+              <div class="mitad negativa">
+                @if (p.valor < 0) {
+                  <i [style.width.%]="-p.valor * 100 / escalaVariacion"></i>
+                }
+              </div>
+              <div class="mitad positiva">
+                @if (p.valor > 0) {
+                  <i [style.width.%]="p.valor * 100 / escalaVariacion"></i>
+                }
+              </div>
+            </div>
+            <strong>{{ p.valor > 0 ? '+' : '' }}{{ formatear(p.valor, 0) }}</strong>
+          </div>
+        } @empty {
+          <p class="subtitulo">Sin períodos comparables.</p>
+        }
+      </article>
+      <article class="panel">
+        <h3>Participación por tipo de movimiento</h3>
+        @if (d.ingresos + d.reingresos + d.salidas > 0) {
+          <div class="composicion">
+            <svg viewBox="0 0 180 180" role="img" aria-label="Distribución de movimientos">
+              @for (p of composicion; track p.nombre) {
+                <circle cx="90" cy="90" r="68" fill="none" stroke-width="28"
+                  pathLength="100" transform="rotate(-90 90 90)"
+                  [attr.stroke]="p.color"
+                  [attr.stroke-dasharray]="p.porcentaje + ' ' + (100 - p.porcentaje)"
+                  [attr.stroke-dashoffset]="-p.offset">
+                  <title>{{ p.nombre }}: {{ formatear(p.porcentaje, 2) }} %</title>
+                </circle>
+              }
+            </svg>
+            <div class="leyenda-anillo">
+              @for (p of composicion; track p.nombre) {
+                <div class="fila-anillo">
+                  <i [style.background]="p.color"></i>
+                  <span>{{ p.nombre }} <small>{{ formatear(p.valor, 0) }} movimientos</small></span>
+                  <strong>{{ formatear(p.porcentaje, 2) }} %</strong>
+                </div>
+              }
+            </div>
+          </div>
+        } @else {
+          <p class="subtitulo">Sin movimientos en el período.</p>
+        }
+      </article>
+    </div>
+    <details class="panel tabla">
+      <summary>Detalle de evolución</summary>
+      <table>
+        <thead><tr><th>Fecha</th><th>Asociados</th><th>Ingresos</th><th>Reingresos</th><th>Salidas</th><th>Saldo aportes</th><th>Aporte promedio</th></tr></thead>
+        <tbody>
+          @for (p of d.evolucion; track p.fecha) {
+            <tr><td>{{ p.fecha }}</td><td>{{ formatear(p.asociados, 0) }}</td><td>{{ p.ingresos }}</td><td>{{ p.reingresos }}</td><td>{{ p.salidas }}</td><td>{{ formatear(p.saldoAportes, 2) }}</td><td>{{ formatear(p.aportePromedio, 2) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </details>
+    <p class="nota">Ingresos y salidas corresponden a cambios de saldo positivo de aportes, no a certificaciones de afiliación o retiro formal.</p>
+  }
+</section>

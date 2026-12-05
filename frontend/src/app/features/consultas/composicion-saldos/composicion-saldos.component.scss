@@ -1,0 +1,45 @@
+/* Estilo institucional de informes de Cartera. */
+:host { display: block; min-width: 0; }
+.informe-general { display: flex; flex-direction: column; gap: 16px; padding: 16px; color: #111827; }
+.encabezado h2 { margin: 0; font-size: 1.3rem; }
+.encabezado p, .nota { margin: 5px 0; color: #64748b; font-size: .85rem; }
+.filtros, .panel-resumen { background: white; border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; min-width: 0; }
+fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; gap: 14px; border: 0; padding: 0; margin: 0; }
+label { display: flex; flex-direction: column; gap: 6px; font-size: .8rem; font-weight: 600; }
+select, input { width: 100%; min-width: 0; box-sizing: border-box; height: 36px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 10px; background: white; font: inherit; font-weight: 400; }
+button { min-height: 36px; padding: 8px 14px; border-radius: 6px; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.btn-consultar { background: #2563eb; color: white; border: 1px solid #2563eb; }
+.btn-exportar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 18px;
+  color: white;
+  background: #047857;
+  border: 1px solid #047857;
+}
+.btn-exportar:hover:not(:disabled) {
+  background: #065f46;
+}
+.bloque-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+h3 { margin: 0; font-size: .95rem; color: #14532d; }
+.graficas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); gap: 16px; }
+.grafico { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; min-width: 0; }
+h4 { margin: 0 0 8px; font-size: .9rem; }
+.saldo { font-size: 1.15rem; font-weight: 700; margin-bottom: 14px; }
+.barras { max-height: 300px; overflow: auto; }
+.barra-fila { display: grid; gap: 4px; margin-bottom: 10px; font-size: .78rem; overflow-wrap: anywhere; }
+.barra-pista { height: 12px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
+.barra { height: 100%; border-radius: 3px; }
+small { text-align: right; color: #475569; }
+.tabla-contenedor { overflow: auto; max-height: 320px; border: 1px solid #e5e7eb; border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+th, td { padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; }
+th { position: sticky; top: 0; background: #f8fafc; }
+tfoot { background: #f0fdf4; font-weight: 700; }
+.error { padding: 12px; border: 1px solid #fecaca; background: #fef2f2; color: #991b1b; border-radius: 8px; overflow-wrap: anywhere; }
+.vacio { padding: 16px; color: #475569; text-align: center; }

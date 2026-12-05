@@ -32,6 +32,28 @@ export class InteresesRetencionComponent {
     return filas.reduce((max,x)=>Math.max(max,Math.abs(x[this.concepto]),Math.abs(x.anterior[this.concepto])),1);
   }
   altura(valor:number,escala:number) { return 50*Math.abs(valor)/escala; }
-  async excel(){if(!this.resultado)return;this.exportando=true;try{await exportar(this.resultado,this.agencias.find(a=>a.id_agencia===this.filtros.idAgencia)?.nombre_agencia||'TODAS AUTORIZADAS');}catch{this.error='No fue posible exportar Excel.';}finally{this.exportando=false;}}
+  async excel() {
+    const resultado = this.resultado;
+    if (!resultado || this.exportando) return;
+
+    this.exportando = true;
+    this.error = '';
+    try {
+      const agencia = this.agencias.find(
+        a => a.id_agencia === resultado.solicitud.idAgencia
+      )?.nombre_agencia || 'TODAS AUTORIZADAS';
+
+      await exportar(resultado, agencia);
+      try {
+        await firstValueFrom(this.api.auditarExcel(resultado.solicitud));
+      } catch {
+        this.error = 'Excel generado, pero no fue posible registrar su auditoría.';
+      }
+    } catch {
+      this.error = 'No fue posible exportar Excel.';
+    } finally {
+      this.exportando = false;
+    }
+  }
   async pdf(){if(!this.resultado)return;this.exportando=true;try{descargar(await firstValueFrom(this.api.pdf(this.resultado.solicitud)),'INTERESES_RETENCION_CDAT.pdf');}catch{this.error='No fue posible generar PDF.';}finally{this.exportando=false;}}
 }

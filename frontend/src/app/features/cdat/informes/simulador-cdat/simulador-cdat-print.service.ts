@@ -17,7 +17,7 @@ export class SimuladorCdatPrintService {
     model: SimuladorCdatModel,
     flujo: SimuladorFlujoItem[],
     resumen: SimuladorResumen | null
-  ): void {
+  ): boolean {
 
     const filas = (flujo || []).map((item: SimuladorFlujoItem) => `
       <tr>
@@ -218,12 +218,13 @@ export class SimuladorCdatPrintService {
     const ventana = window.open('', '_blank', 'width=1200,height=800');
 
     if (!ventana) {
-      return;
+      return false;
     }
 
     ventana.document.open();
     ventana.document.write(html);
     ventana.document.close();
+    return true;
   }
 
   private formatoNumero(valor: any): string {

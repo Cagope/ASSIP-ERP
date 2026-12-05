@@ -22,6 +22,7 @@ public class AuditoriaHttpFilter extends OncePerRequestFilter {
     private static final String AUDITORIA_FUNCIONAL = "ASSIP_AUDITORIA_FUNCIONAL_CONFIRMADA";
 
     private final LogEventoHttpWriter writer;
+    private final LogSistemaWriter sistemaWriter;
     private final AuditoriaDescripcionNegocioService descripcionNegocioService;
 
     @Override
@@ -38,6 +39,7 @@ public class AuditoriaHttpFilter extends OncePerRequestFilter {
             FilterChain chain
     ) throws ServletException, IOException {
 
+        long inicio = System.nanoTime();
         Throwable fallo = null;
         try {
             chain.doFilter(request, response);
@@ -45,7 +47,56 @@ public class AuditoriaHttpFilter extends OncePerRequestFilter {
             fallo = ex;
             throw ex;
         } finally {
+            registrarSistema(request, response, fallo, inicio);
             registrar(request, response, fallo);
+        }
+    }
+
+    /** Registro técnico independiente, antes de aplicar exclusiones funcionales. */
+    private void registrarSistema(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            Throwable fallo,
+            long inicio
+    ) {
+        try {
+            int codigo = response.getStatus();
+            long duracion = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(
+                    System.nanoTime() - inicio);
+
+            String ruta = request.getRequestURI();
+            String relativa = ruta.replaceFirst("^/api/v1/", "").replaceFirst("^/", "");
+            String modulo = relativa.split("/", 2)[0];
+            if (modulo.isBlank()) {
+                modulo = "GENERAL";
+            }
+
+            // Usar el patrón MVC, no los valores de parámetros personales.
+            Object patron = request.getAttribute(
+                    org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+            String operacion = request.getMethod() + " "
+                    + (patron != null ? patron.toString() : "/" + modulo + "/[RUTA RESERVADA]");
+            String resultado = fallo != null || codigo >= 500 ? "FALLIDA"
+                    : codigo == 401 || codigo == 403 ? "RECHAZADA"
+                    : codigo >= 400 ? "FALLIDA" : "EXITOSA";
+            String descripcion = operacion + " - estado HTTP observado " + codigo
+                    + " - duración " + duracion + " ms";
+            if (fallo != null) {
+                descripcion += " - excepción " + fallo.getClass().getSimpleName();
+            }
+
+            sistemaWriter.registrar(LogEvento.builder()
+                    .idUsuario(SecurityUtils.getIdUsuario())
+                    .modulo(recortar(modulo.toUpperCase(java.util.Locale.ROOT), 100))
+                    .accion(recortar(operacion, 100))
+                    .descripcion(descripcion)
+                    .fechaEvento(java.time.LocalDateTime.now())
+                    .ipOrigen(recortar(request.getRemoteAddr(), 50))
+                    .userAgent(request.getHeader("User-Agent"))
+                    .resultado(resultado)
+                    .build());
+        } catch (Exception ex) {
+            LOGGER.error("No fue posible persistir el registro técnico HTTP", ex);
         }
     }
 
@@ -66,11 +117,41 @@ public class AuditoriaHttpFilter extends OncePerRequestFilter {
             }
 
             String ruta = request.getRequestURI();
+            // Cobro Prejurídico: selectores auxiliares exitosos.
+            // Conservar el registro técnico y todos los fallos o rechazos.
+            if (!errorHttp && codigo >= 200 && codigo < 300
+                    && "GET".equalsIgnoreCase(request.getMethod())
+                    && (ruta.equals("/api/v1/cartera/gestion-cobro/prejuridico/agencias")
+                        || ruta.equals("/api/v1/cartera/gestion-cobro/prejuridico/abogados"))) {
+                return;
+            }
+
+            // Cobro Preventivo: la carga de agencias no es una actuación funcional.
+            // El registro masivo tiene auditoría propia cuando inserta gestiones.
+            // Conservar errores, accesos rechazados y el registro técnico HTTP.
+            if (!errorHttp && codigo >= 200 && codigo < 300
+                    && (("GET".equalsIgnoreCase(request.getMethod())
+                         && ruta.equals("/api/v1/cartera/gestion-cobro/preventivo/agencias"))
+                        || ("POST".equalsIgnoreCase(request.getMethod())
+                         && ruta.equals("/api/v1/cartera/gestion-cobro/preventivo/registrar")))) {
+                return;
+            }
+
+            // Ajustes de Caja: las cargas y vistas previas exitosas no son
+            // operaciones financieras. Mantener fallos y registro técnico.
+            if (!errorHttp && codigo >= 200 && codigo < 300
+                    && (("GET".equalsIgnoreCase(request.getMethod())
+                         && ruta.equals("/api/v1/tesoreria/sobrantes-faltantes/cajas"))
+                        || ("POST".equalsIgnoreCase(request.getMethod())
+                         && ruta.equals("/api/v1/tesoreria/sobrantes-faltantes/preview-contable")))) {
+                return;
+            }
             // Cargas de contexto y catálogos de solo lectura. No omitir
             // fallos, redirecciones ni operaciones de escritura.
             if (fallo == null && codigo >= 200 && codigo < 300
                     && "GET".equalsIgnoreCase(request.getMethod())
-                    && esCargaAuxiliarGeneral(ruta)) {
+                    && (esCargaAuxiliarGeneral(ruta)
+                        || esCargaAuxiliarInforme(ruta))) {
                 return;
             }
             if (!errorHttp && "GET".equalsIgnoreCase(request.getMethod())
@@ -99,6 +180,13 @@ public class AuditoriaHttpFilter extends OncePerRequestFilter {
                     || ruta.equals("/api/v1/cartera/informes/cobro-juridico/agencias")
                     || ruta.equals("/api/v1/cartera/informes/cobro-juridico/filtros")
                     || ruta.equals("/api/v1/cartera/informes/cobro-juridico/cortes"))) {
+                return;
+            }
+
+            // Dashboard de Nómina: el selector de agencias es una carga auxiliar.
+            if (fallo == null && codigo >= 200 && codigo < 300
+                    && "GET".equalsIgnoreCase(request.getMethod())
+                    && ruta.equals("/api/v1/nomina/analisis/dashboard-nomina/agencias")) {
                 return;
             }
 
@@ -366,6 +454,17 @@ public class AuditoriaHttpFilter extends OncePerRequestFilter {
         }
     }
 
+    /**
+     * Contexto de informes: solo rutas de colecciones auxiliares conocidas.
+     * El llamador exige GET exitoso; consultas, detalles y errores conservan
+     * el respaldo de auditoría existente.
+     */
+    private static boolean esCargaAuxiliarInforme(String ruta) {
+        return ruta.matches(
+                "/api/v1/[^/]+/informes/[^/]+(?:/[^/]+)*/(agencias|cajas|filtros|cortes|departamentos)"
+        );
+    }
+
     /** Lista explícita de rutas auxiliares revisadas; no incluye datos de asociados. */
     private static boolean esCargaAuxiliarGeneral(String ruta) {
         if (ruta.matches("/api/v1/general/(agencias|zonas|sub-zonas)(/\\d+)?")
@@ -373,7 +472,15 @@ public class AuditoriaHttpFilter extends OncePerRequestFilter {
             return true;
         }
         return switch (ruta) {
-            case "/api/v1/auth/me", "/auth/me",
+            case "/api/v1/contabilidad/dian/formatos/formato1008/agencias",
+                 "/api/v1/contabilidad/dian/formatos/formato1008/conceptos",
+                 "/api/v1/contabilidad/dian/formatos/formato1009/agencias",
+                 "/api/v1/contabilidad/dian/formatos/formato1009/conceptos",
+                 "/api/v1/contabilidad/dian/exogena/formato1001concepto5059/agencias",
+                 "/api/v1/contabilidad/dian/exogena/formato1001concepto5063/agencias",
+                 "/api/v1/contabilidad/dian/exogena/formato1010v9/agencias",
+                 "/api/v1/contabilidad/dian/exogena/formato1010v9/periodos",
+                 "/api/v1/auth/me", "/auth/me",
                  "/api/v1/catalogos/tipos-documentos",
                  "/api/v1/catalogos/paises",
                  "/api/v1/catalogos/departamentos",

@@ -40,13 +40,34 @@ public class CdatCausacionMensualInteresesController {
         registrar(resultado,"GENERAR PDF CAUSACION MENSUAL INTERESES CDAT",http);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).header("Content-Disposition","attachment; filename=causacion_mensual_intereses_cdat.pdf").body(bytes);
     }
+    @PostMapping("/auditoria-excel")
+    public ResponseEntity<Void> auditarExcel(
+            @RequestBody CdatCausacionMensualInteresesRequestDTO solicitud,
+            HttpServletRequest http) {
+        validar();
+        var resultado = service.consultar(solicitud);
+        registrar(resultado, "EXPORTAR EXCEL CAUSACION MENSUAL INTERESES CDAT", http);
+        return ResponseEntity.noContent().build();
+    }
+
     private void registrar(CdatCausacionMensualInteresesResponseDTO r,String accion,HttpServletRequest http) {
         var s=r.solicitud();
         String agencia=s.idAgencia()==null?"TODAS AUTORIZADAS":service.agencias().stream().filter(a->s.idAgencia().equals(((Number)a.get("id_agencia")).intValue())).map(a->a.get("codigo_agencia").toString()).findFirst().orElse("AUTORIZADA");
         String d="Agencia="+agencia+" | Periodo="+s.anio()+"-"+String.format("%02d",s.mes())+" | CDAT="+r.detalle().size();
-        for(String k:List.of("saldo_base","valor_interes","valor_retencion","valor_neto")) {
-            d+=" | "+k+"="+r.detalle().stream().map(x->x.get(k)==null?BigDecimal.ZERO:new BigDecimal(x.get(k).toString())).reduce(BigDecimal.ZERO,BigDecimal::add);
+        String[] campos = {"saldo_base", "valor_interes", "valor_retencion", "valor_neto"};
+        String[] nombres = {"Capital base", "Intereses causados", "Retención", "Intereses netos"};
+        for (int i = 0; i < campos.length; i++) {
+            String campo = campos[i];
+            BigDecimal total = r.detalle().stream()
+                    .map(x -> x.get(campo) == null ? BigDecimal.ZERO : new BigDecimal(x.get(campo).toString()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            d += " | " + nombres[i] + "=" + total;
         }
+        String pendientes = r.cobertura().stream()
+                .filter(a -> !Boolean.TRUE.equals(a.get("generado")))
+                .map(a -> a.get("codigo_agencia").toString())
+                .collect(java.util.stream.Collectors.joining(", "));
+        d += " | Agencias pendientes=" + (pendientes.isEmpty() ? "NINGUNA" : pendientes);
         logEventoService.registrarEvento(sesion.idUsuario(),"CDAT",accion,d,http);
     }
 }

@@ -32,6 +32,14 @@
   <p *ngIf="error" role="alert" class="error">{{error}}</p>
   <p *ngIf="ocupado">Procesando...</p>
   <ng-container *ngIf="resultado as r">
+    <div *ngIf="pendientes.length" class="aviso-cobertura" role="alert">
+      <strong>Causación incompleta para el período seleccionado.</strong>
+      <p>Los totales corresponden únicamente a las causaciones generadas.</p>
+      <p>Agencias con causación:</p>
+      <div *ngFor="let a of generadas">{{a.codigo_agencia}} - {{a.nombre_agencia}}</div>
+      <p>Agencias pendientes:</p>
+      <div *ngFor="let a of pendientes">{{a.codigo_agencia}} - {{a.nombre_agencia}}</div>
+    </div>
     <div class="indicadores">
       <div>CDAT causados<strong>{{r.detalle.length | number}}</strong></div>
       <div>Capital base<strong>{{totales[0] | number:'1.2-2'}}</strong></div>

@@ -34,6 +34,10 @@ export class FechasCdatComponent {
 
   tipoInforme: FechasCdatTipoInforme = 'NUEVOS';
 
+  idAgencia: number | null = null;
+  agencias: {id_agencia: number; codigo_agencia: string; nombre_agencia: string}[] = [];
+  private consultaRealizada: FechasCdatRequest | null = null;
+
   cargando = false;
   error = '';
 
@@ -53,6 +57,19 @@ export class FechasCdatComponent {
   ) {
   }
 
+  ngOnInit(): void {
+    this.api.agencias().subscribe({
+      next: agencias => this.agencias = agencias,
+      error: () => this.error = 'No fue posible cargar las agencias autorizadas.'
+    });
+  }
+
+  limpiarFiltros(): void {
+    this.consultaRealizada = null;
+    this.resultados = [];
+    this.limpiarResumen();
+  }
+
   consultar(): void {
 
     this.error = '';
@@ -69,6 +86,7 @@ export class FechasCdatComponent {
 
     const request: FechasCdatRequest = {
       tipoInforme: this.tipoInforme,
+      idAgencia: this.idAgencia,
       fechaInicial: this.fechaInicial,
       fechaFinal: this.fechaFinal
     };
@@ -79,13 +97,14 @@ export class FechasCdatComponent {
 
     this.api.consultar(request).subscribe({
       next: response => {
+        this.consultaRealizada = request;
         this.resumen = response.resumen;
         this.resultados = response.resultados;
         this.cargando = false;
       },
       error: err => {
         console.error(err);
-        this.error = 'No fue posible consultar el informe por fechas CDAT.';
+        this.error = err?.error?.message || 'No fue posible consultar el informe por fechas CDAT.';
         this.cargando = false;
       }
     });
@@ -100,6 +119,7 @@ export class FechasCdatComponent {
       return;
     }
 
+    if (!this.consultaRealizada) return;
     this.printService.imprimir(
       this.tipoInforme,
       this.fechaInicial,
@@ -107,6 +127,7 @@ export class FechasCdatComponent {
       this.resumen,
       this.resultados
     );
+    this.registrarAuditoria('impresion');
   }
 
   exportarExcel(): void {
@@ -118,6 +139,7 @@ export class FechasCdatComponent {
       return;
     }
 
+    if (!this.consultaRealizada) return;
     this.exporterService.exportar(
       this.tipoInforme,
       this.fechaInicial,
@@ -125,6 +147,14 @@ export class FechasCdatComponent {
       this.resumen,
       this.resultados
     );
+    this.registrarAuditoria('excel');
+  }
+
+  private registrarAuditoria(tipo: 'excel' | 'impresion'): void {
+    if (!this.consultaRealizada) return;
+    this.api.auditar(tipo, this.consultaRealizada).subscribe({
+      error: () => this.error = 'No fue posible registrar la auditoría.'
+    });
   }
 
   volver(): void {

@@ -34,6 +34,14 @@ export class FechasCdatApi {
       );
   }
 
+  agencias(): Observable<{id_agencia: number; codigo_agencia: string; nombre_agencia: string}[]> {
+    return this.http.get<{id_agencia: number; codigo_agencia: string; nombre_agencia: string}[]>(`${this.url}/agencias`);
+  }
+
+  auditar(tipo: 'excel' | 'impresion', request: FechasCdatRequest): Observable<void> {
+    return this.http.post<void>(`${this.url}/auditoria/${tipo}`, request);
+  }
+
   private normalizarResponse(
     response: FechasCdatResponse | null | undefined
   ): FechasCdatResponse {

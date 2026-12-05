@@ -1,0 +1,185 @@
+<section class="estabilidad">
+  <header>
+    <h2>Estabilidad de las captaciones</h2>
+    <p>Comportamiento histórico de los saldos diarios y evolución mensual.</p>
+  </header>
+  <div class="filtros">
+    <label>Agencia
+      <select [(ngModel)]="filtros.idAgencia" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option [ngValue]="0">Todas las autorizadas</option>
+        @for (a of agencias; track a.idAgencia) {
+          <option [ngValue]="a.idAgencia">{{ a.nombreAgencia }}</option>
+        }
+      </select>
+    </label>
+    <label>Fecha de corte
+      <input type="date" [(ngModel)]="filtros.fechaCorte" [max]="hoy" (ngModelChange)="invalidar()" [disabled]="ocupado">
+    </label>
+    <label>Meses anteriores
+      <select [(ngModel)]="filtros.meses" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        @for (m of meses; track m) {
+          <option [ngValue]="m">{{ m }}</option>
+        }
+      </select>
+    </label>
+    <label>Forma de ahorro
+      <select [(ngModel)]="filtros.codigoForma" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option value="TODAS">Todas</option>
+        @for (f of formas; track f.codigo) {
+          <option [value]="f.codigo">{{ f.codigo }} — {{ f.nombre }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" (click)="consultar()" [disabled]="ocupado || !valido">Consultar</button>
+    <button type="button" class="excel" (click)="exportar()" [disabled]="ocupado || !aplicado">Exportar Excel</button>
+  </div>
+  @if (!formas.length) {
+    <p class="nota">La primera consulta de todas las formas carga el catálogo de productos.</p>
+  }
+  @if (ocupado) { <p role="status">Procesando solicitud...</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (datos; as d) {
+    <p class="periodo">{{ d.agencia }} | {{ d.fechaInicial }} — {{ d.fechaFinal }}</p>
+    <div class="grupos">
+      @for (g of d.grupos; track g.codigo) {
+        <button type="button" class="grupo-resumen" [class.activo]="seleccion === g.codigo" (click)="seleccion = g.codigo">
+          <span>{{ g.nombre }}</span>
+          <strong>{{ dinero(g.saldoFinal) }}</strong>
+          <small>Estabilidad: {{ porcentaje(g.estabilidad) }} · Volatilidad: {{ porcentaje(g.volatilidad) }}</small>
+        </button>
+      }
+    </div>
+    @if (serie; as s) {
+      <h3>{{ s.nombre }} — {{ s.dias }} días analizados</h3>
+      <div class="kpis">
+        <article><span>Saldo inicial</span><strong>{{ dinero(s.saldoInicial) }}</strong></article>
+        <article><span>Saldo final</span><strong>{{ dinero(s.saldoFinal) }}</strong></article>
+        <article><span>Variación neta</span><strong [class.negativo]="s.variacion < 0" [class.positivo]="s.variacion > 0">{{ dinero(s.variacion) }}</strong></article>
+        <article><span>Crecimiento acumulado</span><strong>{{ porcentaje(s.crecimiento) }}</strong></article>
+        <article><span>Saldo promedio diario</span><strong>{{ dinero(s.promedio) }}</strong></article>
+        <article><span>Saldo mínimo diario</span><strong>{{ dinero(s.minimo) }}</strong></article>
+        <article><span>Saldo máximo diario</span><strong>{{ dinero(s.maximo) }}</strong></article>
+        <article><span>Entradas</span><strong>{{ dinero(s.entradas) }}</strong></article>
+        <article><span>Salidas</span><strong>{{ dinero(s.salidas) }}</strong></article>
+        <article><span>Índice de estabilidad</span><strong>{{ porcentaje(s.estabilidad) }}</strong></article>
+        <article><span>Volatilidad relativa</span><strong>{{ porcentaje(s.volatilidad) }}</strong></article>
+        <article><span>Mayor caída mensual</span><strong>{{ porcentaje(s.mayorCaidaMensual) }}</strong></article>
+        <article><span>Meses con disminución</span><strong>{{ s.mesesDisminucion }}</strong></article>
+      </div>
+      <div class="graficas">
+        <article class="panel panel-ancho">
+          <h3>Evolución diaria de saldos</h3>
+          @if (s.diario.length) {
+            <p class="nota">Millones de pesos · Línea punteada: promedio diario</p>
+            <svg viewBox="0 0 760 230" role="img" aria-label="Evolución diaria de saldos">
+              @for (nivel of escala(s, true); track $index) {
+                <line x1="90" x2="730" [attr.y1]="y(s, nivel, true)" [attr.y2]="y(s, nivel, true)" class="rejilla" />
+                <text x="82" [attr.y]="y(s, nivel, true) + 4" text-anchor="end">{{ numero(nivel / 1000000) }}</text>
+              }
+              <line x1="90" x2="730" [attr.y1]="y(s, s.promedio, true)" [attr.y2]="y(s, s.promedio, true)" class="guia" />
+              <polyline [attr.points]="linea(s, true)" class="linea" />
+              @for (m of s.diario; track m.fecha; let i = $index) {
+                <circle [attr.cx]="x(i, s.diario.length)" [attr.cy]="y(s, m.saldo, true)" r="2" class="punto">
+                  <title>{{ m.fecha }}: {{ dinero(m.saldo) }}</title>
+                </circle>
+                @if (i === 0 || i === s.diario.length - 1 || (i % (s.diario.length > 8 ? (s.diario.length - s.diario.length % 8) / 8 : 1) === 0 && i < s.diario.length - 2)) {
+                  <text [attr.x]="x(i, s.diario.length)" y="207" text-anchor="middle">{{ m.fecha  }}</text>
+                }
+              }
+            </svg>
+          } @else { <p class="nota">Sin información.</p> }
+        </article>
+        <article class="panel">
+          <h3>Evolución mensual de saldos</h3>
+          @if (s.mensual.length) {
+            <p class="nota">Millones de pesos · Línea punteada: promedio diario</p>
+            <svg viewBox="0 0 760 230" role="img" aria-label="Evolución mensual de saldos">
+              @for (nivel of escala(s, false); track $index) {
+                <line x1="90" x2="730" [attr.y1]="y(s, nivel, false)" [attr.y2]="y(s, nivel, false)" class="rejilla" />
+                <text x="82" [attr.y]="y(s, nivel, false) + 4" text-anchor="end">{{ numero(nivel / 1000000) }}</text>
+              }
+              <line x1="90" x2="730" [attr.y1]="y(s, s.promedio, false)" [attr.y2]="y(s, s.promedio, false)" class="guia" />
+              <polyline [attr.points]="linea(s, false)" class="linea" />
+              @for (m of s.mensual; track m.fecha; let i = $index) {
+                <circle [attr.cx]="x(i, s.mensual.length)" [attr.cy]="y(s, m.saldo, false)" r="3" class="punto">
+                  <title>{{ m.fecha }}: {{ dinero(m.saldo) }}</title>
+                </circle>
+                @if (i === 0 || i === s.mensual.length - 1 || (i % (s.mensual.length > 8 ? (s.mensual.length - s.mensual.length % 8) / 8 : 1) === 0 && i < s.mensual.length - 2)) {
+                  <text [attr.x]="x(i, s.mensual.length)" y="207" text-anchor="middle">{{ m.fecha.slice(0, 7) }}</text>
+                }
+              }
+            </svg>
+          } @else { <p class="nota">Sin información.</p> }
+        </article>
+        <article class="panel">
+          <h3>Entradas y salidas mensuales</h3>
+          <div class="leyenda"><span>Entradas</span><span>Salidas</span></div>
+          <p class="nota">Escala máxima: {{ dinero(escalaMovimientos(s)) }}</p>
+          <div class="barras">
+            @for (m of s.mensual.slice(1); track m.fecha) {
+              <div class="columna">
+                <div class="columnas">
+                  <i [style.height.%]="altura(s, m.entradas)" [title]="dinero(m.entradas)"></i>
+                  <i [style.height.%]="altura(s, m.salidas)" [title]="dinero(m.salidas)"></i>
+                </div>
+                <small>{{ m.fecha.slice(0, 7) }}</small>
+              </div>
+            }
+          </div>
+        </article>
+        <article class="panel">
+          <h3>Variación porcentual mensual</h3>
+          @for (m of s.mensual.slice(1); track m.fecha) {
+            <div class="variacion"><span>{{ m.fecha.slice(0, 7) }}</span><strong [class.negativo]="(m.variacionPorcentaje ?? 0) < 0" [class.positivo]="(m.variacionPorcentaje ?? 0) > 0">{{ porcentaje(m.variacionPorcentaje) }}</strong></div>
+            <div class="divergente">
+              @if (m.variacionPorcentaje !== null) {
+                <i [class.caida]="m.variacionPorcentaje < 0" [style.width.%]="ancho(m.variacionPorcentaje < 0 ? -m.variacionPorcentaje : m.variacionPorcentaje, maxVariacion(s)) / 2"></i>
+              }
+            </div>
+          }
+        </article>
+        <article class="panel">
+          <h3>Estabilidad por forma de ahorro</h3>
+          @for (f of d.formas; track f.codigo) {
+            <div class="indicador">
+              <div class="variacion"><strong>{{ f.nombre }}</strong><span>{{ porcentaje(f.estabilidad) }}</span></div>
+              <div class="pista"><i [style.background]="colorForma(f)" [style.width.%]="ancho(f.estabilidad, 100)"></i></div>
+            </div>
+          }
+        </article>
+        <article class="panel">
+          <h3>Volatilidad por forma de ahorro</h3>
+          @for (f of d.formas; track f.codigo) {
+            <div class="indicador">
+              <div class="variacion"><strong>{{ f.nombre }}</strong><span>{{ porcentaje(f.volatilidad) }}</span></div>
+              <div class="pista"><i [style.background]="colorForma(f)" [style.width.%]="ancho(f.volatilidad, maxVolatilidad(d.formas))"></i></div>
+            </div>
+          }
+        </article>
+      </div>
+      <details class="panel tabla">
+        <summary>Comparativo mensual — {{ s.nombre }}</summary>
+        <table>
+          <thead><tr><th>Corte</th><th>Inicial</th><th>Entradas</th><th>Salidas</th><th>Final</th><th>Variación</th><th>Variación %</th></tr></thead>
+          <tbody>
+            @for (m of s.mensual; track m.fecha) {
+              <tr><td>{{ m.fecha }}</td><td>{{ numero(m.inicial) }}</td><td>{{ numero(m.entradas) }}</td><td>{{ numero(m.salidas) }}</td><td>{{ numero(m.saldo) }}</td><td>{{ numero(m.variacion) }}</td><td>{{ porcentaje(m.variacionPorcentaje) }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    }
+    <article class="panel tabla">
+      <h3>Comparativo por forma de ahorro</h3>
+      <table>
+        <thead><tr><th>Forma</th><th>Inicial</th><th>Final</th><th>Promedio</th><th>Mínimo</th><th>Máximo</th><th>Crecimiento</th><th>Volatilidad</th><th>Estabilidad</th></tr></thead>
+        <tbody>
+          @for (f of d.formas; track f.codigo) {
+            <tr><td>{{ f.codigo }} — {{ f.nombre }}</td><td>{{ numero(f.saldoInicial) }}</td><td>{{ numero(f.saldoFinal) }}</td><td>{{ numero(f.promedio) }}</td><td>{{ numero(f.minimo) }}</td><td>{{ numero(f.maximo) }}</td><td>{{ porcentaje(f.crecimiento) }}</td><td>{{ porcentaje(f.volatilidad) }}</td><td>{{ porcentaje(f.estabilidad) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </article>
+    <p class="nota">Indicadores internos: estabilidad = mínimo / promedio; volatilidad = desviación estándar / promedio. Las entradas y salidas son créditos y débitos de cuentas, no flujos externos de efectivo. Total recursos incluye aportes patrimoniales.</p>
+  }
+</section>

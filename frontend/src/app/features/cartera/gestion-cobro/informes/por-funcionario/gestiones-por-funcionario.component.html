@@ -1,0 +1,114 @@
+<section class="panel">
+  <h2>Gestión de cobro por funcionario</h2>
+  <fieldset [disabled]="ocupado">
+    <div class="filtros">
+      <label>Agencia
+        <select [(ngModel)]="filtro.idAgencia" (ngModelChange)="cambiarAgencia()">
+          <option [ngValue]="null">Todas las autorizadas</option>
+          @for (a of agencias; track a.id_agencia) {
+            <option [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+          }
+        </select>
+      </label>
+      <label>Fecha inicial de gestión
+        <input type="date" [(ngModel)]="filtro.desde" (ngModelChange)="invalidar()" />
+      </label>
+      <label>Fecha final de gestión
+        <input type="date" [(ngModel)]="filtro.hasta" (ngModelChange)="invalidar()" />
+      </label>
+      <label>Tipo de gestión
+        <select [(ngModel)]="filtro.tipoGestion" (ngModelChange)="invalidar()">
+          <option value="">Todos</option>
+          @for (t of opciones.tipos; track t.codigo) {
+            <option [value]="t.codigo">{{ t.codigo }} - {{ t.descripcion }}</option>
+          }
+        </select>
+      </label>
+      <label>Funcionario registrador
+        <select [(ngModel)]="filtro.idFuncionario" (ngModelChange)="invalidar()">
+          <option [ngValue]="null">Todos</option>
+          @for (u of opciones.funcionarios; track u.id_usuario) {
+            <option [ngValue]="u.id_usuario">{{ u.nombre_completo }}</option>
+          }
+        </select>
+      </label>
+      <label>Tipo de deudor
+        <select [(ngModel)]="filtro.tipoDeudor" (ngModelChange)="invalidar()">
+          <option value="">Todos</option><option value="P">Titular</option><option value="C">Codeudor</option>
+        </select>
+      </label>
+    </div>
+    <div class="acciones">
+      <button type="button" (click)="consultar()" >Consultar</button>
+      <button type="button" (click)="limpiar()">Limpiar</button>
+      <button type="button" class="excel" (click)="exportar('excel')" [disabled]="!aplicado">Excel</button>
+      <button type="button" class="pdf" (click)="exportar('pdf')" [disabled]="!aplicado">PDF</button>
+    </div>
+  </fieldset>
+  @if (ocupado) { <p role="status">Procesando información…</p> }
+  @if (aviso) { <p class="nota">{{ aviso }}</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (informe; as datos) {
+    <div class="indicadores">
+      @for (i of indicadores; track i[0]) {
+        <div class="indicador"><span>{{ i[1] }}</span><strong>{{ datos.indicadores[i[0]] }}</strong></div>
+      }
+    </div>
+    <p class="nota">Agencias: {{ datos.indicadores['agencias'] }} · Tipos de gestión: {{ datos.indicadores['tipos_gestion'] }}</p>
+    <h3>Gestiones por funcionario</h3>
+    @for (r of datos.porFuncionario; track $index) {
+      <div class="barra">
+        <span>{{ r['funcionario'] }}</span>
+        <div class="pista"><div [style.width.%]="100 * cantidad(r['total_gestiones']) / datos.indicadores['total_gestiones']"></div></div>
+        <strong>{{ r['total_gestiones'] }}</strong>
+      </div>
+    }
+    <h3>Resumen por funcionario</h3>
+    <div class="tabla resumen">
+      <table>
+        <thead><tr><th>Funcionario</th><th>Gestiones</th><th>Créditos</th><th>Personas</th><th>Contactos</th><th>Compromisos</th><th>Valor comprometido</th></tr></thead>
+        <tbody>
+          @for (r of datos.porFuncionario; track $index) {
+            <tr>
+              <td><button type="button" (click)="seleccionarFuncionario(mostrar(r['usuario'], false))">{{ r['funcionario'] }}</button></td>
+              @for (k of ['total_gestiones','creditos_gestionados','personas_gestionadas','contactos_efectivos','compromisos_pago','valor_compromisos']; track k) {
+                <td class="numero">{{ mostrar(r[k], k === 'valor_compromisos') }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="nota">Valor total comprometido: ${{ mostrar(datos.indicadores['valor_compromisos'], true) }}. No equivale a recaudos.</p>
+    <h3>Resumen por tipo de gestión</h3>
+    @for (g of distribucion; track g.nombre) {
+      <div class="barra"><span>{{ g.nombre }}</span><div class="pista"><div [style.width.%]="100 * g.cantidad / datos.indicadores['total_gestiones']"></div></div><strong>{{ g.cantidad }}</strong></div>
+    }
+    <h3>Resumen por agencia y gestión</h3>
+    <div class="tabla resumen"><table><thead><tr><th>Funcionario</th><th>Agencia</th><th>Gestión</th><th>Total</th><th>Titulares</th><th>Codeudores</th><th>Créditos</th><th>Personas</th></tr></thead><tbody>
+      @for (r of datos.porAgenciaGestion; track $index) {
+        <tr><td>{{ r['funcionario'] }}</td><td>{{ r['codigo_agencia'] }} - {{ r['nombre_agencia'] }}</td><td>{{ r['tipo_gestion'] }}</td>
+          @for (k of ['total_gestiones','gestiones_titulares','gestiones_codeudores','creditos_gestionados','personas_gestionadas']; track k) { <td class="numero">{{ r[k] }}</td> }
+        </tr>
+      }
+    </tbody></table></div>
+    <h3>Detalle de gestiones</h3>
+    @if (funcionarioDetalle) {
+      <p>Detalle de {{ funcionarioDetalle }} <button type="button" (click)="seleccionarFuncionario(funcionarioDetalle)">Ver todos</button></p>
+      <p class="nota">Las exportaciones incluyen todos los registros de los filtros consultados.</p>
+    }
+    <p class="nota">Valores históricos por gestión; no representan un saldo consolidado. — indica dato no registrado.</p>
+    <div class="tabla"><table><thead><tr>
+      @for (c of columnas; track c.clave) { <th>{{ c.titulo }}</th> }
+    </tr></thead><tbody>
+      @for (r of filas; track $index) {
+        <tr>@for (c of columnas; track c.clave) { <td [class.numero]="c.moneda" [class.observacion]="c.clave.startsWith('observacion')">{{ mostrar(r[c.clave], c.moneda) }}</td> }</tr>
+      } @empty { <tr><td [attr.colspan]="columnas.length">No se encontraron gestiones.</td></tr> }
+    </tbody></table></div>
+    <div class="paginacion">
+      <span>{{ detalleFiltrado.length }} registros · Página {{ pagina }} de {{ paginas }}</span>
+      <button type="button" [disabled]="pagina <= 1" (click)="pagina = pagina - 1">Anterior</button>
+      <button type="button" [disabled]="pagina >= paginas" (click)="pagina = pagina + 1">Siguiente</button>
+    </div>
+  }
+</section>

@@ -1,0 +1,84 @@
+:host { display: block; }
+.panel { padding: 16px; background: #fff; border: 1px solid #dbe3eb; border-radius: 8px; }
+h2 { margin: 0 0 16px; color: #1e6095; font-size: 20px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.filtros, .resumen, .descargas { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 16px; }
+label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+input, select { border: 1px solid #cbd5df; border-radius: 5px; padding: 7px; font: inherit; }
+button { border: 0; border-radius: 5px; padding: 8px 12px; background: #1e6095; color: white; cursor: pointer; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.tabla { overflow: auto; max-height: 65vh; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+th, td { padding: 8px; border-bottom: 1px solid #dbe3eb; text-align: left; vertical-align: top; }
+th { position: sticky; top: 0; background: #edf3f8; }
+.numero { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.persona { display: flex; align-items: center; gap: 8px; min-width: 230px; margin-bottom: 5px; }
+.persona button { margin-left: auto; font-size: 11px; }
+small { display: block; color: #526475; }
+.invalido { background: #fff0f0; }
+.error { color: #a12424; }
+
+
+// Interruptor estándar de selección de destinatarios.
+.seleccion-switch {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+  }
+
+  .seleccion-switch-pista {
+    position: absolute;
+    inset: 0;
+    border-radius: 11px;
+    background: #cbd5df;
+    transition: background-color 150ms ease;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 150ms ease;
+    }
+  }
+
+  input:checked + .seleccion-switch-pista {
+    background: #1e6095;
+
+    &::before {
+      transform: translateX(16px);
+    }
+  }
+
+  input:focus-visible + .seleccion-switch-pista {
+    outline: 2px solid #1e6095;
+    outline-offset: 2px;
+  }
+
+  input:disabled {
+    cursor: not-allowed;
+
+    + .seleccion-switch-pista {
+      opacity: 0.45;
+    }
+  }
+}

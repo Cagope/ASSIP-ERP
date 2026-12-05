@@ -28,6 +28,12 @@
 
   <div class="card">
 
+    <div class="modalidad" role="group" aria-label="Modalidad de consulta">
+      <button type="button" [class.activo]="actual" [attr.aria-pressed]="actual"
+        [disabled]="cargando" (click)="cambiarModalidad(true)">A la fecha</button>
+      <button type="button" [class.activo]="!actual" [attr.aria-pressed]="!actual"
+        [disabled]="cargando" (click)="cambiarModalidad(false)">Por corte</button>
+    </div>
     <div class="filtros">
 
       <!-- CORTE -->
@@ -35,11 +41,15 @@
       <div class="f-row">
 
         <label>
-          Corte
+          {{ actual ? 'Fecha actual' : 'Corte mensual' }}
         </label>
 
+        @if (actual) {
+          <input type="text" [value]="fechaActual | date:'dd/MM/yyyy'" readonly>
+        } @else {
         <select
           [(ngModel)]="fechaCorte"
+          (ngModelChange)="invalidarConsulta()"
           [disabled]="cargando || cortes.length === 0">
 
           @for (
@@ -52,6 +62,7 @@
           }
 
         </select>
+        }
 
       </div>
 
@@ -66,6 +77,7 @@
 
         <select
           [(ngModel)]="idAgencia"
+          (ngModelChange)="invalidarConsulta()"
           [disabled]="cargando || cargandoCatalogos">
 
           <option [ngValue]="0">
@@ -99,6 +111,7 @@
           min="0"
           step="1"
           [(ngModel)]="plazoMeses"
+          (ngModelChange)="invalidarConsulta()"
           [disabled]="cargando"
           placeholder="Todos">
 
@@ -115,6 +128,7 @@
 
           <select
             [(ngModel)]="amortizacion"
+          (ngModelChange)="invalidarConsulta()"
             [disabled]="cargando">
 
             <option value="">
@@ -143,6 +157,7 @@
 
           <select
             [(ngModel)]="rangoSaldo"
+          (ngModelChange)="invalidarConsulta()"
             [disabled]="cargando">
 
             <option value="">
@@ -164,7 +179,7 @@
         <!-- ACCIONES -->
         <div class="form-actions">
           <button type="button" class="btn btn--primary"
-            (click)="consultar()" [disabled]="cargando || !fechaCorte">
+            (click)="consultar()" [disabled]="cargando || (!actual && !fechaCorte)">
             {{ cargando ? 'CONSULTANDO...' : 'ANALIZAR' }}
           </button>
           <button type="button" class="btn btn--secondary"
@@ -186,17 +201,17 @@
     CORTE ANALIZADO
     ===================================================== -->
 
-    @if (!cargando && resumen && fechaCorte) {
+    @if (!cargando && resumen && fechaConsultada) {
       <div
         class="corte-info">
         <span>
-          Corte analizado
+          Modalidad analizada
         </span>
         <strong>
           {{ obtenerNombreCorte() }}
         </strong>
         <small>
-          {{ fechaCorte | date:'dd/MM/yyyy' }}
+          {{ fechaConsultada | date:'dd/MM/yyyy' }}
         </small>
       </div>
     }
@@ -658,7 +673,7 @@
             </h3>
             <p>
               CDAT que conforman la población analizada
-              para el corte seleccionado.
+              para la consulta seleccionada.
             </p>
           </div>
           <div class="section-total">

@@ -6,6 +6,8 @@ import co.assip.erp.cdat.informes.simulador_cdat.dto.CdatSimuladorPreviewDTO;
 import co.assip.erp.cdat.liquidacion_diaria.CdatLiquidacionDiariaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 
 import java.math.BigDecimal;
@@ -61,6 +63,19 @@ public class CdatSimuladorService {
             CdatSimuladorEntradaDTO input,
             Integer idAgencia
     ) {
+
+        if (idAgencia == null || input == null
+                || input.getValorCdat() == null || input.getValorCdat().signum() <= 0
+                || input.getTasaNominalAnual() == null || input.getTasaNominalAnual().signum() <= 0
+                || input.getFechaApertura() == null
+                || input.getPlazoMeses() == null || input.getPlazoMeses() <= 0
+                || input.getPlazoMeses() > 1200
+                || !("MENSUAL".equals(input.getFormaPagoInteres())
+                    || "VENCIMIENTO".equals(input.getFormaPagoInteres()))
+                || input.getAplicaRetencion() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Condiciones de simulación inválidas.");
+        }
 
         BigDecimal baseRetencion =
                 repository.obtenerValorBaseRetencion(idAgencia);

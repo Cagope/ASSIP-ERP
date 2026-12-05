@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { finalize, timeout } from 'rxjs';
+import { finalize, timeout, firstValueFrom } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CdatDatosBasicosApi } from './cdatdatos-basicos.api';
 import { Agencia, Estado, Resultado, resumen } from './cdatdatos-basicos.models';
@@ -87,7 +87,17 @@ export class CdatDatosBasicosComponent implements OnInit {
     if (!this.resultado || this.ocupado) return;
     this.ocupado = true;
     this.error = '';
-    try { await exportar(this.resultado, this.agencias); }
+    try {
+      const resultado = this.resultado;
+      await exportar(resultado, this.agencias);
+      try {
+        await firstValueFrom(this.api.auditoriaExcel(resultado.solicitud).pipe(
+          timeout(60000), takeUntilDestroyed(this.destroy)
+        ));
+      } catch {
+        this.error = 'Excel generado, pero no fue posible registrar su auditoría.';
+      }
+    }
     catch (e) { this.fallo(e); }
     finally { this.terminar(); }
   }

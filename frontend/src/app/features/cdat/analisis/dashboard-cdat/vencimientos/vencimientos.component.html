@@ -1,0 +1,80 @@
+<section class="general">
+  <h2>Vencimientos de CDAT</h2>
+  <div class="filtros">
+    <label>Agencia
+      <select [(ngModel)]="filtros.idAgencia" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option [ngValue]="0">Todas las autorizadas</option>
+        @for (a of agencias; track a.idAgencia) {
+          <option [ngValue]="a.idAgencia">{{ a.nombreAgencia }}</option>
+        }
+      </select>
+    </label>
+    <label>Fecha de corte
+      <input type="date" [(ngModel)]="filtros.fechaCorte" [max]="hoy" (ngModelChange)="invalidar()" [disabled]="ocupado" />
+    </label>
+    <label>Horizonte (días)
+      <select [(ngModel)]="filtros.horizonteDias" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        @for (h of horizontes; track h) { <option [ngValue]="h">{{ h }}</option> }
+      </select>
+    </label>
+    <button (click)="consultar()" [disabled]="ocupado || !valido">Consultar</button>
+    <button class="excel" (click)="exportar()" [disabled]="ocupado || !aplicado">Excel</button>
+  </div>
+  @if (ocupado) { <p role="status">Procesando…</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (datos; as d) {
+    @if (d.resumen; as r) {
+      <div class="indicadores">
+        
+        <article><span>Capital vencido</span><strong>{{ dinero(r.capitalVencido) }}</strong></article>
+        <article><span>Próximos 7 días</span><strong>{{ dinero(r.capital7Dias) }}</strong></article>
+        <article><span>Próximos 30 días</span><strong>{{ dinero(r.capital30Dias) }}</strong></article>
+        <article><span>Próximos 60 días</span><strong>{{ dinero(r.capital60Dias) }}</strong></article>
+        <article><span>Próximos 90 días</span><strong>{{ dinero(r.capital90Dias) }}</strong></article>
+        
+        
+        <article><span>Exposición a 90 días</span><strong>{{ numero(r.participacion) }} %</strong></article>
+      </div>
+      <p class="nota">Capital total: {{ dinero(r.capitalTotal) }} · Vence hoy: {{ dinero(r.capitalHoy) }} · Sin fecha: {{ dinero(r.capitalSinFecha) }}. Los próximos días incluyen hoy, excluyen vencidos y son acumulados.</p>
+    }
+    <article class="panel">
+      <h3>Calendario mensual de vencimientos</h3>
+      <p class="nota">Capital por vencer dentro del horizonte seleccionado. Valores en millones de pesos.</p>
+      <div class="grafica">
+        @for (g of d.mensual; track g.concepto) {
+          <div class="columna">
+            <div class="area">
+              <div class="barra" [style.height.%]="altura(g.capital)" [title]="dinero(g.capital)">
+                <span>{{ numero(g.capital / 1000000, 1) }}</span>
+              </div>
+            </div>
+            <span>{{ g.concepto }}</span>
+          </div>
+        }
+      </div>
+    </article>
+    <div class="distribuciones">
+      @for (panel of [{ titulo: 'Horizontes excluyentes', filas: d.horizontes }, { titulo: 'Por agencia — vencidos y horizonte seleccionado', filas: d.agencias }]; track panel.titulo) {
+        <article class="panel">
+          <h3>{{ panel.titulo }}</h3>
+          @for (g of panel.filas ?? []; track $index) {
+            <div class="grupo"><span>{{ g.concepto }}</span><strong>{{ dinero(g.capital) }}</strong></div>
+            <div class="pista"><div [style.width.%]="g.participacion"></div></div>
+            <p class="nota">Certificados: {{ numero(g.cantidad, 0) }} · {{ numero(g.participacion, 4) }} % del capital total</p>
+          } @empty { <p class="nota">Sin información disponible.</p> }
+        </article>
+      }
+    </div>
+    <details class="panel tabla">
+      <summary>Detalle de certificados ({{ d.resumen.cantidad }}) · Titulares: {{ d.resumen.depositantes }}</summary>
+      <table>
+        <thead><tr><th>CDAT</th><th>Agencia</th><th>Documento</th><th>Titular</th><th>Vencimiento</th><th>Días</th><th>Capital</th></tr></thead>
+        <tbody>
+          @for (c of d.detalle ?? []; track $index) {
+            <tr><td>{{ c.codigoCdat }}</td><td>{{ c.agencia }}</td><td>{{ c.documento }}</td><td>{{ c.nombreCompleto }}</td><td>{{ c.fechaVencimiento }}</td><td>{{ c.diasParaVencer }}</td><td>{{ dinero(c.saldoActual) }}</td></tr>
+          } @empty { <tr><td colspan="7">Sin registros disponibles.</td></tr> }
+        </tbody>
+      </table>
+    </details>
+  }
+</section>

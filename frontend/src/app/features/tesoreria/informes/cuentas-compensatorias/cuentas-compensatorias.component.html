@@ -1,0 +1,154 @@
+<section class="informe">
+  <h2>Control de cuentas compensatorias</h2>
+  <div class="panel filtros">
+    <label>Agencia
+      <select [(ngModel)]="filtro.idAgencia" (ngModelChange)="invalidar()" [disabled]="ocupado || cargandoAgencias">
+        <option [ngValue]="0">TODAS</option>
+        @for (a of agencias; track a.id_agencia) {
+          <option [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+        }
+      </select>
+    </label>
+    <label>Fecha inicial
+      <input type="date" [(ngModel)]="filtro.fechaInicial" (ngModelChange)="invalidar()" [max]="hoy" [disabled]="ocupado">
+    </label>
+    <label>Fecha final
+      <input type="date" [(ngModel)]="filtro.fechaFinal" (ngModelChange)="invalidar()" [max]="hoy" [disabled]="ocupado">
+    </label>
+    <label>Cuenta compensatoria
+      <select [(ngModel)]="filtro.grupo" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option value="TODAS">TODAS</option>
+        <option value="11101001002">TARJETAS</option>
+        <option value="11101001005">CORRIENTE BRE-B</option>
+        <option value="11101001006">BANCO REPÚBLICA BRE-B</option>
+      </select>
+    </label>
+    <label>Modalidad
+      <select [(ngModel)]="filtro.modalidad" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option value="RESUMIDO">RESUMIDO</option>
+        <option value="DETALLADO">DETALLADO</option>
+      </select>
+    </label>
+    <button class="btn-consultar" (click)="consultar()" [disabled]="ocupado || cargandoAgencias">CONSULTAR</button>
+    <button class="btn-exportar" (click)="exportar(false)" [disabled]="ocupado || !datos">EXCEL</button>
+    <button class="btn-exportar" (click)="exportar(true)" [disabled]="ocupado || !datos">EXCEL SALDOS DIARIOS</button>
+  </div>
+  @if (ocupado) { <p role="status">PROCESANDO...</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (datos; as d) {
+    <div class="panel">
+      <header>
+        <h3>Control de cuentas compensatorias</h3>
+        <p>{{ d.fechaInicial }} a {{ d.fechaFinal }} · {{ d.total.dias }} días calendario · {{ d.estado }}</p>
+        @for (a of d.agencias; track a.id_agencia) {
+          <small>{{ a.codigo_agencia }} - {{ a.nombre_agencia }} · Cierre base: {{ a.fecha_cierre }} </small>
+        }
+      </header>
+      <div class="tarjetas">
+        @for (f of d.filas; track $index) {
+          <article>{{ f.nombre_cuenta }} {{ f.codigo_agencia }}
+            <strong>{{ f.saldo_final | number:'1.2-2' }}</strong>
+          </article>
+        }
+        <article>Total recursos<strong>{{ d.total.saldo_final | number:'1.2-2' }}</strong></article>
+        <article>Total operativo (sin Banco República)<strong>{{ d.totalOperativo.saldo_final | number:'1.2-2' }}</strong></article>
+        <article>Saldo inicial<strong>{{ d.total.saldo_inicial | number:'1.2-2' }}</strong></article>
+        <article>Entradas<strong>{{ d.total.entradas | number:'1.2-2' }}</strong></article>
+        <article>Salidas<strong>{{ d.total.salidas | number:'1.2-2' }}</strong></article>
+        <article>Movimiento neto<strong>{{ d.total.movimiento_neto | number:'1.2-2' }}</strong></article>
+        <article>Promedio diario<strong>{{ d.total.saldo_promedio | number:'1.2-2' }}</strong></article>
+        <article>Mínimo diario<strong>{{ d.total.saldo_minimo | number:'1.2-2' }}</strong></article>
+        <article>Máximo diario<strong>{{ d.total.saldo_maximo | number:'1.2-2' }}</strong></article>
+        <article>Entradas promedio diario<strong>{{ d.total.promedio_entradas | number:'1.2-2' }}</strong></article>
+        <article>Salidas promedio diario<strong>{{ d.total.promedio_salidas | number:'1.2-2' }}</strong></article>
+      </div>
+      <div class="tabla">
+        <table>
+          <thead><tr>
+            @if (d.modalidad === 'DETALLADO') { <th>Agencia</th> }
+            <th>Cuenta</th><th>Descripción</th><th class="numero">Inicial</th><th class="numero">Entradas</th><th class="numero">Salidas</th><th class="numero">Final</th><th class="numero">Promedio</th><th class="numero">Mínimo</th><th class="numero">Máximo</th>
+          </tr></thead>
+          <tbody>
+            @for (f of d.filas; track $index) {
+              <tr>
+                @if (d.modalidad === 'DETALLADO') { <td>{{ f.codigo_agencia }} - {{ f.nombre_agencia }}</td> }
+                <td><button class="enlace" (click)="abrir(f)">{{ f.codigo_cuenta }}</button></td>
+                <td>{{ f.nombre_cuenta }}</td>
+                <td class="numero">{{ f.saldo_inicial | number:'1.2-2' }}</td>
+                <td class="numero">{{ f.entradas | number:'1.2-2' }}</td>
+                <td class="numero">{{ f.salidas | number:'1.2-2' }}</td>
+                <td class="numero">{{ f.saldo_final | number:'1.2-2' }}</td>
+                <td class="numero">{{ f.saldo_promedio | number:'1.2-2' }}</td>
+                <td class="numero">{{ f.saldo_minimo | number:'1.2-2' }}</td>
+                <td class="numero">{{ f.saldo_maximo | number:'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot><tr>
+            <td [attr.colspan]="d.modalidad === 'DETALLADO' ? 3 : 2">TOTAL</td>
+            <td class="numero">{{ d.total.saldo_inicial | number:'1.2-2' }}</td>
+            <td class="numero">{{ d.total.entradas | number:'1.2-2' }}</td>
+                <td class="numero">{{ d.total.salidas | number:'1.2-2' }}</td>
+                <td class="numero">{{ d.total.saldo_final | number:'1.2-2' }}</td>
+            <td class="numero">{{ d.total.saldo_promedio | number:'1.2-2' }}</td>
+            <td class="numero">{{ d.total.saldo_minimo | number:'1.2-2' }}</td>
+            <td class="numero">{{ d.total.saldo_maximo | number:'1.2-2' }}</td>
+          </tr></tfoot>
+        </table>
+      </div>
+    </div>
+    <article class="panel">
+      <h3>Evolución diaria por cuenta</h3>
+      <svg viewBox="0 0 1000 210" role="img" aria-label="Evolución diaria y promedio" class="linea">
+        <line x1="20" x2="980" y1="190" y2="190" stroke="#cbd5df" />
+        @for (s of series; track s.nombre) {
+          <polyline [attr.points]="s.puntos" fill="none" [attr.stroke]="s.color" stroke-width="3" />
+        }
+      </svg>
+      <div class="extremos"><span>{{ d.fechaInicial }}</span><span>{{ d.fechaFinal }}</span></div>
+      <div class="leyenda">
+        @for (s of series; track s.nombre) {
+          <span [style.color]="s.color">● {{ s.nombre }}</span>
+        }
+      </div>
+    </article>
+    @if (bancos.length) {
+      <article class="panel">
+        <h3>Entradas y salidas por cuenta</h3>
+        <div class="grafico">
+          @for (b of bancos; track b.nombre) {
+            <div class="columna">
+              <div class="barras">
+                <div class="barra" [class.negativa]="b.promedio < 0" [style.height.%]="100 * (b.promedio < 0 ? -b.promedio : b.promedio) / escala" [title]="'Entradas: ' + (b.promedio | number:'1.2-2')"></div>
+                <div class="barra verde" [class.negativa]="b.final < 0" [style.height.%]="100 * (b.final < 0 ? -b.final : b.final) / escala" [title]="'Salidas: ' + (b.final | number:'1.2-2')"></div>
+              </div>
+              <strong>{{ b.nombre }}</strong>
+              <small>{{ b.promedio | number:'1.2-2' }}</small>
+              <small>{{ b.final | number:'1.2-2' }}</small>
+            </div>
+          }
+        </div>
+        <div class="leyenda"><span>Entradas</span><span class="verde-texto">Salidas</span></div>
+      </article>
+    }
+  }
+  @if (seleccionado; as f) {
+    <div class="modal-fondo">
+      <section class="panel modal" role="dialog" aria-modal="true" aria-label="Saldos diarios">
+        <div class="modal-cabecera">
+          <h3>{{ f.codigo_cuenta }} - {{ f.nombre_cuenta }}</h3>
+          <button class="btn-exportar" (click)="seleccionado = undefined">CERRAR</button>
+        </div>
+        <p>{{ f.codigo_agencia }} {{ f.nombre_agencia }}</p>
+        <div class="tabla"><table>
+          <thead><tr><th>Fecha</th><th class="numero">Saldo inicial del día</th><th class="numero">Débitos</th><th class="numero">Créditos</th><th class="numero">Saldo final</th></tr></thead>
+          <tbody>
+            @for (r of serie; track r.fecha) {
+              <tr><td>{{ r.fecha }}</td><td class="numero">{{ r.saldo_inicial | number:'1.2-2' }}</td><td class="numero">{{ r.debitos | number:'1.2-2' }}</td><td class="numero">{{ r.creditos | number:'1.2-2' }}</td><td class="numero">{{ r.saldo | number:'1.2-2' }}</td></tr>
+            }
+          </tbody>
+        </table></div>
+      </section>
+    </div>
+  }
+</section>

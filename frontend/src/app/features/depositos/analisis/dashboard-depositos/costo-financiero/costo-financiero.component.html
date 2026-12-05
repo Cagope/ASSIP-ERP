@@ -1,0 +1,173 @@
+<section class="costo-financiero">
+  <header>
+    <h2>Costo financiero de las captaciones</h2>
+    <p>Intereses reconocidos en Depósitos y costo anualizado sobre saldos diarios.</p>
+  </header>
+  <div class="filtros">
+    <label>Agencia
+      <select [(ngModel)]="filtros.idAgencia" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option [ngValue]="0">Todas las autorizadas</option>
+        @for (a of agencias; track a.idAgencia) {
+          <option [ngValue]="a.idAgencia">{{ a.nombreAgencia }}</option>
+        }
+      </select>
+    </label>
+    <label>Fecha de corte
+      <input type="date" [(ngModel)]="filtros.fechaCorte" [max]="hoy" (ngModelChange)="invalidar()" [disabled]="ocupado">
+    </label>
+    <label>Meses (incluye el mes de corte)
+      <select [(ngModel)]="filtros.meses" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        @for (m of meses; track m) {
+          <option [ngValue]="m">{{ m }}</option>
+        }
+      </select>
+    </label>
+    <label>Forma de ahorro
+      <select [(ngModel)]="filtros.codigoForma" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option value="TODAS">Todas</option>
+        @for (f of formas; track f.codigo) {
+          <option [value]="f.codigo">{{ f.codigo }} — {{ f.nombre }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" (click)="consultar()" [disabled]="ocupado || !valido">Consultar</button>
+    <button type="button" class="excel" (click)="exportar()" [disabled]="ocupado || !aplicado">Exportar Excel</button>
+  </div>
+  @if (!formas.length) {
+    <p class="nota">La primera consulta de todas las formas carga el catálogo de productos.</p>
+  }
+  @if (ocupado) { <p role="status">Procesando solicitud...</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (datos; as d) {
+    <p class="periodo">{{ d.agencia }} | {{ d.fechaInicial }} — {{ d.fechaFinal }} | {{ d.resumen.dias }} días</p>
+    <div class="kpis">
+      <article><span>Saldo promedio diario</span><strong>{{ dinero(d.resumen.saldoPromedio) }}</strong></article>
+      <article><span>Intereses reconocidos</span><strong>{{ dinero(d.resumen.intereses) }}</strong></article>
+      <article><span>Retención en la fuente</span><strong>{{ dinero(d.resumen.retencion) }}</strong></article>
+      <article><span>Costo anualizado del período</span><strong>{{ tasa(d.resumen.costoAnualizado) }}</strong></article>
+      <article><span>Costo anualizado último mes</span><strong>{{ tasa(d.costoUltimoMes) }}</strong></article>
+      <article><span>Variación frente al mes anterior</span><strong>{{ numero(d.variacionCostoPuntos) }} p.p.</strong></article>
+      <article><span>Costo por millón durante el período</span><strong>{{ dinero(d.resumen.costoPorMillon) }}</strong></article>
+    </div>
+    <div class="graficas">
+      @for (g of graficas; track g.campo) {
+        <article class="panel">
+          <h3>{{ g.titulo }}</h3>
+          <p class="nota">{{ g.campo === 'costoAnualizado' ? 'Porcentaje' : 'Millones de pesos' }}</p>
+          @if (serie(g.campo); as grafico) {
+            <div class="grafico-scroll">
+              <svg [attr.viewBox]="'0 0 ' + grafico.ancho + ' 205'" [style.min-width.px]="grafico.ancho" role="img" [attr.aria-label]="g.titulo">
+                @for (marca of grafico.marcas; track $index) {
+                  <line class="guia" x1="80" [attr.x2]="grafico.ancho - 20" [attr.y1]="marca.y" [attr.y2]="marca.y" />
+                  <text x="75" [attr.y]="marca.y + 4" text-anchor="end">{{ etiquetaEje(marca.valor, g.campo === 'costoAnualizado') }}</text>
+                }
+                <line class="eje-cero" x1="80" [attr.x2]="grafico.ancho - 20" [attr.y1]="grafico.cero" [attr.y2]="grafico.cero" />
+                @if (!g.barras) {
+                  <path class="linea" [attr.d]="grafico.camino" />
+                }
+                @for (p of grafico.puntos; track $index) {
+                  @if (p.y !== null) {
+                    @if (g.barras) {
+                      <rect [attr.x]="p.x - grafico.barra / 2" [attr.y]="p.y < grafico.cero ? p.y : grafico.cero" [attr.width]="grafico.barra" [attr.height]="p.y < grafico.cero ? grafico.cero - p.y : p.y - grafico.cero" [attr.fill]="(p.valor ?? 0) < 0 ? '#cf4545' : '#1e6095'">
+                        <title>{{ p.mes }}: {{ dinero(p.valor) }}</title>
+                      </rect>
+                    } @else {
+                      <circle class="punto" [attr.cx]="p.x" [attr.cy]="p.y" r="4">
+                        <title>{{ p.mes }}: {{ g.campo === 'costoAnualizado' ? tasa(p.valor) : dinero(p.valor) }}</title>
+                      </circle>
+                    }
+                  }
+                  <text [attr.x]="p.x" y="190" text-anchor="middle">{{ p.mes }}</text>
+                }
+              </svg>
+            </div>
+          }
+        </article>
+      }
+      <article class="panel">
+        <h3>Costo anualizado por forma de ahorro</h3>
+        @for (f of d.formas; track f.codigo) {
+          <div class="producto">
+            <div class="producto-label"><span>{{ f.nombre }}</span><strong>{{ tasa(f.costoAnualizado) }}</strong></div>
+            <div class="producto-pista">
+              <i [style.left.%]="(f.costoAnualizado ?? 0) < 0 ? 50 - anchoProducto(f.costoAnualizado) : 50" [style.width.%]="anchoProducto(f.costoAnualizado)" [style.background]="color(f.nombre)"></i>
+            </div>
+          </div>
+        }
+      </article>
+      <article class="panel distribucion">
+        <h3>Participación en el costo financiero</h3>
+        @if (distribucion.length) {
+          <div class="anillo-layout">
+            <svg viewBox="0 0 180 180" role="img" aria-label="Distribución de intereses reconocidos">
+              @for (f of distribucion; track f.codigo) {
+                <circle cx="90" cy="90" r="70" fill="none" stroke-width="28" pathLength="100" [attr.stroke]="f.color" [attr.stroke-dasharray]="f.longitud + ' ' + (100 - f.longitud)" [attr.stroke-dashoffset]="-f.offset" transform="rotate(-90 90 90)">
+                  <title>{{ f.nombre }}: {{ porcentaje(f.participacionCosto) }}</title>
+                </circle>
+              }
+            </svg>
+            <div class="anillo-leyenda">
+              @for (f of distribucion; track f.codigo) {
+                <div><i [style.background]="f.color"></i><span>{{ f.nombre }}</span><strong>{{ porcentaje(f.participacionCosto) }}</strong></div>
+              }
+            </div>
+          </div>
+        } @else {
+          <p class="nota">No hay participaciones positivas representables en anillo, o existen valores negativos o sin información. Consulte la tabla por forma de ahorro.</p>
+        }
+      </article>
+    </div>
+    <details class="panel tabla">
+      <summary>Evolución mensual</summary>
+      <table>
+        <thead>
+          <tr><th>Producto</th><th>Desde</th><th>Hasta</th><th>Días</th><th>Saldo promedio</th><th>Intereses</th><th>Retención</th><th>Costo anualizado</th><th>Costo por millón</th><th>Participación</th></tr>
+        </thead>
+        <tbody>
+          @for (m of d.mensual; track m.codigo + m.desde) {
+            <tr>
+              <td>{{ m.nombre }}</td><td>{{ m.desde }}</td><td>{{ m.hasta }}</td><td>{{ m.dias }}</td>
+              <td>{{ dinero(m.saldoPromedio) }}</td><td>{{ dinero(m.intereses) }}</td><td>{{ dinero(m.retencion) }}</td>
+              <td>{{ tasa(m.costoAnualizado) }}</td><td>{{ dinero(m.costoPorMillon) }}</td><td>{{ porcentaje(m.participacionCosto) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </details>
+    <article class="panel tabla">
+      <h3>Comparativo por forma de ahorro</h3>
+      <table>
+        <thead>
+          <tr><th>Producto</th><th>Desde</th><th>Hasta</th><th>Días</th><th>Saldo promedio</th><th>Intereses</th><th>Retención</th><th>Costo anualizado</th><th>Costo por millón</th><th>Participación</th></tr>
+        </thead>
+        <tbody>
+          @for (m of d.formas; track m.codigo + m.desde) {
+            <tr>
+              <td>{{ m.nombre }}</td><td>{{ m.desde }}</td><td>{{ m.hasta }}</td><td>{{ m.dias }}</td>
+              <td>{{ dinero(m.saldoPromedio) }}</td><td>{{ dinero(m.intereses) }}</td><td>{{ dinero(m.retencion) }}</td>
+              <td>{{ tasa(m.costoAnualizado) }}</td><td>{{ dinero(m.costoPorMillon) }}</td><td>{{ porcentaje(m.participacionCosto) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </article>
+    <details class="panel tabla">
+      <summary>Detalle mensual por forma</summary>
+      <table>
+        <thead>
+          <tr><th>Producto</th><th>Desde</th><th>Hasta</th><th>Días</th><th>Saldo promedio</th><th>Intereses</th><th>Retención</th><th>Costo anualizado</th><th>Costo por millón</th><th>Participación</th></tr>
+        </thead>
+        <tbody>
+          @for (m of d.detalleMensual; track m.codigo + m.desde) {
+            <tr>
+              <td>{{ m.nombre }}</td><td>{{ m.desde }}</td><td>{{ m.hasta }}</td><td>{{ m.dias }}</td>
+              <td>{{ dinero(m.saldoPromedio) }}</td><td>{{ dinero(m.intereses) }}</td><td>{{ dinero(m.retencion) }}</td>
+              <td>{{ tasa(m.costoAnualizado) }}</td><td>{{ dinero(m.costoPorMillon) }}</td><td>{{ porcentaje(m.participacionCosto) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </details>
+    <p class="nota">Costo anualizado simple, base 365 días. Intereses del concepto 005; retención 556 separada. No equivale a una tasa contractual ni a gasto contable conciliado. Excluye aportes y CDAT. Las gráficas conservan el signo de los valores; los datos sin información no se representan como cero.</p>
+  }
+</section>

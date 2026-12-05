@@ -11,6 +11,8 @@ public class FechasCdatRequestDTO {
 
     private String tipoInforme;
 
+    private Integer idAgencia;
+
     private LocalDate fechaInicial;
 
     private LocalDate fechaFinal;

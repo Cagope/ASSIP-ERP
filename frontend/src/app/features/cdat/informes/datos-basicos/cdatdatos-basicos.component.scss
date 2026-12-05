@@ -5,7 +5,7 @@ label { display: flex; flex-direction: column; gap: 5px; font-weight: 600; }
 select { padding: 8px; border: 1px solid #bfcac3; border-radius: 5px; }
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 button { min-height: 36px; padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 6px; background: white; color: #374151; font-weight: 600; cursor: pointer; }
-.btn-consultar { background: #2563eb; color: white; }
+.btn-consultar { background: #1e6095; color: white; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 .indicadores { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 12px; margin-top: 16px; }
 .indicadores strong { display: block; font-size: 1.25rem; margin-top: 8px; }
@@ -30,7 +30,7 @@ tfoot td { font-weight: 700; background: #eef5ef; }
 .verde { width:22px; background:#16a34a; border-radius:5px 5px 0 0; }
 @media(max-width:900px) { .panel-cuerpo { grid-template-columns:minmax(0,1fr); } }
 
-.azul { width:22px; background:#2563eb; border-radius:5px 5px 0 0; }
+.azul { width:22px; background:#1e6095; border-radius:5px 5px 0 0; }
 
 // Interruptor deslizante: estándar de balances contables.
 .opcion {
@@ -125,3 +125,11 @@ tfoot td { font-weight: 700; background: #eef5ef; }
   }
 }
 
+
+.aviso {
+  padding: 10px 12px;
+  border: 1px solid #e2c78c;
+  border-radius: 6px;
+  background: #fffaf0;
+  color: #79551c;
+}

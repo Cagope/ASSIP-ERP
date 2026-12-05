@@ -16,8 +16,8 @@
           <option value="TODOS">TODOS</option>
         </select>
       </label>
-      <label>Fuente
-        <select [(ngModel)]="fuente" (ngModelChange)="cargarPeriodos()" [disabled]="ocupado"><option value="ACTUAL">ACTUAL</option><option value="CIERRE">CIERRE MENSUAL</option></select>
+      <label>Modalidad
+        <select [(ngModel)]="fuente" (ngModelChange)="cargarPeriodos()" [disabled]="ocupado"><option value="ACTUAL">A LA FECHA</option><option value="CIERRE">POR CORTE</option></select>
       </label>
       <label *ngIf="fuente === 'CIERRE'">Período
         <select [(ngModel)]="periodo" (ngModelChange)="invalidar()" [disabled]="ocupado"><option *ngFor="let p of periodos" [value]="p.anio+'-'+p.mes">{{p.anio}}-{{p.mes | number:'2.0-0'}}</option></select>
@@ -25,6 +25,7 @@
       <label class="opcion">
         <input
           type="checkbox"
+          role="switch"
           name="comparar"
           [(ngModel)]="comparar"
           (ngModelChange)="invalidar()"
@@ -35,6 +36,10 @@
         </span>
       </label>
     </div>
+    <p *ngIf="fuente === 'CIERRE' && !ocupado && listo && !periodos.length && !error"
+       class="aviso" role="status">
+      No hay cierres mensuales completos para las agencias seleccionadas.
+    </p>
     <div class="acciones">
       <button class="btn-consultar" (click)="consultar()" [disabled]="ocupado || !listo || (fuente === 'CIERRE' && !periodo)">CONSULTAR</button>
       <button (click)="limpiar()" [disabled]="ocupado">LIMPIAR</button>

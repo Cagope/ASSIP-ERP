@@ -1,0 +1,154 @@
+<section class="informe">
+  <h2>Auxiliar contable para información exógena</h2>
+  <p class="subtitulo">Información exógena DIAN — Herramientas</p>
+
+  <fieldset class="filtros" [disabled]="ocupado">
+    <label>
+      Modalidad
+      <select [(ngModel)]="filtro.modalidad" (ngModelChange)="limpiar()">
+        <option value="RESUMIDO">RESUMIDO</option>
+        <option value="DETALLADO">DETALLADO</option>
+      </select>
+    </label>
+    <label class="agencia">
+      Agencia
+      <select [(ngModel)]="filtro.idAgencia" (ngModelChange)="limpiar()">
+        <option [ngValue]="0">00 - TODAS LAS AGENCIAS AUTORIZADAS</option>
+        <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">
+          {{ a.codigo_agencia }} - {{ a.nombre_agencia }}
+        </option>
+      </select>
+    </label>
+    <label>
+      Fecha inicial
+      <input
+        type="date"
+        [(ngModel)]="filtro.desde"
+        (ngModelChange)="limpiar()"
+        
+      />
+    </label>
+    <label>
+      Fecha final
+      <input
+        type="date"
+        [(ngModel)]="filtro.hasta"
+        (ngModelChange)="limpiar()"
+        
+      />
+    </label>
+    <label>
+      Cuenta desde
+      <input
+        type="text"
+        [(ngModel)]="filtro.cuentaDesde"
+        (ngModelChange)="limpiar()"
+        placeholder="TODAS"
+      />
+    </label>
+    <label>
+      Cuenta hasta
+      <input
+        type="text"
+        [(ngModel)]="filtro.cuentaHasta"
+        (ngModelChange)="limpiar()"
+        placeholder="TODAS"
+      />
+    </label>
+    <label>
+      Documento del tercero
+      <input
+        type="text"
+        [(ngModel)]="filtro.documento"
+        (ngModelChange)="limpiar()"
+        placeholder="TODOS"
+      />
+    </label>
+
+    <div class="acciones">
+      <button type="button" [disabled]="!valido || ocupado" (click)="consultar()">
+        CONSULTAR
+      </button>
+      <button
+        type="button"
+        class="excel"
+        [disabled]="!resultado?.totales?.registros || ocupado"
+        (click)="exportar()"
+      >
+        EXPORTAR EXCEL
+      </button>
+    </div>
+  </fieldset>
+
+  <p *ngIf="ocupado" role="status">Procesando...</p>
+  <p *ngIf="error" class="error" role="alert">{{ error }}</p>
+
+  <ng-container *ngIf="resultado as r">
+    <h3>{{ r.agencia }} | {{ filtro.desde }} a {{ filtro.hasta }}</h3>
+    <div class="resumen">
+      <div class="indicador">
+        <span>Registros</span>
+        <strong>{{ r.totales.registros | number:'1.0-0' }}</strong>
+      </div>
+      <div class="indicador">
+        <span>Cuentas</span>
+        <strong>{{ r.totales.cuentas | number:'1.0-0' }}</strong>
+      </div>
+      <div class="indicador">
+        <span>Terceros</span>
+        <strong>{{ r.totales.terceros | number:'1.0-0' }}</strong>
+      </div>
+      <div class="indicador">
+        <span>Total débitos</span>
+        <strong>{{ r.totales.totalDebitos | number:'1.2-2' }}</strong>
+      </div>
+      <div class="indicador">
+        <span>Total créditos</span>
+        <strong>{{ r.totales.totalCreditos | number:'1.2-2' }}</strong>
+      </div>
+      <div class="indicador">
+        <span>Diferencia contable</span>
+        <strong>{{ r.totales.diferencia | number:'1.2-2' }}</strong>
+      </div>
+      <div class="indicador">
+        <span>Movimientos originales</span>
+        <strong>{{ r.totales.movimientos | number:'1.0-0' }}</strong>
+      </div>
+      <div class="indicador">
+        <span>Registros neto cero</span>
+        <strong>{{ r.totales.registrosNetoCero | number:'1.0-0' }}</strong>
+      </div>
+      <div class="indicador">
+        <span>Terceros con alertas</span>
+        <strong>{{ r.cantidadAlertas | number:'1.0-0' }}</strong>
+      </div>
+    </div>
+    <p class="subtitulo">
+      Vista previa — {{ filtro.modalidad }}: {{ r.detalle.length | number:'1.0-0' }} de
+      {{ r.totales.registros | number:'1.0-0' }} registros.
+      El Excel incluye todos los registros y la hoja de alertas de terceros.
+    </p>
+    <div class="tabla">
+      <table>
+        <thead>
+          <tr>
+            <th *ngFor="let c of columnas">{{ c.titulo }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let fila of r.detalle">
+            <td *ngFor="let c of columnas" [class.numero]="!!c.formato">
+              <ng-container *ngIf="c.formato; else texto">
+                {{ fila[c.campo] | number:c.formato }}
+              </ng-container>
+              <ng-template #texto>{{ fila[c.campo] }}</ng-template>
+            </td>
+          </tr>
+          <tr *ngIf="!r.detalle.length">
+            <td [attr.colspan]="columnas.length">No hay registros para los filtros seleccionados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+</section>

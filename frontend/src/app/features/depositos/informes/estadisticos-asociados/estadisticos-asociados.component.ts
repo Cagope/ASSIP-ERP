@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import {
   Chart,
+  ArcElement,
+  DoughnutController,
   BarController,
   BarElement,
   CategoryScale,
@@ -27,6 +29,10 @@ import {
 } from './estadisticos-asociados-exporter.service';
 
 Chart.register(
+  ArcElement,
+  DoughnutController,
+  ArcElement,
+  DoughnutController,
   BarController,
   BarElement,
   CategoryScale,
@@ -47,7 +53,7 @@ Chart.register(
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./estadisticos-asociados.component.scss']
 })
-export class EstadisticosAsociadosComponent implements OnInit {
+export class EstadisticosAsociadosComponent implements OnInit, OnDestroy {
 
   private readonly api = inject(EstadisticosAsociadosApi);
   private readonly generalApi = inject(GeneralApi);
@@ -64,6 +70,11 @@ export class EstadisticosAsociadosComponent implements OnInit {
     codigoForma: '0'
   };
 
+  modo: 'cantidad' | 'saldo' = 'cantidad';
+  private version = 0;
+  private temporizador: ReturnType<typeof setTimeout> | undefined;
+  private readonly paleta = ['#1e6095', '#26966f', '#e58b25', '#8649b5', '#cf4545', '#d6b400', '#64748b'];
+  private readonly formato = new Intl.NumberFormat('es-CO');
   cargando = false;
   error = '';
 
@@ -118,7 +129,9 @@ export class EstadisticosAsociadosComponent implements OnInit {
   }
 
   async buscar(): Promise<void> {
-    this.error = '';
+    if (this.cargando) return;
+    this.invalidar();
+    const version = this.version;
 
     if (!this.filtros.fechaCorte) {
       this.error = 'Debe seleccionar la fecha de corte.';
@@ -140,15 +153,15 @@ export class EstadisticosAsociadosComponent implements OnInit {
           codigoForma: this.filtros.codigoForma || '0'
         });
 
+      if (version !== this.version) return;
       this.resumen = response.resumen;
       this.items = response.items || [];
       this.detalle = response.detalle || [];
 
-      setTimeout(() => {
-        this.renderCharts();
-      });
+      this.programarGraficas();
 
     } catch (e: any) {
+      if (version !== this.version) return;
       console.error(e);
 
       this.error =
@@ -156,7 +169,7 @@ export class EstadisticosAsociadosComponent implements OnInit {
         'No fue posible consultar el informe.';
 
     } finally {
-      this.cargando = false;
+      if (version === this.version) this.cargando = false;
     }
   }
 
@@ -167,12 +180,59 @@ export class EstadisticosAsociadosComponent implements OnInit {
       codigoForma: '0'
     };
 
+    this.invalidar();
+  }
+
+  invalidar(): void {
+    this.version++;
+    this.cargando = false;
     this.resumen = null;
     this.items = [];
     this.detalle = [];
     this.error = '';
-
+    clearTimeout(this.temporizador);
     this.destroyCharts();
+  }
+
+  ngOnDestroy(): void {
+    this.invalidar();
+  }
+
+  cambiarModo(modo: 'cantidad' | 'saldo'): void {
+    this.modo = modo;
+    this.programarGraficas();
+  }
+
+  private programarGraficas(): void {
+    clearTimeout(this.temporizador);
+    this.temporizador = setTimeout(() => this.renderCharts());
+  }
+
+  numero(valor: number, decimales = 0): string {
+    return new Intl.NumberFormat('es-CO', {
+      minimumFractionDigits: decimales,
+      maximumFractionDigits: decimales
+    }).format(valor);
+  }
+
+  valor(item: EstadisticosAsociadosItem): number {
+    return Number(this.modo === 'cantidad' ? item.cantidad : item.saldoTotal) || 0;
+  }
+
+  color(indice: number): string {
+    return this.paleta[indice % this.paleta.length];
+  }
+
+  esAnillo(grupo: string): boolean {
+    const items = this.itemsPorGrupo(grupo);
+    return items.length > 0 && items.length <= 4 &&
+      items.every(item => this.valor(item) >= 0) &&
+      items.some(item => this.valor(item) > 0);
+  }
+
+  participacion(grupo: string, item: EstadisticosAsociadosItem): string {
+    const total = this.itemsPorGrupo(grupo).reduce((sum, fila) => sum + this.valor(fila), 0);
+    return this.numero(total ? this.valor(item) * 100 / total : 0, 2) + ' %';
   }
 
   grupos(): string[] {
@@ -243,47 +303,44 @@ export class EstadisticosAsociadosComponent implements OnInit {
     const items =
       this.itemsPorGrupo(grupo);
 
-    const chart =
-      new Chart(canvas, {
-        type: 'bar',
-        data: {
-          labels: items.map(i => i.categoria),
-          datasets: [
-            {
-              label: 'Cantidad',
-              data: items.map(i => Number(i.cantidad || 0)),
-              borderWidth: 1,
-              borderRadius: 6,
-              maxBarThickness: 55
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              display: false
-            },
-            tooltip: {
-              enabled: true
-            }
-          },
-          scales: {
-            x: {
-              grid: {
-                display: false
-              }
-            },
-            y: {
-              beginAtZero: true,
-              ticks: {
-                precision: 0
-              }
+    const anillo = this.esAnillo(grupo);
+    const chart = new Chart(canvas, {
+      type: anillo ? 'doughnut' : 'bar',
+      data: {
+        labels: items.map(item => item.categoria),
+        datasets: [{
+          label: this.modo === 'cantidad' ? 'Asociados' : 'Saldo',
+          data: items.map(item => this.valor(item)),
+          backgroundColor: items.map((_, indice) => this.color(indice)),
+          borderWidth: 0,
+          borderRadius: anillo ? 0 : 4,
+          maxBarThickness: 28
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        locale: 'es-CO',
+        indexAxis: 'y',
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: contexto => this.modo === 'saldo'
+                ? '$ ' + this.numero(Number(contexto.raw), 2)
+                : this.formato.format(Number(contexto.raw)) + ' asociados'
             }
           }
+        },
+        scales: anillo ? {} : {
+          x: {
+            beginAtZero: true,
+            ticks: { precision: this.modo === 'cantidad' ? 0 : undefined }
+          },
+          y: { grid: { display: false } }
         }
-      });
+      }
+    });
 
     this.charts.set(
       grupo,
@@ -297,6 +354,7 @@ export class EstadisticosAsociadosComponent implements OnInit {
   }
 
   exportar(): void {
+    if (this.cargando || !this.resumen || !this.items.length) return;
     this.exporter.exportarExcel(
       this.resumen,
       this.items,

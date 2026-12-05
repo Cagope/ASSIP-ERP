@@ -7,7 +7,14 @@
       <label>Tipo de informe<select [(ngModel)]="filtros.tipo" (ngModelChange)="invalidar()"><option *ngFor="let t of tipos" [value]="t[0]">{{t[1]}}</option></select></label>
       <label>Desde<input type="date" [(ngModel)]="filtros.desde" (ngModelChange)="invalidar()"></label>
       <label>Hasta<input type="date" [(ngModel)]="filtros.hasta" (ngModelChange)="invalidar()"></label>
-      <label class="opcion"><input type="checkbox" [(ngModel)]="filtros.comparar" (ngModelChange)="invalidar()" [disabled]="!comparable"><span class="opcion-texto"><strong>Comparativo anual</strong><small>{{comparable ? 'Comparar con el año anterior' : 'Sin fuente histórica comparable'}}</small></span></label>
+      <label class="opcion"><input class="switch-cdat" type="checkbox" [(ngModel)]="filtros.comparar" (ngModelChange)="invalidar()" [disabled]="!comparable"><span class="opcion-texto"><strong>Comparativo anual</strong><small>{{comparable ? 'Comparar con el año anterior' : 'Sin fuente histórica comparable'}}</small></span></label>
+      <label class="opcion" *ngIf="filtros.tipo === 'POR_VENCER'">
+        <input class="switch-cdat" type="checkbox" [(ngModel)]="filtros.incluirVencidos" (ngModelChange)="invalidar()">
+        <span class="opcion-texto">
+          <strong>Incluir CDAT vencidos</strong>
+          <small>Incluye todos los vencidos activos, incluso anteriores al rango.</small>
+        </span>
+      </label>
     </div>
     <div class="acciones">
       <button class="btn-consultar" (click)="consultar()" [disabled]="ocupado || !agencias.length">CONSULTAR</button>
@@ -38,7 +45,7 @@
         <div class="grafico"><div class="columnas"><div class="grupo" *ngFor="let g of p.grupos"><div class="barras"><div class="verde" [style.height.%]="altura(g.valor,p.maximo)" [title]="g.valor | number:'1.2-2'"></div></div><small>{{g.nombre}}</small></div></div><p class="leyenda">Valor por concepto</p></div>
       </div>
     </section>
-    <section class="bloque"><h3>Detalle general</h3><p *ngIf="!r.detalle.length">No se encontraron registros.</p><div class="tabla detalle"><table><thead><tr><th>Agencia</th><th>CDAT</th><th>Documento</th><th>Titular</th><th>Estado</th><th>Fecha referencia</th><th>Apertura</th><th>Vencimiento</th><th>Cancelación</th><th>Plazo meses</th><th>Plazo días</th><th>Amortización</th><th>TNA %</th><th>Valor apertura</th><th>Saldo actual</th><th>Valor informe</th>
+    <section class="bloque"><h3>Detalle general</h3><p *ngIf="!r.detalle.length">No se encontraron registros.</p><div class="tabla detalle"><table><thead><tr><th>Agencia</th><th>CDAT</th><th>Documento</th><th>Titular</th><th>Estado</th><th>Situación vencimiento</th><th>Fecha referencia</th><th>Apertura</th><th>Vencimiento</th><th>Cancelación</th><th>Plazo meses</th><th>Plazo días</th><th>Amortización</th><th>TNA %</th><th>Valor apertura</th><th>Saldo actual</th><th>Valor informe</th>
           <th>Departamento</th>
           <th>Municipio</th>
           <th>Zona</th>
@@ -49,7 +56,7 @@
           <th>Celular 1</th>
           <th>Celular 2</th>
           <th>Correo electrónico</th>
-</tr></thead><tbody><tr *ngFor="let f of r.detalle"><td>{{f.codigo_agencia}}</td><td>{{f.codigo_cdat}}</td><td>{{f.documento}}</td><td>{{f.titular}}</td><td>{{f.descripcion_estado_cdat}}</td><td>{{f.fecha_referencia}}</td><td>{{f.fecha_apertura_cdat}}</td><td>{{f.fecha_vencimiento_cdat}}</td><td>{{f.fecha_cancelacion_cdat}}</td><td>{{f.plazo_meses}}</td><td>{{f.plazo_dias}}</td><td>{{f.nombre_amortizacion}}</td><td>{{f.tasa_nominal_anual | number:'1.2-6'}}</td><td>{{f.valor_apertura_cdat | number:'1.2-2'}}</td><td>{{f.saldo_actual_cdat | number:'1.2-2'}}</td><td>{{f.valor_informe | number:'1.2-2'}}</td>
+</tr></thead><tbody><tr *ngFor="let f of r.detalle"><td>{{f.codigo_agencia}}</td><td>{{f.codigo_cdat}}</td><td>{{f.documento}}</td><td>{{f.titular}}</td><td>{{f.descripcion_estado_cdat}}</td><td>{{f.situacion_vencimiento}}</td><td>{{f.fecha_referencia}}</td><td>{{f.fecha_apertura_cdat}}</td><td>{{f.fecha_vencimiento_cdat}}</td><td>{{f.fecha_cancelacion_cdat}}</td><td>{{f.plazo_meses}}</td><td>{{f.plazo_dias}}</td><td>{{f.nombre_amortizacion}}</td><td>{{f.tasa_nominal_anual | number:'1.2-6'}}</td><td>{{f.valor_apertura_cdat | number:'1.2-2'}}</td><td>{{f.saldo_actual_cdat | number:'1.2-2'}}</td><td>{{f.valor_informe | number:'1.2-2'}}</td>
           <td>{{f.departamento_residencia}}</td>
           <td>{{f.ciudad_residencia}}</td>
           <td>{{f.nombre_zona}}</td>
@@ -60,6 +67,6 @@
           <td>{{f.celular_uno}}</td>
           <td>{{f.celular_dos}}</td>
           <td>{{f.correo_personal}}</td>
-</tr></tbody><tfoot><tr><td colspan="15">TOTAL VALOR INFORME</td><td>{{r.resumen.valor | number:'1.2-2'}}</td><td colspan="10"></td></tr></tfoot></table></div></section>
+</tr></tbody><tfoot><tr><td colspan="16">TOTAL VALOR INFORME</td><td>{{r.resumen.valor | number:'1.2-2'}}</td><td colspan="10"></td></tr></tfoot></table></div></section>
   </ng-container>
 </section>

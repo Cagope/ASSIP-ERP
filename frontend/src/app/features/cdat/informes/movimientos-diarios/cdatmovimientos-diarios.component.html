@@ -88,7 +88,7 @@
     </article>
     <article class="bloque">
       <h3>DETALLADO DE MOVIMIENTOS</h3>
-      <div class="tabla"><table><thead><tr><th>Agencia</th><th>Fecha</th><th>Documento</th><th>Titular</th><th>CDAT</th><th>Estado</th><th>Código</th><th>Movimiento</th><th>Tipo comprobante</th><th>Número comprobante</th><th>Débito</th><th>Crédito</th></tr></thead>
+      <div class="tabla"><table><thead><tr><th>Agencia</th><th>Fecha</th><th>Documento</th><th>Titular</th><th>CDAT</th><th>Estado actual</th><th>Código</th><th>Movimiento</th><th>Tipo comprobante</th><th>Número comprobante</th><th>Débito</th><th>Crédito</th></tr></thead>
       <tbody><tr *ngFor="let x of resultado.actual"><td>{{x.codigo_agencia}}</td><td>{{x.fecha}}</td><td>{{x.documento}}</td><td>{{x.titular}}</td><td>{{x.codigo_cdat}}</td><td>{{x.estado}}</td><td>{{x.tipo_movimiento}}</td><td>{{x.descripcion_movimiento}}</td><td>{{x.tipo_comprobante}}</td><td>{{x.numero_comprobante}}</td><td>{{x.valor_debito | number:'1.2-2'}}</td><td>{{x.valor_credito | number:'1.2-2'}}</td></tr></tbody></table></div>
     </article>
     <article class="bloque">

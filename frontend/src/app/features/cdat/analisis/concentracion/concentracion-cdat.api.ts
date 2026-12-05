@@ -105,14 +105,20 @@ export class ConcentracionCdatApi {
   // PARÁMETROS
   // =========================================================
 
+  registrarExportacion(filtros: ConcentracionCdatFiltros): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/exportacion`, null, {
+      params: this.parametros(filtros)
+    });
+  }
+
   private parametros(
     filtros: ConcentracionCdatFiltros
   ): HttpParams {
 
     let params =
-      new HttpParams();
+      new HttpParams().set('actual', filtros.actual);
 
-    if (filtros.fechaCorte) {
+    if (!filtros.actual && filtros.fechaCorte) {
       params =
         params.set(
           'fechaCorte',

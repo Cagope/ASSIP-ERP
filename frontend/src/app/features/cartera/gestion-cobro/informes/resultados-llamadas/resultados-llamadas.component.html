@@ -1,0 +1,109 @@
+<section class="panel">
+  <h2>Resultados y seguimiento de llamadas</h2>
+  <fieldset [disabled]="ocupado">
+    <div class="filtros">
+      <label>Agencia
+        <select [(ngModel)]="filtro.idAgencia" (ngModelChange)="cambiarAgencia()">
+          <option [ngValue]="null">Todas las autorizadas</option>
+          @for (a of agencias; track a.id_agencia) {
+            <option [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+          }
+        </select>
+      </label>
+      <label>Fecha inicial de gestión
+        <input type="date" [(ngModel)]="filtro.desde" (ngModelChange)="invalidar()" />
+      </label>
+      <label>Fecha final de gestión
+        <input type="date" [(ngModel)]="filtro.hasta" (ngModelChange)="invalidar()" />
+      </label>
+      <label>Resultado
+        <select [(ngModel)]="filtro.resultado" (ngModelChange)="invalidar()">
+          <option value="">Todos</option>
+          @for (t of opciones.resultados; track t.codigo) {
+            <option [value]="t.codigo">{{ t.codigo }} - {{ t.descripcion }}</option>
+          }
+        </select>
+      </label>
+      <label>Funcionario registrador
+        <select [(ngModel)]="filtro.idFuncionario" (ngModelChange)="invalidar()">
+          <option [ngValue]="null">Todos</option>
+          @for (u of opciones.funcionarios; track u.id_usuario) {
+            <option [ngValue]="u.id_usuario">{{ u.nombre_completo }}</option>
+          }
+        </select>
+      </label>
+      <label>Tipo de deudor
+        <select [(ngModel)]="filtro.tipoDeudor" (ngModelChange)="invalidar()">
+          <option value="">Todos</option><option value="P">Titular</option><option value="C">Codeudor</option>
+        </select>
+      </label>
+    </div>
+    <div class="acciones">
+      <button type="button" (click)="consultar()" >Consultar</button>
+      <button type="button" (click)="limpiar()">Limpiar</button>
+      <button type="button" class="excel" (click)="exportar('excel')" [disabled]="!aplicado">Excel</button>
+      <button type="button" class="pdf" (click)="exportar('pdf')" [disabled]="!aplicado">PDF</button>
+    </div>
+  </fieldset>
+  @if (ocupado) { <p role="status">Procesando información…</p> }
+  @if (aviso) { <p class="nota">{{ aviso }}</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (informe; as datos) {
+    <nav class="pestanas" aria-label="Secciones del informe">
+      <button [class.activa]="pestana === 'detalle'" (click)="seleccionarPestana('detalle')">Resultados</button>
+      <button [class.activa]="pestana === 'seguimiento'" (click)="seleccionarPestana('seguimiento')">Seguimiento ({{ datos.seguimiento.length }})</button>
+      <button [class.activa]="pestana === 'compromisos'" (click)="seleccionarPestana('compromisos')">Compromisos de pago ({{ datos.compromisos.length }})</button>
+    </nav>
+    <p class="nota">Fecha de corte: {{ aplicado?.hasta }}. El seguimiento corresponde al rango consultado.</p>
+    @if (pestana === 'detalle') {
+      <div class="indicadores">
+        @for (i of indicadores; track i[0]) {
+          <div class="indicador">
+            <span>{{ i[1] }}</span>
+            <strong>{{ mostrar(datos.indicadores[i[0]], esMoneda(i[0])) }}</strong>
+          </div>
+        }
+      </div>
+      <p class="nota">Efectividad calculada únicamente sobre llamadas con resultado registrado.</p>
+      <h3>Distribución por resultado</h3>
+      @for (r of datos.porResultado; track $index) {
+        <div class="barra">
+          <span>{{ r['resultado'] }}</span>
+          <div class="pista"><div [style.width.%]="100 * cantidad(r['total_llamadas']) / (datos.indicadores['total_llamadas'] || 1)"></div></div>
+          <strong>{{ r['total_llamadas'] }}</strong>
+        </div>
+      }
+      @for (grupo of [{titulo: 'Por funcionario', filas: datos.porFuncionario, clave: 'funcionario'}, {titulo: 'Por agencia', filas: datos.porAgencia, clave: 'nombre_agencia'}]; track grupo.clave) {
+        <h3>{{ grupo.titulo }}</h3>
+        <div class="tabla">
+          <table>
+            <thead><tr><th>Nombre</th><th>Llamadas</th><th>Con resultado</th><th>Contactos efectivos</th><th>Efectividad (%)</th><th>Créditos</th></tr></thead>
+            <tbody>
+              @for (r of grupo.filas; track $index) {
+                <tr><td>{{ mostrar(r[grupo.clave], false) }}</td><td>{{ r['total_llamadas'] }}</td><td>{{ r['con_resultado'] }}</td><td>{{ r['contactos_efectivos'] }}</td><td>{{ r['efectividad'] }}</td><td>{{ r['creditos_gestionados'] }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+    <h3>{{ pestana === 'detalle' ? 'Detalle de llamadas' : pestana === 'seguimiento' ? 'Pendientes de seguimiento' : 'Evaluación de compromisos' }}</h3>
+    <div class="tabla">
+      <table>
+        <thead><tr>@for (c of columnas; track c[0]) { <th [class.numero]="esMoneda(c[0])">{{ c[1] }}</th> }</tr></thead>
+        <tbody>
+          @for (r of filas; track $index) {
+            <tr>@for (c of columnas; track c[0]) { <td [class.numero]="esMoneda(c[0])" [class.observacion]="c[0].startsWith('observacion')">{{ celda(r, c[0]) }}</td> }</tr>
+          } @empty {
+            <tr><td [attr.colspan]="columnas.length">No hay registros para los filtros seleccionados.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="paginacion">
+      <span>{{ detalleFiltrado.length }} registros · Página {{ pagina }} de {{ paginas }}</span>
+      <button (click)="pagina = pagina - 1" [disabled]="pagina <= 1">Anterior</button>
+      <button (click)="pagina = pagina + 1" [disabled]="pagina >= paginas">Siguiente</button>
+    </div>
+  }
+</section>

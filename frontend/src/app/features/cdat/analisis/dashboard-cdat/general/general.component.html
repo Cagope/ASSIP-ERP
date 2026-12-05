@@ -1,0 +1,135 @@
+<section class="dashboard-page">
+  <div class="dashboard-header">
+    <div>
+      <h2>Dashboard Gerencial — CDAT</h2>
+      <p>Indicadores consolidados de captaciones a término.</p>
+    </div>
+    <div class="filters">
+    <div class="filter-field">
+      <label for="cdat-agencia">Agencia</label>
+      <select id="cdat-agencia" [(ngModel)]="filtros.idAgencia" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        <option [ngValue]="0">Todas las autorizadas</option>
+        @for (a of agencias; track a.idAgencia) {
+          <option [ngValue]="a.idAgencia">{{ a.nombreAgencia }}</option>
+        }
+      </select>
+    </div>
+    <div class="filter-field">
+      <label for="cdat-corte">Fecha de corte</label>
+      <input id="cdat-corte" type="date" [(ngModel)]="filtros.fechaCorte" [max]="hoy" (ngModelChange)="invalidar()" [disabled]="ocupado">
+    </div>
+    <div class="filter-field">
+      <label for="cdat-meses">Meses de evolución</label>
+      <select id="cdat-meses" [(ngModel)]="filtros.meses" (ngModelChange)="invalidar()" [disabled]="ocupado">
+        @for (m of meses; track m) {
+          <option [ngValue]="m">{{ m }}</option>
+        }
+      </select>
+    </div>
+    <button type="button" class="btn btn--primary" (click)="consultar()" [disabled]="ocupado || !valido">Consultar</button>
+    <button type="button" class="btn btn--secondary" (click)="exportar()" [disabled]="ocupado || !aplicado">Exportar Excel</button>
+  </div>
+  </div>
+  <p class="nota">Para cortes históricos se requiere un cierre disponible. Los períodos sin información no representan saldo cero.</p>
+  @if (ocupado) { <p class="loading-card" role="status">Procesando solicitud...</p> }
+  @if (error) { <p class="alert alert--error" role="alert">{{ error }}</p> }
+  @if (datos; as d) {
+    <p class="nota">{{ d.agencia }} | Corte: {{ d.fechaCorte }} | Fuente: {{ d.fuente }}</p>
+    <div class="kpis-grid">
+      <article class="kpi-card"><span>Capital captado</span><strong>{{ dinero(d.resumen.capital) }}</strong></article>
+      <article class="kpi-card"><span>CDAT vigentes</span><strong>{{ numero(d.resumen.cantidad, 0) }}</strong></article>
+      <article class="kpi-card"><span>Titulares distintos</span><strong>{{ numero(d.resumen.depositantes, 0) }}</strong></article>
+      <article class="kpi-card"><span>Tasa nominal anual ponderada</span><strong>{{ numero(d.resumen.tasaNominalPonderada, 4) }} %</strong></article>
+      <article class="kpi-card"><span>Plazo promedio (meses)</span><strong>{{ numero(d.resumen.plazoPromedio) }}</strong></article>
+      <article class="kpi-card"><span>Valor promedio por CDAT</span><strong>{{ dinero(d.resumen.valorPromedio) }}</strong></article>
+    </div>
+    <article class="card">
+      <h3>Evolución del capital captado</h3>
+      <p class="nota">Capital en miles de millones de pesos (COP).</p>
+      <div class="chart-scroll">
+        <div class="chart-layout" [style.min-width.px]="70 + d.tendencia.length * 70">
+          <div class="eje">
+            @for (nivel of [1, 0.75, 0.5, 0.25, 0]; track nivel) {
+              <span [style.bottom.%]="nivel * 100">{{ numero(escala * nivel / 1000000000, 2) }}</span>
+            }
+          </div>
+          <div class="grafica">
+            <div class="rejilla" aria-hidden="true">
+              @for (nivel of [0, 25, 50, 75, 100]; track nivel) {
+                <i [style.bottom.%]="nivel"></i>
+              }
+            </div>
+            @for (p of d.tendencia; track p.fecha) {
+              <div class="columna" [title]="p.fecha + ' | ' + p.estado + ' | ' + dinero(p.capital)">
+                <div class="area">
+                  @if (p.capital !== null) {
+                    <div class="barra" [class.actual]="p.estado === 'ACTUAL'" [style.height.%]="altura(p.capital)">
+                      <span class="valor-barra">{{ numero(p.capital / 1000000000, 2) }}</span>
+                    </div>
+                  } @else {
+                    <span class="sin-dato">S/D</span>
+                  }
+                </div>
+                <small>{{ p.fecha | slice:0:7 }}</small>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+      <div class="leyenda">
+        <span><i></i>Cierre mensual</span>
+        <span><i class="actual"></i>Corte actual</span>
+        <span>S/D: sin información</span>
+      </div>
+      <details class="detalle">
+        <summary>Ver detalle de evolución y variaciones</summary>
+        <div class="table-container">
+          <table class="data-table">
+            <thead><tr><th>Fecha</th><th>Estado</th><th>CDAT</th><th>Capital</th><th>Variación (%)</th></tr></thead>
+            <tbody>
+              @for (p of d.tendencia; track p.fecha; let i = $index) {
+                <tr><td>{{ p.fecha }}</td><td>{{ p.estado }}</td><td>{{ numero(p.cantidad, 0) }}</td><td>{{ dinero(p.capital) }}</td><td>{{ numero(variacion(d.tendencia, i)) }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="nota">Variación frente al período inmediatamente anterior disponible en la serie, sin saltar meses sin datos. El corte actual puede ser parcial.</p>
+      </details>
+    </article>
+    <div class="distribuciones">
+      @for (bloque of [{titulo:'Capital por agencia', filas:d.agencias}, {titulo:'Capital por plazo', filas:ordenarPlazos(d.plazos)}]; track bloque.titulo) {
+        <article class="card">
+          <h3>{{ bloque.titulo }}</h3>
+          <div class="composicion">
+            <div class="anillo" [style.background]="anillo(bloque.filas)" aria-hidden="true">
+              <div><strong>{{ numero(d.resumen.capital / 1000000, 2) }}</strong><small>Millones COP</small></div>
+            </div>
+            <div class="composicion-leyenda">
+              @for (g of bloque.filas; track $index) {
+                <div class="grupo">
+                  <i [style.background]="color($index)"></i>
+                  <div><span>{{ g.concepto }}</span><small>{{ dinero(g.capital) }}</small></div>
+                  <strong>{{ numero(g.participacion) }} %</strong>
+                </div>
+              } @empty { <p class="nota">Sin registros.</p> }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+    <article class="card">
+      <h3>Resumen por agencia</h3>
+      <div class="table-container">
+        <table class="data-table resumen-agencias">
+          <thead><tr><th>Agencia</th><th>CDAT</th><th>Capital (millones COP)</th><th>Tasa nominal (%)</th><th>Participación (%)</th></tr></thead>
+          <tbody>
+            @for (g of d.agencias; track $index) {
+              <tr><td>{{ g.concepto }}</td><td>{{ numero(g.cantidad, 0) }}</td><td>{{ numero(g.capital / 1000000) }}</td><td>{{ numero(g.tasaNominalPonderada, 4) }}</td><td>{{ numero(g.participacion) }}</td></tr>
+            }
+          </tbody>
+          <tfoot><tr><td>Total</td><td>{{ numero(d.resumen.cantidad, 0) }}</td><td>{{ numero(d.resumen.capital / 1000000) }}</td><td>{{ numero(d.resumen.tasaNominalPonderada, 4) }}</td><td>{{ d.resumen.capital > 0 ? '100,00' : '—' }}</td></tr></tfoot>
+        </table>
+      </div>
+    </article>
+  }
+</section>

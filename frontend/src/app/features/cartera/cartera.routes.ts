@@ -194,6 +194,113 @@ import {
 // =========================================================
 
 export const CARTERA_ROUTES: Routes = [
+
+  // =======================================================
+  // GESTIÓN DE COBRO - CUOTAS A VENCER
+  // =======================================================
+
+  {
+    path: 'gestion-cobro/primer-aviso',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CARTERA_GESTION_COBRO_VIEW' },
+    loadComponent: () =>
+      import('./gestion-cobro/primer-aviso/primer-aviso.component')
+        .then(m => m.PrimerAvisoComponent)
+  },
+  {
+    path: 'gestion-cobro/segundo-aviso',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CARTERA_GESTION_COBRO_VIEW' },
+    loadComponent: () =>
+      import('./gestion-cobro/segundo-aviso/segundo-aviso.component')
+        .then(m => m.SegundoAvisoComponent)
+  },
+  {
+    path: 'gestion-cobro/abogados',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CARTERA_ABOGADOS_ADMIN', roles: ['ADMIN', 'JEFE_CARTERA'] },
+    loadComponent: () =>
+      import('./gestion-cobro/abogados/abogados.component')
+        .then(m => m.AbogadosComponent)
+  },
+  {
+    path: 'gestion-cobro/informes/entre-fechas',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW' },
+    loadComponent: () =>
+      import('./gestion-cobro/informes/entre-fechas/gestiones-entre-fechas.component')
+        .then(m => m.GestionesEntreFechasComponent)
+  },
+  {
+    path: 'gestion-cobro/informes/historial',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW' },
+    loadComponent: () =>
+      import('./gestion-cobro/informes/historial/gestiones-historial.component')
+        .then(m => m.GestionesHistorialComponent)
+  },
+  {
+    path: 'gestion-cobro/informes/por-funcionario',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW' },
+    loadComponent: () =>
+      import('./gestion-cobro/informes/por-funcionario/gestiones-por-funcionario.component')
+        .then(m => m.GestionesPorFuncionarioComponent)
+  },
+  {
+    path: 'gestion-cobro/informes/resultados-llamadas',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW' },
+    loadComponent: () =>
+      import('./gestion-cobro/informes/resultados-llamadas/resultados-llamadas.component')
+        .then(m => m.ResultadosLlamadasComponent)
+  },
+  {
+    path: 'gestion-cobro/informes/seguimiento-cartas',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW' },
+    loadComponent: () =>
+      import('./gestion-cobro/informes/seguimiento-cartas/seguimiento-cartas.component')
+        .then(m => m.SeguimientoCartasComponent)
+  },
+  {
+    path: 'gestion-cobro/prejuridico',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CARTERA_GESTION_COBRO_VIEW' },
+    loadComponent: () =>
+      import('./gestion-cobro/prejuridico/prejuridico.component')
+        .then(m => m.PrejuridicoComponent)
+  },
+  {
+    path: 'gestion-cobro/tercer-aviso',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CARTERA_GESTION_COBRO_VIEW' },
+    loadComponent: () =>
+      import('./gestion-cobro/tercer-aviso/tercer-aviso.component')
+        .then(m => m.TercerAvisoComponent)
+  },
+
+  {
+    path: 'gestion-cobro/llamadas',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CARTERA_GESTION_COBRO_VIEW' },
+    loadComponent: () =>
+      import('./gestion-cobro/llamadas/llamadas.component')
+        .then(m => m.LlamadasComponent)
+  },
+
+  {
+    path: 'gestion-cobro/preventivo',
+    canActivate: [permisoGuard],
+    data: {
+      permiso: 'CARTERA_GESTION_COBRO_VIEW'
+    },
+    loadComponent: () =>
+      import('./gestion-cobro/preventivo/cobro-preventivo.component')
+        .then(m => m.CobroPreventivoComponent)
+  },
+
+
   { path: 'informes/general', children: CARTERA_GENERAL_ROUTES },
   { path: 'informes/edades-mora', children: CARTERA_EDADES_MORA_ROUTES },
 

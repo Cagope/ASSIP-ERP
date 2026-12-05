@@ -37,9 +37,8 @@ public class EstadisticosCdatController {
 
         EstadisticosCdatResponseDTO resultado = service.consultar(request);
 
-        String descripcion = "CONSULTAR ESTADISTICOS CDAT: fecha corte actual="
+        String descripcion = "CONSULTAR ESTADISTICOS CDAT: modalidad=" + (request.isActual() ? "A LA FECHA" : "POR CORTE") + "; fecha corte="
                 + valorFiltro(request.getFechaCorteActual())
-                + "; fecha corte anterior=" + valorFiltro(request.getFechaCorteAnterior())
                 + "; CDAT=" + (resultado.getResumen() == null ? 0 : resultado.getResumen().getTotalCdats())
                 + "; capital captado=" + (resultado.getResumen() == null ? 0 : resultado.getResumen().getValorTotalCaptado())
                 + "; tasa promedio=" + (resultado.getResumen() == null ? 0 : resultado.getResumen().getPromedioTasa())
@@ -68,7 +67,7 @@ public class EstadisticosCdatController {
 
         List<EstadisticosCdatDetalleDTO> resultado = service.detalle(request);
 
-        String descripcion = "CONSULTAR DETALLE ESTADISTICOS CDAT: fecha corte="
+        String descripcion = "CONSULTAR DETALLE ESTADISTICOS CDAT: modalidad=" + (request.isActual() ? "A LA FECHA" : "POR CORTE") + "; fecha corte="
                 + valorFiltro(request.getFechaCorte())
                 + "; bloque=" + valorFiltro(request.getTipoBloque())
                 + "; concepto=" + valorFiltro(request.getConcepto())

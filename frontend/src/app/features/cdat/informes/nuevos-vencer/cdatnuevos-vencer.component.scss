@@ -131,3 +131,30 @@ input[type="date"] { padding: 8px; border: 1px solid #bfcac3; border-radius: 5px
 .detalle td:nth-child(10), .detalle th:nth-child(10) { text-align: right; }
 .leyenda { text-align: center; font-size: .8rem; }
 .grupo small { overflow-wrap: anywhere; }
+
+/* Interruptor institucional, igual al de Balances. */
+.opcion input.switch-cdat {
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  flex: 0 0 38px;
+  border: 0;
+  border-radius: 11px;
+  background: #cbd5df;
+  position: relative;
+  cursor: pointer;
+}
+.opcion input.switch-cdat::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  transition: transform .15s;
+}
+.opcion input.switch-cdat:checked { background: #1e6095; }
+.opcion input.switch-cdat:checked::before { transform: translateX(16px); }
+.opcion input.switch-cdat:disabled { opacity: .5; cursor: not-allowed; }

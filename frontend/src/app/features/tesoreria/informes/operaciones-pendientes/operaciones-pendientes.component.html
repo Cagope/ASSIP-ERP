@@ -1,0 +1,214 @@
+<div class="page">
+  <app-header-actions
+    titulo="Control de operaciones pendientes"
+    [mostrarNuevo]="false"
+    [mostrarImprimir]="false"
+    [mostrarExportar]="false">
+  </app-header-actions>
+  <div class="card">
+    <form class="filtros filtros-estandar" (ngSubmit)="buscar()">
+      <div class="f-row">
+        <label for="agencia">AGENCIA</label>
+        <select id="agencia" name="agencia" [(ngModel)]="filtros.agencia"
+          (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option [ngValue]="0">TODAS</option>
+          <option *ngFor="let a of opciones?.agencias" [ngValue]="a.idAgencia">{{ a.codigoAgencia }} - {{ a.nombreAgencia }}</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="modulo">MÓDULO</label>
+        <select id="modulo" name="modulo" [(ngModel)]="filtros.modulo"
+          (ngModelChange)="cambiarModulo()" [disabled]="ocupado">
+          <option value="TODOS">TODOS</option>
+          <option *ngFor="let m of opciones?.modulos" [value]="m">{{ etiqueta(m) }}</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="proceso">PROCESO</label>
+        <select id="proceso" name="proceso" [(ngModel)]="filtros.proceso"
+          (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option value="TODOS">TODOS</option>
+          <option *ngFor="let p of procesos" [value]="p">{{ etiqueta(p) }}</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="naturaleza">NATURALEZA</label>
+        <select id="naturaleza" name="naturaleza" [(ngModel)]="filtros.naturaleza"
+          (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option value="TODAS">TODAS</option>
+          <option value="ENTRADA">ENTRADA</option>
+          <option value="SALIDA">SALIDA</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="estado">ESTADO</label>
+        <select id="estado" name="estado" [(ngModel)]="filtros.estado"
+          (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option value="TODOS">TODOS</option>
+          <option value="PENDIENTE">PENDIENTE</option>
+          <option value="PARCIAL">PARCIAL</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="antiguedad">ANTIGÜEDAD</label>
+        <select id="antiguedad" name="antiguedad" [(ngModel)]="filtros.antiguedad"
+          (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option value="TODOS">TODOS</option>
+          <option *ngFor="let r of opciones?.rangos" [value]="r">{{ r }}</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="funcionario">FUNCIONARIO</label>
+        <select id="funcionario" name="funcionario" [(ngModel)]="filtros.funcionario"
+          (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option value="TODOS">TODOS</option>
+          <option *ngFor="let u of opciones?.funcionarios" [value]="u.usuario">{{ u.nombre }}</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="tercero">TERCERO</label>
+        <input id="tercero" name="tercero" [(ngModel)]="filtros.tercero"
+          (ngModelChange)="invalidar()" [disabled]="ocupado" placeholder="Documento o nombre">
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary" [disabled]="ocupado || !opciones?.agencias?.length">CONSULTAR</button>
+        <button type="button" class="btn btn--secondary" (click)="exportar()"
+          [disabled]="ocupado || !resultado?.filas?.length">EXPORTAR EXCEL</button>
+      </div>
+    </form>
+  </div>
+  <div *ngIf="ocupado" class="loading">Procesando...</div>
+  <div *ngIf="error" class="error" role="alert">{{ error }}</div>
+  <section *ngIf="resultado as r" class="resultado">
+    <p>Situación actual al {{ r.fechaConsulta | date:'dd/MM/yyyy' }}. Valores en COP.</p>
+    <div class="kpis">
+      <div class="kpi ">
+        <span>OPERACIONES</span>
+        <strong>{{ r.resumen.operaciones }}</strong>
+      </div>
+      <div class="kpi ">
+        <span>PENDIENTE BRUTO</span>
+        <strong>{{ r.resumen.valorPendiente | number:'1.2-2' }}</strong>
+      </div>
+      <div class="kpi green">
+        <span>ENTRADAS</span>
+        <strong>{{ r.resumen.entradas | number:'1.2-2' }}</strong>
+      </div>
+      <div class="kpi red">
+        <span>SALIDAS</span>
+        <strong>{{ r.resumen.salidas | number:'1.2-2' }}</strong>
+      </div>
+      <div class="kpi ">
+        <span>ANTIGÜEDAD PROMEDIO</span>
+        <strong>{{ r.resumen.antiguedadPromedio | number:'1.1-1' }}</strong>
+      </div>
+      <div class="kpi red">
+        <span>MAYOR ANTIGÜEDAD</span>
+        <strong>{{ r.resumen.mayorAntiguedad }}</strong>
+      </div>
+      <div class="kpi ">
+        <span>PENDIENTES</span>
+        <strong>{{ r.resumen.pendientes }}</strong>
+      </div>
+      <div class="kpi ">
+        <span>PARCIALES</span>
+        <strong>{{ r.resumen.parciales }}</strong>
+      </div>
+    </div>
+    <div class="distribuciones">
+      <section class="card distribucion">
+        <h3>Antigüedad</h3>
+        <div *ngFor="let g of r.porAntiguedad | keyvalue: null" class="grupo">
+          <div class="grupo-label">
+            <span>{{ etiqueta(g.key) }}</span>
+            <strong>{{ g.value.operaciones }} · ${{ g.value.valorPendiente | number:'1.2-2' }}</strong>
+          </div>
+          <div class="barra"><div [style.width.%]="porcentaje(g.value.valorPendiente, r.resumen.valorPendiente)"></div></div>
+        </div>
+      </section>
+      <section class="card distribucion">
+        <h3>Módulo</h3>
+        <div *ngFor="let g of r.porModulo | keyvalue: null" class="grupo">
+          <div class="grupo-label">
+            <span>{{ etiqueta(g.key) }}</span>
+            <strong>{{ g.value.operaciones }} · ${{ g.value.valorPendiente | number:'1.2-2' }}</strong>
+          </div>
+          <div class="barra"><div [style.width.%]="porcentaje(g.value.valorPendiente, r.resumen.valorPendiente)"></div></div>
+        </div>
+      </section>
+      <section class="card distribucion">
+        <h3>Agencia</h3>
+        <div *ngFor="let g of r.porAgencia | keyvalue: null" class="grupo">
+          <div class="grupo-label">
+            <span>{{ etiqueta(g.key) }}</span>
+            <strong>{{ g.value.operaciones }} · ${{ g.value.valorPendiente | number:'1.2-2' }}</strong>
+          </div>
+          <div class="barra"><div [style.width.%]="porcentaje(g.value.valorPendiente, r.resumen.valorPendiente)"></div></div>
+        </div>
+      </section>
+      <section class="card distribucion">
+        <h3>Proceso</h3>
+        <div *ngFor="let g of r.porProceso | keyvalue: null" class="grupo">
+          <div class="grupo-label">
+            <span>{{ etiqueta(g.key) }}</span>
+            <strong>{{ g.value.operaciones }} · ${{ g.value.valorPendiente | number:'1.2-2' }}</strong>
+          </div>
+          <div class="barra"><div [style.width.%]="porcentaje(g.value.valorPendiente, r.resumen.valorPendiente)"></div></div>
+        </div>
+      </section>
+    </div>
+    <section class="card">
+      <h3>Detalle de operaciones ({{ r.filas.length }})</h3>
+      <p *ngIf="!r.filas.length">No existen operaciones para los filtros seleccionados.</p>
+      <div class="tabla-scroll" *ngIf="r.filas.length">
+        <table>
+          <thead><tr>
+            <th>Agencia</th>
+            <th>Fecha</th>
+            <th>Días</th>
+            <th>Rango</th>
+            <th>Módulo</th>
+            <th>Proceso</th>
+            <th>Naturaleza</th>
+            <th>Documento</th>
+            <th>Tercero</th>
+            <th>Concepto</th>
+            <th>Original</th>
+            <th>Ejecutado</th>
+            <th>Pendiente</th>
+            <th>% ejecución</th>
+            <th>Estado</th>
+            <th>Usuario</th>
+            <th>Funcionario</th>
+            <th>Registro</th>
+            <th>Edición</th>
+          </tr></thead>
+          <tbody>
+            <tr *ngFor="let f of r.filas">
+              <td>{{ f.codigoAgencia }}</td>
+              <td>{{ f.fechaDocumento | date:'dd/MM/yyyy' }}</td>
+              <td [class.red]="f.diasAntiguedad > 7">{{ f.diasAntiguedad }}</td>
+              <td>{{ f.rangoAntiguedad }}</td>
+              <td>{{ etiqueta(f.moduloOrigen) }}</td>
+              <td>{{ etiqueta(f.procesoOrigen) }}</td>
+              <td>{{ f.naturaleza }}</td>
+              <td>{{ f.documento }}</td>
+              <td>{{ f.nombreTercero }}</td>
+              <td class="concepto">{{ f.concepto }}</td>
+              <td class="importe">{{ f.valorOriginal | number:'1.2-2' }}</td>
+              <td class="importe">{{ f.valorEjecutado | number:'1.2-2' }}</td>
+              <td class="importe">{{ f.saldoPendiente | number:'1.2-2' }}</td>
+              <td class="importe">{{ f.porcentajeEjecucion | number:'1.2-2' }}</td>
+              <td>{{ f.estado }}</td>
+              <td>{{ f.usuarioRegistro }}</td>
+              <td>{{ f.funcionarioRegistro }}</td>
+              <td>{{ f.fechaCreacion | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+              <td>{{ f.fechaEdicion | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="nota">Los rangos de antigüedad son informativos. El valor bruto suma entradas y salidas sin compensarlas.</p>
+    </section>
+  </section>
+</div>

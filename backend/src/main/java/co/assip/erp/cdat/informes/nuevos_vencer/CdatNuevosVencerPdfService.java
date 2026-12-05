@@ -16,18 +16,18 @@ public class CdatNuevosVencerPdfService {
             PdfWriter.getInstance(doc,out);
             doc.open();
             doc.add(new Paragraph("COOPVALLE - NUEVOS O A VENCER CDAT"));
-            doc.add(new Paragraph("Tipo: " + r.solicitud().tipo() + " | Desde: " + r.solicitud().desde() + " | Hasta: " + r.solicitud().hasta() + " | Agencia: " + (r.solicitud().idAgencia() == null ? "TODAS AUTORIZADAS" : r.detalle().stream().findFirst().map(x -> x.get("codigo_agencia").toString()).orElse("SELECCIONADA"))));
-            var t=new PdfPTable(new float[]{6,8,11,24,10,10,10,6,6,12,8,7,9,14,14});
+            doc.add(new Paragraph("Tipo: " + r.solicitud().tipo() + " | Desde: " + r.solicitud().desde() + " | Hasta: " + r.solicitud().hasta() + " | Incluir vencidos: " + (Boolean.TRUE.equals(r.solicitud().incluirVencidos()) ? "SI" : "NO") + " | Agencia: " + (r.solicitud().idAgencia() == null ? "TODAS AUTORIZADAS" : r.detalle().stream().findFirst().map(x -> x.get("codigo_agencia").toString()).orElse("SELECCIONADA"))));
+            var t=new PdfPTable(new float[]{6,8,11,24,10,12,10,10,6,6,12,8,7,9,14,14});
             t.setWidthPercentage(100); t.setSpacingBefore(12);
-            for(String h:new String[]{"Agencia","CDAT","Documento","Titular","Estado","Apertura","Vencimiento","Meses","Días","Amortización","TNA %","Forma ahorro","Cuenta ahorro","Valor apertura","Valor informe"}) celda(t,h,true,false);
+            for(String h:new String[]{"Agencia","CDAT","Documento","Titular","Estado","Situación vencimiento","Apertura","Vencimiento","Meses","Días","Amortización","TNA %","Forma ahorro","Cuenta ahorro","Valor apertura","Valor informe"}) celda(t,h,true,false);
             t.setHeaderRows(1);
             for(var x:r.detalle()) {
-                for(String k:new String[]{"codigo_agencia","codigo_cdat","documento","titular","descripcion_estado_cdat","fecha_apertura_cdat","fecha_vencimiento_cdat","plazo_meses","plazo_dias","nombre_amortizacion","tasa_nominal_anual","codigo_forma_ahorro","codigo_cuenta_ahorro","valor_apertura_cdat","valor_informe"}) {
+                for(String k:new String[]{"codigo_agencia","codigo_cdat","documento","titular","descripcion_estado_cdat","situacion_vencimiento","fecha_apertura_cdat","fecha_vencimiento_cdat","plazo_meses","plazo_dias","nombre_amortizacion","tasa_nominal_anual","codigo_forma_ahorro","codigo_cuenta_ahorro","valor_apertura_cdat","valor_informe"}) {
                     Object v=x.get(k);
                     celda(t,v instanceof Number && !k.startsWith("plazo_")?formato(v):java.util.Objects.toString(v,""),false,v instanceof Number);
                 }
             }
-            var label=new PdfPCell(new Phrase("TOTAL - CDAT: "+r.detalle().size())); label.setColspan(13); t.addCell(label);
+            var label=new PdfPCell(new Phrase("TOTAL - CDAT: "+r.detalle().size())); label.setColspan(14); t.addCell(label);
             for(String k:new String[]{"valor_apertura_cdat","valor_informe"}) {
                 celda(t,k.isEmpty()?"":formato(r.detalle().stream().map(x->x.get(k)==null?BigDecimal.ZERO:new BigDecimal(x.get(k).toString())).reduce(BigDecimal.ZERO,BigDecimal::add)),true,true);
             }

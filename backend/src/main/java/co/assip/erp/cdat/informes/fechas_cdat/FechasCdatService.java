@@ -7,6 +7,9 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import co.assip.erp.seguridad.sesion.SecurityUtils;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -18,8 +21,21 @@ public class FechasCdatService {
             FechasCdatRequestDTO request
     ) {
 
+        if (request == null || request.getFechaInicial() == null || request.getFechaFinal() == null
+                || request.getFechaInicial().isAfter(request.getFechaFinal())
+                || request.getTipoInforme() == null
+                || !List.of("NUEVOS", "CANCELADOS", "VENCER", "VENCIDOS").contains(request.getTipoInforme())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tipo de informe o rango de fechas inválido.");
+        }
+        List<Integer> agencias = SecurityUtils.getAgencias().stream().distinct().toList();
+        if (agencias.isEmpty() || (request.getIdAgencia() != null && !agencias.contains(request.getIdAgencia()))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Agencia no autorizada.");
+        }
+        if (request.getIdAgencia() != null) {
+            agencias = List.of(request.getIdAgencia());
+        }
         List<FechasCdatItemDTO> resultados =
-                repository.consultar(request);
+                repository.consultar(request, agencias);
 
         FechasCdatResumenDTO resumen =
                 construirResumen(resultados);

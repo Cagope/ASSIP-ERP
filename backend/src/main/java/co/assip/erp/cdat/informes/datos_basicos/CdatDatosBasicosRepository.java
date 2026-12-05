@@ -41,12 +41,15 @@ public class CdatDatosBasicosRepository {
                    d.nombre_completo AS titular, d.estado_cdat,
                    CASE d.estado_cdat WHEN 'A' THEN 'ACTIVO' WHEN 'C' THEN 'CANCELADO' ELSE d.estado_cdat END AS descripcion_estado_cdat,
                    d.fecha_apertura_cdat, d.fecha_vencimiento_cdat, d.plazo_meses, d.plazo_dias,
-                   d.amortizacion_deposito AS nombre_amortizacion, d.tasa_nominal_anual,
+                   COALESCE(am.nombre_amortizacion, d.amortizacion_deposito) AS nombre_amortizacion,
+                   d.tasa_nominal_anual,
                    NULL::text AS codigo_forma_ahorro, d.codigo_cuenta_ahorro,
                    d.valor_apertura_cdat, d.saldo_actual_cdat
             FROM cdat.cierres_mensuales_cdats c
             JOIN cdat.cierres_mensuales_cdats_detalle d ON d.id_cierre_mensual_cdat = c.id_cierre_mensual_cdat
             JOIN general.datos_agencias a ON a.id_agencia = c.id_agencia
+            LEFT JOIN cdat.amortizaciones_cdats am
+                   ON am.codigo_amortizacion = d.amortizacion_deposito
             WHERE c.id_agencia IN (:ids) AND c.estado = 'GENERADO'
               AND c.anio = :anio AND c.mes = :mes
               AND (:estado = 'TODOS' OR d.estado_cdat = :estado)

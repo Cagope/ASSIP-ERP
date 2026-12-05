@@ -1,0 +1,473 @@
+<section class="dashboard">
+  <h2>Dashboard Integral de Tesorería</h2>
+  <div class="filtros">
+    <label>Agencia
+      <select [(ngModel)]="filtro.idAgencia">
+        <option [ngValue]="null">Todas las autorizadas</option>
+        <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{ a.codigo_agencia }} — {{ a.nombre_agencia }}</option>
+      </select>
+    </label>
+    <label>Fecha de corte
+      <input type="date" [(ngModel)]="filtro.fechaCorte" [max]="hoy">
+    </label>
+    <button (click)="consultar()" [disabled]="cargando">{{ cargando ? 'CONSULTANDO...' : 'CONSULTAR' }}</button>
+  </div>
+  <p class="aviso" *ngIf="error">{{ error }}</p>
+  <nav class="pestanas" aria-label="Secciones del dashboard">
+    <button
+      *ngFor="let pestana of pestanas"
+      type="button"
+      [class.activa]="pestanaActiva === pestana.codigo"
+      [attr.aria-pressed]="pestanaActiva === pestana.codigo"
+      (click)="pestanaActiva = pestana.codigo">
+      {{ pestana.nombre }}
+    </button>
+  </nav>
+  <p *ngIf="!resultado && !cargando && !error">Seleccione la agencia y fecha de corte, y consulte.</p>
+  <ng-container *ngIf="resultado as r">
+    <p>Información contable al {{ r.fechaCorte | date:'dd/MM/yyyy':'UTC' }}</p>
+    <p class="aviso" *ngFor="let aviso of avisos">{{ aviso }}</p>
+    <ng-container *ngIf="pestanaActiva === 'general'">
+      <ng-container *ngIf="r.resumenEjecutivo as e; else sinResumen">
+        <article class="panel resumen-ejecutivo">
+          <h3>Situación financiera</h3>
+          <p class="referencia">Corte contable: {{ r.fechaCorte | date:'dd/MM/yyyy':'UTC' }}</p>
+          <div class="resumen-grid">
+            <div class="resumen-kpi ">
+              <span>Recursos disponibles</span>
+              <strong>{{ moneda(e.recursosDisponibles ?? null) }}</strong>
+              <small>{{ e.estadoDisponibilidad ?? 'Sin dato' }}</small>
+            </div>
+            <div class="resumen-kpi ">
+              <span>Saldo conocido en bancos</span>
+              <strong>{{ moneda(r.saldoBancosConocido ?? null) }}</strong>
+              <small>{{ r.estado }}</small>
+            </div>
+            <div class="resumen-kpi ">
+              <span>Efectivo conocido en cajas</span>
+              <strong>{{ moneda(r.saldoCajaConocido ?? null) }}</strong>
+              <small>{{ r.estado }}</small>
+            </div>
+            <div class="resumen-kpi ">
+              <span>Fondo de liquidez</span>
+              <strong>{{ moneda(e.fondoLiquidez ?? null) }}</strong>
+              <small>{{ e.estadoFondoLiquidez ?? 'Sin dato' }}</small>
+            </div>
+          </div>
+        </article>
+        <article class="panel resumen-ejecutivo">
+          <h3>Situación operativa actual</h3>
+          <p class="referencia">Consulta operativa: {{ r.fechaConsultaOperativa | date:'dd/MM/yyyy':'UTC' }}</p>
+          <div class="resumen-grid">
+            <div class="resumen-kpi entrada">
+              <span>Entradas pendientes</span>
+              <strong>{{ moneda(e.operacionesPendientes?.entradas ?? null) }}</strong>
+            </div>
+            <div class="resumen-kpi salida">
+              <span>Salidas pendientes</span>
+              <strong>{{ moneda(e.operacionesPendientes?.salidas ?? null) }}</strong>
+            </div>
+            <div class="resumen-kpi ">
+              <span>Operaciones pendientes y parciales</span>
+              <strong>{{ e.operacionesPendientes?.operaciones ?? 'Sin dato' }}</strong>
+            </div>
+            <div class="resumen-kpi ">
+              <span>Cheques en caja (recibidos)</span>
+              <strong>{{ moneda(e.cheques?.valorRecibidos ?? null) }}</strong>
+              <small>Cantidad: {{ e.cheques?.recibidos ?? 'Sin dato' }}</small>
+            </div>
+          </div>
+        </article>
+        <article class="panel resumen-ejecutivo">
+          <h3>Indicadores de control operativo</h3>
+          <p class="referencia">Límites de efectivo al {{ e.fechaLimites | date:'dd/MM/yyyy':'UTC' }} · Pendientes al {{ r.fechaConsultaOperativa | date:'dd/MM/yyyy':'UTC' }}</p>
+          <div class="resumen-grid">
+            <div class="resumen-kpi ">
+              <span>Cajas con exceso</span>
+              <strong>{{ e.limitesEfectivo?.excesos ?? 'Sin dato' }}</strong>
+            </div>
+            <div class="resumen-kpi ">
+              <span>Cajas con déficit</span>
+              <strong>{{ e.limitesEfectivo?.deficits ?? 'Sin dato' }}</strong>
+            </div>
+            <div class="resumen-kpi ">
+              <span>Cajas sin información</span>
+              <strong>{{ e.limitesEfectivo?.sinInformacion ?? 'Sin dato' }}</strong>
+            </div>
+            <div class="resumen-kpi ">
+              <span>Pendientes mayores a 7 días</span>
+              <strong>{{ e.pendientesMayoresSieteDias ?? 'Sin dato' }}</strong>
+            </div>
+            <div class="resumen-kpi ">
+              <span>Mayor antigüedad (días)</span>
+              <strong>{{ e.operacionesPendientes?.mayorAntiguedad ?? 'Sin dato' }}</strong>
+            </div>
+          </div>
+          <h4>Novedades de caja del período</h4>
+          <p class="referencia">{{ e.fechaInicialNovedades | date:'dd/MM/yyyy':'UTC' }} al {{ e.fechaFinalNovedades | date:'dd/MM/yyyy':'UTC' }}</p>
+          <div class="resumen-grid">
+            <div class="resumen-kpi ">
+              <span>Sobrantes</span>
+              <strong>{{ moneda(e.sobrantes ?? null) }}</strong>
+            </div>
+            <div class="resumen-kpi ">
+              <span>Faltantes</span>
+              <strong>{{ moneda(e.faltantes ?? null) }}</strong>
+            </div>
+            <div class="resumen-kpi ">
+              <span>Novedades</span>
+              <strong>{{ e.cantidadNovedades ?? 'Sin dato' }}</strong>
+            </div>
+          </div>
+          <p class="referencia">Sin dato: información no disponible o bloque no autorizado.</p>
+        </article>
+      </ng-container>
+      <ng-template #sinResumen>
+        <p class="aviso">El resumen ejecutivo no está disponible en la respuesta del servidor.</p>
+      </ng-template>
+    </ng-container>
+    <!-- Disponibilidad: misma respuesta autorizada del informe independiente. -->
+    <ng-container *ngIf="pestanaActiva === 'disponibilidad'">
+      <ng-container *ngIf="r.resumenEjecutivo?.disponibilidad as d; else sinDisponibilidad">
+        <article class="panel resumen-ejecutivo">
+          <h3>Disponibilidad de recursos</h3>
+          <p>Corte: {{ d.fechaCorte | date:'dd/MM/yyyy':'UTC' }} · Estado: {{ d.estado }}</p>
+          <p class="aviso" *ngFor="let alerta of d.alertas">{{ alerta }}</p>
+          <div class="resumen-grid">
+            <div class="resumen-kpi">
+              <span>{{ d.estado === 'SIN_BASE' ? 'Total conocido (incompleto)' : 'Total efectivo y equivalentes' }}</span>
+              <strong>{{ moneda(d.total) }}</strong>
+            </div>
+            <div class="resumen-kpi" *ngFor="let g of gruposDisponibilidad">
+              <span>{{ g.nombre }}</span>
+              <strong>{{ moneda(g.actual) }}</strong>
+              <small>{{ g.participacion === null ? 'Sin participación verificable' : (g.participacion | percent:'1.2-2') }}</small>
+            </div>
+          </div>
+        </article>
+        <article class="panel" *ngFor="let bloque of [{nombre: 'Composición por grupo contable', filas: gruposDisponibilidad}, {nombre: 'Distribución por agencia', filas: agenciasDisponibilidad}]">
+          <h3>{{ bloque.nombre }}</h3>
+          <p>Comparativo al {{ d.fechaComparativa | date:'dd/MM/yyyy':'UTC' }} y corte actual.</p>
+          <div class="grafico">
+            <div class="columna" *ngFor="let g of bloque.filas">
+              <div class="barras">
+                <div *ngIf="g.anterior !== null" class="barra" [class.negativa]="g.anterior < 0"
+                  [style.height.%]="alturaDisponibilidad(g.anterior)" [title]="moneda(g.anterior)"></div>
+                <small *ngIf="g.anterior === null">N/D</small>
+                <div *ngIf="g.actual !== null" class="barra verde" [class.negativa]="g.actual < 0"
+                  [style.height.%]="alturaDisponibilidad(g.actual)" [title]="moneda(g.actual)"></div>
+                <small *ngIf="g.actual === null">N/D</small>
+              </div>
+              <small>{{ g.nombre }}</small>
+            </div>
+          </div>
+          <div class="leyenda"><span>Cierre anterior</span><span class="verde-texto">Saldo al corte</span></div>
+          <div class="tabla">
+            <table>
+              <thead><tr><th>Concepto</th><th>Cierre anterior</th><th>Saldo al corte</th><th>Participación</th><th>Variación</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let g of bloque.filas">
+                  <td>{{ g.nombre }}</td><td>{{ moneda(g.anterior) }}</td><td>{{ moneda(g.actual) }}</td>
+                  <td>{{ g.participacion === null ? 'N/D' : (g.participacion | percent:'1.2-2') }}</td>
+                  <td>{{ g.variacion === null ? 'N/D' : (g.variacion | percent:'1.2-2') }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </ng-container>
+      <ng-template #sinDisponibilidad>
+        <p class="aviso">El detalle del informe de disponibilidad no está disponible o autorizado.</p>
+      </ng-template>
+    </ng-container>
+    <div class="tarjetas" *ngIf="pestanaActiva === 'general' || pestanaActiva === 'disponibilidad'">
+      <article *ngFor="let i of indicadores">
+        <span>{{ i.nombre }}</span>
+        <strong>{{ moneda(i.actual) }}</strong>
+        <small>Promedio: {{ moneda(i.promedio) }}</small>
+      </article>
+    </div>
+    <article class="panel" *ngIf="pestanaActiva === 'disponibilidad'">
+      <h3>Composición del efectivo y equivalente al efectivo</h3>
+      <div class="composicion" *ngIf="r.recursosConocidos > 0">
+        <ng-container *ngFor="let i of indicadores.slice(1); let j = index">
+          <div *ngIf="i.actual > 0" [style.flex-grow]="i.actual" [class.verde]="j % 2 === 0" [title]="i.nombre + ': ' + moneda(i.actual)"></div>
+        </ng-container>
+      </div>
+      <p *ngFor="let i of indicadores.slice(1)">{{ i.nombre }}: {{ moneda(i.actual) }} <span *ngIf="r.recursosConocidos !== 0">({{ i.actual / r.recursosConocidos | percent:'1.2-2' }})</span></p>
+    </article>
+    <ng-container *ngFor="let conjunto of [{nombre: 'Bancos frente al promedio histórico', filas: bancos}, {nombre: 'Cajas por agencia frente al promedio histórico', filas: cajas}]">
+      <article class="panel" *ngIf="conjunto.filas.length && (pestanaActiva === 'bancos' && conjunto.filas === bancos || pestanaActiva === 'cajas' && conjunto.filas === cajas)">
+        <h3>{{ conjunto.nombre }}</h3>
+        <div class="grafico">
+          <div class="columna" *ngFor="let i of conjunto.filas">
+            <div class="barras">
+              <div class="barra" [class.negativa]="i.actual < 0" [style.height.%]="100 * (i.actual < 0 ? -i.actual : i.actual) / escala(conjunto.filas)" [title]="moneda(i.actual)"></div>
+              <div class="barra verde" *ngIf="i.promedio !== null" [class.negativa]="i.promedio < 0" [style.height.%]="100 * (i.promedio < 0 ? -i.promedio : i.promedio) / escala(conjunto.filas)" [title]="moneda(i.promedio)"></div>
+            </div>
+            <small>{{ i.nombre }}</small>
+          </div>
+        </div>
+        <div class="leyenda"><span>Saldo al corte</span><span class="verde-texto">Promedio histórico</span></div>
+      </article>
+    </ng-container>
+    <ng-container *ngIf="pestanaActiva === 'disponibilidad'">
+    <article class="panel" *ngFor="let serie of series">
+      <h3>Evolución histórica: {{ serie.nombre }}</h3>
+      <div class="grafico">
+        <div class="columna" *ngFor="let v of serie.valores; let ultimo = last">
+          <div class="barras">
+            <div *ngIf="v.saldo !== null" class="barra" [class.verde]="ultimo" [class.negativa]="v.saldo < 0" [style.height.%]="100 * (v.saldo < 0 ? -v.saldo : v.saldo) / serie.escala" [title]="moneda(v.saldo)"></div>
+            <small *ngIf="v.saldo === null">Sin dato</small>
+          </div>
+          <small>{{ v.etiqueta }}</small>
+        </div>
+      </div>
+      <div class="leyenda"><span>Cierres históricos</span><span class="verde-texto">Saldo al corte</span></div>
+    </article>
+    </ng-container>
+    <article class="panel" *ngIf="pestanaActiva === 'general'">
+      <h3>Comparativo histórico</h3>
+      <div class="tabla"><table>
+        <thead><tr><th>Concepto</th><th>Saldo al corte</th><th>Promedio</th><th>Mínimo</th><th>Máximo</th><th>Variación</th><th>Meses</th></tr></thead>
+        <tbody><tr *ngFor="let i of indicadores.concat(bancos, cajas)">
+          <td>{{ i.nombre }}</td><td>{{ moneda(i.actual) }}</td><td>{{ moneda(i.promedio) }}</td><td>{{ moneda(i.minimo) }}</td><td>{{ moneda(i.maximo) }}</td><td>{{ i.variacion === null ? 'No aplica' : (i.variacion | number:'1.2-2') + ' %' }}</td><td>{{ i.meses }}</td>
+        </tr></tbody>
+      </table></div>
+    </article>
+    <article class="panel" *ngIf="pestanaActiva === 'disponibilidad'">
+      <h3>Detalle de cuentas con saldo</h3>
+      <div class="tabla"><table>
+        <thead><tr><th>Agencia</th><th>Cuenta</th><th>Nombre</th><th>Saldo</th></tr></thead>
+        <tbody><tr *ngFor="let c of cuentas"><td>{{ agencia(c['id_agencia']) }}</td><td>{{ c['codigo_cuenta'] }}</td><td>{{ c['nombre_cuenta'] }}</td><td>{{ monedaCuenta(c) }}</td></tr></tbody>
+      </table></div>
+    </article>
+    <article class="panel" *ngIf="pestanaActiva === 'general'">
+      <h3>Observaciones financieras</h3>
+      <p *ngFor="let i of indicadores.concat(bancos, cajas)"><strong>{{ i.nombre }}:</strong> {{ observacion(i) }}</p>
+    </article>
+      <ng-container *ngIf="pestanaActiva === 'bancos'">
+      <article class="panel resumen-ejecutivo" *ngIf="r.resumenEjecutivo?.concentracion as d; else sinBloqueIntegral">
+        <h3>Concentración bancaria</h3>
+        <p>Estado: {{ d.estado }} · Saldo conocido: {{ moneda(d.total) }}</p>
+        <div class="resumen-grid">
+          <div class="resumen-kpi"><span>HHI</span><strong>{{ d.hhi ?? 'Sin dato' }}</strong></div>
+          <div class="resumen-kpi"><span>Mayor participación (%)</span><strong>{{ d.top1 ?? 'Sin dato' }}</strong></div>
+          <div class="resumen-kpi"><span>Dos mayores (%)</span><strong>{{ d.top2 ?? 'Sin dato' }}</strong></div>
+        </div>
+        <p class="aviso" *ngFor="let alerta of d.alertas">{{ alerta }}</p>
+        <div *ngFor="let banco of d.bancos">
+          <p>{{ banco['nombre_banco'] }} — {{ valorMonetario(banco['saldo']) }} · {{ banco['participacion'] ?? 'Sin dato' }} %</p>
+          <div class="barra-integral" *ngIf="banco['participacion'] != null"><span [style.width.%]="porcentajeBarra(banco['participacion'], 100)"></span></div>
+        </div>
+        <h3>Evolución bancaria por agencia</h3>
+        <div class="tabla"><table>
+          <thead><tr><th>Corte</th><th>Agencia</th><th>Saldo</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let fila of d.historico">
+              <td>{{ (fila['corte'] ?? '—') }}</td>
+              <td>{{ (fila['codigo_agencia'] ?? '—') }}</td>
+              <td>{{ valorMonetario(fila['saldo']) }}</td>
+              <td>{{ (fila['estado'] ?? '—') }}</td>
+            </tr>
+          </tbody>
+        </table></div>
+        <p *ngIf="!d.historico.length">Sin registros.</p>
+      </article>
+    </ng-container>
+    <ng-container *ngIf="pestanaActiva === 'bancos'">
+      <article class="panel resumen-ejecutivo" *ngIf="r.resumenEjecutivo?.promedios as d; else sinBloqueIntegral">
+        <h3>Saldos promedio diarios — bancos</h3>
+        <p>Período: {{ d.fechaInicial }} a {{ d.fechaFinal }}</p>
+        <div class="resumen-grid">
+          <div class="resumen-kpi" *ngFor="let k of [{n:'Promedio',c:'saldo_promedio'},{n:'Mínimo',c:'saldo_minimo'},{n:'Máximo',c:'saldo_maximo'},{n:'Final',c:'saldo_final'}]"><span>{{ k.n }}</span><strong>{{ valorMonetario(d.total[k.c]) }}</strong></div>
+        </div>
+        <h3>Promedios por entidad</h3>
+        <div class="tabla"><table>
+          <thead><tr><th>Entidad</th><th>Promedio</th><th>Mínimo</th><th>Máximo</th><th>Final</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let fila of d.filas">
+              <td>{{ (fila['nombre_cuenta'] ?? '—') }}</td>
+              <td>{{ valorMonetario(fila['saldo_promedio']) }}</td>
+              <td>{{ valorMonetario(fila['saldo_minimo']) }}</td>
+              <td>{{ valorMonetario(fila['saldo_maximo']) }}</td>
+              <td>{{ valorMonetario(fila['saldo_final']) }}</td>
+            </tr>
+          </tbody>
+        </table></div>
+        <p *ngIf="!d.filas.length">Sin registros.</p>
+        <h3>Evolución diaria</h3>
+        <div class="tabla"><table>
+          <thead><tr><th>Fecha</th><th>Saldo</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let fila of d.evolucion">
+              <td>{{ (fila['fecha'] ?? '—') }}</td>
+              <td>{{ valorMonetario(fila['saldo']) }}</td>
+            </tr>
+          </tbody>
+        </table></div>
+        <p *ngIf="!d.evolucion.length">Sin registros.</p>
+      </article>
+    </ng-container>
+    <p class="aviso" *ngIf="pestanaActiva === 'bancos' && r.resumenEjecutivo?.avisoPromedios">{{ r.resumenEjecutivo?.avisoPromedios }}</p>
+    <ng-container *ngIf="pestanaActiva === 'liquidez'">
+      <article class="panel resumen-ejecutivo" *ngIf="r.resumenEjecutivo?.detalleFondo as d; else sinBloqueIntegral">
+        <h3>Fondo de liquidez</h3>
+        <p>Estado: {{ d.estado }}</p>
+        <div class="resumen-kpi"><span>Saldo conocido del fondo</span><strong>{{ moneda(d.total) }}</strong></div>
+        <p class="aviso" *ngFor="let alerta of d.alertas">{{ alerta }}</p>
+        <h3>Composición del fondo</h3>
+        <div class="tabla"><table>
+          <thead><tr><th>Cuenta</th><th>Nombre</th><th>Saldo</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let fila of d.filas">
+              <td>{{ (fila['codigo_cuenta'] ?? '—') }}</td>
+              <td>{{ (fila['nombre_cuenta'] ?? '—') }}</td>
+              <td>{{ valorMonetario(fila['saldo']) }}</td>
+            </tr>
+          </tbody>
+        </table></div>
+        <p *ngIf="!d.filas.length">Sin registros.</p>
+        <h3>Evolución histórica por agencia</h3>
+        <div class="tabla"><table>
+          <thead><tr><th>Corte</th><th>Agencia</th><th>Saldo</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let fila of d.historico">
+              <td>{{ (fila['corte'] ?? '—') }}</td>
+              <td>{{ (fila['codigo_agencia'] ?? '—') }}</td>
+              <td>{{ valorMonetario(fila['saldo']) }}</td>
+              <td>{{ (fila['estado'] ?? '—') }}</td>
+            </tr>
+          </tbody>
+        </table></div>
+        <p *ngIf="!d.historico.length">Sin registros.</p>
+      </article>
+    </ng-container>
+    <ng-container *ngIf="pestanaActiva === 'cajas'">
+      <article class="panel resumen-ejecutivo" *ngIf="r.resumenEjecutivo?.detalleLimites as d; else sinBloqueIntegral">
+        <h3>Control de límites de efectivo</h3>
+        <p>Fecha operativa: {{ r.fechaConsultaOperativa }}</p>
+        <h3>Estado de cajas</h3>
+        <div class="tabla"><table>
+          <thead><tr><th>Agencia</th><th>Caja</th><th>Provisión</th><th>Efectivo</th><th>Ventanilla</th><th>Exceso</th><th>Déficit</th><th>Control</th><th>Observaciones</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let fila of d.filas">
+              <td>{{ (fila['codigo_agencia'] ?? '—') }}</td>
+              <td>{{ (fila['nombre_caja'] ?? '—') }}</td>
+              <td>{{ (fila['estado_provision'] ?? '—') }}</td>
+              <td>{{ valorMonetario(fila['efectivo_total']) }}</td>
+              <td>{{ valorMonetario(fila['saldo_ventanilla']) }}</td>
+              <td>{{ valorMonetario(fila['exceso_caja']) }}</td>
+              <td>{{ valorMonetario(fila['deficit_caja']) }}</td>
+              <td>{{ (fila['estado_control'] ?? '—') }}</td>
+              <td>{{ (fila['observaciones'] ?? '—') }}</td>
+            </tr>
+          </tbody>
+        </table></div>
+        <p *ngIf="!d.filas.length">Sin registros.</p>
+      </article>
+    </ng-container>
+    <ng-container *ngIf="pestanaActiva === 'cajas'">
+      <article class="panel resumen-ejecutivo" *ngIf="r.resumenEjecutivo?.detalleCheques as d; else sinBloqueIntegral">
+        <h3>Cheques en caja — situación actual</h3>
+        <h3>Detalle de cheques</h3>
+        <div class="tabla"><table>
+          <thead><tr><th>Agencia</th><th>Caja</th><th>Banco</th><th>Cheque</th><th>Fecha</th><th>Días</th><th>Valor</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let fila of d.items">
+              <td>{{ (fila['codigoAgencia'] ?? '—') }}</td>
+              <td>{{ (fila['caja'] ?? '—') }}</td>
+              <td>{{ (fila['banco'] ?? '—') }}</td>
+              <td>{{ (fila['cheque'] ?? '—') }}</td>
+              <td>{{ (fila['fechaRecibido'] ?? '—') }}</td>
+              <td>{{ (fila['dias'] ?? '—') }}</td>
+              <td>{{ valorMonetario(fila['valor']) }}</td>
+              <td>{{ (fila['estado'] ?? '—') }}</td>
+            </tr>
+          </tbody>
+        </table></div>
+        <p *ngIf="!d.items.length">Sin registros.</p>
+      </article>
+    </ng-container>
+    <ng-container *ngIf="pestanaActiva === 'cajas'">
+      <article class="panel resumen-ejecutivo" *ngIf="r.resumenEjecutivo?.detalleNovedades as d; else sinBloqueIntegral">
+        <h3>Sobrantes y faltantes</h3>
+        <p>Período: {{ r.resumenEjecutivo?.fechaInicialNovedades }} a {{ r.resumenEjecutivo?.fechaFinalNovedades }}</p>
+        <h3>Novedades registradas</h3>
+        <div class="tabla"><table>
+          <thead><tr><th>Fecha</th><th>Agencia</th><th>Caja</th><th>Cajero</th><th>Sobrante</th><th>Faltante</th><th>Concepto</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let fila of d.filas">
+              <td>{{ (fila['fecha_contable'] ?? '—') }}</td>
+              <td>{{ (fila['codigo_agencia'] ?? '—') }}</td>
+              <td>{{ (fila['nombre_caja'] ?? '—') }}</td>
+              <td>{{ (fila['nombre_cajero'] ?? '—') }}</td>
+              <td>{{ valorMonetario(fila['sobrante']) }}</td>
+              <td>{{ valorMonetario(fila['faltante']) }}</td>
+              <td>{{ (fila['concepto'] ?? '—') }}</td>
+            </tr>
+          </tbody>
+        </table></div>
+        <p *ngIf="!d.filas.length">Sin registros.</p>
+      </article>
+    </ng-container>
+    <ng-container *ngIf="pestanaActiva === 'pendientes'">
+      <article class="panel resumen-ejecutivo" *ngIf="r.resumenEjecutivo?.detallePendientes as d; else sinBloqueIntegral">
+        <h3>Operaciones pendientes — situación actual</h3>
+        <p>Fecha operativa: {{ r.fechaConsultaOperativa }}</p>
+        <div class="resumen-grid" *ngIf="r.resumenEjecutivo?.operacionesPendientes as p">
+          <div class="resumen-kpi"><span>Operaciones</span><strong>{{ p.operaciones }}</strong></div>
+          <div class="resumen-kpi entrada"><span>Entradas</span><strong>{{ moneda(p.entradas) }}</strong></div>
+          <div class="resumen-kpi salida"><span>Salidas</span><strong>{{ moneda(p.salidas) }}</strong></div>
+          <div class="resumen-kpi"><span>Mayor antigüedad</span><strong>{{ p.mayorAntiguedad }} días</strong></div>
+        </div>
+        <ng-container *ngFor="let bloque of [{nombre:'Antigüedad', datos:d.porAntiguedad},{nombre:'Agencia',datos:d.porAgencia},{nombre:'Módulo',datos:d.porModulo},{nombre:'Proceso',datos:d.porProceso}]">
+          <h3>{{ bloque.nombre }}</h3>
+          <div *ngFor="let fila of bloque.datos | keyvalue">
+            <p>{{ fila.key }} · {{ fila.value.operaciones }} operaciones · {{ moneda(fila.value.valorPendiente) }}</p>
+            <div class="barra-integral"><span [style.width.%]="porcentajeBarra(fila.value.valorPendiente, r.resumenEjecutivo?.operacionesPendientes?.valorPendiente)"></span></div>
+          </div>
+        </ng-container>
+        <h3>Detalle de pendientes</h3>
+        <div class="tabla"><table>
+          <thead><tr><th>Agencia</th><th>Proceso</th><th>Naturaleza</th><th>Fecha</th><th>Días</th><th>Tercero</th><th>Concepto</th><th>Saldo</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let fila of d.filas">
+              <td>{{ (fila['codigoAgencia'] ?? '—') }}</td>
+              <td>{{ (fila['procesoOrigen'] ?? '—') }}</td>
+              <td>{{ (fila['naturaleza'] ?? '—') }}</td>
+              <td>{{ (fila['fechaDocumento'] ?? '—') }}</td>
+              <td>{{ (fila['diasAntiguedad'] ?? '—') }}</td>
+              <td>{{ (fila['nombreTercero'] ?? '—') }}</td>
+              <td>{{ (fila['concepto'] ?? '—') }}</td>
+              <td>{{ valorMonetario(fila['saldoPendiente']) }}</td>
+              <td>{{ (fila['estado'] ?? '—') }}</td>
+            </tr>
+          </tbody>
+        </table></div>
+        <p *ngIf="!d.filas.length">Sin registros.</p>
+      </article>
+    </ng-container>
+    <ng-container *ngIf="pestanaActiva === 'alertas'">
+      <article class="panel resumen-ejecutivo" *ngIf="r.resumenEjecutivo as e; else sinBloqueIntegral">
+        <h3>Centro de alertas</h3>
+        <p>Contables al {{ r.fechaCorte }} · Operativas al {{ r.fechaConsultaOperativa }}</p>
+        <p class="aviso" *ngFor="let a of e.disponibilidad?.alertas">{{ a }}</p>
+        <p class="aviso" *ngFor="let a of e.detalleFondo?.alertas">{{ a }}</p>
+        <p class="aviso" *ngFor="let a of e.concentracion?.alertas">{{ a }}</p>
+        <p class="aviso" *ngIf="e.avisoPromedios">{{ e.avisoPromedios }}</p>
+        <div class="resumen-grid">
+          <div class="resumen-kpi"><span>Pendientes mayores a 7 días</span><strong>{{ e.pendientesMayoresSieteDias ?? 'Sin dato' }}</strong></div>
+          <div class="resumen-kpi"><span>Cajas con exceso</span><strong>{{ e.limitesEfectivo?.excesos ?? 'Sin dato' }}</strong></div>
+          <div class="resumen-kpi"><span>Cajas con déficit</span><strong>{{ e.limitesEfectivo?.deficits ?? 'Sin dato' }}</strong></div>
+          <div class="resumen-kpi"><span>Cajas sin información</span><strong>{{ e.limitesEfectivo?.sinInformacion ?? 'Sin dato' }}</strong></div>
+          <div class="resumen-kpi"><span>Provisiones anteriores abiertas (cajas)</span><strong>{{ e.limitesEfectivo?.pendientesCierre ?? 'Sin dato' }}</strong></div>
+          <div class="resumen-kpi"><span>Cheques sin confirmación</span><strong>{{ e.cheques?.sinConfirmacion ?? 'Sin dato' }}</strong></div>
+          <div class="resumen-kpi"><span>Novedades de caja del período</span><strong>{{ e.cantidadNovedades ?? 'Sin dato' }}</strong></div>
+        </div>
+        <p>Los indicadores de antigüedad son informativos; no constituyen incumplimientos reglamentarios.</p>
+      </article>
+    </ng-container>
+    <ng-template #sinBloqueIntegral><article class="panel"><p>Información no disponible o sin autorización para este bloque.</p></article></ng-template>
+  </ng-container>
+</section>

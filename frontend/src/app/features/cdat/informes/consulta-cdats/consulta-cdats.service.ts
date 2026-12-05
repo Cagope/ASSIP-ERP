@@ -74,7 +74,7 @@ export class ConsultaCdatsService {
   }
 
   consultarExtracto(
-    codigoCdat: string,
+    idCuentaCdat: string,
     fechaInicial: string,
     fechaFinal: string
   ): Promise<any[]> {
@@ -85,7 +85,7 @@ export class ConsultaCdatsService {
 
     return firstValueFrom(
       this.http.get<any[]>(
-        `${this.base}/${encodeURIComponent(codigoCdat)}/extracto`,
+        `${this.base}/${encodeURIComponent(idCuentaCdat)}/extracto`,
         { params }
       )
     );

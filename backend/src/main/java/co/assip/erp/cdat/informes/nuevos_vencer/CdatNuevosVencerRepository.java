@@ -11,9 +11,9 @@ public class CdatNuevosVencerRepository {
     public List<Map<String,Object>> agencias(List<Integer> ids) {
         return jdbc.queryForList("SELECT id_agencia, codigo_agencia, nombre_agencia FROM general.datos_agencias WHERE id_agencia IN (:ids) ORDER BY codigo_agencia", Map.of("ids", ids));
     }
-    public List<Map<String,Object>> detalle(List<Integer> ids, String tipo, LocalDate desde, LocalDate hasta, LocalDate hoy) {
+    public List<Map<String,Object>> detalle(List<Integer> ids, String tipo, LocalDate desde, LocalDate hasta, LocalDate hoy, boolean incluirVencidos) {
         String fecha = switch(tipo) {
-            case "NUEVOS", "RENOVADOS" -> "fecha_apertura_cdat";
+            case "NUEVOS" -> "fecha_apertura_cdat";
             case "CANCELADOS" -> "fecha_cancelacion_cdat";
             default -> "fecha_vencimiento_cdat";
         };
@@ -21,10 +21,17 @@ public class CdatNuevosVencerRepository {
             case "CANCELADOS" -> " AND estado_cdat = 'C'";
             case "POR_VENCER" -> " AND estado_cdat = 'A'";
             case "VENCIDOS" -> " AND estado_cdat = 'A' AND fecha_vencimiento_cdat < :hoy";
-            case "RENOVADOS" -> " AND origen_cdat = 'R'";
             default -> "";
         };
         String valor = Set.of("POR_VENCER", "VENCIDOS").contains(tipo) ? "saldo_actual_cdat" : "valor_apertura_cdat";
+        // Los vencidos activos se incluyen sin límite inferior cuando se solicita.
+        String rango = fecha + " BETWEEN :desde AND :hasta";
+        if ("POR_VENCER".equals(tipo)) {
+            String futuros = "(fecha_vencimiento_cdat >= :hoy AND " + rango + ")";
+            rango = incluirVencidos
+                    ? "(fecha_vencimiento_cdat < :hoy OR " + futuros + ")"
+                    : futuros;
+        }
         String sql = """
             SELECT id_cuenta_cdat, id_datos_personal, id_agencia, codigo_agencia, nombre_agencia,
                    codigo_cdat, documento, nombre_completo_apellidos AS titular,
@@ -35,10 +42,14 @@ public class CdatNuevosVencerRepository {
                    saldo_actual_cdat, origen_cdat, id_cuenta_cdat_origen,
                    departamento_residencia, ciudad_residencia, nombre_zona, nombre_sub_zona,
                    barrio, direccion_residencia, telefono, celular_uno, celular_dos, correo_personal,
-                   %s AS fecha_referencia, %s AS valor_informe
+                   %s AS fecha_referencia, %s AS valor_informe,
+                   CASE WHEN estado_cdat <> 'A' OR fecha_vencimiento_cdat IS NULL THEN 'NO APLICA'
+                        WHEN fecha_vencimiento_cdat < :hoy THEN 'VENCIDO'
+                        WHEN fecha_vencimiento_cdat = :hoy THEN 'VENCE HOY'
+                        ELSE 'POR VENCER' END AS situacion_vencimiento
             FROM cdat.vw_cdat_cuentas_total_extendida
-            WHERE id_agencia IN (:ids) AND %s BETWEEN :desde AND :hasta
-            """.formatted(fecha, valor, fecha) + condicion + " ORDER BY fecha_referencia, codigo_agencia, codigo_cdat, id_cuenta_cdat";
+            WHERE id_agencia IN (:ids) AND %s
+            """.formatted(fecha, valor, rango) + condicion + " ORDER BY fecha_referencia, codigo_agencia, codigo_cdat, id_cuenta_cdat";
         return jdbc.queryForList(sql, Map.of("ids", ids, "desde", desde, "hasta", hasta, "hoy", hoy));
     }
 }

@@ -40,6 +40,17 @@ public class CdatDatosBasicosController {
         registrar(resultado,"GENERAR PDF DATOS BASICOS CDAT",http);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).header("Content-Disposition","attachment; filename=datos_basicos_cdat.pdf").body(bytes);
     }
+    // Registra la exportación solicitada con los filtros validados en el servidor.
+    @PostMapping("/auditoria-excel")
+    public ResponseEntity<Void> auditoriaExcel(
+            @RequestBody CdatDatosBasicosRequestDTO solicitud,
+            HttpServletRequest http) {
+        validar();
+        var resultado = service.consultar(solicitud);
+        registrar(resultado, "EXPORTAR EXCEL DATOS BASICOS CDAT", http);
+        return ResponseEntity.noContent().build();
+    }
+
     private void registrar(CdatDatosBasicosResponseDTO r,String accion,HttpServletRequest http) {
         var s=r.solicitud();
         String agencia=s.idAgencia()==null?"TODAS AUTORIZADAS":service.agencias().stream().filter(a->s.idAgencia().equals(((Number)a.get("id_agencia")).intValue())).map(a->a.get("codigo_agencia").toString()).findFirst().orElse("AUTORIZADA");

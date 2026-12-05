@@ -1,4 +1,5 @@
 export interface EstadisticosCdatRequest {
+  actual: boolean;
   fechaCorteActual: string;
   fechaCorteAnterior?: string | null;
 }
@@ -39,6 +40,7 @@ export interface EstadisticosCdatResponse {
 }
 
 export interface EstadisticosCdatDetalleRequest {
+  actual: boolean;
   fechaCorte: string;
   tipoBloque: string;
   concepto: string;

@@ -52,6 +52,7 @@ public class ConcentracionCdatController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate fechaCorte,
 
+            @RequestParam(defaultValue = "false") boolean actual,
             @RequestParam(required = false)
             Integer idAgencia,
             HttpServletRequest request
@@ -61,10 +62,11 @@ public class ConcentracionCdatController {
 
         ConcentracionCdatResumenDTO resultado = service.consultarResumen(
                 fechaCorte,
-                idAgencia
+                idAgencia,
+                actual
         );
 
-        String descripcion = "CONSULTAR CONCENTRACION CDAT: fecha corte=" + resultado.getFechaCorte()
+        String descripcion = "CONSULTAR CONCENTRACION CDAT: modalidad=" + (actual ? "A LA FECHA" : "POR CORTE") + "; fecha corte=" + resultado.getFechaCorte()
                 + "; agencia=" + codigoAgencia(idAgencia)
                 + "; CDAT=" + resultado.getTotalCdats()
                 + "; depositantes=" + resultado.getTotalDepositantes()
@@ -94,6 +96,7 @@ public class ConcentracionCdatController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate fechaCorte,
 
+            @RequestParam(defaultValue = "false") boolean actual,
             @RequestParam(required = false)
             Integer idAgencia
     ) {
@@ -102,7 +105,8 @@ public class ConcentracionCdatController {
 
         return service.consultarRanking(
                 fechaCorte,
-                idAgencia
+                idAgencia,
+                actual
         );
     }
 
@@ -118,6 +122,7 @@ public class ConcentracionCdatController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate fechaCorte,
 
+            @RequestParam(defaultValue = "false") boolean actual,
             @RequestParam(required = false)
             Integer idAgencia,
             HttpServletRequest request
@@ -128,12 +133,14 @@ public class ConcentracionCdatController {
         List<ConcentracionCdatDetalleDTO> detalle = service.consultarDetalle(
                 fechaCorte,
                 idDatosPersonal,
-                idAgencia
+                idAgencia,
+                actual
         );
 
         // No incluir identificadores internos del asociado en el log.
         String descripcion = "CONSULTAR DETALLE CONCENTRACION CDAT: fecha corte="
-                + (fechaCorte == null ? "ULTIMO CIERRE" : fechaCorte)
+                + (actual ? LocalDate.now(java.time.ZoneId.of("America/Bogota")) : fechaCorte)
+                + "; modalidad=" + (actual ? "A LA FECHA" : "POR CORTE")
                 + "; agencia=" + codigoAgencia(idAgencia)
                 + "; CDAT consultados=" + detalle.size() + ".";
 
@@ -148,10 +155,34 @@ public class ConcentracionCdatController {
         return detalle;
     }
 
+    // Auditoría de exportación: el frontend deberá invocar esta operación
+    // después de generar el archivo, usando los filtros de la consulta.
+    @PostMapping("/exportacion")
+    public void registrarExportacion(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaCorte,
+            @RequestParam(defaultValue = "false") boolean actual,
+            @RequestParam(required = false) Integer idAgencia,
+            HttpServletRequest request
+    ) {
+        validarAcceso();
+        ConcentracionCdatResumenDTO resumen = service.consultarResumen(fechaCorte, idAgencia, actual);
+        logEventoService.registrarEvento(
+                usuarioSesionService.idUsuario(),
+                "CDAT",
+                "EXPORTAR CONCENTRACION CDAT",
+                "Excel | Modalidad=" + (actual ? "A LA FECHA" : "POR CORTE") + " | Corte=" + resumen.getFechaCorte()
+                        + " | Agencia=" + codigoAgencia(idAgencia)
+                        + " | Depositantes=" + resumen.getTotalDepositantes(),
+                request
+        );
+    }
+
     private String codigoAgencia(Integer idAgencia) {
+
         if (idAgencia == null) {
-            return "TODAS";
+            return "TODAS LAS AUTORIZADAS";
         }
+
         return jdbc.queryForObject(
                 "SELECT TRIM(codigo_agencia) FROM general.datos_agencias WHERE id_agencia = ?",
                 String.class,

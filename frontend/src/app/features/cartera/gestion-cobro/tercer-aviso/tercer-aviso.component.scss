@@ -1,0 +1,213 @@
+/* Filtros y botones según el informe de Vencimientos. */
+.pagina {
+  padding: 16px;
+}
+
+fieldset {
+  border: 1px solid #d5ddd7;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-weight: 600;
+}
+
+input, select {
+  padding: 8px;
+  border: 1px solid #bfcac3;
+  border-radius: 5px;
+  min-width: 0;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+button {
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled, fieldset:disabled button {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.btn-consultar {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.btn-limpiar {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #374151;
+}
+
+.error {
+  color: #b42318;
+}
+
+/* Detalle de créditos. */
+.bloque {
+  margin-top: 16px;
+  border: 1px solid #d5ddd7;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.tabla {
+  overflow: auto;
+  max-height: 420px;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: .85rem;
+}
+
+th, td {
+  padding: 8px;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: #17643c;
+  color: #fff;
+}
+
+.moneda {
+  text-align: right;
+}
+
+.btn-excel {
+  background: #198754;
+  border-color: #198754;
+  color: #fff;
+}
+
+/* Diferenciar los destinatarios adicionales del titular. */
+tr.codeudor td {
+  background-color: #f1f5f9;
+}
+
+/* Registro independiente de la exportación. */
+.btn-registrar {
+  background: #1e6095;
+  border-color: #1e6095;
+  color: #fff;
+}
+
+.confirmacion {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #d5ddd7;
+  border-radius: 8px;
+}
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.indicadores div {
+  border: 1px solid #d5ddd7;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.indicadores strong {
+  display: block;
+  font-size: 1.5rem;
+  margin-top: 6px;
+}
+
+.aviso {
+  color: #765400;
+  font-size: .85rem;
+}
+
+/* Captura monetaria institucional: mismo criterio de Pago de Cuotas V1. */
+input[numericFormat] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Historial de gestiones: conservar el diseño de la tabla principal. */
+.acciones-fila button + button {
+  margin-left: 6px;
+}
+
+.historial-tabla td {
+  vertical-align: top;
+}
+
+.historial-notas {
+  min-width: 260px;
+  max-width: 420px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Estado de cálculo visible antes de seleccionar una obligación. */
+.calculo-ok {
+  color: #17643c;
+  font-weight: 600;
+}
+
+.calculo-error {
+  color: #b42318;
+}
+
+.fila-error td {
+  background-color: #fff4f2;
+}
+
+.estado-calculo {
+  min-width: 160px;
+  max-width: 260px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.estado-calculo small {
+  display: block;
+  margin-top: 4px;
+  color: #b42318;
+}
+
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid #bfcac3;
+  border-radius: 5px;
+  font: inherit;
+}

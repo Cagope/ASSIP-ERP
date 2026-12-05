@@ -1,0 +1,49 @@
+<section class="informe">
+  <h2>Formato 1001 – 5059 – Revalorización de aportes</h2>
+  <p class="subtitulo">Información exógena DIAN</p>
+  <fieldset [disabled]="ocupado" class="filtros">
+    <label>Agencia
+      <select [(ngModel)]="filtro.idAgencia" (ngModelChange)="limpiar()">
+        <option [ngValue]="-1">Seleccione</option>
+        <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+      </select>
+    </label>
+    <label>Año
+      <input type="number" min="1900" max="9999" step="1"
+        [(ngModel)]="filtro.anio" (ngModelChange)="limpiar()" />
+    </label>
+    <label>Tope mínimo
+      <input
+        type="text"
+        class="valor-filtro"
+        numericFormat
+        inputmode="decimal"
+        [(ngModel)]="filtro.topeMinimo"
+        (ngModelChange)="limpiar()"
+        (input)="limpiar()"
+      />
+    </label>
+    <div class="acciones">
+      <button type="button" [disabled]="!valido || ocupado" (click)="consultar()">CONSULTAR</button>
+      <button type="button" class="excel" [disabled]="!resultado?.detalle?.length || ocupado" (click)="exportar()">EXPORTAR EXCEL</button>
+    </div>
+  </fieldset>
+  <p *ngIf="ocupado" role="status">Procesando...</p>
+  <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+  <ng-container *ngIf="resultado as r">
+    <div class="resumen">Asociados: {{ r.asociados }} | Total revalorización: {{ r.totalRevalorizacion | number:'1.2-2' }}</div>
+    <div class="tabla">
+      <table>
+        <thead><tr><th *ngFor="let c of columnas">{{ c.titulo }}</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let fila of r.detalle">
+            <td *ngFor="let c of columnas" [class.numero]="c.numerico">
+              {{ c.numerico ? (fila[c.campo] | number:'1.2-2') : fila[c.campo] }}
+            </td>
+          </tr>
+          <tr *ngIf="!r.detalle.length"><td [attr.colspan]="columnas.length">No hay registros para los parámetros seleccionados.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+</section>

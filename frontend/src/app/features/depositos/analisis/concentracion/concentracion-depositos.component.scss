@@ -278,3 +278,53 @@
     justify-content: flex-start;
   }
 }
+
+/* Gráficas del análisis de concentración. */
+.graficas-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 1rem;
+}
+.grafica {
+  margin: 0;
+  min-width: 0;
+  h3 { margin: 0 0 16px; font-size: 1rem; color: #1f2937; }
+  p { font-size: 12px; color: #475569; }
+}
+.anillo-layout { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.anillo {
+  width: 145px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  position: relative;
+  flex-shrink: 0;
+  &::after { content: ''; position: absolute; inset: 23%; border-radius: 50%; background: white; }
+}
+.leyenda { flex: 1; min-width: 180px; }
+.leyenda-fila {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  font-size: 12px;
+  i { width: 12px; height: 12px; border-radius: 2px; }
+}
+.barra-fila {
+  margin: 12px 0;
+  > div:first-child { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; margin-bottom: 5px; }
+}
+.pista {
+  height: 17px;
+  border-radius: 4px;
+  background: #e5e7eb;
+  overflow: hidden;
+  i { display: block; height: 100%; background: #1e6095; border-radius: 4px; }
+}
+.curva { width: 100%; height: auto; }
+.curva text { font-size: 14px; fill: #475569; }
+.indicador strong { color: #1e6095; }
+@media (max-width: 850px) {
+  .graficas-grid { grid-template-columns: 1fr; }
+}

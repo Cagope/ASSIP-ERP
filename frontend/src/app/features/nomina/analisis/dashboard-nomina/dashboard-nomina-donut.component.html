@@ -1,0 +1,23 @@
+<section class="grafica-card" aria-label="Distribución de personal">
+  <h3>{{ titulo }}</h3>
+  <p class="subtitulo">{{ subtitulo }}</p>
+  @if (total > 0) {
+    <div class="contenido">
+      <div class="dona" [style.background]="fondo" role="img" [attr.aria-label]="titulo">
+        <div class="centro"><small>Empleados</small><strong>{{ dinero(total) }}</strong></div>
+      </div>
+      <div class="leyenda">
+        @for (segmento of segmentos; track segmento) {
+          <div class="item">
+            <span class="punto" [style.background]="segmento.color"></span>
+            <span>{{ segmento.etiqueta }}</span>
+            <strong>{{ segmento.porcentaje | number:'1.2-2' }} %</strong>
+            <small>{{ dinero(segmento.valor) }}</small>
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    <p class="subtitulo">Sin datos para la distribución.</p>
+  }
+</section>

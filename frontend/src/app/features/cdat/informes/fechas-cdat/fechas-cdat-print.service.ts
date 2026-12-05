@@ -227,8 +227,6 @@ export class FechasCdatPrintService {
         return 'Próximos a vencer';
       case 'VENCIDOS':
         return 'CDAT vencidos';
-      case 'RENOVADOS':
-        return 'CDAT renovados';
       default:
         return tipo;
     }

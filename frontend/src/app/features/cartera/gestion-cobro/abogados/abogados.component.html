@@ -1,0 +1,101 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h2>ABOGADOS</h2>
+      <p>Administración de abogados de gestión de cobro.</p>
+    </div>
+    <button class="btn btn-primary" [disabled]="ocupado" (click)="nuevo()">NUEVO ABOGADO</button>
+  </header>
+
+  @if (error) { <div class="alert alert-error" role="alert">{{ error }}</div> }
+  @if (mensaje) { <div class="alert alert-success" role="status">{{ mensaje }}</div> }
+
+  @if (abierto) {
+    <section class="card form-card">
+      <h3>{{ id === null ? 'REGISTRAR ABOGADO' : 'EDITAR ABOGADO' }}</h3>
+      @if (id === null) {
+        <div class="search-row">
+          <input type="search" [(ngModel)]="buscar" placeholder="Documento o nombre (mínimo 3 caracteres)" />
+          <button class="btn" [disabled]="ocupado || buscar.trim().length < 3" (click)="buscarPersonas()">BUSCAR</button>
+        </div>
+        @for (p of personas; track p.idDatosPersonal) {
+          <button class="person" [disabled]="ocupado" (click)="elegir(p)">{{ p.documento }} — {{ p.nombre }}</button>
+        }
+      }
+      @if (seleccionado) {
+        <p><strong>{{ seleccionado.nombre }}</strong> — {{ seleccionado.documento }}</p>
+      }
+      <div class="form-grid">
+        <label><span>TARJETA PROFESIONAL</span>
+          <input type="text" maxlength="30" [(ngModel)]="formulario.tarjetaProfesional" [disabled]="ocupado" />
+        </label>
+        <label><span>OBSERVACIONES</span>
+          <input type="text" maxlength="500" [(ngModel)]="formulario.observaciones" [disabled]="ocupado" />
+        </label>
+        <label class="estado">
+          <input type="checkbox" [(ngModel)]="formulario.activo" [disabled]="ocupado" role="switch" />
+          <span>Activo</span>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="btn" [disabled]="ocupado" (click)="cancelar()">CERRAR</button>
+        <button class="btn btn-primary" [disabled]="ocupado || !seleccionado" (click)="guardar()">GUARDAR</button>
+      </div>
+      @if (id !== null) {
+        <div class="signature">
+          <label>FIRMA PROFESIONAL (PNG o JPG, máximo 1 MB)
+            <input type="file" accept="image/png,image/jpeg" [disabled]="ocupado" (change)="cargar($event)" />
+          </label>
+          <button class="btn" [disabled]="ocupado" (click)="verFirma(id)">VER FIRMA</button>
+        </div>
+      }
+    </section>
+  }
+
+  @if (firmaUrl) {
+    <section class="card form-card">
+      <h3>FIRMA PROFESIONAL</h3>
+      <img class="firma" [src]="firmaUrl" alt="Firma profesional registrada" />
+      <button class="btn" (click)="limpiarVista()">CERRAR VISTA</button>
+    </section>
+  }
+
+  <section class="card form-card">
+    <input type="search" [(ngModel)]="filtro" placeholder="Buscar abogado por documento, nombre o tarjeta profesional" />
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>DOCUMENTO</th><th>ABOGADO</th><th>TARJETA PROFESIONAL</th><th>FIRMA</th><th>ESTADO</th><th class="acciones-titulo">ACCIONES</th></tr></thead>
+        <tbody>
+          @for (a of filtrados; track a.idAbogado) {
+            <tr>
+              <td>{{ a.documento }}</td><td>{{ a.nombre }}</td><td>{{ a.tarjetaProfesional || 'Pendiente' }}</td>
+              <td>{{ a.firma ? 'Registrada' : 'Pendiente' }}</td>
+              <td><span class="status" [class.inactive]="!a.activo">{{ a.activo ? 'ACTIVO' : 'INACTIVO' }}</span></td>
+              <td>
+                <div class="acciones">
+                  <button class="btn-action-edit" type="button"
+                    [disabled]="ocupado" (click)="editar(a)"
+                    title="Editar" aria-label="Editar abogado">
+                    ✏️
+                  </button>
+                  @if (a.firma) {
+                    <button class="btn-action-print" type="button"
+                      [disabled]="ocupado" (click)="verFirma(a.idAbogado)"
+                      title="Ver firma" aria-label="Ver firma profesional">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty { <tr><td colspan="6">No hay abogados para mostrar.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

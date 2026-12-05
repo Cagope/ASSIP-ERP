@@ -6,16 +6,6 @@
 export const contabilidadMenu = {
   title: 'Contabilidad',
   items: [
-    {
-      label: 'Información Exógena DIAN',
-      children: [
-        {
-          label: 'Formato 1020 Versión 7',
-          route: '/contabilidad/dian/exogena/formato-1020-v7',
-          permiso: 'CONTABILIDAD_VIEW'
-        }
-      ]
-    },
     // =========================================================
     // OPERACIÓN
     // =========================================================
@@ -219,6 +209,75 @@ export const contabilidadMenu = {
         {
           label: 'Dashboards contables',
           route: '/contabilidad/dashboard',
+          permiso: 'CONTABILIDAD_VIEW'
+        }
+      ]
+    },
+
+    // =========================================================
+    // INFORMACIÓN EXÓGENA DIAN
+    // =========================================================
+    {
+      label: 'Información Exógena DIAN',
+      children: [
+        {
+          label: 'Herramientas',
+          children: [
+            {
+              label: 'Auxiliar contable resumido',
+              route: '/contabilidad/dian/herramientas/auxiliar-resumido',
+              permiso: 'CONTABILIDAD_VIEW'
+            }
+          ]
+        },
+        {
+          label: 'Formato 1001 – Pagos y retenciones',
+          route: '/contabilidad/dian/exogena/formato-1001',
+          permiso: 'CONTABILIDAD_VIEW'
+        },
+        {
+          label: 'Formato 1007 – Ingresos recibidos',
+          route: '/contabilidad/dian/exogena/formato-1007',
+          permiso: 'CONTABILIDAD_VIEW'
+        },
+        {
+          label: 'Formato 1008 – Saldos de cuentas por cobrar',
+          route: '/contabilidad/dian/exogena/formato-1008',
+          permiso: 'CONTABILIDAD_VIEW'
+        },
+        {
+          label: 'Formato 1009 – Saldos de cuentas por pagar',
+          route: '/contabilidad/dian/exogena/formato-1009',
+          permiso: 'CONTABILIDAD_VIEW'
+        },
+        {
+          label: 'Formato 1001 – 5059 Revalorización de aportes',
+          route: '/contabilidad/dian/exogena/formato-1001-concepto-5059',
+          permiso: 'CONTABILIDAD_VIEW'
+        },
+        {
+          label: 'Formato 1001 – 5063 Intereses pagados de depósitos',
+          route: '/contabilidad/dian/exogena/formato-1001-concepto-5063',
+          permiso: 'CONTABILIDAD_VIEW'
+        },
+        {
+          label: 'Formato 1010 Versión 9 – Aportes sociales',
+          route: '/contabilidad/dian/exogena/formato-1010-v9',
+          permiso: 'CONTABILIDAD_VIEW'
+        },
+        {
+          label: 'Formato 1019 Versión 9 – Depósitos de ahorros',
+          route: '/contabilidad/dian/exogena/formato-1019-v9',
+          permiso: 'CONTABILIDAD_VIEW'
+        },
+        {
+          label: 'Formato 1020 Versión 7',
+          route: '/contabilidad/dian/exogena/formato-1020-v7',
+          permiso: 'CONTABILIDAD_VIEW'
+        },
+        {
+          label: 'Formato 1026 – Créditos otorgados',
+          route: '/contabilidad/dian/exogena/formato-1026',
           permiso: 'CONTABILIDAD_VIEW'
         }
       ]

@@ -1,0 +1,106 @@
+<section class="pagina">
+  <h2>CUOTAS A VENCER</h2>
+  <fieldset [disabled]="cargando || ocupado || confirmandoRegistro">
+    <div class="filtros">
+      <label>
+        Agencia
+        <select [(ngModel)]="agencia" (ngModelChange)="invalidar()">
+          <option [ngValue]="null">Seleccione</option>
+          <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">
+            {{ a.codigo_agencia }} - {{ a.nombre_agencia }}
+          </option>
+        </select>
+      </label>
+      <label>
+        Fecha inicial
+        <input type="date" [(ngModel)]="desde" (ngModelChange)="invalidar()">
+      </label>
+      <label>
+        Fecha final
+        <input type="date" [(ngModel)]="hasta" (ngModelChange)="invalidar()">
+      </label>
+    </div>
+    <div class="acciones">
+      <button class="btn-consultar" (click)="consultar()"
+        [disabled]="agencia === null || !desde || !hasta">CONSULTAR</button>
+      <button class="btn-limpiar" (click)="limpiar()">LIMPIAR</button>
+      <button class="btn-excel" (click)="exportar()"
+        [disabled]="!resultado?.detalle?.length">EXCEL</button>
+      <button type="button" class="btn-registrar" *ngIf="puedeRegistrar"
+        (click)="solicitarRegistro()" [disabled]="!cantidadCreditos">
+        REGISTRAR GESTIÓN
+      </button>
+    </div>
+  </fieldset>
+  <section class="confirmacion" *ngIf="confirmandoRegistro" role="group"
+    aria-label="Confirmar registro de gestión">
+    <h3>Registrar gestión de cobro preventivo</h3>
+    <p>¿Confirma el registro de las gestiones SMS de los deudores principales
+      con celular válido para la agencia y fechas seleccionadas?</p>
+    <p>El mensaje se genera automáticamente. Este registro no confirma el envío del SMS.</p>
+    <div class="acciones">
+      <button type="button" class="btn-limpiar" (click)="confirmandoRegistro = false">
+        CANCELAR
+      </button>
+      <button type="button" class="btn-registrar" (click)="registrar()">
+        CONFIRMAR REGISTRO
+      </button>
+    </div>
+  </section>
+  <section class="confirmacion" *ngIf="registro as g" role="status">
+    <h3>Resultado del registro</h3>
+    <p>Registradas: {{ g.registrados }} | Duplicadas: {{ g.duplicados }} |
+      Sin celular: {{ g.sinCelular }} | Omitidas: {{ g.duplicados + g.sinCelular }}</p>
+  </section>
+  <p *ngIf="cargando || ocupado">Procesando...</p>
+  <p class="error" *ngIf="error">{{ error }}</p>
+  <button class="btn-limpiar" *ngIf="!cargando && !agencias.length"
+    (click)="cargarAgencias()">REINTENTAR</button>
+  <section class="bloque" *ngIf="resultado as r">
+    <h3>Créditos: {{ cantidadCreditos }} | Codeudores: {{ cantidadCodeudores }} | Total registros: {{ r.detalle.length }}</h3>
+    <p>Proyección a la fecha de vencimiento. No incluye mora, seguros, alivios ni costas judiciales.</p>
+    <p *ngIf="!r.detalle.length">No hay vencimientos en el rango seleccionado.</p>
+    <div class="tabla" *ngIf="r.detalle.length">
+      <table>
+        <thead>
+          <tr>
+            <th>Agencia</th>
+            <th>Línea</th>
+            <th>Pagaré</th>
+            <th>Forma de ahorros</th>
+            <th>Código de ahorros</th>
+            <th>Documento</th>
+            <th>Calidad</th>
+            <th>Asociado</th>
+            <th>Celular</th>
+            <th>Vencimiento</th>
+            <th>Cuota maestro</th>
+            <th>Capital</th>
+            <th>Intereses</th>
+            <th>Total cuota</th>
+            <th>Alerta de cálculo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let fila of r.detalle" [class.codeudor]="fila['calidad'] === 'CODEUDOR'">
+            <td>{{ fila["codigo_agencia"] }} - {{ fila["nombre_agencia"] }}</td>
+            <td>{{ fila["codigo_linea_credito"] }} - {{ fila["nombre_linea_credito"] }}</td>
+            <td>{{ fila["pagare"] }}</td>
+            <td>{{ fila["codigo_forma_ahorro"] ? fila["codigo_forma_ahorro"] + " - " + fila["nombre_forma_ahorro"] : "" }}</td>
+            <td>{{ fila["codigo_ahorro"] }}</td>
+            <td>{{ fila["documento"] }}</td>
+            <td>{{ fila["calidad"] }}</td>
+            <td>{{ fila["asociado"] }}</td>
+            <td>{{ fila["celular_uno"] || fila["celular_dos"] || fila["telefono"] }}</td>
+            <td>{{ fila["fecha_vencimiento"] | date:"dd/MM/yyyy" }}</td>
+            <td class="moneda">{{ fila["valor_cuota_maestro"] | number:"1.0-2" }}</td>
+            <td class="moneda">{{ fila["capital_cuota"] | number:"1.0-2" }}</td>
+            <td class="moneda">{{ fila["intereses_cuota"] | number:"1.0-2" }}</td>
+            <td class="moneda">{{ fila["total_cuota"] | number:"1.0-2" }}</td>
+            <td>{{ fila["alerta_calculo"] }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>

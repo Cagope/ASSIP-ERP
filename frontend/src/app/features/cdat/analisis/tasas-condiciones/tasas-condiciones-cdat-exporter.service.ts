@@ -47,7 +47,7 @@ export class TasasCondicionesCdatExporterService {
     this.excelExport.exportar({
 
       nombreArchivo:
-        this.crearNombreArchivo(fechaCorte),
+        this.crearNombreArchivo(fechaCorte, nombreCorte),
 
       hojas: [
 
@@ -445,12 +445,12 @@ export class TasasCondicionesCdatExporterService {
     return [
 
       [
-        'Corte',
+        'Modalidad / período',
         nombreCorte || fechaCorte
       ],
 
       [
-        'Fecha de corte',
+        'Fecha consultada',
         fechaCorte
       ],
 
@@ -485,14 +485,16 @@ export class TasasCondicionesCdatExporterService {
   // =========================================================
 
   private crearNombreArchivo(
-    fechaCorte: string
+    fechaCorte: string,
+    nombreCorte: string
   ): string {
 
     if (!fechaCorte) {
       return 'Analisis_Tasas_Condiciones_CDAT.xlsx';
     }
 
-    return `Analisis_Tasas_Condiciones_CDAT_${fechaCorte}.xlsx`;
+    const modalidad = nombreCorte === 'A la fecha' ? 'ACTUAL' : 'CORTE';
+    return `Analisis_Tasas_Condiciones_CDAT_${modalidad}_${fechaCorte}.xlsx`;
   }
 
 

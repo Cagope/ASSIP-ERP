@@ -6,6 +6,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import co.assip.erp.seguridad.sesion.SecurityUtils;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 import co.assip.erp.cdat.informes.estadisticos_cdat.dto.EstadisticosCdatDetalleDTO;
 import co.assip.erp.cdat.informes.estadisticos_cdat.dto.EstadisticosCdatDetalleRequestDTO;
@@ -13,6 +17,7 @@ import co.assip.erp.cdat.informes.estadisticos_cdat.dto.EstadisticosCdatDetalleR
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class EstadisticosCdatService {
 
@@ -22,20 +27,17 @@ public class EstadisticosCdatService {
             EstadisticosCdatRequestDTO request
     ) {
 
-        LocalDate fechaCorte =
-                request.getFechaCorteActual() == null
-                        || request.getFechaCorteActual().isBlank()
-                        ? LocalDate.now()
-                        : LocalDate.parse(request.getFechaCorteActual());
+        LocalDate fechaCorte = fecha(request.isActual(), request.getFechaCorteActual());
+        List<Integer> agencias = validar(fechaCorte, request.isActual());
 
         return EstadisticosCdatResponseDTO.builder()
-                .resumen(repository.obtenerResumen(fechaCorte))
-                .rangos(repository.obtenerRangos(fechaCorte))
-                .amortizacion(repository.obtenerAmortizacion(fechaCorte))
-                .plazos(repository.obtenerPlazos(fechaCorte))
-                .plazosDetalle(repository.obtenerPlazosDetalle(fechaCorte))
-                .tasas(repository.obtenerTasas(fechaCorte))
-                .tasasDetalle(repository.obtenerTasasDetalle(fechaCorte))
+                .resumen(repository.obtenerResumen(fechaCorte, request.isActual(), agencias))
+                .rangos(repository.obtenerRangos(fechaCorte, request.isActual(), agencias))
+                .amortizacion(repository.obtenerAmortizacion(fechaCorte, request.isActual(), agencias))
+                .plazos(repository.obtenerPlazos(fechaCorte, request.isActual(), agencias))
+                .plazosDetalle(repository.obtenerPlazosDetalle(fechaCorte, request.isActual(), agencias))
+                .tasas(repository.obtenerTasas(fechaCorte, request.isActual(), agencias))
+                .tasasDetalle(repository.obtenerTasasDetalle(fechaCorte, request.isActual(), agencias))
                 .build();
     }
 
@@ -43,16 +45,30 @@ public class EstadisticosCdatService {
             EstadisticosCdatDetalleRequestDTO request
     ) {
 
-        LocalDate fechaCorte =
-                request.getFechaCorte() == null
-                        || request.getFechaCorte().isBlank()
-                        ? LocalDate.now()
-                        : LocalDate.parse(request.getFechaCorte());
+        LocalDate fechaCorte = fecha(request.isActual(), request.getFechaCorte());
+        List<Integer> agencias = validar(fechaCorte, request.isActual());
 
         return repository.obtenerDetalle(
-                fechaCorte,
+                fechaCorte, request.isActual(), agencias,
                 request.getTipoBloque(),
                 request.getConcepto()
         );
+    }
+    private LocalDate fecha(boolean actual, String valor) {
+        if (actual) return LocalDate.now(java.time.ZoneId.of("America/Bogota"));
+        try {
+            LocalDate fecha = LocalDate.parse(valor);
+            if (fecha.getDayOfMonth() == fecha.lengthOfMonth() && !fecha.isAfter(LocalDate.now())) return fecha;
+        } catch (RuntimeException ignored) { }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Seleccione un corte mensual válido.");
+    }
+
+    private List<Integer> validar(LocalDate fecha, boolean actual) {
+        List<Integer> agencias = SecurityUtils.getAgencias().stream().distinct().toList();
+        if (agencias.isEmpty()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sin agencias autorizadas.");
+        if (!actual && !repository.agenciasConCierre(fecha, agencias).containsAll(agencias)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "No existe cierre completo para todas las agencias autorizadas.");
+        }
+        return agencias;
     }
 }

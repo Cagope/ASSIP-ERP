@@ -1,0 +1,197 @@
+<div class="page">
+  <app-header-actions
+    titulo="Control de límites de efectivo"
+    [mostrarNuevo]="false"
+    [mostrarImprimir]="false"
+    [mostrarExportar]="false">
+  </app-header-actions>
+
+  <div class="card">
+    <form class="filtros filtros-estandar" (ngSubmit)="buscar()">
+      <div class="f-row">
+        <label for="agencia">AGENCIA</label>
+        <select id="agencia" name="agencia" [(ngModel)]="filtros.agencia"
+          (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option [ngValue]="0">TODAS</option>
+          <option *ngFor="let a of agencias" [ngValue]="a.idAgencia">
+            {{ a.codigoAgencia }} - {{ a.nombreAgencia }}
+          </option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="modalidad">MODALIDAD</label>
+        <select id="modalidad" name="modalidad" [(ngModel)]="filtros.modalidad"
+          (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option value="FECHA">FECHA OPERATIVA</option>
+          <option value="ULTIMA">ÚLTIMA PROVISIÓN</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="tipoCaja">TIPO DE CAJA</label>
+        <select id="tipoCaja" name="tipoCaja" [(ngModel)]="filtros.tipoCaja"
+          (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option value="TODAS">TODAS</option>
+          <option value="OPERATIVA">OPERATIVA</option>
+          <option value="CONTROL">CONTROL</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="estado">ESTADO DEL CONTROL</label>
+        <select id="estado" name="estado" [(ngModel)]="filtros.estado"
+          (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option value="TODOS">TODOS</option>
+          <option value="NORMAL">NORMAL</option>
+          <option value="EXCESO">EXCESO</option>
+          <option value="DEFICIT">DEFICIT</option>
+          <option value="SIN INFORMACION">SIN INFORMACION</option>
+        </select>
+      </div>
+      <div class="f-row" *ngIf="filtros.modalidad === 'FECHA'">
+        <label for="fecha">FECHA OPERATIVA</label>
+        <input id="fecha" name="fecha" type="date" [(ngModel)]="filtros.fecha"
+          (ngModelChange)="invalidar()" [disabled]="ocupado" required>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary"
+          [disabled]="ocupado || !agencias.length">CONSULTAR</button>
+        <button type="button" class="btn btn--secondary" (click)="exportar()"
+          [disabled]="ocupado || !resultado?.filas?.length">EXPORTAR EXCEL</button>
+      </div>
+    </form>
+  </div>
+  <div class="loading" *ngIf="cargandoFiltros">Cargando filtros...</div>
+  <div class="loading" *ngIf="cargando">Consultando...</div>
+  <div class="loading" *ngIf="exportando">Exportando...</div>
+  <div class="error" *ngIf="error" role="alert">{{ error }}</div>
+
+  <ng-container *ngIf="resultado as r">
+    <div class="card resultado resumen">
+      <h3>Resumen del control</h3>
+      <div class="cards">
+        <div class="card" *ngFor="let i of indicadores" [ngClass]="i.color">
+          <div class="label">{{ i.titulo }}</div>
+          <div class="value">{{ r.resumen[i.clave] | number:'1.0-0' }}</div>
+        </div>
+      </div>
+      <p class="note">Una caja puede presentar exceso y déficit simultáneamente en controles distintos.</p>
+      <p class="note" *ngIf="filtros.modalidad === 'ULTIMA'">
+        Los saldos pueden corresponder a jornadas diferentes. No se consolidan importes.
+      </p>
+      <div class="cards importes" *ngIf="filtros.modalidad === 'FECHA'">
+        <div class="card blue" *ngFor="let i of importes">
+          <div class="label">{{ i.titulo }}</div>
+          <div class="value">{{ r.resumen[i.clave] | number:'1.2-2' }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="card resultado">
+      <h3>Saldos y límites por Caja</h3>
+      <p class="note">La marca vertical representa el máximo parametrizado. Cada barra utiliza su propia escala.</p>
+      <div class="graficas">
+        <section class="grafica" *ngFor="let f of r.filas">
+          <h4>{{ f.codigo_agencia }} - {{ f.codigo_caja }} - {{ f.nombre_caja }}</h4>
+          <p class="note">{{ f.fecha_contable || 'Sin provisión' }} · {{ f.estado_provision }}</p>
+          <div class="control" >
+            <div class="control-titulo">
+              <span>Efectivo total</span>
+              <strong>{{ f.efectivo_total === null ? '—' : (f.efectivo_total | number:'1.2-2') }}</strong>
+            </div>
+            <div class="barra" *ngIf="f.efectivo_total !== null">
+              <div class="relleno" [ngClass]="claseSaldo(f.efectivo_total, f.saldo_minimo_caja, f.saldo_maximo_caja)"
+                [style.width.%]="porcentaje(f.efectivo_total, f.efectivo_total, f.saldo_maximo_caja)"></div>
+              <div class="marca" *ngIf="f.saldo_maximo_caja !== null"
+                [style.left.%]="porcentaje(f.saldo_maximo_caja, f.efectivo_total, f.saldo_maximo_caja)"></div>
+            </div>
+            <div class="note">Mínimo: {{ f.saldo_minimo_caja | number:'1.2-2' }} · Máximo: {{ f.saldo_maximo_caja | number:'1.2-2' }}</div>
+          </div>
+          <div class="control" *ngIf="f.tipo_caja === 'OPERATIVA'">
+            <div class="control-titulo">
+              <span>Ventanilla</span>
+              <strong>{{ f.saldo_ventanilla === null ? '—' : (f.saldo_ventanilla | number:'1.2-2') }}</strong>
+            </div>
+            <div class="barra" *ngIf="f.saldo_ventanilla !== null">
+              <div class="relleno" [ngClass]="claseSaldo(f.saldo_ventanilla, f.fondo_sugerido_ventanilla, f.limite_maximo_ventanilla)"
+                [style.width.%]="porcentaje(f.saldo_ventanilla, f.saldo_ventanilla, f.limite_maximo_ventanilla)"></div>
+              <div class="marca" *ngIf="f.limite_maximo_ventanilla !== null"
+                [style.left.%]="porcentaje(f.limite_maximo_ventanilla, f.saldo_ventanilla, f.limite_maximo_ventanilla)"></div>
+            </div>
+            <div class="note">Fondo sugerido: {{ f.fondo_sugerido_ventanilla | number:'1.2-2' }} · Máximo: {{ f.limite_maximo_ventanilla | number:'1.2-2' }}</div>
+          </div>
+          <p class="note">Caja interna: {{ f.saldo_caja_interna === null ? '—' : (f.saldo_caja_interna | number:'1.2-2') }}</p>
+        </section>
+      </div>
+    </div>
+    <div class="card resultado">
+      <h3>Alertas ({{ alertas.length }})</h3>
+      <p *ngIf="!alertas.length">No se encontraron alertas.</p>
+      <div class="alerta" *ngFor="let f of alertas">
+        <strong>{{ f.codigo_agencia }} - {{ f.codigo_caja }} - {{ f.nombre_caja }}</strong>
+        <span>{{ f.estado_control }} · {{ f.observaciones }} (cierres anteriores: {{ f.provisiones_anteriores }})</span>
+      </div>
+    </div>
+    <div class="card resultado">
+      <h3>Detalle de cajas</h3>
+      <div class="table-container">
+        <table class="tabla-detalle">
+          <thead>
+            <tr>
+              <th>Agencia</th>
+              <th>Nombre agencia</th>
+              <th>Caja</th>
+              <th>Nombre Caja</th>
+              <th>Tipo</th>
+              <th>Fecha</th>
+              <th>Provisión</th>
+              <th>Inicial</th>
+              <th>Ingresos</th>
+              <th>Egresos</th>
+              <th>Efectivo total</th>
+              <th>Caja interna</th>
+              <th>Ventanilla</th>
+              <th>Fondo sugerido</th>
+              <th>Máx. ventanilla</th>
+              <th>Mín. Caja</th>
+              <th>Máx. Caja</th>
+              <th>Exceso Caja</th>
+              <th>Déficit Caja</th>
+              <th>Exceso ventanilla</th>
+              <th>Bajo fondo</th>
+              <th>Control</th>
+              <th>Cierres pendientes</th>
+              <th>Observaciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let f of r.filas">
+              <td>{{ f.codigo_agencia ?? "—" }}</td>
+              <td>{{ f.nombre_agencia ?? "—" }}</td>
+              <td>{{ f.codigo_caja ?? "—" }}</td>
+              <td>{{ f.nombre_caja ?? "—" }}</td>
+              <td>{{ f.tipo_caja ?? "—" }}</td>
+              <td>{{ f.fecha_contable ?? "—" }}</td>
+              <td>{{ f.estado_provision ?? "—" }}</td>
+              <td class="right">{{ f.efectivo_inicio === null ? "—" : (f.efectivo_inicio | number:"1.2-2") }}</td>
+              <td class="right">{{ f.ingresos === null ? "—" : (f.ingresos | number:"1.2-2") }}</td>
+              <td class="right">{{ f.egresos === null ? "—" : (f.egresos | number:"1.2-2") }}</td>
+              <td class="right">{{ f.efectivo_total === null ? "—" : (f.efectivo_total | number:"1.2-2") }}</td>
+              <td class="right">{{ f.saldo_caja_interna === null ? "—" : (f.saldo_caja_interna | number:"1.2-2") }}</td>
+              <td class="right">{{ f.saldo_ventanilla === null ? "—" : (f.saldo_ventanilla | number:"1.2-2") }}</td>
+              <td class="right">{{ f.fondo_sugerido_ventanilla === null ? "—" : (f.fondo_sugerido_ventanilla | number:"1.2-2") }}</td>
+              <td class="right">{{ f.limite_maximo_ventanilla === null ? "—" : (f.limite_maximo_ventanilla | number:"1.2-2") }}</td>
+              <td class="right">{{ f.saldo_minimo_caja === null ? "—" : (f.saldo_minimo_caja | number:"1.2-2") }}</td>
+              <td class="right">{{ f.saldo_maximo_caja === null ? "—" : (f.saldo_maximo_caja | number:"1.2-2") }}</td>
+              <td class="right">{{ f.exceso_caja === null ? "—" : (f.exceso_caja | number:"1.2-2") }}</td>
+              <td class="right">{{ f.deficit_caja === null ? "—" : (f.deficit_caja | number:"1.2-2") }}</td>
+              <td class="right">{{ f.exceso_ventanilla === null ? "—" : (f.exceso_ventanilla | number:"1.2-2") }}</td>
+              <td class="right">{{ f.bajo_fondo_ventanilla === null ? "—" : (f.bajo_fondo_ventanilla | number:"1.2-2") }}</td>
+              <td>{{ f.estado_control ?? "—" }}</td>
+              <td>{{ f.provisiones_anteriores ?? "—" }}</td>
+              <td>{{ f.observaciones ?? "—" }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p *ngIf="!r.filas.length">No hay registros para los filtros seleccionados.</p>
+      </div>
+    </div>
+  </ng-container>
+</div>

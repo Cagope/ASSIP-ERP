@@ -28,6 +28,7 @@
       <input
         type="date"
         [(ngModel)]="fechaCorte"
+        (ngModelChange)="invalidar()"
         [disabled]="cargando">
       </div>
 
@@ -60,6 +61,7 @@
 
         <select
           [(ngModel)]="idFormaAhorro"
+          (ngModelChange)="invalidar()"
           [disabled]="cargando || cargandoCatalogos">
 
           <option [ngValue]="0">
@@ -148,67 +150,49 @@
         <div class="indicador">
           <span>Captaciones</span>
           <strong>
-            {{
-            saldo(resumen.saldoCaptaciones)
-            | number:'1.0-0'
-            }}
+            {{ formato(saldo(resumen.saldoCaptaciones)) }}
           </strong>
         </div>
         <div class="indicador">
           <span>Aportes sociales</span>
           <strong>
-            {{
-            saldo(resumen.saldoAportes)
-            | number:'1.0-0'
-            }}
+            {{ formato(saldo(resumen.saldoAportes)) }}
           </strong>
         </div>
         <div class="indicador indicador--principal">
           <span>Total recursos</span>
           <strong>
-            {{
-            saldo(resumen.saldoTotal)
-            | number:'1.0-0'
-            }}
+            {{ formato(saldo(resumen.saldoTotal)) }}
           </strong>
         </div>
         <div class="indicador">
           <span>Cuentas</span>
           <strong>
-            {{ resumen.cantidadCuentas | number }}
+            {{ formato(resumen.cantidadCuentas) }}
           </strong>
         </div>
         <div class="indicador">
           <span>Asociados</span>
           <strong>
-            {{ resumen.cantidadAsociados | number }}
+            {{ formato(resumen.cantidadAsociados) }}
           </strong>
         </div>
         <div class="indicador">
           <span>Promedio por cuenta</span>
           <strong>
-            {{
-            saldo(resumen.saldoPromedioPorCuenta)
-            | number:'1.0-0'
-            }}
+            {{ formato(saldo(resumen.saldoPromedioPorCuenta)) }}
           </strong>
         </div>
         <div class="indicador">
           <span>Promedio por asociado</span>
           <strong>
-            {{
-            saldo(resumen.saldoPromedioPorAsociado)
-            | number:'1.0-0'
-            }}
+            {{ formato(saldo(resumen.saldoPromedioPorAsociado)) }}
           </strong>
         </div>
         <div class="indicador">
           <span>Mayor saldo asociado</span>
           <strong>
-            {{
-            saldo(resumen.mayorSaldoAsociado)
-            | number:'1.0-0'
-            }}
+            {{ formato(saldo(resumen.mayorSaldoAsociado)) }}
           </strong>
         </div>
       </section>
@@ -230,83 +214,139 @@
           <div class="top-card">
             <span>Top 10</span>
             <strong>
-              {{
-              porcentaje(
-              $safeNavigationMigration(obtenerTop('TOP_10')?.porcentajeParticipacion)
-              )
-              | number:'1.2-2'
-              }}%
+              {{ formato(porcentaje(
+              obtenerTop('TOP_10')?.porcentajeParticipacion
+              ), 2) }}%
             </strong>
             <small>
-              {{
-              saldo(
-              $safeNavigationMigration(obtenerTop('TOP_10')?.saldo)
-              )
-              | number:'1.0-0'
-              }}
+              {{ formato(saldo(
+              obtenerTop('TOP_10')?.saldo
+              )) }}
             </small>
           </div>
           <!-- TOP 20 -->
           <div class="top-card">
             <span>Top 20</span>
             <strong>
-              {{
-              porcentaje(
-              $safeNavigationMigration(obtenerTop('TOP_20')?.porcentajeParticipacion)
-              )
-              | number:'1.2-2'
-              }}%
+              {{ formato(porcentaje(
+              obtenerTop('TOP_20')?.porcentajeParticipacion
+              ), 2) }}%
             </strong>
             <small>
-              {{
-              saldo(
-              $safeNavigationMigration(obtenerTop('TOP_20')?.saldo)
-              )
-              | number:'1.0-0'
-              }}
+              {{ formato(saldo(
+              obtenerTop('TOP_20')?.saldo
+              )) }}
             </small>
           </div>
           <!-- TOP 50 -->
           <div class="top-card">
             <span>Top 50</span>
             <strong>
-              {{
-              porcentaje(
-              $safeNavigationMigration(obtenerTop('TOP_50')?.porcentajeParticipacion)
-              )
-              | number:'1.2-2'
-              }}%
+              {{ formato(porcentaje(
+              obtenerTop('TOP_50')?.porcentajeParticipacion
+              ), 2) }}%
             </strong>
             <small>
-              {{
-              saldo(
-              $safeNavigationMigration(obtenerTop('TOP_50')?.saldo)
-              )
-              | number:'1.0-0'
-              }}
+              {{ formato(saldo(
+              obtenerTop('TOP_50')?.saldo
+              )) }}
             </small>
           </div>
           <!-- RESTO -->
           <div class="top-card">
             <span>Resto</span>
             <strong>
-              {{
-              porcentaje(
-              $safeNavigationMigration(obtenerTop('RESTO')?.porcentajeParticipacion)
-              )
-              | number:'1.2-2'
-              }}%
+              {{ formato(porcentaje(
+              obtenerTop('RESTO')?.porcentajeParticipacion
+              ), 2) }}%
             </strong>
             <small>
-              {{
-              saldo(
-              $safeNavigationMigration(obtenerTop('RESTO')?.saldo)
-              )
-              | number:'1.0-0'
-              }}
+              {{ formato(saldo(
+              obtenerTop('RESTO')?.saldo
+              )) }}
             </small>
           </div>
         </div>
+      </section>
+      <section class="graficas-grid">
+        <article class="card grafica">
+          <h3>Composición de recursos</h3>
+          @if (recursos.length) {
+            <div class="anillo-layout">
+              <div class="anillo" [style.background]="anillo(recursos)"></div>
+              <div class="leyenda">
+                @for (item of recursos; track item.nombre) {
+                  <div class="leyenda-fila">
+                    <i [style.background]="item.color"></i>
+                    <span>{{ item.nombre }}</span>
+                    <strong>{{ formato(item.valor, 2) }} %</strong>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else { <p class="empty">Sin datos para representar.</p> }
+        </article>
+        <article class="card grafica">
+          <h3>Distribución de la concentración</h3>
+          @if (tramos.length) {
+            <div class="anillo-layout">
+              <div class="anillo" [style.background]="anillo(tramos)"></div>
+              <div class="leyenda">
+                @for (item of tramos; track item.nombre) {
+                  <div class="leyenda-fila">
+                    <i [style.background]="item.color"></i>
+                    <span>{{ item.nombre }}</span>
+                    <strong>{{ formato(item.valor, 2) }} %</strong>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else { <p class="empty">Sin datos para representar.</p> }
+        </article>
+        <article class="card grafica">
+          <h3>Concentración acumulada</h3>
+          @for (grupo of ['TOP_10', 'TOP_20', 'TOP_50']; track grupo) {
+            @if (obtenerTop(grupo); as top) {
+              <div class="barra-fila">
+                <div><span>{{ grupo.replace('_', ' ') }}</span><strong>{{ formato(top.porcentajeParticipacion, 2) }} %</strong></div>
+                <div class="pista"><i [style.width.%]="ancho(top.porcentajeParticipacion)"></i></div>
+              </div>
+            }
+          }
+        </article>
+        <article class="card grafica">
+          <h3>Participación por forma de ahorro</h3>
+          @for (item of formas; track $index) {
+            <div class="barra-fila">
+              <div><span>{{ item.nombreForma }}</span><strong>{{ formato(item.porcentajeParticipacion, 2) }} %</strong></div>
+              <div class="pista"><i [style.width.%]="ancho(item.porcentajeParticipacion)" [style.background]="colorForma(item.nombreForma)"></i></div>
+            </div>
+          } @empty { <p class="empty">Sin datos para representar.</p> }
+        </article>
+        <article class="card grafica">
+          <h3>Concentración por agencia</h3>
+          @for (item of agenciasResultado; track $index) {
+            <div class="barra-fila">
+              <div><span>{{ item.nombreAgencia }}</span><strong>{{ formato(item.porcentajeParticipacion, 2) }} %</strong></div>
+              <div class="pista"><i [style.width.%]="ancho(item.porcentajeParticipacion)" [style.background]="'#1e6095'"></i></div>
+            </div>
+          } @empty { <p class="empty">Sin datos para representar.</p> }
+        </article>
+        <article class="card grafica">
+          <h3>Curva de concentración acumulada</h3>
+          @if (asociados.length) {
+            <svg viewBox="0 0 590 230" class="curva" role="img" aria-label="Participación acumulada del ranking disponible">
+              @for (valor of [0, 25, 50, 75, 100]; track valor) {
+                <line x1="65" x2="560" [attr.y1]="190 - valor * 1.6" [attr.y2]="190 - valor * 1.6" stroke="#dbe3eb" />
+                <svg:text x="55" [attr.y]="195 - valor * 1.6" text-anchor="end">{{ valor }} %</svg:text>
+              }
+              <polyline [attr.points]="curva" fill="none" stroke="#1e6095" stroke-width="2.5" />
+              <svg:text x="65" y="214" text-anchor="middle">0</svg:text>
+              <svg:text x="560" y="214" text-anchor="end">{{ formato(maxPosicion) }}</svg:text>
+            </svg>
+            <p>Posición en el ranking disponible. No se extrapolan asociados no entregados por la API.</p>
+          } @else { <p class="empty">Sin asociados para representar.</p> }
+        </article>
       </section>
       <!-- =====================================================
       DISTRIBUCIÓN POR FORMA DE AHORRO
@@ -357,24 +397,18 @@
                       {{ forma.nombreForma }}
                     </td>
                     <td class="text-right">
-                      {{ forma.cantidadCuentas | number }}
+                      {{ formato(forma.cantidadCuentas) }}
                     </td>
                     <td class="text-right">
-                      {{ forma.cantidadAsociados | number }}
+                      {{ formato(forma.cantidadAsociados) }}
                     </td>
                     <td class="text-right">
-                      {{
-                      saldo(forma.saldo)
-                      | number:'1.0-0'
-                      }}
+                      {{ formato(saldo(forma.saldo)) }}
                     </td>
                     <td class="text-right">
-                      {{
-                      porcentaje(
+                      {{ formato(porcentaje(
                       forma.porcentajeParticipacion
-                      )
-                      | number:'1.2-2'
-                      }}%
+                      ), 2) }}%
                     </td>
                   </tr>
                 }
@@ -439,31 +473,22 @@
                     {{ asociado.nombreCompleto }}
                   </td>
                   <td class="text-right">
-                    {{ asociado.cantidadCuentas | number }}
+                    {{ formato(asociado.cantidadCuentas) }}
                   </td>
                   <td class="text-right">
                     <strong>
-                      {{
-                      saldo(asociado.saldo)
-                      | number:'1.0-0'
-                      }}
+                      {{ formato(saldo(asociado.saldo)) }}
                     </strong>
                   </td>
                   <td class="text-right">
-                    {{
-                    porcentaje(
+                    {{ formato(porcentaje(
                     asociado.porcentajeParticipacion
-                    )
-                    | number:'1.2-2'
-                    }}%
+                    ), 2) }}%
                   </td>
                   <td class="text-right">
-                    {{
-                    porcentaje(
+                    {{ formato(porcentaje(
                     asociado.porcentajeAcumulado
-                    )
-                    | number:'1.2-2'
-                    }}%
+                    ), 2) }}%
                   </td>
                 </tr>
               }

@@ -1,6 +1,7 @@
 package co.assip.erp.cdat.informes.movimientos_por_valor;
 
-import co.assip.erp.cdat.informes.movimientos_por_valor.dto.*;
+import co.assip.erp.cdat.informes.movimientos_por_valor.dto.CdatMovimientosPorValorRequestDTO;
+import co.assip.erp.cdat.informes.movimientos_por_valor.dto.CdatMovimientosPorValorResponseDTO;
 import co.assip.erp.seguridad.autorizacion.AccessValidator;
 import co.assip.erp.seguridad.auditoria.LogEventoService;
 import co.assip.erp.seguridad.sesion.UsuarioSesionService;
@@ -9,7 +10,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.*;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 import java.math.BigDecimal;
 
 @RestController
@@ -21,28 +23,79 @@ public class CdatMovimientosPorValorController {
     private final UsuarioSesionService sesion;
     private final AccessValidator accessValidator;
     private final LogEventoService logEventoService;
+
     private void validar() {
-        Usuario u=new Usuario(); u.setIdUsuario(sesion.idUsuario());
-        accessValidator.validarAcceso(u,"CDAT_INFORMES_VIEW");
+        Usuario usuario = new Usuario();
+        usuario.setIdUsuario(sesion.idUsuario());
+        accessValidator.validarAcceso(usuario, "CDAT_INFORMES_VIEW");
     }
+
     @GetMapping("/agencias")
-    public List<Map<String,Object>> agencias() { validar(); return service.agencias(); }
+    public List<Map<String, Object>> agencias() {
+        validar();
+        return service.agencias();
+    }
+
     @PostMapping("/consultar")
-    public CdatMovimientosPorValorResponseDTO consultar(@RequestBody CdatMovimientosPorValorRequestDTO r,HttpServletRequest http) {
-        validar(); var resultado=service.consultar(r);
-        registrar(resultado,"CONSULTAR MOVIMIENTOS POR VALOR CDAT",http); return resultado;
+    public CdatMovimientosPorValorResponseDTO consultar(
+            @RequestBody CdatMovimientosPorValorRequestDTO solicitud,
+            HttpServletRequest http) {
+        validar();
+        var resultado = service.consultar(solicitud);
+        registrar(resultado, "CONSULTAR MOVIMIENTOS POR VALOR CDAT", http);
+        return resultado;
     }
+
     @PostMapping("/pdf")
-    public ResponseEntity<byte[]> pdf(@RequestBody CdatMovimientosPorValorRequestDTO r,HttpServletRequest http) {
-        validar(); var resultado=service.consultar(r); byte[] bytes=pdf.generar(resultado);
-        registrar(resultado,"GENERAR PDF MOVIMIENTOS POR VALOR CDAT",http);
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).header("Content-Disposition","attachment; filename=movimientos_por_valor_cdat.pdf").body(bytes);
+    public ResponseEntity<byte[]> pdf(
+            @RequestBody CdatMovimientosPorValorRequestDTO solicitud,
+            HttpServletRequest http) {
+        validar();
+        var resultado = service.consultar(solicitud);
+        byte[] bytes = pdf.generar(resultado);
+        registrar(resultado, "GENERAR PDF MOVIMIENTOS POR VALOR CDAT", http);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header("Content-Disposition", "attachment; filename=movimientos_por_valor_cdat.pdf")
+                .body(bytes);
     }
-    private void registrar(CdatMovimientosPorValorResponseDTO r,String accion,HttpServletRequest http) {
-        var s=r.solicitud();
-        String agencia=s.idAgencia()==null?"TODAS AUTORIZADAS":service.agencias().stream().filter(a->s.idAgencia().equals(((Number)a.get("id_agencia")).intValue())).map(a->a.get("codigo_agencia").toString()).findFirst().orElse("AUTORIZADA");
-        String d="Valor buscado="+s.valor()+" | Movimientos="+r.actual().size()+" | Agencia="+agencia+" | Desde="+s.desde()+" | Hasta="+s.hasta()+" | CDAT="+r.actual().stream().map(x->x.get("id_cuenta_cdat")).distinct().count();
-        for(String k:List.of("debitos","creditos","neto")) d+=" | "+k+"="+r.actual().stream().map(x->new BigDecimal(x.get(k).toString())).reduce(BigDecimal.ZERO,BigDecimal::add);
-        logEventoService.registrarEvento(sesion.idUsuario(),"CDAT",accion,d,http);
+
+    // Revalida los filtros y registra la exportación solicitada por el frontend.
+    @PostMapping("/auditoria-excel")
+    public ResponseEntity<Void> auditarExcel(
+            @RequestBody CdatMovimientosPorValorRequestDTO solicitud,
+            HttpServletRequest http) {
+        validar();
+        var resultado = service.consultar(solicitud);
+        registrar(resultado, "EXPORTAR EXCEL MOVIMIENTOS POR VALOR CDAT", http);
+        return ResponseEntity.noContent().build();
+    }
+
+    private void registrar(CdatMovimientosPorValorResponseDTO resultado,
+                           String accion, HttpServletRequest http) {
+        var solicitud = resultado.solicitud();
+        String agencia = solicitud.idAgencia() == null ? "TODAS AUTORIZADAS" :
+                service.agencias().stream()
+                        .filter(a -> solicitud.idAgencia().equals(((Number) a.get("id_agencia")).intValue()))
+                        .map(a -> a.get("codigo_agencia").toString())
+                        .findFirst().orElse("AUTORIZADA");
+        long certificados = resultado.actual().stream()
+                .map(x -> x.get("id_cuenta_cdat")).distinct().count();
+        String descripcion = "Valor buscado=" + solicitud.valor()
+                + " | Movimientos=" + resultado.actual().size()
+                + " | Agencia=" + agencia
+                + " | Desde=" + solicitud.desde()
+                + " | Hasta=" + solicitud.hasta()
+                + " | CDAT=" + certificados
+                + " | Débitos=" + sumar(resultado, "debitos")
+                + " | Créditos=" + sumar(resultado, "creditos")
+                + " | Movimiento neto=" + sumar(resultado, "neto");
+        logEventoService.registrarEvento(sesion.idUsuario(), "CDAT", accion, descripcion, http);
+    }
+
+    private BigDecimal sumar(CdatMovimientosPorValorResponseDTO resultado, String campo) {
+        return resultado.actual().stream()
+                .map(x -> new BigDecimal(x.get(campo).toString()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

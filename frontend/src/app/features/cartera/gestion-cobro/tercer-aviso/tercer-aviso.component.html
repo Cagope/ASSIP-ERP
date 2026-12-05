@@ -1,0 +1,192 @@
+<section class="pagina">
+  <h2>Gestión de cobro — Carta de tercer aviso</h2>
+  <fieldset [disabled]="ocupado">
+    <legend>Filtros de consulta</legend>
+    <form (ngSubmit)="consultar()">
+      <div class="filtros">
+        <label>Agencia
+          <select name="agencia" [(ngModel)]="agencia" (ngModelChange)="invalidar()">
+            <option [ngValue]="null">Seleccione</option>
+            <option *ngFor="let a of agencias" [ngValue]="a.id_agencia">
+              {{ a.codigo_agencia }} — {{ a.nombre_agencia }}
+            </option>
+          </select>
+        </label>
+        <label>Fecha del proceso
+          <input type="date" [value]="corte" readonly>
+        </label>
+        <label>Fecha límite para presentarse
+          <input type="date" name="plazo" [(ngModel)]="plazo" required>
+        </label>
+        <label>Documento, asociado o pagaré
+          <input name="buscar" [(ngModel)]="buscar" (ngModelChange)="invalidar()"
+                 placeholder="Vacío: listado general en mora">
+        </label>
+      </div>
+      <div class="acciones">
+        <button class="btn-consultar" type="submit" [disabled]="agencia === null">Consultar</button>
+        <button type="button" class="btn-limpiar" (click)="buscar = ''; invalidar()">Limpiar</button>
+      </div>
+    </form>
+  </fieldset>
+  <p *ngIf="ocupado">Procesando información...</p>
+  <p *ngIf="mensaje" role="status">{{ mensaje }}</p>
+  <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+  <section class="bloque" *ngIf="cartasGeneradas as cartas">
+    <h3>Cartas generadas — Pagaré {{ cartas.pagare }}</h3>
+    <p>Carta individual generada.</p>
+    <div class="acciones">
+      <button type="button" class="btn-consultar" (click)="descargarCarta(cartas.consolidado)">Descargar PDF</button>
+      <button type="button" class="btn-limpiar" (click)="cartasGeneradas = null">Cerrar</button>
+    </div>
+  </section>
+  <section class="bloque" *ngIf="bloqueGenerado as bloque">
+    <h3>Cartas en bloque generadas</h3>
+    <p>{{ bloque.creditos }} créditos | {{ bloque.cantidad }} cartas</p>
+    <p>Si el navegador bloquea las descargas automáticas, utilice estos botones. No se registrarán nuevas gestiones.</p>
+    <div class="acciones">
+      <button type="button" class="btn-consultar" (click)="descargarCarta(bloque.cartas)">PDF de cartas</button>
+      <button type="button" class="btn-consultar" (click)="descargarCarta(bloque.control)">Listado para firmas</button>
+      <button type="button" class="btn-limpiar" (click)="bloqueGenerado = null">Cerrar</button>
+    </div>
+  </section>
+  <ng-container *ngIf="resultado">
+    <div class="bloque filtros">
+      <label>Línea de crédito
+        <select [(ngModel)]="linea" (ngModelChange)="cambiarFiltros()">
+          <option value="">TODAS</option>
+          <option *ngFor="let l of lineas" [value]="l.codigo_linea_credito">{{ l.nombre_linea_credito }}</option>
+        </select>
+      </label>
+      <label>Zona
+        <select [(ngModel)]="zona" (ngModelChange)="cambiarFiltros()">
+          <option value="">TODAS</option>
+          <option *ngFor="let z of zonas" [value]="z">{{ z }}</option>
+        </select>
+      </label>
+    </div>
+    <div class="bloque filtros">
+      <label>Municipio
+        <select [(ngModel)]="municipio" (ngModelChange)="cambiarFiltros()" [disabled]="ocupado">
+          <option value="">TODOS</option>
+          <option *ngFor="let m of municipios" [value]="m">{{ m }}</option>
+        </select>
+      </label>
+      <label>Subzona
+        <select [(ngModel)]="subzona" (ngModelChange)="cambiarFiltros()" [disabled]="ocupado">
+          <option value="">TODAS</option>
+          <option *ngFor="let s of subzonas" [value]="s">{{ s }}</option>
+        </select>
+      </label>
+    </div>
+    <div class="bloque filtros">
+      <label>Estado del cálculo
+        <select [(ngModel)]="estadoCalculo" (ngModelChange)="cambiarFiltros()" [disabled]="ocupado">
+          <option value="">TODOS</option>
+          <option value="correctos">CÁLCULO CORRECTO</option>
+          <option value="errores">CON ERRORES DE CÁLCULO</option>
+        </select>
+      </label>
+    </div>
+    <div class="acciones">
+      <button type="button" class="btn-registrar" (click)="abrirBloque()"
+              [disabled]="ocupado || !!buscar.trim() || !seleccionadosBloque.length">
+        Generar cartas en bloque
+      </button>
+    </div>
+    <section class="bloque" *ngIf="bloqueAbierto">
+      <h3>Generación de cartas en bloque</h3>
+      <p>Créditos: {{ seleccionadosBloque.length }} | Total cartas: {{ cantidadBloque }}</p>
+      <p>Orden: municipio / zona / subzona / destinatario.</p>
+      <label>Observación
+        <textarea [(ngModel)]="observacionBloque" rows="3" maxlength="1900" [disabled]="ocupado"></textarea>
+      </label>
+      <div class="acciones">
+        <button type="button" class="btn-registrar" (click)="guardarBloque()"
+                [disabled]="ocupado || !plazoValido || !observacionBloque.trim()">Guardar y generar cartas en bloque</button>
+        <button type="button" class="btn-limpiar" (click)="bloqueAbierto = false" [disabled]="ocupado">Cancelar</button>
+      </div>
+    </section>
+    <div class="indicadores">
+      <div>Créditos consultados<strong>{{ filasUbicacion.length }}</strong></div>
+      <div>Habilitados<strong class="calculo-ok">{{ habilitados }}</strong></div>
+      <div>Con errores de cálculo<strong class="calculo-error">{{ erroresCalculo }}</strong></div>
+      <div>Completamente gestionados hoy<strong>{{ gestionados }}</strong></div>
+      <div>Seleccionados<strong>{{ seleccion.size }}</strong></div>
+    </div>
+    <p class="aviso">Capital e intereses estimados. No constituyen liquidación de pago.</p>
+    <div class="bloque tabla">
+      <table>
+        <thead>
+          <tr>
+            <th><input type="checkbox" aria-label="Seleccionar todos" [disabled]="ocupado || !!buscar.trim() || bloqueAbierto || !habilitados || estadoCalculo === 'errores'" [checked]="todosMarcados" (change)="marcarTodos($any($event.target).checked)"></th>
+            <th>Agencia</th><th>Línea</th><th>Pagaré</th><th>Documento</th><th>Asociado</th>
+            <th>Dirección</th><th>Municipio</th><th>Zona</th><th>Subzona</th><th>Teléfono</th>
+            <th>Mora</th><th>Saldo</th><th>Capital estimado</th><th>Interés estimado</th>
+            <th>Subtotal estimado</th><th>Estado cálculo</th><th>Último aviso</th><th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let f of filas" [class.fila-error]="!calculoCorrecto(f)">
+            <td><input type="checkbox" [attr.aria-label]="'Seleccionar pagaré ' + f.pagare" [disabled]="ocupado || !!buscar.trim() || bloqueAbierto || !elegible(f)" [checked]="seleccion.has(f.id_cartera_credito)" (change)="marcar(f, $any($event.target).checked)"></td>
+            <td>{{ f.codigo_agencia }}</td><td>{{ f.nombre_linea_credito }}</td>
+            <td>{{ f.pagare }}</td><td>{{ f.documento }}</td><td>{{ f.asociado }}</td>
+            <td>{{ f.direccion || '—' }}</td><td>{{ f.nombre_ciudad || '—' }}</td>
+            <td>{{ f.nombre_zona || '—' }}</td><td>{{ f.nombre_sub_zona || '—' }}</td>
+            <td>{{ f.celular_uno || f.celular_dos || f.telefono || '—' }}</td>
+            <td>{{ f.dias_mora }}</td><td class="moneda">{{ f.saldo_actual | number:'1.2-2' }}</td>
+            <td class="moneda">{{ f.capital_vencido == null ? '—' : (f.capital_vencido | number:'1.2-2') }}</td>
+            <td class="moneda">{{ f.interes_corriente_estimado == null ? '—' : (f.interes_corriente_estimado | number:'1.2-2') }}</td>
+            <td class="moneda" [title]="f.alerta_calculo || ''">{{ f.subtotal_estimado == null ? '—' : (f.subtotal_estimado | number:'1.2-2') }}</td>
+            <td class="estado-calculo">
+              <span *ngIf="calculoCorrecto(f)" class="calculo-ok">Correcto</span>
+              <ng-container *ngIf="!calculoCorrecto(f)">
+                <strong class="calculo-error">Error de cálculo</strong>
+                <small>{{ f.alerta_calculo || 'Importes no disponibles.' }}</small>
+              </ng-container>
+            </td>
+            <td>{{ f.ultimo_tercer_aviso || 'Sin aviso' }}</td>
+            <td><button type="button" class="btn-limpiar" [disabled]="ocupado" (click)="seleccionado = f; gestionando = false">Titular y codeudores</button>
+              <button type="button" class="btn-registrar" [disabled]="ocupado || !elegible(f)" (click)="gestionar(f)">Gestionar</button></td>
+          </tr>
+          <tr *ngIf="!filas.length"><td colspan="19">No hay créditos para los filtros seleccionados.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <section class="bloque" *ngIf="seleccionado as f">
+      <h3>Titular y codeudores — Pagaré {{ f.pagare }}</h3>
+      <div class="tabla">
+        <table>
+          <thead><tr><th>Tipo</th><th>Documento</th><th>Nombre</th><th>Dirección</th><th>Municipio</th><th>Zona</th><th>Subzona</th><th>Teléfono</th><th>Estado</th><th>Acción</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let d of destinatarios(f); let i = index">
+              <td>{{ i === 0 ? 'Titular' : 'Codeudor' }}</td><td>{{ d.documento }}</td><td>{{ d.asociado }}</td>
+              <td>{{ d.direccion || '—' }}</td><td>{{ d.nombre_ciudad || '—' }}</td>
+              <td>{{ d.nombre_zona || '—' }}</td><td>{{ d.nombre_sub_zona || '—' }}</td>
+              <td>{{ d.celular_uno || d.celular_dos || d.telefono || '—' }}</td>
+              <td>{{ d.gestionado_hoy ? 'Generada hoy' : 'Pendiente' }}</td>
+              <td>
+                <button type="button" class="btn-registrar" *ngIf="gestionando"
+                        [disabled]="ocupado || d.gestionado_hoy || !plazoValido || !calculoCorrecto(f) || !observacion.trim()"
+                        (click)="guardarIndividual(d)">Generar carta</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div *ngIf="gestionando" class="confirmacion">
+        <p class="aviso" *ngIf="f.dias_mora < 61 || f.dias_mora > 90">
+          Crédito fuera del rango habitual de tercer aviso. Verifique antes de continuar.
+        </p>
+        <label>Observación
+          <textarea [(ngModel)]="observacion" rows="3" maxlength="1900" [disabled]="ocupado"></textarea>
+        </label>
+        <p>Seleccione el botón Generar carta del destinatario correspondiente.</p>
+      </div>
+      <div class="acciones">
+        <button type="button" class="btn-limpiar" [disabled]="ocupado"
+                (click)="seleccionado = null; gestionando = false">Cerrar</button>
+      </div>
+    </section>
+  </ng-container>
+</section>

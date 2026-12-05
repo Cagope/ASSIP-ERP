@@ -1,0 +1,149 @@
+// Contenedor y filtros del informe.
+.informe {
+  padding: 20px;
+  color: #24352b;
+}
+
+h2 {
+  margin: 0;
+}
+
+.subtitulo {
+  color: #64748b;
+  margin: 4px 0 18px;
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  border: 1px solid #d5ddd7;
+  border-radius: 8px;
+  padding: 16px;
+  min-width: 0;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+
+input,
+select {
+  border: 1px solid #cbd5df;
+  border-radius: 5px;
+  padding: 9px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.acciones {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: 0;
+  border-radius: 5px;
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.excel {
+  background: #17643c;
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.error {
+  color: #b91c1c;
+}
+
+// Indicadores calculados por el backend sobre el universo completo.
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid #d5ddd7;
+  border-radius: 8px;
+  background: #f8faf9;
+}
+
+.indicador span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.indicador strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+// Vista previa con encabezados fijos y desplazamiento horizontal.
+.tabla {
+  overflow: auto;
+  max-height: 60vh;
+  border: 1px solid #d5ddd7;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+
+th,
+td {
+  padding: 8px 12px;
+  white-space: nowrap;
+  border-bottom: 1px solid #e2e8e4;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: #17643c;
+  color: white;
+  text-align: left;
+}
+
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .filtros {
+    grid-template-columns: 1fr;
+  }
+}
+
+th {
+  text-transform: uppercase;
+}

@@ -3,7 +3,7 @@
   <div class="page-header">
     <div>
       <h2>Estadísticos CDAT</h2>
-      <small>Informe gerencial y comparativo de captación CDAT.</small>
+      <small>Informe estadístico de captación CDAT.</small>
     </div>
   </div>
 
@@ -18,24 +18,27 @@
 
     <div class="filters-toolbar">
       <div class="f-row">
-        <label>Fecha corte actual</label>
-        <input type="date" [(ngModel)]="fechaCorteActual">
+        <label>Modalidad</label>
+        <select [(ngModel)]="actual" (ngModelChange)="cambiarFiltro()" [disabled]="cargando || cargandoDetalle">
+          <option [ngValue]="true">A la fecha</option>
+          <option [ngValue]="false">Por corte</option>
+        </select>
       </div>
-
       <div class="f-row">
-        <label>Fecha corte anterior</label>
-        <input type="date" [(ngModel)]="fechaCorteAnterior">
+        <label>Fecha de corte</label>
+        <input type="date" [(ngModel)]="fechaCorteActual" (ngModelChange)="cambiarFiltro()" [disabled]="actual || cargando || cargandoDetalle">
       </div>
 
       <div class="form-actions filters-actions">
-        <button type="button" class="btn btn--primary" (click)="consultar()">CONSULTAR</button>
-        <button type="button" class="btn btn--secondary" (click)="imprimir()">IMPRIMIR</button>
-        <button type="button" class="btn btn--secondary" (click)="exportarExcel()">EXPORTAR EXCEL</button>
+        <button type="button" class="btn btn--primary" [disabled]="cargando || cargandoDetalle" (click)="consultar()">CONSULTAR</button>
+        <button type="button" class="btn btn--secondary" [disabled]="!resumen || cargando" (click)="imprimir()">IMPRIMIR</button>
+        <button type="button" class="btn btn--secondary" [disabled]="!resumen || cargando" (click)="exportarExcel()">EXPORTAR EXCEL</button>
         <button type="button" class="btn btn--secondary" (click)="volver()">VOLVER</button>
       </div>
     </div>
   </div>
 
+  <p *ngIf="error" role="alert">{{ error }}</p>
   <!-- RESUMEN EJECUTIVO -->
   <div class="card">
     <div class="section-header">

@@ -1,0 +1,157 @@
+<div class="page">
+  <app-header-actions
+    titulo="Sobrantes y Faltantes de Caja"
+    [mostrarNuevo]="false"
+    [mostrarImprimir]="false"
+    [mostrarExportar]="false">
+  </app-header-actions>
+
+  <div class="card">
+    <form class="filtros filtros-estandar" (ngSubmit)="buscar()">
+      <div class="f-row">
+        <label for="agencia">AGENCIA</label>
+        <select id="agencia" name="agencia" [(ngModel)]="filtros.agencia"
+          (ngModelChange)="actualizarCajas()" [disabled]="ocupado">
+          <option [ngValue]="0">TODAS</option>
+          <option *ngFor="let a of agencias" [ngValue]="a.idAgencia">
+            {{ a.codigoAgencia }} - {{ a.nombreAgencia }}
+          </option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="caja">CAJA</label>
+        <select id="caja" name="caja" [(ngModel)]="filtros.caja"
+          (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option [ngValue]="0">TODAS</option>
+          <option *ngFor="let c of cajas" [ngValue]="c.idCaja">
+            {{ etiquetaCaja(c) }}
+          </option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="tipo">TIPO DE NOVEDAD</label>
+        <select id="tipo" name="tipo" [(ngModel)]="filtros.tipo"
+          (ngModelChange)="invalidar()" [disabled]="ocupado">
+          <option value="TODOS">TODOS</option>
+          <option value="SOBRANTE_CAJA">SOBRANTES</option>
+          <option value="FALTANTE_CAJA">FALTANTES</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <label for="fechaInicial">FECHA INICIAL</label>
+        <input id="fechaInicial" name="fechaInicial" type="date"
+          [(ngModel)]="filtros.fechaInicial" (ngModelChange)="invalidar()"
+          [disabled]="ocupado" required>
+      </div>
+      <div class="f-row">
+        <label for="fechaFinal">FECHA FINAL</label>
+        <input id="fechaFinal" name="fechaFinal" type="date"
+          [(ngModel)]="filtros.fechaFinal" (ngModelChange)="invalidar()"
+          [disabled]="ocupado" required>
+      </div>
+      <div class="f-row">
+        <label for="cajero">DOCUMENTO DEL CAJERO</label>
+        <input id="cajero" name="cajero" type="text"
+          [(ngModel)]="filtros.cajero" (ngModelChange)="invalidar()"
+          [disabled]="ocupado" placeholder="TODOS">
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary"
+          [disabled]="ocupado || !agencias.length">CONSULTAR</button>
+        <button type="button" class="btn btn--secondary" (click)="exportar('excel')"
+          [disabled]="ocupado || !resultado?.filas?.length">EXPORTAR EXCEL</button>
+        <button type="button" class="btn btn--secondary" (click)="exportar('pdf')"
+          [disabled]="ocupado || !resultado?.filas?.length">EXPORTAR PDF</button>
+      </div>
+    </form>
+  </div>
+  <div class="loading" *ngIf="cargandoFiltros">Cargando filtros...</div>
+  <div class="loading" *ngIf="cargando">Consultando...</div>
+  <div class="loading" *ngIf="exportando">Exportando...</div>
+  <div class="error" *ngIf="error" role="alert">{{ error }}</div>
+
+  <ng-container *ngIf="resultado as r">
+    <div class="card resultado">
+      <section class="resumen">
+        <h3>Resumen del informe</h3>
+        <div class="cards">
+          <div class="card green">
+            <div class="label">TOTAL SOBRANTES</div>
+            <div class="value right">{{ r.sobrantes | number:'1.2-2' }}</div>
+            <div class="note">{{ r.cantidadSobrantes }} movimientos</div>
+          </div>
+          <div class="card red">
+            <div class="label">TOTAL FALTANTES</div>
+            <div class="value right">{{ r.faltantes | number:'1.2-2' }}</div>
+            <div class="note">{{ r.cantidadFaltantes }} movimientos</div>
+          </div>
+          <div class="card blue">
+            <div class="label">DIFERENCIA NETA</div>
+            <div class="value right">{{ r.diferencia | number:'1.2-2' }}</div>
+          </div>
+          <div class="card gray">
+            <div class="label">TOTAL NOVEDADES</div>
+            <div class="value right">{{ r.filas.length | number:'1.0-0' }}</div>
+          </div>
+        </div>
+        <p class="note">Valor absoluto de novedades: {{ r.valorAbsoluto | number:'1.2-2' }}</p>
+      </section>
+    </div>
+    <div class="card resultado">
+      <h3>Detalle de movimientos</h3>
+      <div class="empty" *ngIf="!r.filas.length">No se encontraron movimientos.</div>
+      <div class="table-container" *ngIf="r.filas.length">
+        <table class="tabla-detalle">
+          <thead>
+            <tr>
+              <th>FECHA CONTABLE</th>
+              <th>AGENCIA</th>
+              <th>NOMBRE AGENCIA</th>
+              <th>CAJA</th>
+              <th>NOMBRE CAJA</th>
+              <th>DOCUMENTO CAJERO</th>
+              <th>CAJERO</th>
+              <th>TIPO COMPROBANTE</th>
+              <th>COMPROBANTE</th>
+              <th>CONCEPTO</th>
+              <th class="right">SOBRANTE</th>
+              <th class="right">FALTANTE</th>
+              <th>ESTADO</th>
+              <th>USUARIO</th>
+              <th>FUNCIONARIO REGISTRO</th>
+              <th>FECHA REGISTRO</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let f of r.filas">
+              <td>{{ f.fecha_contable }}</td>
+              <td>{{ f.codigo_agencia }}</td>
+              <td>{{ f.nombre_agencia }}</td>
+              <td>{{ f.codigo_caja }}</td>
+              <td>{{ f.nombre_caja }}</td>
+              <td>{{ f.documento_cajero || 'NO IDENTIFICADO' }}</td>
+              <td>{{ f.nombre_cajero || 'NO IDENTIFICADO' }}</td>
+              <td>{{ f.tipo_comprobante }}</td>
+              <td>{{ f.numero_comprobante }}</td>
+              <td>{{ f.concepto }}</td>
+              <td class="right">{{ f.sobrante | number:'1.2-2' }}</td>
+              <td class="right">{{ f.faltante | number:'1.2-2' }}</td>
+              <td>{{ f.estado }}</td>
+              <td>{{ f.usuario_registro }}</td>
+              <td>{{ f.funcionario_registro }}</td>
+              <td>{{ f.fecha_registro }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="10">TOTALES</th>
+              <th class="right">{{ r.sobrantes | number:'1.2-2' }}</th>
+              <th class="right">{{ r.faltantes | number:'1.2-2' }}</th>
+              <th colspan="4"></th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </ng-container>
+</div>

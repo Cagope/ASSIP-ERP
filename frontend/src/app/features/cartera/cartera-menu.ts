@@ -188,6 +188,87 @@ export const carteraMenu = {
         }
       ]
     },
+
+    // =========================================================
+    // GESTIÓN DE COBRO
+    // =========================================================
+    {
+      label: 'Gestión de Cobro',
+      children: [
+        {
+          label: 'Llamadas',
+          route: '/cartera/gestion-cobro/llamadas',
+          permiso: 'CARTERA_GESTION_COBRO_VIEW'
+        },
+        {
+          label: 'Carta primer aviso',
+          route: '/cartera/gestion-cobro/primer-aviso',
+          permiso: 'CARTERA_GESTION_COBRO_VIEW'
+        },
+        {
+          label: 'Carta segundo aviso',
+          route: '/cartera/gestion-cobro/segundo-aviso',
+          permiso: 'CARTERA_GESTION_COBRO_VIEW'
+        },
+        {
+          label: 'Carta tercer aviso',
+          route: '/cartera/gestion-cobro/tercer-aviso',
+          permiso: 'CARTERA_GESTION_COBRO_VIEW'
+        },
+        {
+          label: 'Cobro Prejurídico',
+          route: '/cartera/gestion-cobro/prejuridico',
+          permiso: 'CARTERA_GESTION_COBRO_VIEW'
+        },
+        {
+          label: 'Abogados',
+          route: '/cartera/gestion-cobro/abogados',
+          permiso: 'CARTERA_ABOGADOS_ADMIN',
+          roles: ['ADMIN', 'JEFE_CARTERA']
+        },
+        {
+          label: 'Informes',
+          children: [
+            {
+              label: 'Gestiones de cobro entre fechas',
+              route: '/cartera/gestion-cobro/informes/entre-fechas',
+              permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW'
+            },
+            {
+              label: 'Historial de gestión de cobro',
+              route: '/cartera/gestion-cobro/informes/historial',
+              permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW'
+            },
+            {
+              label: 'Gestión de cobro por funcionario',
+              route: '/cartera/gestion-cobro/informes/por-funcionario',
+              permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW'
+            },
+            {
+              label: 'Resultados y seguimiento de llamadas',
+              route: '/cartera/gestion-cobro/informes/resultados-llamadas',
+              permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW'
+            },
+            {
+              label: 'Seguimiento a cartas de cobro',
+              route: '/cartera/gestion-cobro/informes/seguimiento-cartas',
+              permiso: 'CARTERA_GESTION_COBRO_INFORMES_VIEW'
+            }
+          ]
+        },
+        {
+          label: 'Cobro Preventivo',
+          children: [
+            {
+              label: 'Cuotas a Vencer',
+              route: '/cartera/gestion-cobro/preventivo',
+              permiso: 'CARTERA_GESTION_COBRO_VIEW'
+            }
+          ]
+        }
+      ]
+    },
+
     // =========================================================
     // ANÁLISIS DE CARTERA
     // =========================================================

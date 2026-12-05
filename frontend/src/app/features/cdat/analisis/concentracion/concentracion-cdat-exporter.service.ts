@@ -31,13 +31,16 @@ export class ConcentracionCdatExporterService {
   exportarInforme(
     resumen: ConcentracionCdatResumen,
     ranking: ConcentracionCdatDepositante[],
-    nombreAgencia: string
-  ): void {
+    nombreAgencia: string,
+    actual: boolean
+  ): Promise<void> {
 
-    this.excelExport.exportar({
+    nombreAgencia = `${nombreAgencia} | ${actual ? "A la fecha" : "Por corte"}`;
+
+    return this.excelExport.exportar({
 
       nombreArchivo:
-        `concentracion-cdat-${resumen.fechaCorte}.xlsx`,
+        `concentracion-cdat-${actual ? "actual" : "corte"}-${resumen.fechaCorte}.xlsx`,
 
       hojas: [
 
@@ -66,13 +69,16 @@ export class ConcentracionCdatExporterService {
     fechaCorte: string,
     nombreAgencia: string,
     depositante: ConcentracionCdatDepositante,
-    detalle: ConcentracionCdatDetalle[]
-  ): void {
+    detalle: ConcentracionCdatDetalle[],
+    actual: boolean
+  ): Promise<void> {
 
-    this.excelExport.exportar({
+    nombreAgencia = `${nombreAgencia} | ${actual ? "A la fecha" : "Por corte"}`;
+
+    return this.excelExport.exportar({
 
       nombreArchivo:
-        `concentracion-cdat-${depositante.documento}-${fechaCorte}.xlsx`,
+        `concentracion-cdat-${actual ? "actual" : "corte"}-${depositante.documento}-${fechaCorte}.xlsx`,
 
       hojas: [
 

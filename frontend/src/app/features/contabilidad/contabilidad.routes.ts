@@ -10,6 +10,78 @@ import { INFORMES_ESPECIALES_ROUTES } from './informes/especiales/informes-espec
  */
 export const CONTABILIDAD_ROUTES: Routes = [
   {
+    path: 'dian/exogena/formato-1001',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_VIEW' },
+    loadChildren: () => import('./dian/exogena/formato-1001/formato-1001.routes')
+      .then(m => m.FORMATO_1001_ROUTES)
+  },
+  {
+    path: 'dian/exogena/formato-1007',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_VIEW' },
+    loadChildren: () => import('./dian/exogena/formato-1007/formato-1007.routes')
+      .then(m => m.FORMATO_1007_ROUTES)
+  },
+  {
+    path: 'dian/exogena/formato-1008',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_VIEW' },
+    loadChildren: () => import('./dian/exogena/formato-1008/formato-1008.routes')
+      .then(m => m.FORMATO_1008_ROUTES)
+  },
+  {
+    path: 'dian/exogena/formato-1009',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_VIEW' },
+    loadChildren: () => import('./dian/exogena/formato-1009/formato-1009.routes')
+      .then(m => m.FORMATO_1009_ROUTES)
+  },
+  {
+    path: 'dian/exogena/formato-1001-concepto-5059',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_VIEW' },
+    loadChildren: () => import('./dian/exogena/formato-1001-concepto-5059/formato-1001-concepto-5059.routes')
+      .then(m => m.FORMATO_1001_CONCEPTO_5059_ROUTES)
+  },
+  {
+    path: 'dian/exogena/formato-1001-concepto-5063',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_VIEW' },
+    loadChildren: () => import('./dian/exogena/formato-1001-concepto-5063/formato-1001-concepto-5063.routes')
+      .then(m => m.FORMATO_1001_CONCEPTO_5063_ROUTES)
+  },
+  {
+    path: 'dian/exogena/formato-1010-v9',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_VIEW' },
+    loadChildren: () => import('./dian/exogena/formato-1010-v9/formato-1010-v9.routes')
+      .then(m => m.FORMATO_1010_V9_ROUTES)
+  },
+  {
+    path: 'dian/exogena/formato-1019-v9',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_VIEW' },
+    loadChildren: () => import('./dian/exogena/formato-1019-v9/formato-1019-v9.routes')
+      .then(m => m.FORMATO_1019_V9_ROUTES)
+  },
+  {
+    path: 'dian/exogena/formato-1026',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_VIEW' },
+    loadChildren: () => import('./dian/exogena/formato-1026/formato-1026.routes')
+      .then(m => m.FORMATO_1026_ROUTES)
+  },
+  {
+    path: 'dian/herramientas/auxiliar-resumido',
+    canActivate: [permisoGuard],
+    data: { permiso: 'CONTABILIDAD_VIEW' },
+    loadChildren: () =>
+      import('./dian/herramientas/auxiliar-resumido/auxiliar-resumido.routes')
+        .then(m => m.AUXILIAR_RESUMIDO_ROUTES)
+  },
+
+  {
     path: 'dian/exogena/formato-1020-v7',
     canActivate: [permisoGuard],
     data: { permiso: 'CONTABILIDAD_VIEW' },

@@ -31,23 +31,32 @@
 
       <div class="f-row">
         <label>Tipo informe</label>
-        <select [(ngModel)]="tipoInforme">
+        <select [(ngModel)]="tipoInforme" (ngModelChange)="limpiarFiltros()" [disabled]="cargando">
           <option value="NUEVOS">CDAT nuevos</option>
           <option value="CANCELADOS">CDAT cancelados</option>
           <option value="VENCER">Próximos a vencer</option>
           <option value="VENCIDOS">CDAT vencidos</option>
-          <option value="RENOVADOS">CDAT renovados</option>
         </select>
       </div>
 
       <div class="f-row">
         <label>Fecha inicial</label>
-        <input type="date" [(ngModel)]="fechaInicial">
+        <input type="date" [(ngModel)]="fechaInicial" (ngModelChange)="limpiarFiltros()" [disabled]="cargando">
       </div>
 
       <div class="f-row">
         <label>Fecha final</label>
-        <input type="date" [(ngModel)]="fechaFinal">
+        <input type="date" [(ngModel)]="fechaFinal" (ngModelChange)="limpiarFiltros()" [disabled]="cargando">
+      </div>
+
+      <div class="f-row">
+        <label>Agencia</label>
+        <select [(ngModel)]="idAgencia" (ngModelChange)="limpiarFiltros()" [disabled]="cargando">
+          <option [ngValue]="null">Todas las autorizadas</option>
+          @for (a of agencias; track a.id_agencia) {
+            <option [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+          }
+        </select>
       </div>
 
       <div class="form-actions">
@@ -110,7 +119,7 @@
           </div>
 
           <div class="stat-card">
-            <span class="stat-label">Valor total</span>
+            <span class="stat-label">{{ tipoInforme === 'NUEVOS' || tipoInforme === 'CANCELADOS' ? 'Capital de apertura' : 'Saldo actual' }}</span>
             <span class="stat-value">$ {{ resumen.valorTotal | number:'1.0-0' }}</span>
           </div>
 

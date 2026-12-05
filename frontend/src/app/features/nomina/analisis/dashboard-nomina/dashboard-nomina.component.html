@@ -1,0 +1,163 @@
+<main class="dashboard-page">
+  <header class="page-header">
+    <span class="eyebrow">Nómina / Análisis</span>
+    <h1>Dashboard de Nómina</h1>
+    <p>Indicadores de personal y contratos vigentes registrados.</p>
+  </header>
+  <section class="filters card">
+    <label><span>Agencia</span>
+      <select [(ngModel)]="idAgencia" (ngModelChange)="cambiarAgencia()" [disabled]="preparando || cargando">
+        <option [ngValue]="0">Todas las autorizadas</option>
+        @for (a of agencias; track a.id_agencia) {
+          <option [ngValue]="a.id_agencia">{{ a.codigo_agencia }} - {{ a.nombre_agencia }}</option>
+        }
+      </select>
+    </label>
+    <button class="primary" (click)="consultar()" [disabled]="!filtrosListos || cargando">CONSULTAR</button>
+    <button class="secondary-button" (click)="limpiar()" [disabled]="cargando || preparando">LIMPIAR</button>
+  </section>
+  <nav class="dashboard-tabs" aria-label="Análisis de nómina">
+    <button [class.active]="pestana === 'general'" [disabled]="cargando"
+      (click)="seleccionarPestana('general')">General</button>
+    <button [class.active]="pestana === 'salarial'" [disabled]="cargando"
+      (click)="seleccionarPestana('salarial')">Distribución salarial</button>
+    <button [class.active]="pestana === 'alertas'" [disabled]="cargando"
+      (click)="seleccionarPestana('alertas')">Alertas</button>
+  </nav>
+  @if (preparando || cargando) { <p class="message">{{ preparando ? 'Cargando agencias...' : 'Consultando...' }}</p> }
+  @if (error) { <p class="message error">{{ error }}</p> }
+  @if (!filtrosListos && !preparando) { <button class="secondary-button" (click)="cargarAgencias()">REINTENTAR</button> }
+  @if (pestana === 'general') {
+  @if (datos; as d) {
+    <section class="metrics">
+      <div class="metric card"><span>Empleados activos</span><strong>{{ d.empleadosActivos }}</strong></div>
+      <div class="metric card"><span>Contratos activos</span><strong>{{ d.contratosActivos }}</strong></div>
+      <div class="metric card"><span>Salarios base mensuales</span><strong>{{ d.salariosMensuales | currency:'COP':'symbol':'1.0-0' }}</strong></div>
+      <div class="metric card"><span>Salario promedio</span><strong>{{ d.salarioPromedio | currency:'COP':'symbol':'1.2-2' }}</strong></div>
+      <div class="metric card"><span>Agencias</span><strong>{{ d.cantidadAgencias }}</strong></div>
+      <div class="metric card"><span>Empleados inactivos</span><strong>{{ d.empleadosInactivos }}</strong></div>
+      <div class="metric card"><span>Activos sin contrato</span><strong>{{ d.empleadosSinContrato }}</strong></div>
+    </section>
+    <section class="chart-grid">
+      <app-dashboard-nomina-barras titulo="Personal por agencia" [data]="grafica(d.porAgencia)" />
+      <app-dashboard-nomina-donut titulo="Personal por sección" [data]="grafica(d.porSeccion)" />
+      <app-dashboard-nomina-donut titulo="Tipos de contrato" [data]="grafica(d.porTipoContrato)" />
+    </section>
+    <section class="section card">
+      <h3>Resumen por agencia y sección</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Agencia</th><th>Sección</th><th class="number">Empleados</th><th class="number">Contratos</th><th class="number">Salarios base</th></tr></thead>
+        <tbody>@for (g of d.porAgenciaSeccion; track $index) {
+          <tr><td>{{ g.codigoAgencia }}</td><td>{{ g.nombre }}</td><td class="number">{{ g.empleados }}</td><td class="number">{{ g.contratos }}</td><td class="number">{{ g.salarios | currency:'COP':'symbol':'1.0-0' }}</td></tr>
+        }</tbody>
+      </table></div>
+    </section>
+  }
+  }
+  @if (pestana === 'salarial') {
+  @if (salarial; as s) {
+    <section class="metrics">
+      <div class="metric card"><span>Empleados con contrato</span><strong>{{ s.empleados }}</strong></div>
+      <div class="metric card"><span>Contratos activos</span><strong>{{ s.contratos }}</strong></div>
+      <div class="metric card"><span>Salarios base mensuales</span><strong>{{ s.salariosMensuales | currency:'COP':'symbol':'1.0-0' }}</strong></div>
+      <div class="metric card"><span>Salario promedio</span><strong>{{ s.salarioPromedio | currency:'COP':'symbol':'1.2-2' }}</strong></div>
+      <div class="metric card"><span>Salario mínimo registrado</span><strong>{{ s.salarioMinimo | currency:'COP':'symbol':'1.0-0' }}</strong></div>
+      <div class="metric card"><span>Salario máximo registrado</span><strong>{{ s.salarioMaximo | currency:'COP':'symbol':'1.0-0' }}</strong></div>
+    </section>
+    <section class="chart-grid">
+      <app-dashboard-nomina-barras titulo="Salarios por agencia" subtitulo="Pesos colombianos" [data]="graficaSalarios(s.porAgencia)" />
+      <app-dashboard-nomina-donut titulo="Participación salarial por sección" subtitulo="Pesos colombianos" [data]="graficaSalarios(s.porSeccion)" />
+      <app-dashboard-nomina-barras titulo="Salarios por cargo" subtitulo="Pesos colombianos" [data]="graficaSalarios(s.porCargo)" />
+      @if (s.smmlv && s.smmlv > 0) {
+        <app-dashboard-nomina-barras titulo="Empleados por rango salarial" subtitulo="Cantidad de empleados por SMMLV" [data]="grafica(s.porRango)" />
+      }
+    </section>
+    @if (!s.smmlv || s.smmlv <= 0) {
+      <p class="message">No existe un SMMLV vigente para calcular los rangos salariales.</p>
+    } @else {
+      <p class="message">SMMLV de referencia: {{ s.smmlv | currency:'COP':'symbol':'1.0-0' }}</p>
+    }
+    <section class="section card">
+      <h3>Distribución salarial por sección</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>Sección</th><th class="number">Empleados</th><th class="number">Salarios base</th><th class="number">Participación</th></tr>
+          </thead>
+          <tbody>
+            @for (g of s.porSeccion; track $index) {
+              <tr>
+                <td>{{ g.nombre }}</td>
+                <td class="number">{{ g.empleados }}</td>
+                <td class="number">{{ g.salarios | currency:'COP':'symbol':'1.0-0' }}</td>
+                <td class="number">{{ participacion(g.salarios, s.salariosMensuales) | number:'1.2-2' }} %</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+  }
+  @if (pestana === 'alertas') {
+    @if (alertas; as a) {
+      <section class="metrics">
+        <button type="button" class="metric card alerta-metrica"
+          [class.alerta-seleccionada]="!filtroAlerta"
+          (click)="filtroAlerta = ''">
+          <span>Total de alertas</span>
+          <strong>{{ a.totalAlertas }}</strong>
+        </button>
+        @for (tipo of tiposAlerta; track tipo.codigo) {
+          <button type="button" class="metric card alerta-metrica"
+            [class.alerta-seleccionada]="filtroAlerta === tipo.codigo"
+            [class.alerta-activa]="(a.resumen[tipo.codigo] ?? 0) > 0"
+            (click)="filtroAlerta = tipo.codigo">
+            <span>{{ tipo.nombre }}</span>
+            <strong>{{ a.resumen[tipo.codigo] ?? 0 }}</strong>
+          </button>
+        }
+      </section>
+      <section class="section card">
+        <h3>{{ filtroAlerta ? nombreAlerta(filtroAlerta) : 'Detalle de alertas' }}</h3>
+        <p>Registros: {{ detalleAlertas.length }}. Un empleado puede tener varias alertas.</p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Agencia</th>
+                <th>Documento</th>
+                <th>Empleado</th>
+                <th>Cargo</th>
+                <th>Alerta</th>
+                <th>Prioridad</th>
+                <th>Fecha final</th>
+                <th class="number">Días</th>
+                <th>Observación</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of detalleAlertas; track $index) {
+                <tr>
+                  <td>{{ fila.agencia }}</td>
+                  <td>{{ fila.documento }}</td>
+                  <td>{{ fila.nombre }}</td>
+                  <td>{{ fila.cargo }}</td>
+                  <td>{{ nombreAlerta(fila.codigo) }}</td>
+                  <td [class.prioridad-alta]="fila.prioridad === 'ALTA'"
+                    [class.prioridad-media]="fila.prioridad === 'MEDIA'">{{ fila.prioridad }}</td>
+                  <td>{{ fila.fecha ? (fila.fecha | date:'dd/MM/yyyy') : '—' }}</td>
+                  <td class="number">{{ fila.dias ?? '—' }}</td>
+                  <td>{{ fila.observacion }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="9">No se encontraron alertas para esta selección.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="message">Días negativos indican vencimiento. Las afiliaciones y avisos se verifican según los registros del ERP.</p>
+      </section>
+    }
+  }
+</main>

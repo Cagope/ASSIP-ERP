@@ -58,4 +58,10 @@ export class SimuladorCdatApi {
     );
   }
 
+  auditarExportacion(
+    formato: 'EXCEL' | 'IMPRESION',
+    entrada: SimuladorCdatEntrada
+  ): Observable<void> {
+    return this.http.post<void>(`${this.simuladorUrl}/auditoria/${formato}`, entrada);
+  }
 }

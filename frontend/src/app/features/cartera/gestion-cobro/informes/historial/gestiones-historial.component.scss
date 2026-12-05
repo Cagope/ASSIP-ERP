@@ -1,0 +1,32 @@
+:host { display: block; }
+.panel { padding: 16px; background: #fff; border: 1px solid #dbe3eb; border-radius: 8px; }
+h2 { margin: 0 0 16px; color: #1e6095; font-size: 20px; }
+h3 { margin: 20px 0 10px; color: #1e6095; font-size: 16px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+input, select { min-width: 0; border: 1px solid #cbd5df; border-radius: 5px; padding: 8px; font: inherit; }
+.acciones, .paginacion { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; margin: 14px 0; }
+button { border: 0; border-radius: 5px; padding: 8px 14px; background: #1e6095; color: white; cursor: pointer; }
+button.excel { background: #217346; }
+button.pdf { background: #a93232; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.indicador { border: 1px solid #dbe3eb; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.indicador strong { color: #1e6095; font-size: 24px; }
+.nota { font-size: 12px; color: #526475; }
+.barra { display: grid; grid-template-columns: minmax(120px, 210px) 1fr 65px; align-items: center; gap: 10px; margin: 7px 0; font-size: 13px; }
+.pista { background: #edf3f8; border-radius: 4px; overflow: hidden; }
+.pista div { background: #1e6095; height: 12px; }
+.tabla { overflow: auto; max-height: 55vh; border: 1px solid #dbe3eb; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+th, td { padding: 8px; border-bottom: 1px solid #dbe3eb; text-align: left; vertical-align: top; white-space: nowrap; }
+th { position: sticky; top: 0; background: #edf3f8; z-index: 1; }
+tbody tr:nth-child(even) { background: #f8fafc; }
+.numero { text-align: right; font-variant-numeric: tabular-nums; }
+.observacion { white-space: normal; min-width: 300px; }
+.error { color: #a12424; }
+
+.detalle { border: 1px solid #dbe3eb; padding: 16px; border-radius: 8px; }
+.campo { display: flex; flex-direction: column; gap: 5px; padding: 10px; background: #f8fafc; overflow-wrap: anywhere; }
+.campo strong { color: #1e6095; font-size: 12px; }

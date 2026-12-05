@@ -130,10 +130,10 @@ export class TasasCondicionesCdatApi {
   ): HttpParams {
 
     let params =
-      new HttpParams();
+      new HttpParams().set('actual', String(filtros.actual));
 
-    // Fecha de corte obligatoria para el backend
-    if (filtros.fechaCorte) {
+    // El corte solo se envía en modalidad histórica.
+    if (!filtros.actual && filtros.fechaCorte) {
 
       params =
         params.set(

@@ -1,0 +1,169 @@
+@use '../../../depositos/informes/informes-base';
+
+/* =========================================
+   FILTROS
+========================================= */
+
+/* Filtros compactos de informes: estándar SES Formato 3. */
+.filtros-estandar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;
+  justify-content: start;
+
+  .f-row {
+    min-width: 0;
+
+    label {
+      margin-bottom: 5px;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    input,
+    select {
+      box-sizing: border-box;
+      width: 100%;
+      height: 36px;
+      min-height: 36px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #fff;
+      font-size: 13px;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+
+    .input-number {
+      text-align: right;
+    }
+  }
+
+  .form-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: end;
+    justify-content: flex-start;
+    gap: 8px;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    width: auto;
+    margin: 0;
+
+    .btn {
+      box-sizing: border-box;
+      height: 36px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .btn--primary {
+      background: #1d4ed8;
+      border: 1px solid #1d4ed8;
+      color: #fff;
+    }
+
+    .btn--primary:hover:not(:disabled) {
+      background: #1e40af;
+      border-color: #1e40af;
+    }
+
+    .btn--secondary {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+    }
+
+    .btn--secondary:hover:not(:disabled) {
+      background: #f1f5f9;
+    }
+  }
+}
+
+
+.resultado {
+  margin-top: 16px;
+}
+.kpis, .distribuciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kpi {
+  padding: 16px;
+  border: 1px solid #dbe3ec;
+  border-radius: 8px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  span {
+    font-size: 12px;
+    color: #475569;
+    font-weight: 600;
+  }
+  strong {
+    font-size: 23px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.green { color: #15803d; }
+.red { color: #b91c1c; }
+.distribucion { min-width: 0; }
+.grupo { margin: 12px 0; }
+.grupo-label {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+.barra {
+  height: 10px;
+  margin-top: 5px;
+  background: #e2e8f0;
+  border-radius: 5px;
+  overflow: hidden;
+  div {
+    height: 100%;
+    background: #2563eb;
+  }
+}
+.tabla-scroll { overflow: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  th, td {
+    padding: 9px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    white-space: nowrap;
+  }
+  th { background: #eff4f9; }
+  .importe {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .concepto {
+    min-width: 280px;
+    white-space: normal;
+  }
+}
+.nota { color: #64748b; font-size: 12px; }
+@media (max-width: 800px) {
+  .filtros-estandar { grid-template-columns: 1fr; }
+}

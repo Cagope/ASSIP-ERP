@@ -18,6 +18,16 @@ export const cajasMenu = {
     {
       label: 'Informes',
       children: [
+        {
+          label: 'Informe general',
+          route: '/cajas/informes/general',
+          permiso: 'CAJAS_INFORME_GENERAL_VIEW'
+        },
+        {
+          label: 'Informe por departamento',
+          route: '/cajas/informes/departamento',
+          permiso: 'CAJAS_INFORME_DEPARTAMENTO_VIEW'
+        },
         { label: 'Movimientos recaudos convenios', route: '/cajas/movimientos-recaudos-convenios', permiso: 'CAJAS_MOVIMIENTOS_RECAUDOS_CONVENIOS_VIEW' }
       ]
     },

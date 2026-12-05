@@ -1,0 +1,537 @@
+<div class="dashboard-page">
+
+  <div class="dashboard-header">
+
+    <div>
+      <h2>Dashboard Gerencial — Depósitos</h2>
+      <p>Indicadores consolidados de captación y cuentas de ahorro.</p>
+    </div>
+
+    <div class="filters">
+
+      <div class="filter-field">
+
+        <label>
+          Fecha de evaluación
+        </label>
+
+        <input
+          type="date"
+          [(ngModel)]="fechaCorte"
+          (ngModelChange)="cambiarFecha()">
+
+        </div>
+
+        <button
+          class="btn btn--primary"
+          [disabled]="cargando || !fechaCorte"
+          (click)="consultar()">
+
+          Actualizar
+
+        </button>
+
+        <button
+          class="btn btn--secondary"
+          [disabled]="!puedeExportar"
+          (click)="exportarExcel()">
+
+          Exportar Excel
+
+        </button>
+
+      </div>
+
+    </div>
+
+    @if (error) {
+      <div
+        class="alert alert--error">
+        {{ error }}
+      </div>
+    }
+
+    @if (cargando) {
+      <div
+        class="loading-card">
+        Cargando dashboard...
+      </div>
+    }
+
+    @if (resumen) {
+      <!-- ===================================================== -->
+      <!-- KPI PRINCIPALES -->
+      <!-- ===================================================== -->
+      <div class="kpis-grid">
+        <div class="kpi-card kpi-card--main">
+          <span>Total depósitos</span>
+          <strong>
+            {{ resumen.saldoTotal | number:'1.2-2' }}
+          </strong>
+        </div>
+        <div class="kpi-card">
+          <span>Total cuentas</span>
+          <strong>
+            {{ resumen.totalCuentas | number:'1.0-0' }}
+          </strong>
+        </div>
+        <div class="kpi-card">
+          <span>Aportes sociales</span>
+          <strong>
+            {{ resumen.saldoAportes | number:'1.2-2' }}
+          </strong>
+        </div>
+        <div class="kpi-card">
+          <span>
+            Total asociados
+          </span>
+          <strong>
+            {{
+            resumen.totalAsociados
+            | number:'1.0-0'
+            }}
+          </strong>
+        </div>
+        <div class="kpi-card">
+          <span>Variación total de captaciones</span>
+          <strong [class.positive]="variacionTotal >= 0" [class.negative]="variacionTotal < 0">
+            $ {{ variacionTotal | number:'1.2-2' }}
+          </strong>
+        </div>
+        <div class="kpi-card">
+          <span>Crecimiento total de captaciones</span>
+          <strong>{{ crecimientoTotal === null ? 'N/D' : (crecimientoTotal | number:'1.2-2') + ' %' }}</strong>
+        </div>
+      </div>
+      <!-- ===================================================== -->
+      <!-- TENDENCIA -->
+      <!-- ===================================================== -->
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title-block">
+            <h3>
+              Evolución últimos 12 meses
+            </h3>
+            <div class="section-subtitle">
+              Comportamiento mensual de aportes sociales y depósitos
+            </div>
+          </div>
+        </div>
+        @if (tendencia.length) {
+          <div class="visual-scroll">
+            <svg viewBox="0 0 980 260" class="historico-svg" role="img" aria-label="Evolución histórica de aportes y depósitos">
+              @for (nivel of [0, 0.25, 0.5, 0.75, 1]; track nivel) {
+                <svg:line x1="100" x2="920" [attr.y1]="yHistorico(escalaHistorica * nivel)" [attr.y2]="yHistorico(escalaHistorica * nivel)" stroke="#e2e8f0" />
+                <svg:text x="92" [attr.y]="yHistorico(escalaHistorica * nivel) + 4" text-anchor="end">{{ escalaHistorica * nivel / 1000000 | number:'1.0-1' }}</svg:text>
+              }
+              <svg:polyline [attr.points]="puntosHistoricos('saldoDepositos')" fill="none" stroke="#1e6095" stroke-width="3" />
+              <svg:polyline [attr.points]="puntosHistoricos('saldoAportes')" fill="none" stroke="#329b82" stroke-width="3" />
+              @for (t of tendencia; track t.periodo; let i = $index) {
+                <svg:circle [attr.cx]="xHistorico(i)" [attr.cy]="yHistorico(t.saldoDepositos)" r="4" fill="#1e6095"><svg:title>{{ t.periodo }}: $ {{ formatearValor(t.saldoDepositos) }}</svg:title></svg:circle>
+                <svg:circle [attr.cx]="xHistorico(i)" [attr.cy]="yHistorico(t.saldoAportes)" r="4" fill="#329b82"><svg:title>{{ t.periodo }}: $ {{ formatearValor(t.saldoAportes) }}</svg:title></svg:circle>
+                <svg:text [attr.x]="xHistorico(i)" y="244" text-anchor="middle">{{ t.periodo }}</svg:text>
+              }
+            </svg>
+          </div>
+          <div class="visual-legend">Valores en millones de pesos · <span class="depositos-color">● Depósitos</span> · <span class="aportes-color">● Aportes</span></div>
+          <button class="btn btn--secondary" (click)="mostrarHistorico = !mostrarHistorico" [attr.aria-expanded]="mostrarHistorico">{{ mostrarHistorico ? 'Ocultar' : 'Ver' }} tabla histórica</button>
+          @if (mostrarHistorico) {
+            <div class="table-container">
+              <table class="data-table">
+                <thead><tr><th>Período</th><th class="right">Aportes</th><th class="right">Depósitos</th><th class="right">Variación depósitos</th><th class="right">Crecimiento</th></tr></thead>
+                <tbody>
+                  @for (t of tendencia; track t.periodo; let i = $index) {
+                    <tr><td>{{ t.periodo }}</td><td class="right">{{ t.saldoAportes | number:'1.2-2' }}</td><td class="right">{{ t.saldoDepositos | number:'1.2-2' }}</td><td class="right">{{ variacionHistorica(i) === null ? 'N/D' : (variacionHistorica(i) | number:'1.2-2') }}</td><td class="right">{{ crecimientoHistorico(i) === null ? 'N/D' : (crecimientoHistorico(i) | number:'1.2-2') + ' %' }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        } @else { <p>Sin información histórica disponible.</p> }
+      </div>
+      <div class="visual-grid">
+        <section class="card">
+          <h3>Composición por forma de ahorro</h3>
+          <p class="visual-legend">Participación sobre saldos positivos, incluidos aportes si están presentes.</p>
+          @if (composicion.length) {
+            <div class="donut-layout">
+              <svg viewBox="0 0 180 180" class="donut-svg" role="img" aria-label="Distribución por forma de ahorro">
+                @for (s of composicion; track s.forma.idFormaAhorro) {
+                  <svg:circle cx="90" cy="90" r="65" fill="none" [attr.stroke]="s.color" stroke-width="26" pathLength="100" [attr.stroke-dasharray]="s.porcentaje + ' ' + (100 - s.porcentaje)" [attr.stroke-dashoffset]="-s.inicio" transform="rotate(-90 90 90)"><svg:title>{{ s.forma.nombreForma }}: {{ s.porcentaje | number:'1.2-2' }} %</svg:title></svg:circle>
+                }
+              </svg>
+              <div class="donut-legend">
+                @for (s of composicion; track s.forma.idFormaAhorro) {
+                  <div><span class="swatch" [style.background]="s.color"></span>{{ s.forma.nombreForma }} <strong>{{ s.porcentaje | number:'1.2-2' }} %</strong></div>
+                }
+              </div>
+            </div>
+          } @else { <p>Sin saldos positivos.</p> }
+        </section>
+        <section class="card">
+          <h3>Participación de ahorros por agencia</h3>
+          @for (a of agencias; track a.concepto) {
+            <div class="visual-row"><strong>{{ a.concepto }}</strong><span>{{ a.participacionAhorros | number:'1.2-2' }} %</span></div>
+            <div class="visual-track"><div class="visual-bar" [style.width.%]="ancho(a.participacionAhorros, 100)"></div></div>
+            <p class="visual-legend">$ {{ a.valorAhorros | number:'1.2-2' }}</p>
+          }
+        </section>
+        <section class="card">
+          <h3>Ingresos y egresos por forma de ahorro</h3>
+          <p class="visual-legend">Período entre el corte anterior y el seleccionado.</p>
+          @for (f of formas; track f.idFormaAhorro) {
+            <div class="visual-row"><strong>{{ f.nombreForma }}</strong></div>
+            <div class="visual-track"><div class="visual-bar" [style.width.%]="ancho(f.ingresosPeriodo, escalaMovimientos)"></div></div>
+            <div class="visual-legend">Ingresos: $ {{ f.ingresosPeriodo | number:'1.2-2' }}</div>
+            <div class="visual-track"><div class="visual-bar egresos" [style.width.%]="ancho(f.egresosPeriodo, escalaMovimientos)"></div></div>
+            <div class="visual-legend">Egresos: $ {{ f.egresosPeriodo | number:'1.2-2' }}</div>
+          }
+        </section>
+        <section class="card">
+          <h3>Variación mensual de depósitos</h3>
+          @for (t of tendencia; track t.periodo; let i = $index) {
+            <div class="visual-row"><span>{{ t.periodo }}</span><strong>{{ crecimientoHistorico(i) === null ? 'N/D' : (crecimientoHistorico(i) | number:'1.2-2') + ' %' }}</strong></div>
+            <div class="variation-track">
+              @if (crecimientoHistorico(i) !== null) {
+                <div class="variation-bar" [class.down]="(crecimientoHistorico(i) ?? 0) < 0" [style.width.%]="ancho((crecimientoHistorico(i) ?? 0) < 0 ? -(crecimientoHistorico(i) ?? 0) : (crecimientoHistorico(i) ?? 0), escalaCrecimiento) / 2"></div>
+              }
+            </div>
+          }
+        </section>
+      </div>
+      <!-- ===================================================== -->
+      <!-- FORMAS DE AHORRO -->
+      <!-- ===================================================== -->
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title-block">
+            <h3>
+              Evolución por forma de ahorro
+            </h3>
+            <div class="section-subtitle">
+              <span>
+                Comparativo de cuentas y saldos por forma
+              </span>
+              <span class="separator">
+                •
+              </span>
+              <span class="badge-periodo">
+                Corte anterior:
+                {{ fechaCorteAnterior | date:'yyyy-MM-dd' }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="dashboard-section-grid">
+          <!-- TABLA -->
+          <div class="table-container">
+            <table class="data-table data-table--wide">
+              <thead>
+                <tr>
+                  <th class="sticky-col">
+                    Forma
+                  </th>
+                  <th class="right">
+                    Cuentas<br>corte ant.
+                  </th>
+                  <th class="right">
+                    Saldo<br>corte ant.
+                  </th>
+                  <th class="right">
+                    Cuentas<br>actuales
+                  </th>
+                  <th class="right">
+                    Saldo<br>actual
+                  </th>
+                  <th class="right">
+                    Ingresos
+                  </th>
+                  <th class="right">
+                    Egresos
+                  </th>
+                  <th class="right">
+                    Variación<br>saldo
+                  </th>
+                  <th class="right">
+                    % crec.
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of formas; track f) {
+                  <tr>
+                    <td class="sticky-col forma-name">
+                      {{ f.nombreForma }}
+                    </td>
+                    <td class="right muted">
+                      {{ f.cuentasAnteriores | number:'1.0-0' }}
+                    </td>
+                    <td class="right muted">
+                      $ {{ f.saldoAnterior | number:'1.2-2' }}
+                    </td>
+                    <td class="right">
+                      {{ f.cuentasActuales | number:'1.0-0' }}
+                    </td>
+                    <td class="right money">
+                      $ {{ f.saldoActual | number:'1.2-2' }}
+                    </td>
+                    <td class="right positive">
+                      $ {{ f.ingresosPeriodo | number:'1.2-2' }}
+                    </td>
+                    <td class="right negative">
+                      $ {{ f.egresosPeriodo | number:'1.2-2' }}
+                    </td>
+                    <td
+                      class="right"
+                      [class.positive]="f.variacionSaldo >= 0"
+                      [class.negative]="f.variacionSaldo < 0">
+                      @if (f.variacionSaldo > 0) {
+                        <span>
+                          +
+                        </span>
+                      }
+                      $ {{ f.variacionSaldo | number:'1.2-2' }}
+                    </td>
+                    <td
+                      class="right percent-cell"
+                      [class.positive]="f.porcentajeCrecimiento >= 0"
+                      [class.negative]="f.porcentajeCrecimiento < 0">
+                      @if (f.porcentajeCrecimiento > 0) {
+                        <span>
+                          ▲
+                        </span>
+                      }
+                      @if (f.porcentajeCrecimiento < 0) {
+                        <span>
+                          ▼
+                        </span>
+                      }
+                      {{ f.porcentajeCrecimiento | number:'1.2-2' }} %
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <!-- ===================================================== -->
+      <!-- RESUMEN POR TIPO DE CAPTACIÓN -->
+      <!-- ===================================================== -->
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title-block">
+            <h3>
+              Resumen por tipo de captación
+            </h3>
+            <div class="section-subtitle">
+              Consolidado de aportes, ahorro a la vista,
+              contractual y permanente
+            </div>
+          </div>
+        </div>
+        <!-- TARJETAS -->
+        <div class="tipo-captacion-cards">
+          @for (t of tiposCaptacion; track t) {
+            <div
+              class="tipo-captacion-card"
+              >
+              <div class="tipo-captacion-card__header">
+                <span class="tipo-captacion-card__codigo">
+                  {{ t.codigoCaptacion }}
+                </span>
+                <span class="tipo-captacion-card__participacion">
+                  {{ t.participacion | number:'1.2-2' }} %
+                </span>
+              </div>
+              <div class="tipo-captacion-card__nombre">
+                {{ t.descripcionCaptacion }}
+              </div>
+              <div class="tipo-captacion-card__saldo">
+                $ {{ t.saldoActual | number:'1.2-2' }}
+              </div>
+              <div class="tipo-captacion-card__cuentas">
+                {{ t.cuentasActuales | number:'1.0-0' }}
+                cuentas
+              </div>
+            </div>
+          }
+        </div>
+        <div class="dashboard-section-grid dashboard-section-grid--tipos">
+          <!-- TABLA TIPOS -->
+          <div class="table-container">
+            <table class="data-table data-table--wide">
+              <thead>
+                <tr>
+                  <th>
+                    Tipo de captación
+                  </th>
+                  <th class="right">
+                    Cuentas<br>corte ant.
+                  </th>
+                  <th class="right">
+                    Saldo<br>corte ant.
+                  </th>
+                  <th class="right">
+                    Cuentas<br>actuales
+                  </th>
+                  <th class="right">
+                    Saldo<br>actual
+                  </th>
+                  <th class="right">
+                    Ingresos
+                  </th>
+                  <th class="right">
+                    Egresos
+                  </th>
+                  <th class="right">
+                    Variación<br>saldo
+                  </th>
+                  <th class="right">
+                    % crec.
+                  </th>
+                  <th class="right">
+                    Participación
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of tiposCaptacion; track t) {
+                  <tr>
+                    <td class="forma-name">
+                      {{ t.descripcionCaptacion }}
+                    </td>
+                    <td class="right muted">
+                      {{ t.cuentasAnteriores | number:'1.0-0' }}
+                    </td>
+                    <td class="right muted">
+                      $ {{ t.saldoAnterior | number:'1.2-2' }}
+                    </td>
+                    <td class="right">
+                      {{ t.cuentasActuales | number:'1.0-0' }}
+                    </td>
+                    <td class="right money">
+                      $ {{ t.saldoActual | number:'1.2-2' }}
+                    </td>
+                    <td class="right positive">
+                      $ {{ t.ingresosPeriodo | number:'1.2-2' }}
+                    </td>
+                    <td class="right negative">
+                      $ {{ t.egresosPeriodo | number:'1.2-2' }}
+                    </td>
+                    <td
+                      class="right"
+                      [class.positive]="t.variacionSaldo >= 0"
+                      [class.negative]="t.variacionSaldo < 0">
+                      @if (t.variacionSaldo > 0) {
+                        <span>
+                          +
+                        </span>
+                      }
+                      $ {{ t.variacionSaldo | number:'1.2-2' }}
+                    </td>
+                    <td
+                      class="right percent-cell"
+                      [class.positive]="t.porcentajeCrecimiento >= 0"
+                      [class.negative]="t.porcentajeCrecimiento < 0">
+                      @if (t.porcentajeCrecimiento > 0) {
+                        <span>
+                          ▲
+                        </span>
+                      }
+                      @if (t.porcentajeCrecimiento < 0) {
+                        <span>
+                          ▼
+                        </span>
+                      }
+                      {{ t.porcentajeCrecimiento | number:'1.2-2' }} %
+                    </td>
+                    <td class="right money">
+                      {{ t.participacion | number:'1.2-2' }} %
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <!-- ===================================================== -->
+      <!-- AGENCIAS -->
+      <!-- ===================================================== -->
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title-block">
+            <h3>
+              Participación por agencias
+            </h3>
+            <div class="section-subtitle">
+              Captación consolidada por agencia
+            </div>
+          </div>
+        </div>
+        <div class="table-container">
+          <table class="data-table data-table--wide">
+            <thead>
+              <tr>
+                <th class="right">
+                  #
+                </th>
+                <th>
+                  Agencia
+                </th>
+                <th class="right">
+                  Ctas.<br>Aportes
+                </th>
+                <th class="right">
+                  Valor<br>Aportes
+                </th>
+                <th class="right">
+                  %<br>Aportes
+                </th>
+                <th class="right">
+                  Ctas.<br>Ahorros
+                </th>
+                <th class="right">
+                  Valor<br>Ahorros
+                </th>
+                <th class="right">
+                  %<br>Ahorros
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of agencias; track a) {
+                <tr>
+                  <td class="right ranking-cell">
+                    {{ a.ranking }}
+                  </td>
+                  <td>
+                    {{ a.concepto }}
+                  </td>
+                  <td class="right">
+                    {{ a.cuentasAportes | number:'1.0-0' }}
+                  </td>
+                  <td class="right money">
+                    $ {{ a.valorAportes | number:'1.2-2' }}
+                  </td>
+                  <td class="right positive">
+                    {{ a.participacionAportes | number:'1.2-2' }} %
+                  </td>
+                  <td class="right">
+                    {{ a.cuentasAhorros | number:'1.0-0' }}
+                  </td>
+                  <td class="right money">
+                    $ {{ a.valorAhorros | number:'1.2-2' }}
+                  </td>
+                  <td class="right positive">
+                    {{ a.participacionAhorros | number:'1.2-2' }} %
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  </div>

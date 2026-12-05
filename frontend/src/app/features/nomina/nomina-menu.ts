@@ -1,6 +1,16 @@
 export const nominaMenu = {
   title: 'Nómina',
   items: [
+    {
+      label: 'Análisis',
+      children: [
+        {
+          label: 'Dashboard de Nómina',
+          route: '/nomina/analisis/dashboard-nomina',
+          permiso: 'NOMINA_INFORMES_VIEW'
+        }
+      ]
+    },
 
     // =========================
     // 👥 PERSONAL
@@ -181,6 +191,11 @@ export const nominaMenu = {
     {
       label: 'Informes',
       children: [
+        {
+          label: 'Planta de personal',
+          route: '/nomina/informes/planta-personal',
+          permiso: 'NOMINA_INFORMES_VIEW'
+        },
         {
           label: 'Novedades por empleado',
           route: '/nomina/informes/novedades-empleado',

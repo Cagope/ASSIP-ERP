@@ -84,6 +84,7 @@ export interface TasasCondicionesCdatDetalle {
 
 
 export interface TasasCondicionesCdatFiltros {
+  actual: boolean;
   fechaCorte: string;
   idAgencia: number;
   plazoMeses: number;

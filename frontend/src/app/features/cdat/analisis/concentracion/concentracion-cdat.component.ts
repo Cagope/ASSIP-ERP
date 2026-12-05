@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { forkJoin, firstValueFrom } from 'rxjs';
 
 import {
   GeneralApi,
@@ -40,6 +40,9 @@ export class ConcentracionCdatComponent implements OnInit {
   // =========================================================
 
   cargando = false;
+  exportando = false;
+  filtrosConsultados: ConcentracionCdatFiltros | null = null;
+  private versionDetalle = 0;
   cargandoDetalle = false;
 
   error = '';
@@ -70,6 +73,7 @@ export class ConcentracionCdatComponent implements OnInit {
   // =========================================================
 
   filtros: ConcentracionCdatFiltros = {
+    actual: true,
     fechaCorte: '',
     idAgencia: null
   };
@@ -123,18 +127,7 @@ export class ConcentracionCdatComponent implements OnInit {
         this.agencias =
           response.agencias ?? [];
 
-        if (this.cortes.length === 0) {
-
-          this.cargando = false;
-
-          this.error =
-            'No existen cierres mensuales de CDAT para consultar.';
-
-          return;
-        }
-
-        this.filtros.fechaCorte =
-          this.cortes[0];
+        this.filtros.fechaCorte = this.cortes[0] ?? '';
 
         this.consultar();
       },
@@ -160,7 +153,7 @@ export class ConcentracionCdatComponent implements OnInit {
 
   consultar(): void {
 
-    if (!this.filtros.fechaCorte) {
+    if (!this.filtros.actual && !this.filtros.fechaCorte) {
 
       this.error =
         'Debe seleccionar una fecha de corte.';
@@ -172,23 +165,28 @@ export class ConcentracionCdatComponent implements OnInit {
     this.error = '';
 
     this.limpiarDetalle();
+    this.resumen = null;
+    this.ranking = [];
+    this.filtrosConsultados = null;
+    const filtros = { ...this.filtros };
 
     forkJoin({
 
       resumen:
         this.api.resumen(
-          this.filtros
+          filtros
         ),
 
       ranking:
         this.api.ranking(
-          this.filtros
+          filtros
         )
 
     }).subscribe({
 
       next: response => {
 
+        this.filtrosConsultados = { ...filtros, fechaCorte: response.resumen.fechaCorte };
         this.resumen =
           response.resumen;
 
@@ -222,12 +220,18 @@ export class ConcentracionCdatComponent implements OnInit {
   // CAMBIO DE CORTE
   // =========================================================
 
+  cambiarModalidad(actual: boolean): void {
+    if (this.filtros.actual === actual) {
+      return;
+    }
+
+    this.filtros.actual = actual;
+    this.invalidarConsulta();
+  }
+
   cambiarCorte(): void {
 
-    this.filtros.idAgencia =
-      null;
-
-    this.consultar();
+    this.invalidarConsulta();
   }
 
 
@@ -238,6 +242,7 @@ export class ConcentracionCdatComponent implements OnInit {
   limpiar(): void {
 
     this.filtros = {
+      actual: true,
       fechaCorte:
         this.cortes.length > 0
           ? this.cortes[0]
@@ -258,6 +263,8 @@ export class ConcentracionCdatComponent implements OnInit {
       ConcentracionCdatDepositante
   ): void {
 
+    if (!this.filtrosConsultados || this.exportando) return;
+    const version = ++this.versionDetalle;
     this.depositanteSeleccionado =
       depositante;
 
@@ -267,12 +274,13 @@ export class ConcentracionCdatComponent implements OnInit {
 
     this.api
       .detalle(
-        this.filtros,
+        this.filtrosConsultados,
         depositante.idDatosPersonal
       )
       .subscribe({
 
         next: response => {
+          if (version !== this.versionDetalle) return;
 
           this.detalle =
             response ?? [];
@@ -282,6 +290,7 @@ export class ConcentracionCdatComponent implements OnInit {
         },
 
         error: error => {
+          if (version !== this.versionDetalle) return;
 
           this.detalle = [];
 
@@ -300,6 +309,7 @@ export class ConcentracionCdatComponent implements OnInit {
 
 
   limpiarDetalle(): void {
+    this.versionDetalle++;
 
     this.depositanteSeleccionado =
       null;
@@ -316,42 +326,43 @@ export class ConcentracionCdatComponent implements OnInit {
   // EXPORTACIÓN EXCEL
   // =========================================================
 
-  exportarInforme(): void {
-
-    if (
-      !this.resumen
-      ||
-      this.ranking.length === 0
-    ) {
-      return;
-    }
-
-    this.exporter.exportarInforme(
-      this.resumen,
-      this.ranking,
-      this.obtenerNombreAgencia()
-    );
+  invalidarConsulta(): void {
+    this.resumen = null;
+    this.ranking = [];
+    this.filtrosConsultados = null;
+    this.error = '';
+    this.limpiarDetalle();
   }
 
-
-  exportarDetalle(): void {
-
-    if (
-      !this.depositanteSeleccionado
-      ||
-      this.detalle.length === 0
-    ) {
-      return;
+  async exportarInforme(): Promise<void> {
+    if (!this.resumen || !this.ranking.length || !this.filtrosConsultados || this.exportando) return;
+    const filtros = { ...this.filtrosConsultados };
+    this.exportando = true;
+    this.error = '';
+    try {
+      await this.exporter.exportarInforme(this.resumen, this.ranking, this.obtenerNombreAgencia(), filtros.actual);
+      await firstValueFrom(this.api.registrarExportacion(filtros));
+    } catch (error) {
+      this.error = this.obtenerError(error, 'No fue posible completar la exportación o su auditoría.');
+    } finally {
+      this.exportando = false;
     }
-
-    this.exporter.exportarDetalle(
-      this.filtros.fechaCorte,
-      this.obtenerNombreAgencia(),
-      this.depositanteSeleccionado,
-      this.detalle
-    );
   }
 
+  async exportarDetalle(): Promise<void> {
+    if (!this.depositanteSeleccionado || !this.detalle.length || !this.filtrosConsultados || this.exportando) return;
+    const filtros = { ...this.filtrosConsultados };
+    this.exportando = true;
+    this.errorDetalle = '';
+    try {
+      await this.exporter.exportarDetalle(filtros.fechaCorte, this.obtenerNombreAgencia(), this.depositanteSeleccionado, this.detalle, filtros.actual);
+      await firstValueFrom(this.api.registrarExportacion(filtros));
+    } catch (error) {
+      this.errorDetalle = this.obtenerError(error, 'No fue posible completar la exportación o su auditoría.');
+    } finally {
+      this.exportando = false;
+    }
+  }
 
   // =========================================================
   // PAGINACIÓN
@@ -410,7 +421,7 @@ export class ConcentracionCdatComponent implements OnInit {
     if (
       this.filtros.idAgencia === null
     ) {
-      return 'Todas';
+      return 'Todas las autorizadas';
     }
 
     const agencia =
@@ -537,6 +548,13 @@ export class ConcentracionCdatComponent implements OnInit {
     error: any,
     defecto: string
   ): string {
+
+    if (error?.status === 409) {
+      return 'No existe un cierre completo para todas las agencias seleccionadas. Seleccione otra fecha o una agencia con cierre disponible.';
+    }
+    if (error?.status === 403) {
+      return 'No tiene autorización para consultar la agencia seleccionada.';
+    }
 
     if (
       typeof error?.error === 'string'

@@ -24,7 +24,11 @@ export class MovimientosPorValorComponent {
     this.filtros.valor = typeof valor === 'number' ? valor : interpretarNumeroColombiano(valor ?? '');
     this.invalidar();
   }
-  invalidar(){this.resultado=null;this.error='';}
+  invalidar() {
+    this.resultado = null;
+    this.global = total([]);
+    this.error = '';
+  }
   limpiar(){this.filtros={desde:'',hasta:'',idAgencia:null,valor:null};this.invalidar();}
   consultar(){
     this.invalidar();
@@ -33,6 +37,27 @@ export class MovimientosPorValorComponent {
     this.cargando=true;
     this.api.consultar({...this.filtros}).pipe(takeUntilDestroyed(this.destroy),finalize(()=>this.cargando=false)).subscribe({next:r=>{this.resultado=r;this.global=total(r.actual);},error:e=>this.error=e.error?.message||'No fue posible consultar.'});
   }
-  async excel(){if(!this.resultado)return;this.exportando=true;try{await exportar(this.resultado,this.agencias.find(a=>a.id_agencia===this.filtros.idAgencia)?.nombre_agencia||'TODAS AUTORIZADAS');}catch{this.error='No fue posible exportar Excel.';}finally{this.exportando=false;}}
+  async excel() {
+    if (!this.resultado || this.exportando) return;
+    const resultado = this.resultado;
+    this.exportando = true;
+    this.error = '';
+    try {
+      await exportar(
+        resultado,
+        this.agencias.find(a => a.id_agencia === resultado.solicitud.idAgencia)?.nombre_agencia
+          || 'TODAS AUTORIZADAS'
+      );
+      try {
+        await firstValueFrom(this.api.auditarExcel(resultado.solicitud));
+      } catch {
+        this.error = 'Excel generado, pero no fue posible registrar la auditoría.';
+      }
+    } catch {
+      this.error = 'No fue posible exportar Excel.';
+    } finally {
+      this.exportando = false;
+    }
+  }
   async pdf(){if(!this.resultado)return;this.exportando=true;try{descargar(await firstValueFrom(this.api.pdf(this.resultado.solicitud)),'MOVIMIENTOS_POR_VALOR_CDAT.pdf');}catch{this.error='No fue posible generar PDF.';}finally{this.exportando=false;}}
 }

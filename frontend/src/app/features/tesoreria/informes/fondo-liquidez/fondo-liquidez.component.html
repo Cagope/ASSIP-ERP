@@ -1,0 +1,147 @@
+<section class="informe">
+  <h2>Fondo de liquidez</h2>
+
+  <div class="filtros">
+    <label>Agencia
+      <select [(ngModel)]="filtro.idAgencia" (ngModelChange)="limpiar()" [disabled]="cargando || exportando">
+        <option [ngValue]="null">TODAS LAS AUTORIZADAS</option>
+        <option *ngFor="let agencia of agencias" [ngValue]="agencia.id_agencia">
+          {{ agencia.codigo_agencia }} - {{ agencia.nombre_agencia }}
+        </option>
+      </select>
+    </label>
+    <label>Fecha de corte
+      <input type="date" [(ngModel)]="filtro.fechaCorte" (ngModelChange)="limpiar()"
+        [max]="hoy" [disabled]="cargando || exportando">
+    </label>
+    <label>Modalidad
+      <select [(ngModel)]="filtro.modalidad" (ngModelChange)="limpiar()" [disabled]="cargando || exportando">
+        <option value="RESUMIDO">RESUMIDO</option>
+        <option value="DETALLADO">DETALLADO</option>
+      </select>
+    </label>
+    <button type="button" class="btn-consultar" (click)="consultar()" [disabled]="cargando || exportando || !agenciasListas">
+      {{ cargando ? 'CONSULTANDO...' : 'CONSULTAR' }}
+    </button>
+    <button type="button" class="btn-exportar" (click)="exportarExcel()" [disabled]="!resultado || cargando || exportando">{{ exportando ? 'EXPORTANDO...' : 'EXCEL' }}</button>
+    <button type="button" class="btn-exportar" (click)="exportarAuxiliaresExcel()"
+      [disabled]="!resultado || cargando || exportando || !resultado.cuentas.length">
+      EXCEL TODOS LOS AUXILIARES
+    </button>
+  </div>
+
+  <p class="error" role="alert" *ngIf="error">{{ error }}</p>
+
+  <article class="panel" *ngIf="resultado as r">
+    <header>
+      <h3>COOPVALLE — FONDO DE LIQUIDEZ</h3>
+      <p>Corte: {{ r.fechaCorte | date:'dd/MM/yyyy':'UTC' }} · {{ r.modalidad }}</p>
+      <p><span *ngFor="let agencia of r.agencias; let ultimo = last">{{ agencia.codigo_agencia }} - {{ agencia.nombre_agencia }}{{ ultimo ? '' : ' / ' }}</span></p>
+    </header>
+    <p class="aviso" *ngFor="let alerta of r.alertas">{{ alerta }}</p>
+    <div class="tarjetas">
+      <article><span>Fondo de liquidez contable</span><strong>{{ r.total | number:'1.2-2' }}</strong></article>
+      <article><span>Ahorros</span><strong>{{ ahorros | number:'1.2-2' }}</strong></article>
+      <article><span>CDT</span><strong>{{ cdt | number:'1.2-2' }}</strong></article>
+      <article><span>Mes anterior</span><strong>{{ anterior == null ? 'N/D' : (anterior | number:'1.2-2') }}</strong></article>
+      <article><span>Variación absoluta</span><strong>{{ anterior == null || r.estado === 'SIN_BASE' ? 'N/D' : ((r.total - anterior) | number:'1.2-2') }}</strong></article>
+      <article><span>Variación porcentual</span><strong>{{ anterior == null || anterior === 0 || r.estado === 'SIN_BASE' ? 'N/D' : (((r.total - anterior) / anterior * 100) | number:'1.2-2') + '%' }}</strong></article>
+      <article><span>Promedio histórico ({{ mesesValidos }}/12 cierres)</span><strong>{{ promedio == null ? 'N/D' : (promedio | number:'1.2-2') }}</strong></article>
+    </div>
+    <div class="tabla">
+      <table>
+        <thead>
+          <tr>
+            <th *ngIf="r.modalidad === 'DETALLADO'">Agencia</th>
+            <th>Cuenta</th>
+            <th>Descripción</th>
+            <th class="numero">Saldo</th>
+          </tr>
+        </thead>
+        <tbody *ngFor="let seccion of secciones">
+          <tr class="subtotal">
+            <td [attr.colspan]="r.modalidad === 'DETALLADO' ? 3 : 2">{{ seccion.nombre }}</td>
+            <td class="numero">{{ seccion.total | number:'1.2-2' }}</td>
+          </tr>
+          <ng-container *ngFor="let fila of seccion.filas">
+          <tr>
+            <td *ngIf="r.modalidad === 'DETALLADO'">{{ fila.codigo_agencia }} - {{ fila.nombre_agencia }}</td>
+            <td><button class="enlace" type="button" (click)="r.modalidad === 'DETALLADO' ? abrirAuxiliar(fila) : alternar(fila.codigo_cuenta)">{{ fila.codigo_cuenta }}</button></td>
+            <td>{{ fila.nombre_cuenta }}</td>
+            <td class="numero">{{ fila.saldo | number:'1.2-2' }}</td>
+          </tr>
+          <ng-container *ngIf="r.modalidad === 'RESUMIDO' && expandidos.has(fila.codigo_cuenta)">
+            <tr class="detalle" *ngFor="let cuenta of composicion(fila)">
+              <td><button class="enlace" type="button" (click)="abrirAuxiliar(cuenta)">{{ cuenta.codigo_cuenta }}</button></td>
+              <td>{{ cuenta.nombre_cuenta }} — {{ cuenta.codigo_agencia }} - {{ cuenta.nombre_agencia }}</td>
+              <td class="numero">{{ cuenta.saldo | number:'1.2-2' }}</td>
+            </tr>
+          </ng-container>
+          </ng-container>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td [attr.colspan]="r.modalidad === 'DETALLADO' ? 3 : 2">
+              {{ r.estado === 'SIN_BASE' ? 'TOTAL CONOCIDO' : 'TOTAL GENERAL' }}
+            </td>
+            <td class="numero">{{ r.total | number:'1.2-2' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p *ngIf="!secciones.length">No se encontraron cuentas con saldo conocido distinto de cero.</p>
+    <article class="panel grafico-panel" *ngFor="let g of graficos">
+      <h3>{{ g.titulo }}</h3>
+      <p>Valores en millones de pesos. Sin base: N/D.</p>
+      <div class="grafico">
+        <div class="columna" *ngFor="let d of g.datos">
+          <div class="barras">
+            <div class="barra" [class.negativa]="(d.anterior ?? 0) < 0" [style.height.%]="altura(d.anterior, g.datos)" [title]="d.anterior == null ? 'N/D' : (d.anterior | number:'1.2-2')"></div>
+            <div class="barra verde" [class.negativa]="d.actual < 0" [style.height.%]="altura(d.actual, g.datos)" [title]="d.actual | number:'1.2-2'"></div>
+          </div>
+          <strong>{{ d.nombre }}</strong>
+          <small>{{ d.anterior == null ? 'N/D' : ((d.anterior / 1000000) | number:'1.2-2') }} / {{ d.actual / 1000000 | number:'1.2-2' }}</small>
+        </div>
+      </div>
+      <div class="leyenda"><span>{{ r.fechaComparativa | date:'dd/MM/yyyy':'UTC' }}</span><span class="verde-texto">{{ r.fechaCorte | date:'dd/MM/yyyy':'UTC' }}</span></div>
+    </article>
+    <article class="panel grafico-panel" *ngIf="historico.length">
+      <h3>Evolución de los últimos 12 cierres mensuales</h3>
+      <p>Millones de pesos. N/D: cierre firme no disponible para todas las agencias seleccionadas.</p>
+      <div class="grafico">
+        <div class="columna" *ngFor="let h of historico">
+          <div class="barras">
+            <div class="barra" [style.height.%]="altura(h.anterior, historico)"></div>
+          </div>
+          <strong>{{ h.nombre }}</strong>
+          <small>{{ h.anterior == null ? 'N/D' : ((h.anterior / 1000000) | number:'1.2-2') }}</small>
+        </div>
+      </div>
+    </article>
+  </article>
+  <div class="modal-fondo" *ngIf="auxiliarAbierto">
+    <article class="panel modal" role="dialog" aria-modal="true" aria-label="Auxiliar contable">
+      <div class="modal-cabecera"><h3>Auxiliar contable</h3><button type="button" class="btn-limpiar" (click)="auxiliarAbierto = false" [disabled]="cargandoAuxiliar">CERRAR</button></div>
+      <p *ngIf="cargandoAuxiliar">CONSULTANDO AUXILIAR...</p>
+      <p class="error" *ngIf="errorAuxiliar">{{ errorAuxiliar }}</p>
+      <ng-container *ngIf="auxiliar as a">
+        <button type="button" class="btn-exportar" (click)="exportarAuxiliarExcel()" [disabled]="exportando">EXCEL AUXILIAR</button>
+        <p>{{ a.codigo_cuenta }} — {{ a.nombre_cuenta }}</p>
+        <p>{{ a.codigo_agencia }} — {{ a.nombre_agencia }}</p>
+        <p>Cierre base: {{ a.fecha_cierre | date:'dd/MM/yyyy':'UTC' }} | Movimientos: {{ a.fecha_inicial | date:'dd/MM/yyyy':'UTC' }} al {{ a.fecha_corte | date:'dd/MM/yyyy':'UTC' }}</p>
+        <div class="tarjetas">
+          <article><span>Saldo inicial</span><strong>{{ a.saldo_inicial | number:'1.2-2' }}</strong></article>
+          <article><span>Débitos</span><strong>{{ a.total_debitos | number:'1.2-2' }}</strong></article>
+          <article><span>Créditos</span><strong>{{ a.total_creditos | number:'1.2-2' }}</strong></article>
+          <article><span>Saldo final</span><strong>{{ a.saldo_final | number:'1.2-2' }}</strong></article>
+        </div>
+        <p [class.error]="a.diferencia !== 0">Saldo informe: {{ a.saldo_informe | number:'1.2-2' }} | Diferencia: {{ a.diferencia == null ? 'No verificable' : (a.diferencia | number:'1.2-2') }}</p>
+        <div class="tabla"><table>
+          <thead><tr><th>Fecha</th><th>Comprobante</th><th>Detalle</th><th class="numero">Débito</th><th class="numero">Crédito</th><th class="numero">Saldo</th></tr></thead>
+          <tbody><tr *ngFor="let m of a.movimientos"><td>{{ m.fecha_auxiliar | date:'dd/MM/yyyy':'UTC' }}</td><td>{{ m.tipo_comprobante }} {{ m.numero_comprobante }}</td><td>{{ m.detalle_movimiento }}</td><td class="numero">{{ m.valor_debito | number:'1.2-2' }}</td><td class="numero">{{ m.valor_credito | number:'1.2-2' }}</td><td class="numero">{{ m.saldo_acumulado | number:'1.2-2' }}</td></tr></tbody>
+        </table></div>
+        <p *ngIf="!a.movimientos.length">No hay movimientos en el período.</p>
+      </ng-container>
+    </article>
+  </div>
+</section>

@@ -8,5 +8,9 @@ export class InteresesRetencionApi {
   private url = `${environment.apiUrl}/cdat/informes/intereses-retencion`;
   agencias() { return this.http.get<Agencia[]>(`${this.url}/agencias`); }
   consultar(r: Solicitud) { return this.http.post<Resultado>(`${this.url}/consultar`,r); }
+  auditarExcel(solicitud: Solicitud) {
+    return this.http.post<void>(`${this.url}/auditar-excel`, solicitud);
+  }
+
   pdf(r: Solicitud) { return this.http.post(`${this.url}/pdf`,r,{responseType:'blob'}); }
 }

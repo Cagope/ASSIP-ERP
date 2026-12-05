@@ -50,6 +50,7 @@ export class ConsultaCdatsListComponent {
 
     this.cargando = true;
     this.error = '';
+    this.cdats = [];
     this.seleccionada = null;
 
     try {

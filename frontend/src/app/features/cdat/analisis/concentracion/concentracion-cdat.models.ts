@@ -64,6 +64,7 @@ export interface ConcentracionCdatDetalle {
 
 
 export interface ConcentracionCdatFiltros {
+  actual: boolean;
   fechaCorte: string;
   idAgencia: number | null;
 }
